@@ -1,0 +1,35 @@
+// Scientific Ways
+
+using UnrealBuildTool;
+
+public class IntelligenceDelivery : ModuleRules
+{
+	public IntelligenceDelivery(ReadOnlyTargetRules Target) : base(Target)
+	{
+		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+
+		PublicDependencyModuleNames.AddRange(new string[] {
+				"Core",
+				"NetCore",
+				"PhysicsCore",
+				"CoreUObject",
+				"Engine",
+				"EngineSettings",
+				"Projects",
+				"InputCore",
+				"Slate",
+				"UMG",
+				"GameplayAbilities",
+				"GameplayTags",
+				"GameplayTasks",
+				"AIModule",
+				"NavigationSystem",
+				"Niagara",
+				"OnlineSubsystem",
+				"OnlineSubsystemUtils",
+				"ChaosVehicles"
+			});
+		DynamicallyLoadedModuleNames.Add("OnlineSubsystemNull");
+		DynamicallyLoadedModuleNames.Add("OnlineSubsystemSteam");
+	}
+}

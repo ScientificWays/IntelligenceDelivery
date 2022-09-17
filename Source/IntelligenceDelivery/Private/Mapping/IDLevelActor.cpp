@@ -1,0 +1,70 @@
+// Scientific Ways
+
+#include "Mapping/IDLevelActor.h"
+
+AIDLevelActor::AIDLevelActor(const FObjectInitializer& InObjectInitializer)
+{
+#if WITH_EDITORONLY_DATA
+	BillboardComponent = CreateOptionalDefaultSubobject<UBillboardComponent>(TEXT("BillboardComponent"));
+
+	ArrowComponent = CreateOptionalDefaultSubobject<UArrowComponent>(TEXT("ArrowComponent"));
+
+	RootComponent = BillboardComponent;
+
+	if (!IsRunningCommandlet())
+	{
+		if (BillboardComponent)
+		{
+			// Structure to hold one-time initialization
+			struct FConstructorStatics
+			{
+				ConstructorHelpers::FObjectFinderOptional<UTexture2D> BillboardTexture;
+				FName ID_Info;
+				FText NAME_Info;
+				FConstructorStatics()
+					: BillboardTexture(TEXT("/Engine/EditorResources/S_Actor"))
+					, ID_Info(TEXT("Info"))
+					, NAME_Info(NSLOCTEXT("BillboardCategory", "Info", "Info")) {}
+			};
+			static FConstructorStatics ConstructorStatics;
+			BillboardComponent->Sprite = ConstructorStatics.BillboardTexture.Get();
+			BillboardComponent->SpriteInfo.Category = ConstructorStatics.ID_Info;
+			BillboardComponent->SpriteInfo.DisplayName = ConstructorStatics.NAME_Info;
+			BillboardComponent->bIsScreenSizeScaled = true;
+			BillboardComponent->bEnableAutoLODGeneration = false;
+		}
+		if (ArrowComponent)
+		{
+			ArrowComponent->bTreatAsASprite = true;
+			ArrowComponent->ArrowSize = 1.0f;
+			ArrowComponent->ArrowColor = FColor(255, 255, 255, 255);
+			ArrowComponent->SetUsingAbsoluteScale(true);
+			ArrowComponent->bIsScreenSizeScaled = true;
+			ArrowComponent->SetupAttachment(RootComponent);
+		}
+	}
+	bEnableAutoLODGeneration = false;
+
+	bIsSpatiallyLoaded = false;
+#endif // WITH_EDITORONLY_DATA
+	PrimaryActorTick.bCanEverTick = false;
+
+	bReplicates = true;
+
+	NetUpdateFrequency = 1.0f;
+
+	SetReplicatingMovement(true);
+
+	SetHidden(true);
+
+	SetCanBeDamaged(false);
+
+	bEnabled = true;
+}
+
+void AIDLevelActor::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+	
+}

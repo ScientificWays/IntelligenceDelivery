@@ -1,0 +1,27 @@
+// Scientific Ways
+
+#include "Animation/IDAnimInstance_ThirdPerson.h"
+
+UIDAnimInstance_ThirdPerson::UIDAnimInstance_ThirdPerson()
+{
+
+}
+
+//~ Begin Editor
+#if WITH_EDITOR
+void UIDAnimInstance_ThirdPerson::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent)
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& MemberPropertyName = InPropertyChangedEvent.MemberProperty->GetFName();
+
+		if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(UIDAnimInstance_ThirdPerson, DefaultStaticAnimationData))
+		{
+			ResetToDefaultStaticAnimationData();
+		}
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor

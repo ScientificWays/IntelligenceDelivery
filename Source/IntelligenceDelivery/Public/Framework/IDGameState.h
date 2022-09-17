@@ -1,0 +1,311 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "Framework/FrameworkTypes.h"
+
+#include "Gameplay/GameplayTypes.h"
+
+#include "IDGameState.generated.h"
+
+/**
+ * 
+ */
+UCLASS(Abstract, HideFunctions = "HasMatchStarted, HasMatchEnded, GetPlayerRespawnDelay")
+class INTELLIGENCEDELIVERY_API AIDGameState : public AGameStateBase
+{
+	GENERATED_BODY()
+
+public:
+
+	friend class AIDGameMode;
+
+	AIDGameState();
+	
+//~ Begin Initialize
+protected:
+	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+	void PostInitializeComponents() override; // AActor
+	void BeginPlay() override; // AActor
+//~ End Initialize
+
+//~ Begin PlayerState
+protected:
+	void AddPlayerState(APlayerState* InPlayerState) override; // AGameStateBase
+	void RemovePlayerState(APlayerState* InPlayerState) override; // AGameStateBase
+//~ End PlayerState
+
+//~ Begin Teams
+public:
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (GetByRef))
+	const TArray<FTeamData>& GetTeamDataArray() const { return TeamDataArray; }
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, BlueprintImplementableEvent, meta = (AutoCreateRefTerm = "InTeamName", DisplayName = "GetTeamInfo"))
+	void K2_GetTeamInfo(const FName& InTeamName, FText& OutDisplayName, FText& OutDescription, UTexture2D*& OutIcon);
+	
+	UFUNCTION(Category = Teams, BlueprintCallable)
+	void GetTeamPlayerInfo(AIDPlayerState* InPlayerState, FTeamPlayerInfo& OutInfo) const;
+
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	void GetTeamPlayerInfoArray(const FName& InTeamName, TArray<FTeamPlayerInfo>& OutArray, const bool bLocalPlayerFirst = true) const;
+
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (GetByRef, AutoCreateRefTerm = "InTeamName"))
+	const FTeamData& GetTeamData(const FName& InTeamName) const;
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	FTeamData& GetTeamDataEditable(const FName& InTeamName);
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	const TArray<FUniqueSlot>& GetTeamUniqueSlotArray(const FName& InTeamName) const;
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
+	const FUniqueSlot& GetTeamUniqueSlot(const FTeamIdentity& InTeamIdentity) const;
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
+	FUniqueSlot& GetTeamUniqueSlotEditable(const FTeamIdentity& InTeamIdentity);
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	void GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayableCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly) const;
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	void GetTeamUniqueSlotPlayerCharacterArray(const FName& InTeamName, TArray<APlayableCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly) const;
+	
+	UFUNCTION(BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	void GetTeamFreeUniqueSlotIndexArray(const FName& InTeamName, TArray<int32>& OutArray) const;
+
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	void GetTeamPlayerControllerArray(const FName& InTeamName, TArray<class AIDPlayerController*>& OutPlayerControllerArray) const;
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	void GetTeamPlayerStateArray(const FName& InTeamName, TArray<class AIDPlayerState*>& OutArray, const bool bSkipBotsWithoutPawn = true, const bool bSkipUniqueSlots = false) const;
+
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	int32 GetTeamHumanPlayerNum(const FName& InTeamName) const;
+	
+	UFUNCTION(Category = Teams, BlueprintCallable)
+	void GetTeamWithLeastHumanPlayers(FName& OutTeamName, const bool bNoSpectatorTeam = true);
+	
+	UFUNCTION(Category = Teams, BlueprintCallable)
+	void FilterTeamsHumanPlayers(TArray<FName>& OutTeamNameArray, const bool bNoSpectatorTeam = true);
+	
+	UFUNCTION(Category = Teams, BlueprintCallable)
+	void FilterTeamsFillPercentage(TArray<FName>& OutTeamNameArray, const bool bNoSpectatorTeam = true);
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	bool CanPlayerJoinTeam(class AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const;
+
+	UFUNCTION(Category = Teams, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InTeamIdentity", DisplayName = "CanPlayerJoinTeam"))
+	bool K2_CanPlayerJoinTeam(class AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const;
+	
+	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	class APlayableCharacter* GetPlayerCharacterFromRandomTeamUniqueSlot(const FName& InTeamName, const bool bHumansOnly) const;
+	
+	UFUNCTION(Category = Teams, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InObserverTeamIdentity, InTargetTeamIdentity", DisplayName = "ShowTeamBasedOcclusionOutline"))
+	bool K2_ShowTeamBasedOcclusionOutline(const FTeamIdentity& InObserverTeamIdentity, const FTeamIdentity& InTargetTeamIdentity, int32& OutOutlineID) const;
+	
+	UPROPERTY(Category = Teams, BlueprintAssignable)
+	FDefaultEventSignature OnTeamDataChanged;
+	
+protected:
+
+	UPROPERTY(ReplicatedUsing = OnRep_TeamDataArray)
+	TArray<FTeamData> TeamDataArray;
+
+	UFUNCTION()
+	virtual void OnRep_TeamDataArray();
+//~ End Teams
+	
+//~ Begin Flashlight
+public:
+
+	// Should be called from flashlight gameplay ability
+	UFUNCTION(Category = Flashlight, BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterActivateFlashlight"))
+	bool K2_CanCharacterActivateFlashlight(const TScriptInterface<class ICharacterInterface>& InCharacterInterface) const;
+
+	// Should be called from flashlight gameplay ability
+	UFUNCTION(Category = Flashlight, BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterDeactivateFlashlight"))
+	bool K2_CanCharacterDeactivateFlashlight(const TScriptInterface<class ICharacterInterface>& InCharacterInterface) const;
+//~ End Flashlight
+	
+//~ Begin Events
+public:
+
+	UFUNCTION(Category = Events, BlueprintCallable)
+	void OnCharacterReceivedDamage(AController* InTargetController, ACharacter* InTargetCharacter, ACharacter* InInstigatorCharacter, float InReceivedDamage);
+
+	UFUNCTION(Category = Events, BlueprintCallable)
+	void OnCharacterDie(AController* InDiedController, ACharacter* InDiedCharacter, ACharacter* InInstigatorCharacter);
+	
+	UFUNCTION(Category = Events, NetMulticast, Unreliable, BlueprintCallable, BlueprintCosmetic)
+	void ShowCharacterDieMessage(AController* InDiedController, AController* InInstigatorController);
+	
+	UFUNCTION(Category = Events, NetMulticast, Unreliable, BlueprintCosmetic)
+	void CreateWorldFX(const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
+	
+	UFUNCTION(Category = Events, BlueprintCallable, BlueprintAuthorityOnly)
+	void CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TArray<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypes, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
+	
+	UFUNCTION(Category = Events, BlueprintCallable, BlueprintAuthorityOnly)
+	void CreateFlashImpactOnly(const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
+//~ End Events
+
+//~ Begin Impact
+public:
+
+	UFUNCTION(Category = Impact, BlueprintCallable, BlueprintCosmetic)
+	void ClientCreateShootTracerImpactFX(const FHitResult& InHitResult, const FFirearmData& InFirearmData, const FRotator& InTracerRotation);
+	
+protected:
+	
+	UFUNCTION(Category = Impact, BlueprintImplementableEvent, meta = (DisplayName = "GetShootImpactDecalMaterial"))
+	void K2_GetShootImpactDecalMaterialAndFX(const FHitResult& InHitResult, const FFirearmData& InFirearmData, UMaterialInterface*& OutMaterial, UNiagaraSystem*& OutFX);
+
+	UPROPERTY(Category = Impact, EditAnywhere, BlueprintReadWrite)
+	float ShootImpactDecalLifeSpan;
+//~ End Impact
+	
+//~ Begin Phases
+public:
+
+	UFUNCTION(Category = Phases, BlueprintCallable, meta = (GetByRef))
+	const FName& GetCurrentPhase() const { return CurrentPhase; }
+
+protected:
+
+	UFUNCTION(Category = Phases, BlueprintImplementableEvent, BlueprintCosmetic, meta = (DisplayName = "OnPhaseChanged"))
+	void K2_OnPhaseChanged(const FName& InNewPhase);
+
+	UPROPERTY(ReplicatedUsing = OnRep_CurrentPhase)
+	FName CurrentPhase;
+	
+	UFUNCTION()
+	virtual void OnRep_CurrentPhase();
+//~ End Phases
+
+//~ Begin UI
+public:
+
+	UFUNCTION(Category = UI, BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetHUDWidgetClassForPlayer"))
+	TSubclassOf<class UIDHUDWidget> K2_GetHUDWidgetClassForPlayer(class AIDPlayerController* InPlayerController);
+
+	UFUNCTION(Category = UI, BlueprintCallable)
+	void UpdateLocalTeamHUDInfo(class APlayableCharacter* InPlayerCharacter = nullptr);
+//~ End UI
+
+//~ Begin PopUp
+public:
+
+	UFUNCTION(Category = PopUp, BlueprintCallable)
+	bool IsPopUpActive() const { return !PopUpInfo.Type.IsNone(); }
+
+	UFUNCTION(Category = PopUp, BlueprintCallable, meta = (GetByRef))
+	const FPopUpInfo& GetPopUpInfo() const { return PopUpInfo; }
+
+	UFUNCTION(Category = PopUp, BlueprintCallable)
+	void SetPopUpInfo(const FPopUpInfo& InPopUpInfo) { PopUpInfo = InPopUpInfo; }
+	
+	UPROPERTY(Category = PopUp, BlueprintAssignable)
+	FDefaultEventSignature OnPopUpInfoChanged;
+	
+protected:
+
+	UPROPERTY(ReplicatedUsing = OnRep_PopUpInfo)
+	FPopUpInfo PopUpInfo;
+
+	UFUNCTION()
+	virtual void OnRep_PopUpInfo();
+//~ End PopUp
+	
+//~ Begin ClassData
+public:
+
+	UFUNCTION(Category = ClassData, BlueprintCallable, meta = (GetByRef))
+	const FGameStateClassData& GetClassData() const
+	{
+		return ClassData;
+	}
+protected:
+
+	UPROPERTY(EditDefaultsOnly, Category = ClassData)
+	FGameStateClassData ClassData;
+//~ End ClassData
+	
+//~ Begin GhostMode
+public:
+
+	UFUNCTION(BlueprintCallable, Category = GhostMode)
+	bool IsGhostModeLocked() const
+	{
+		return bGhostModeLocked;
+	}
+
+	UFUNCTION(BlueprintCallable, Category = GhostMode)
+	void SetGhostModeLocked(bool InValue);
+	
+protected:
+	
+	UPROPERTY(Replicated)
+	bool bGhostModeLocked;
+//~ End GhostMode
+	
+//~ Begin Interact
+public:
+
+	UFUNCTION(Category = Interact, BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetInteractMaxDistance"))
+	float K2_GetInteractMaxDistance() const;
+//~ End Interact
+	
+//~ Begin Miscellaneous
+public:
+	
+	UFUNCTION(Category = Miscellaneous, BlueprintCallable, meta = (GetByRef))
+	const TArray<FName>& GetPlayersStatTypes() const { return PlayerStatTypes; }
+	
+protected:
+
+	// Stat types used to get AIDPlayerState stats and build UI
+	UPROPERTY(Category = Miscellaneous, EditDefaultsOnly)
+	TArray<FName> PlayerStatTypes;
+//~ End Miscellaneous
+
+//~ Begin Cached
+public:
+
+	UFUNCTION(Category = Cached, BlueprintCallable)
+	class AIDPlayerController* GetLocalPlayerController() const
+	{
+		return LocalPlayerController;
+	}
+	
+	UFUNCTION(BlueprintCallable, Category = Cached)
+	void SetLocalPlayerController(class AIDPlayerController* InPlayerController)
+	{
+		LocalPlayerController = InPlayerController;
+	}
+
+protected:
+
+	UPROPERTY()
+	TObjectPtr<class AIDPlayerController> LocalPlayerController;
+//~ End Cached
+
+//~ Begin Tags
+protected:
+	FGameplayTag DurationTag;
+//~ End Tags
+
+//~ Begin DataAssets
+public:
+
+	// Default variable used in editor preview mode
+	UPROPERTY(Category = DataAssets, Replicated, EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<class UGameModeDataAsset> GameModeDataAsset;
+
+	// Default variable used in editor preview mode
+	UPROPERTY(Category = DataAssets, Replicated, EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<class UConfigDataAsset> ConfigDataAsset;
+//~ End DataAssets
+};

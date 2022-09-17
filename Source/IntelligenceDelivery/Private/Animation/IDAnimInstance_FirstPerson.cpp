@@ -1,0 +1,31 @@
+// Scientific Ways
+
+#include "Animation/IDAnimInstance_FirstPerson.h"
+
+UIDAnimInstance_FirstPerson::UIDAnimInstance_FirstPerson()
+{
+	bUseAlternativeBasePose = false;
+
+	CurrentAlternativeBasePoseBlendTime = 0.1f;
+
+	bEnableIdleAnimation = true;
+}
+
+//~ Begin Editor
+#if WITH_EDITOR
+void UIDAnimInstance_FirstPerson::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(UIDAnimInstance_FirstPerson, DefaultStaticAnimationData))
+		{
+			ResetToDefaultStaticAnimationData();
+		}
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor

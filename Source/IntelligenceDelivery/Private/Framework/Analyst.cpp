@@ -1,0 +1,529 @@
+// Scientific Ways
+
+#include "Framework/Analyst.h"
+
+#include "Async/Async.h"
+
+#include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/NonPlayableCharacter.h"
+#include "Gameplay/AI/IDAIController.h"
+
+#include "Framework/IDGameMode.h"
+#include "Framework/IDGameState.h"
+
+#include "Mapping/PathNode.h"
+#include "Mapping/SquadHint_Defence.h"
+
+AAnalyst::AAnalyst()
+{
+	PrimaryActorTick.bCanEverTick = true;
+
+	PrimaryActorTick.bStartWithTickEnabled = true;
+
+	PrimaryActorTick.TickInterval = 1.0f;
+
+	SetCanBeDamaged(false);
+
+	bNetLoadOnClient = false;
+
+	SetReplicates(false);
+
+	SetReplicatingMovement(false);
+
+	NPCCounterResetTime = 30.0f;
+
+	MaxLoudnessValue = 2.0f;
+}
+
+//~ Begin Initialize
+void AAnalyst::PostInitializeComponents() // AActor
+{
+	Super::PostInitializeComponents();
+
+	IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+	check(IDGameState);
+
+	IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+
+	check(IDGameMode);
+}
+
+void AAnalyst::BeginPlay() // AActor
+{
+	Super::BeginPlay();
+
+	
+}
+
+// Tick interval is 1.0f
+void AAnalyst::Tick(float InDeltaTime) // AActor
+{
+	Super::Tick(InDeltaTime);
+
+	if (bAnalyseNPC)
+	{
+		AnalyseNPCTick(InDeltaTime);
+	}
+	if (bAnalyseLoudness)
+	{
+		AnalyseLoudnessTick(InDeltaTime);
+	}
+	AnalysePawnMovementTick();
+
+	AnalyseDefenceTargetsTick(InDeltaTime);
+}
+//~ End Initialize
+
+//~ Begin NPCs
+void AAnalyst::OnNPCSpawn(ANonPlayableCharacter* InCharacter)
+{
+	++NPCSpawnedRecently;
+}
+
+void AAnalyst::OnNPCDie(ANonPlayableCharacter* InCharacter)
+{
+	++NPCDiedRecently;
+}
+
+void AAnalyst::AnalyseNPCTick(float InDeltaTime)
+{
+	if (NPCCounterResetTimeLeft < InDeltaTime)
+	{
+		NPCSpawnedRecently = 0;
+
+		NPCDiedRecently = 0;
+
+		NPCCounterResetTimeLeft = NPCCounterResetTime;
+	}
+	else
+	{
+		NPCCounterResetTimeLeft -= InDeltaTime;
+	}
+}
+
+void AAnalyst::AnalyseDefenceTargetsTick(float InDeltaTime)
+{
+	if (DefenceTargetsUpdateTimeLeft < InDeltaTime)
+	{
+		DefenceTargetsUpdateTimeLeft = DefenceTargetsUpdateTimer;
+
+		
+
+	}
+	else
+	{
+		DefenceTargetsUpdateTimeLeft -= InDeltaTime;
+	}
+}
+
+void AAnalyst::GetRelevantDefenceHints(TArray<ASquadHint_Defence*>& OutDefenceTargetArray)
+{
+	TArray<AActor*> DefenseHintActorArray;
+
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), ASquadHint_Defence::StaticClass(), DefenseHintActorArray);
+
+	ASquadHint_Defence* CurrDefenceHint;
+
+	for (AActor* DefenseHintActor : DefenseHintActorArray)
+	{
+		CurrDefenceHint = Cast<ASquadHint_Defence>(DefenseHintActor);
+
+		if (CurrDefenceHint->IsRelevant(GetCurrentPathPercentage()))
+		{
+			OutDefenceTargetArray.Add(CurrDefenceHint);
+		}
+	}
+}
+
+ASquadHint_Defence* AAnalyst::TakeRelevantDefenceTarget(APawn* InInquiringPawn)
+{
+	if (InInquiringPawn)
+	{
+		if (AIDAIController* InquiringController = Cast<AIDAIController>(InInquiringPawn->GetController()))
+		{
+			ASquadHint_Defence* OutDefenceTardet = nullptr;
+
+			if (InquiringController->StoredDefenceTarget == nullptr)
+			{
+				TArray<ASquadHint_Defence*> SortedRelevantDefenceHintArray;
+
+				GetRelevantDefenceHints(SortedRelevantDefenceHintArray);
+
+				SortedRelevantDefenceHintArray.Sort([&InInquiringPawn](ASquadHint_Defence& InFirst, ASquadHint_Defence& InSecond)
+				{
+					return (InFirst.GetDefenderPawnArray().Num() < InSecond.GetDefenderPawnArray().Num()) 
+					   || ((InFirst.GetDefenderPawnArray().Num() == InSecond.GetDefenderPawnArray().Num()) && (InFirst.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared() < (InSecond.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared());
+				});
+				for (ASquadHint_Defence* DefenseHint : SortedRelevantDefenceHintArray)
+				{
+					if (DefenseHint->IsNeedDefenderPawns())
+					{
+						OutDefenceTardet = DefenseHint;
+
+						break;
+					}
+				}
+				if (OutDefenceTardet) OutDefenceTardet->TryAddDefenderPawn(InInquiringPawn);
+
+				InquiringController->StoredDefenceTarget = OutDefenceTardet;
+
+				return OutDefenceTardet;
+			}
+			return InquiringController->StoredDefenceTarget;
+		}
+	}
+	return nullptr;
+}
+
+void AAnalyst::FreeDefenceTarget(APawn* InInquiringPawn)
+{
+	if (InInquiringPawn)
+	{
+		if (AIDAIController* InquiringController = Cast<AIDAIController>(InInquiringPawn->GetController()))
+		{
+			if (InquiringController->StoredDefenceTarget)
+			{
+				InquiringController->StoredDefenceTarget->RemoveDefenderPawn(InInquiringPawn);
+
+				InquiringController->StoredDefenceTarget = nullptr;
+			}
+		}
+	}
+}
+//~ End NPCs
+
+//~ Begin Mood
+float AAnalyst::GetPlayerMoodValuePreAdjust(APlayableCharacter* InPlayerCharacter) const
+{
+	return 0.0f;
+}
+//~ End Mood
+
+//~ Begin Loudness
+void AAnalyst::OnLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier)
+{
+	if (K2_ShouldSupressLoudEvents())
+	{
+		return;
+	}
+	const TMap<ELoudEventType, float>& LoudEventDefaultValues = IDGameMode->GetLoudEventDefaultValues();
+
+	float EventDefaultValue = LoudEventDefaultValues.FindRef(InLoudEventType);
+
+	CurrentLoudnessValue += EventDefaultValue * InMultiplier;
+
+	if (CurrentLoudnessValue >= 1.0f)
+	{
+		OnLoudnessExcess.Broadcast(InLoudEventType, InLoudLocation);
+	}
+	LastLoudLocation = InLoudLocation;
+
+	UE_LOG(LogAnalyst, Log, TEXT("OnLoudEvent() current loudness value %f"), CurrentLoudnessValue);
+}
+
+void AAnalyst::AnalyseLoudnessTick(float InDeltaTime)
+{
+	CurrentLoudnessValue = FMath::Clamp(CurrentLoudnessValue - 0.1f * InDeltaTime, 0.0f, MaxLoudnessValue);
+}
+//~ End Loudness
+
+//~ Begin Items
+float AAnalyst::GetCurrentItemSpawnBonus() const
+{
+	return 0.0f;
+}
+//~ End Items
+
+//~ Begin Path
+void AAnalyst::SetCurrentPathPercentage(float InPercentage)
+{
+	CurrentPathPercentage = InPercentage;
+}
+
+void AAnalyst::SetAnalysisPathData(TArray<APathNode*> InUnsortedPathNodeArray)
+{
+	SortedPathNodeArray = InUnsortedPathNodeArray;
+
+	SortedPathNodeArray.Sort([](const APathNode& InFirst, const APathNode& InSecond)
+	{
+		return InFirst.GetPathFraction() < InSecond.GetPathFraction();
+	});
+}
+
+void AAnalyst::GetAnalysisPathFraction(const TArray<AActor*>& InCheckActorArray, TArray<float>& OutPathFractionArray)
+{
+	if (SortedPathNodeArray.Num())
+	{
+		for (AActor* SampleActor : InCheckActorArray)
+		{
+			float WeightedFraction = UGameplayFunctionLibrary::GetPathNodeWeightedFraction(this, SampleActor->GetActorLocation(), SortedPathNodeArray);
+
+			OutPathFractionArray.Add(WeightedFraction);
+		}
+	}
+}
+
+FVector AAnalyst::GetSimplifiedDirection2D(const FVector& InDirection)
+{
+	FVector OutSimplifiedDirection;
+
+	double MinAngle = 10000;
+
+	FVector CurrDirection;
+
+	double CurrAngle = NULL;
+
+	for (int32 i = 0; i < 8; i++)
+	{
+		CurrDirection = FRotator(0.0f, i * 45.f, 0.0f).RotateVector(FVector(1.0f, 0.0f, 0.0f));
+
+		CurrAngle = FMath::Acos((CurrDirection).CosineAngle2D(InDirection));
+
+		if (CurrAngle < MinAngle)
+		{
+			MinAngle = CurrAngle;
+
+			OutSimplifiedDirection = CurrDirection;
+		}
+	}
+	return OutSimplifiedDirection;
+}
+
+// Returns impact points of 5 traces every 45 degrees from InPointFrom, where InDirection is direction of 3rd trace
+void AAnalyst::GetTraceImpactPointsAhead(TArray<FVector>& OutImpactPointArray, const FVector& InPointFrom, const FVector& InDirection)
+{
+	if (OutImpactPointArray.Num() != 5)
+	{
+		OutImpactPointArray.Empty();
+
+		OutImpactPointArray.Init(FVector(), 5);
+	}
+	UWorld* World = GetWorld();
+
+	FVector Start = InPointFrom;
+
+	float MaxTraceSize = 10000.f;
+
+	for (int32 CurrRotationIndex = -2; CurrRotationIndex <= 2; CurrRotationIndex++)
+	{
+		FVector TraceDirection = FRotator(0.f, CurrRotationIndex * 45.f, 0.f).RotateVector(InDirection);
+
+		FVector End = TraceDirection * MaxTraceSize + Start;
+
+		FHitResult HitResult;
+
+		if (World->LineTraceSingleByChannel(HitResult, Start, End, ECC_GameTraceChannel5))
+		{
+			OutImpactPointArray[CurrRotationIndex + 2] = HitResult.ImpactPoint;
+		}
+		else OutImpactPointArray[CurrRotationIndex + 2] = End;
+	}
+}
+
+// OutArray: [0] - Most early and possible location, further descending 
+void AAnalyst::GetNextPossibleGroupLocationArray(const TArray<APlayableCharacter*>& InGroupActorArray, float InDisplacementLength, TArray<FVector>& OutLocationArray)
+{
+	OutLocationArray.Empty();
+
+	FVector GroupCenter = GetGroupCenter(InGroupActorArray);
+
+	float CurrDisplacement = 0;
+
+	FVector CurrMovingDirection = GetCurrentGroupMovingDirection(InGroupActorArray);
+
+	if (CurrMovingDirection == FVector::ZeroVector) return;
+
+	TArray<FVector> ImpactPointAheadArray;
+
+	FVector CurrPossibleLocation = GroupCenter;
+
+	UNavigationSystemV1* NavigationSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem());
+
+	float NextPossibleLocationStep = 500.f;
+
+	float NextPossibleLocationSquaredStep = 250000.f;
+
+	while (CurrDisplacement < InDisplacementLength)
+	{
+		FVector NextPossibleMovingDirection;
+
+		float CurrTraceLength = NULL;
+
+		// DS - Directionally Suitable
+
+		float MaxDSTraceLength = MIN_flt;
+
+		FNavLocation NavigableProjection;
+
+		FVector NextDSPossibleLocation = FVector::ZeroVector;
+
+		GetSimplifiedDirection2D(CurrMovingDirection);
+
+		GetTraceImpactPointsAhead(ImpactPointAheadArray, CurrPossibleLocation, CurrMovingDirection);
+
+		for (int32 i = 0; i < 5; i++)
+		{
+			NextPossibleMovingDirection = ImpactPointAheadArray[i] - CurrPossibleLocation;
+
+			CurrTraceLength = (NextPossibleMovingDirection).Size();
+
+			NextPossibleMovingDirection.Normalize();
+
+			if (CurrTraceLength > MaxDSTraceLength && NavigationSystem->ProjectPointToNavigation(NextPossibleMovingDirection * NextPossibleLocationStep + CurrPossibleLocation, NavigableProjection))
+			{
+				MaxDSTraceLength = CurrTraceLength;
+
+				NextDSPossibleLocation = NavigableProjection.Location + FVector(0.f, 0.f, 100.f);
+			}
+		}
+		if (NextDSPossibleLocation == FVector::ZeroVector) return;
+
+		CurrMovingDirection = NextDSPossibleLocation - CurrPossibleLocation;
+
+		CurrMovingDirection.Normalize();
+
+		CurrDisplacement = (CurrPossibleLocation - GroupCenter).Size();
+
+		CurrPossibleLocation = NextDSPossibleLocation;
+
+		if (OutLocationArray.Num() > 1000) return;
+
+		if (OutLocationArray.Num() > 10)
+		{
+			for (int32 i = OutLocationArray.Num() - 11; i < OutLocationArray.Num() - 6; i++)
+			{
+				if ((CurrPossibleLocation - OutLocationArray[i]).SizeSquared() < NextPossibleLocationSquaredStep)
+				{
+					/* Is wrong way! */ return;
+				}
+			}
+		}
+		OutLocationArray.Add(CurrPossibleLocation);
+	}
+}
+
+FVector AAnalyst::GetGroupCenter(const TArray<APlayableCharacter*>& InGroupActorArray)
+{
+	FVector OutGroupCenter = FVector::ZeroVector;
+
+	for (int32 i = 0; i < InGroupActorArray.Num(); i++)
+	{
+		OutGroupCenter += InGroupActorArray[i]->GetActorLocation();
+	}
+	return (OutGroupCenter / (InGroupActorArray.Num() != 0 ? InGroupActorArray.Num() : 1));
+}
+
+FVector AAnalyst::GetCurrentGroupMovingDirection(const TArray<APlayableCharacter*>& InGroupCharacterArray)
+{
+	FVector OutDirection = FVector::ZeroVector;
+
+	for (APlayableCharacter* GroupCharacter : InGroupCharacterArray)
+	{
+		OutDirection += GroupCharacter->GetMovementComponent()->Velocity;
+	}
+	OutDirection.Normalize();
+
+	return OutDirection;
+}
+//~ End Path
+
+//~ Begin Speed
+const FPawnMovementData* AAnalyst::TryAddPawnToSpeedAnalysis(APawn* InPawn)
+{
+	if (InPawn)
+	{
+		for (int32 i = 0; i < PawnMovementDataArray.Num(); i++)
+		{
+			if (PawnMovementDataArray[i].Pawn == InPawn)
+			{
+				PawnMovementDataArray[i].UpdateTime = GetWorld()->TimeSeconds;
+
+				return &PawnMovementDataArray[i];
+			}
+		}
+		FPawnMovementData* NewPawnMovementData = new FPawnMovementData(InPawn, LastUsedRecordsTimeDepth / LastPawnLocationRecordFrequency);
+
+		NewPawnMovementData->LastLocationArray[0] = InPawn->GetActorLocation();
+
+		PawnMovementDataArray.Add(*NewPawnMovementData);
+
+		return NewPawnMovementData;
+	}
+	return nullptr;
+}
+
+void AAnalyst::AnalysePawnMovementTick()
+{
+	float WorldTimeSeconds = GetWorld()->TimeSeconds;
+
+	// Forgetting old data
+	for (int32 i = 0; i < PawnMovementDataArray.Num(); i++)
+	{
+		if (WorldTimeSeconds - PawnMovementDataArray[i].UpdateTime > AnalysisPawnSpeedForgetTimer)
+		{
+			PawnMovementDataArray.RemoveAtSwap(i);
+
+			i--;
+
+			continue;
+		}
+	}
+	if (WorldTimeSeconds - LastPawnLocationRecordTime > LastPawnLocationRecordFrequency)
+	{
+		for (int32 i = 0; i < PawnMovementDataArray.Num(); i++)
+		{
+			if (!PawnMovementDataArray[i].Pawn) continue;
+
+			bool HasZeroVector = false;
+
+			for (int32 LocIndex = 0; LocIndex < PawnMovementDataArray[i].LastLocationArray.Num() - 1; LocIndex++)
+			{
+				if (PawnMovementDataArray[i].LastLocationArray[LocIndex] == FVector::ZeroVector)
+				{
+					HasZeroVector = true;
+
+					PawnMovementDataArray[i].LastLocationArray[LocIndex] = PawnMovementDataArray[i].Pawn->GetActorLocation();
+
+					break;
+				}
+			}
+			if (!HasZeroVector)
+			{
+				for (int32 LocIndex = 1; LocIndex < PawnMovementDataArray[i].LastLocationArray.Num(); LocIndex++)
+				{
+					PawnMovementDataArray[i].LastLocationArray[LocIndex - 1] = PawnMovementDataArray[i].LastLocationArray[LocIndex];
+				}
+				PawnMovementDataArray[i].LastLocationArray[PawnMovementDataArray[i].LastLocationArray.Num() - 1] = PawnMovementDataArray[i].Pawn->GetActorLocation();
+			}
+			float PathDist = 0;
+
+			int32 ValidPathFractionNum = -1;
+
+			for (int32 LocIndex = 0; LocIndex < PawnMovementDataArray[i].LastLocationArray.Num(); LocIndex++)
+			{
+				if (PawnMovementDataArray[i].LastLocationArray[LocIndex] != FVector::ZeroVector)
+				{
+					ValidPathFractionNum++;
+
+					if (LocIndex > 0) PathDist += (PawnMovementDataArray[i].LastLocationArray[LocIndex] - PawnMovementDataArray[i].LastLocationArray[LocIndex - 1]).Size();
+				}
+				else break;
+			}
+			if (ValidPathFractionNum > 0)
+			{
+				PawnMovementDataArray[i].AverageSpeed = (PathDist / ValidPathFractionNum) / LastPawnLocationRecordFrequency;
+			}
+		}
+	}
+	LastPawnLocationRecordTime = WorldTimeSeconds;
+}
+
+float AAnalyst::GetPawnAverageSpeed(APawn* InPawn)
+{
+	const FPawnMovementData* PawnMovementData = TryAddPawnToSpeedAnalysis(InPawn);
+
+	return PawnMovementData->AverageSpeed;
+}
+//~ End Speed
