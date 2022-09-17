@@ -1,0 +1,88 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "Framework/FrameworkTypes.h"
+
+#include "FrameworkFunctionLibrary.generated.h"
+
+/**
+ * 
+ */
+UCLASS()
+class INTELLIGENCEDELIVERY_API UFrameworkFunctionLibrary : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+
+public:
+
+//~ Begin Initialize
+	UFUNCTION(Category = Initialize, BlueprintCallable)
+	static void Reset();
+//~ End Initialize
+
+//~ Begin State
+	UFUNCTION(Category = State, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	static bool IsClient(const UObject* InWorldContextObject);
+
+	UFUNCTION(Category = State, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	static bool IsListenServer(const UObject* InWorldContextObject);
+//~ End State
+
+//~ Begin Arrays
+	UFUNCTION(Category = Arrays, BlueprintCallable, BlueprintPure)
+	static int32 GetRandomIndexFromWeightArray(const TArray<float>& InArray);
+	
+	UFUNCTION(Category = Arrays, BlueprintCallable, BlueprintPure)
+	static void GetUniqueRandomElementsFromArray(const TArray<FName>& InArray, int32 InNum, TArray<FName>& OutArray);
+//~ Begin Arrays
+
+//~ Begin Mapping
+	UFUNCTION(Category = Mapping, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static void InitMappingActors(const UObject* InWorldContextObject);
+//~ End Mapping
+
+//~ Begin Input
+	UFUNCTION(Category = Input, BlueprintCallable)
+	static void ReloadInputConfig();
+
+	UFUNCTION(Category = Input, BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InActionName"))
+	static FInputActionKeyMapping InputChordToInputAction(const FName& InActionName, const FInputChord& InInputChord);
+
+	UFUNCTION(Category = Input, BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InActionName"))
+	static FInputChord InputActionToInputChord(const FInputActionKeyMapping& InInputAction);
+
+	UFUNCTION(Category = Input, BlueprintCallable, meta = (AutoCreateRefTerm = "InActionName"))
+	static void SetActionInputChord(const FName& InActionName, const FInputChord& InInputChord);
+	
+	UFUNCTION(Category = Input, BlueprintCallable, meta = (AutoCreateRefTerm = "InAxisName"))
+	static void SetAxisInputKey(const FName& InAxisName, FKey InKey, float InScale);
+//~ End Input
+
+//~ Begin Materials
+	UFUNCTION(Category = Materials, BlueprintCallable)
+	static float GetMaterialScalarParameterValue(UMaterialInterface* InMaterialInterface, FName InParameterName, EMaterialParameterAssociation InParameterAssociation);
+//~ End Materials
+
+//~ Begin Editor
+#if WITH_EDITOR
+	static void CheckStaticMeshFullOverlap(UStaticMeshComponent* InStaticMeshComponent);
+	static void TryFixStaticMeshDynamicMaterial(UStaticMeshComponent* InStaticMeshComponent);
+
+	static void GetOriginOffsetFromStaticMesh(FVector& OutOffset, UStaticMeshComponent* InStaticMeshComponent);
+	static void ApplyOriginOffsetToStaticMesh(const FVector& InOffset, UStaticMeshComponent* InStaticMeshComponent);
+	static void GetOrInitMaterialDataFromStaticMesh(FGeometryMaterialData& OutData, UStaticMeshComponent* InStaticMeshComponent);
+	static void ApplyMaterialDataToStaticMesh(const FGeometryMaterialData& InData, UStaticMeshComponent* InStaticMeshComponent);
+#endif // WITH_EDITOR
+//~ End Editor
+
+//~ Begin Cached
+	static class AMapSettings* MapSettingsActor;
+
+	static TArray<class AMapPointSpawn*> SpawnActorArray;
+
+	static TArray<class AMapAreaSafe*> SafeAreaActorArray;
+//~ End Cached
+};

@@ -1,0 +1,371 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "Gameplay/AbilitySystem/IDASC_Base.h"
+
+#include "IDASC_Character.generated.h"
+
+USTRUCT(BlueprintType)
+struct FCharacterMontageData_Replicated
+{
+	GENERATED_BODY()
+		
+	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
+	FCharacterMontageData MontageData;
+
+	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadWrite)
+	float TimeMul = 1.0f;
+
+	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadWrite)
+	float StartTime = 0.0f;
+
+	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadWrite)
+	float FirstPersonCameraShakeScale = 1.0f;
+};
+
+USTRUCT(BlueprintType)
+struct FCharacterMontageSlotData
+{
+	GENERATED_BODY()
+		
+	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
+	FCharacterMontageData_Replicated AnimationData;
+
+	UPROPERTY(Category = Time, EditAnywhere, BlueprintReadWrite)
+	FTimerHandle AutoRemoveHandle;
+
+	FCharacterMontageSlotData(const FCharacterMontageData_Replicated& InReplicatedData = FCharacterMontageData_Replicated(), const FTimerHandle& InAutoRemoveHandle = FTimerHandle()) : AnimationData(InReplicatedData), AutoRemoveHandle(InAutoRemoveHandle) {}
+};
+
+/**
+ * 
+ */
+UCLASS()
+class INTELLIGENCEDELIVERY_API UIDASC_Character : public UIDASC_Base
+{
+	GENERATED_BODY()
+
+public:
+
+	UIDASC_Character();
+	
+//~ Begin Replication
+protected:
+	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
+
+//~ Begin Initialize
+public:
+	void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
+protected:
+	void OnRegister() override; // UActorComponent
+//~ End Initialize
+
+//~ Begin Info
+public:
+	
+	UFUNCTION(Category = Info, BlueprintCallable)
+	const TArray<FName>& GetRelevantItemArray() const { return RelevantItemArray; }
+	
+	UFUNCTION(Category = Info, BlueprintCallable)
+	void UpdateRelevantItemArray();
+	
+	UPROPERTY(Category = Info, BlueprintAssignable)
+	FDefaultEventSignature OnUpdateRelevantItemArrayDelegate;
+
+protected:
+
+	UPROPERTY(Category = Info, EditDefaultsOnly, BlueprintReadOnly)
+	int32 MaxRelevantItemNum;
+
+	UPROPERTY()
+	TArray<FName> RelevantItemArray;
+//~ End Info
+
+//~ Begin Attributes
+protected:
+	virtual void OnHealthChanged(const FOnAttributeChangeData& InData) override; // UIDASC_Base
+	virtual void OnMaxWalkSpeedChanged(const FOnAttributeChangeData& InData);
+	virtual void OnMaxWalkSpeedCrouchedChanged(const FOnAttributeChangeData& InData);
+	virtual void OnMaxAccelerationChanged(const FOnAttributeChangeData& InData);
+	virtual void OnBrakingDecelerationWalkingChanged(const FOnAttributeChangeData& InData);
+	virtual void OnGravityScaleChanged(const FOnAttributeChangeData& InData);
+	virtual void OnAirControlChanged(const FOnAttributeChangeData& InData);
+
+	FDelegateHandle MaxWalkSpeedChangedDelegateHandle;
+	FDelegateHandle MaxWalkSpeedCrouchedChangedDelegateHandle;
+	FDelegateHandle MaxAccelerationChangedDelegateHandle;
+	FDelegateHandle BrakingDecelerationWalkingChangedDelegateHandle;
+	FDelegateHandle GravityScaleChangedDelegateHandle;
+	FDelegateHandle AirControlChangedDelegateHandle;
+//~ End Attributes
+
+//~ Begin ViewTarget
+public:
+	void NotifyBecomeViewTarget(APlayerController* InPlayerController) override; // UIDASC_Base
+	void NotifyEndViewTarget(APlayerController* InPlayerController) override; // UIDASC_Base
+//~ End ViewTarget
+
+//~ Begin Inventory
+public:
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void SetInventoryDisable(const bool bNewState);
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void InitInventoryData(int32 InSlotNum);
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	const FInventoryData& GetInventoryData() const { return InventoryData; }
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	const FInventorySlot& GetInventorySlot(ESlotType InSlotType) const;
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	const FInventoryItem& GetInventoryItem(ESlotType InSlotType) const;
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	const FItemCache& GetInventoryItemCache(ESlotType InSlotType) const;
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	UStaticMeshComponent* GetInventoryInactiveItemMesh(int32 InSlotIndex) const;
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	class UFirstPersonMeshComponent* GetFirstPersonActiveItemMesh() const;
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	USkeletalMeshComponent* GetThirdPersonActiveItemMesh() const;
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	class UIDAnimInstance_Item* GetFirstPersonActiveItemAnimInstance() const;
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	class UIDAnimInstance_Item* GetThirdPersonActiveItemAnimInstance() const;
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void SetInventoryItem(ESlotType InSlotType, const FInventoryItem& InNewItem);
+
+	UFUNCTION(Category = Inventory, BlueprintCallable, BlueprintPure)
+	void GetConsumableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges);
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void SetConsumableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges);
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable, BlueprintPure)
+	void GetPlaceableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges);
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void SetPlaceableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges);
+	
+	UFUNCTION(Server, Unreliable)
+	void ServerTryGiveItem(const FInventoryItem& InNewItem);
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	bool TryGiveItem(const FInventoryItem& InNewItem);
+
+	UFUNCTION(Server, Unreliable)
+	void ServerTryDropItem(ESlotType InSlotType);
+
+	UFUNCTION(Category = Inventory, BlueprintCallable, BlueprintAuthorityOnly)
+	void TryDropItem(ESlotType InSlotType);
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void RemoveAllItems(const bool bDrop);
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void TryUpdateInventoryWidget(int32 InTargetSlotIndex = -1);
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	bool TrySwitchToValidItem();
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	bool TrySwitchToItemBySlotIndex(int32 InSlotIndex);
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	bool TrySwitchToItemBySlotType(ESlotType InSlotType);
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	bool TrySwitchToItemByItemType(EItemType InItemType);
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	bool TrySwitchToItemScroll(const bool bScrollUp);
+	
+protected:
+	void CreateFirstPersonActiveItemMeshComponent(TObjectPtr<class UFirstPersonMeshComponent>& InMeshComponent);
+	void CreateThirdPersonActiveItemMeshComponent(TObjectPtr<USkeletalMeshComponent>& InMeshComponent);
+	void CreateIncativeItemMeshComponent(TObjectPtr<UStaticMeshComponent>& InMeshComponent);
+	
+	UFUNCTION()
+	bool HolsterActiveItemAndRequestSwitch(int32 InSlotIndex);
+	
+	UFUNCTION(Server, Unreliable)
+	void ServerHolsterAndSwitchActiveItem(int32 InSlotIndex);
+
+	UFUNCTION()
+	void ServerSwitchActiveItem(int32 InSlotIndex);
+	
+	UFUNCTION(/*Category = Inventory, BlueprintCallable*/)
+	void OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex);
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void UpdateLocalInventoryData();
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void UpdateItemCache(int32 InSlotIndex);
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void UpdateFirstThirdPersonActiveItemMesh();
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void UpdateThirdPersonInactiveItemMesh(int32 InSlotIndex);
+
+	UPROPERTY(Category = Callbacks, EditDefaultsOnly, BlueprintReadOnly)
+	EInventoryType InventoryType; // TODO: support for this
+	
+	UPROPERTY()
+	bool bInventoryLock;
+
+	UPROPERTY(ReplicatedUsing = OnRep_InventoryData)
+	FInventoryData InventoryData;
+
+	FTimerHandle HolsterDelayHandle;
+
+	UFUNCTION()
+	virtual void OnRep_InventoryData();
+//~ End Inventory
+
+//~ Begin Aim
+protected:
+
+	UFUNCTION(Category = Aim, BlueprintCallable)
+	void EnableCameraAimModifierIfLocal();
+
+	UFUNCTION(Category = Aim, BlueprintCallable)
+	void DisableCameraAimModifierIfLocal();
+	
+	UPROPERTY(Category = Aim, BlueprintReadOnly)
+	bool bCameraAimModifierEnabled;
+//~ End Aim
+
+//~ Begin Scope
+public:
+
+	UFUNCTION(Category = Scope, BlueprintCallable)
+	void UpdateScopeMaterialState();
+
+protected:
+
+	UFUNCTION(Category = Scope, BlueprintCallable)
+	void InitScopeSceneCaptureComponent();
+
+	UFUNCTION(Category = Scope, BlueprintCallable)
+	void EnableScopeMaterialUpdate(float InScopeFOV);
+
+	UFUNCTION(Category = Scope, BlueprintCallable)
+	void DisableScopeMaterialUpdate();
+
+	UPROPERTY(Category = Scope, BlueprintReadOnly)
+	USceneCaptureComponent2D* ScopeSceneCaptureComponent;
+
+	UPROPERTY(Category = Scope, EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UTextureRenderTarget2D> ScopeRenderTarget;
+//~ End Scope
+	
+//~ Begin Animation
+public:
+
+	UFUNCTION(Category = Animation, BlueprintCallable)
+	void TryPlayAnimation(int32 InSlotIndex, const FCharacterMontageData_Replicated& InReplicatedData);
+
+	UFUNCTION(Category = Animation, BlueprintCallable)
+	void TryStopActiveAnimation(int32 InSlotIndex, float InBlendOutTime = 0.25f);
+
+	UFUNCTION(Category = Animation, BlueprintCallable, BlueprintCosmetic)
+	void TryClearReplicatedAnimationSlot(int32 InSlotIndex);
+
+protected:
+	
+	UFUNCTION(NetMulticast, Unreliable, BlueprintCosmetic)
+	void MulticastPlayAnimation(int32 InSlotIndex, const FCharacterMontageData_Replicated& InReplicatedData);
+
+	UFUNCTION(NetMulticast, Unreliable, BlueprintCosmetic)
+	void MulticastStopAnimation(int32 InSlotIndex, float InBlendOutTime);
+
+	virtual float PlayReplicatedAnimation(const FCharacterMontageData_Replicated& InReplicatedData);
+	virtual void StopReplicatedAnimation(const FCharacterMontageData_Replicated& InReplicatedData, float InBlendOutTime);
+	
+	UPROPERTY(Category = Animation, EditAnywhere, BlueprintReadOnly)
+	TSubclassOf<class UIDAnimInstance_Item> ItemAnimInstanceClass;
+
+	UPROPERTY(Category = Animation, BlueprintReadOnly)
+	TMap<int32, FCharacterMontageSlotData> ReplicatedAnimationSlotMap;
+//~ End Animation
+	
+//~ Begin Firearm
+public:
+	const FFirearmData& GetRelevantFirearmData() const override; // UIDASC_Base
+	void GetRelevantFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
+	void SetRelevantFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) override; // UIDASC_Base
+	float GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const override; // UIDASC_Base
+	
+	UFUNCTION(Category = Inventory, BlueprintCallable, BlueprintPure)
+	void GetSlotFirearmAmmo(ESlotType InSlotType, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo);
+
+	UFUNCTION(Category = Inventory, BlueprintCallable)
+	void SetSlotFirearmAmmo(ESlotType InSlotType, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo);
+
+protected:
+	void OnShoot() override; // UIDASC_Base
+//~ End Firearm
+	
+//~ Begin Tracers
+public:
+	FVector GetTracerShootMuzzleFlashLocation() const override; // UIDASC_Base
+//~ End Tracers
+
+//~ Begin Abilities
+protected:
+	FGameplayAbilitySpecHandle ShoveAbilityHandle;
+//~ End Abilities
+	
+//~ Begin Cached
+public:
+
+	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	ACharacter* OwnerCharacter;
+
+	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	TScriptInterface<class ICharacterInterface> CharacterInterface;
+//~ End Cached
+
+//~ Begin Tags
+public:
+	FGameplayTag AbilityItemTag;
+	FGameplayTag BlockItemTag;
+	FGameplayTag AimingTag;
+	FGameplayTag ReloadingTag;
+//~ End Tags
+
+//~ Begin Flashlight
+public:
+
+	UFUNCTION(Category = Flashlight, BlueprintCallable)
+	bool IsFlashlightOn() const { return bFlashlightOn; }
+
+protected:
+	virtual void OnFlashlightOnTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+	virtual void UpdateFlashlightAttachment();
+
+	UFUNCTION()
+	virtual void OnFlashligtOn();
+
+	UFUNCTION()
+	virtual void OnFlashligtOff();
+
+	UPROPERTY()
+	bool bFlashlightOn;
+//~ End Flashlight
+};

@@ -1,0 +1,525 @@
+// Scientific Ways
+
+#include "Framework/IDPlayerController.h"
+
+#include "Framework/IDGameMode.h"
+#include "Framework/IDGameState.h"
+#include "Framework/IDPlayerState.h"
+#include "Framework/IDLocalPlayer.h"
+#include "Framework/IDCheatManager.h"
+#include "Framework/FrameworkFunctionLibrary.h"
+
+#include "Gameplay/AI/IDAIController.h"
+#include "Gameplay/AI/IDAIPerceptionComponent.h"
+#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/AbilitySystem/IDAttributeSet_Base.h"
+
+#include "Camera/IDPlayerCameraManager.h"
+
+#include "UI/IDHUDWidget.h"
+#include "UI/IDGameWidget.h"
+#include "UI/IDMenuWidget.h"
+
+AIDPlayerController::AIDPlayerController()
+{
+	//bAttachToPawn = true;
+
+	CheatClass = UIDCheatManager::StaticClass();
+
+	PlayerCameraManagerClass = AIDPlayerCameraManager::StaticClass();
+
+	IDAIPerceptionComponent = CreateDefaultSubobject<UIDAIPerceptionComponent>(TEXT("Perception Component"));
+	
+	SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("Sight Config"));
+
+	SightConfig->SightRadius = 6000.0f;
+	SightConfig->LoseSightRadius = 6100.0f;
+	SightConfig->PeripheralVisionAngleDegrees = 45.0f; // Cast<APlayableCharacter>(GetCharacter())->GetCameraComponent()->FieldOfView / 2;
+
+	SightConfig->DetectionByAffiliation.bDetectEnemies = true;
+	SightConfig->DetectionByAffiliation.bDetectFriendlies = true;
+	SightConfig->DetectionByAffiliation.bDetectNeutrals = true;
+
+	IDAIPerceptionComponent->SetDominantSense(*SightConfig->GetSenseImplementation());
+	IDAIPerceptionComponent->ConfigureSense(*SightConfig);
+}
+
+//~ Begin Initialize
+void AIDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	
+//~ Begin Initialize
+	DOREPLIFETIME(AIDPlayerController, ClassSelectArray);
+//~ End Initialize
+}
+
+void AIDPlayerController::PostInitializeComponents() // AActor
+{
+	Super::PostInitializeComponents();
+
+	if (!GetWorld() || !GetWorld()->IsGameWorld())
+	{
+		return;
+	}
+	//IDGameInstance = GetGameInstance<UIDGameInstance>();
+
+	//check(IDGameInstance);
+
+	if (IsLocalPlayerController())
+	{
+		if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
+		{
+			IDGameState->SetLocalPlayerController(this);
+		}
+	}
+}
+
+void AIDPlayerController::BeginPlay() // AActor
+{
+	Super::BeginPlay();
+
+	if (IsLocalController())
+	{
+		FTimerManager& TimerManager = GetWorldTimerManager();
+
+		TimerManager.SetTimer(InteractFocusUpdateHandle, this, &AIDPlayerController::InteractFocusUpdate, 0.228f * 2.0f, true);
+	}
+}
+//~ End Initialize
+
+//~ Begin Player
+void AIDPlayerController::SetPlayer(UPlayer* InPlayer) // APlayerController
+{
+	Super::SetPlayer(InPlayer);
+
+	IDLocalPlayer = Cast<UIDLocalPlayer>(Player);
+
+	check(IDLocalPlayer);
+
+	IDLocalPlayer->UpdateWidgetSet(true);
+}
+//~ End Player
+
+//~ Begin Pawn
+UIDASC_Character* AIDPlayerController::TryGetCharacterASC() const // IControllerInterface
+{
+	return PlayerCharacter ? PlayerCharacter->GetASC() : nullptr;
+}
+
+void AIDPlayerController::OnPossess(APawn* InPawn) // AController
+{
+	Super::OnPossess(InPawn);
+
+	
+}
+
+void AIDPlayerController::OnUnPossess() // AController
+{
+	if (GetPawn() != nullptr)
+	{
+		if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
+		{
+			if (IDGameMode->K2_ShouldDestroyUnPossessedPawn(this, GetTeamIdentity()))
+			{
+				GetPawn()->Destroy();
+			}
+		}
+	}
+	Super::OnUnPossess();
+}
+
+void AIDPlayerController::SetPawn(APawn* InPawn) // AController
+{
+	Super::SetPawn(InPawn);
+
+	PlayerCharacter = Cast<APlayableCharacter>(InPawn);
+
+	OnPlayerCharacterChanged.Broadcast(PlayerCharacter);
+
+	OnInventoryWidgetChanged.Broadcast(INDEX_NONE);
+
+	OnTeamHUDInfoChanged.Broadcast(nullptr);
+
+	OnInteractDataChanged.Broadcast(PlayerCharacter ? PlayerCharacter->GetInteractData() : FDefaultInteractData::Invalid);
+}
+
+void AIDPlayerController::BeginInactiveState() // AController
+{
+	Super::BeginInactiveState();
+
+
+}
+
+void AIDPlayerController::BeginSpectatingState() // APlayerController
+{
+	Super::BeginSpectatingState();
+
+	
+}
+
+void AIDPlayerController::PawnLeavingGame() // APlayerController
+{
+	check(HasAuthority());
+
+	check(PlayerCharacter);
+
+	if (GetTeamIdentity().TeamName == FDefaultTeams::Spectator)
+	{
+		UE_LOG(LogServer, Log, TEXT("%s PawnLeavingGame() Spectator %s leaves the game"), *GetName(), *PlayerState->GetPlayerName());
+
+		Super::PawnLeavingGame();
+	}
+	else
+	{
+		UE_LOG(LogServer, Log, TEXT("%s PawnLeavingGame() Non-spectator %s leaves the game"), *GetName(), *PlayerState->GetPlayerName());
+	}
+}
+
+void AIDPlayerController::OnRep_Pawn() // AController
+{
+	Super::OnRep_Pawn();
+
+	if (PlayerCharacter)
+	{
+		SetControlRotation(PlayerCharacter->GetActorRotation());
+
+		PlayerCharacter->NotifyControllerChanged();
+	}
+}
+//~ End Pawn
+
+//~ Begin Input
+void AIDPlayerController::SetupInputComponent()
+{
+	Super::SetupInputComponent();
+
+	InputComponent->BindAction("Menu", IE_Pressed, this, &AIDPlayerController::OpenMenuWidget);
+	InputComponent->BindAction("GameInfo", IE_Pressed, this, &AIDPlayerController::OpenGameInfo);
+	InputComponent->BindAction("GameInfo", IE_Released, this, &AIDPlayerController::CloseGameInfo);
+	InputComponent->BindAction("ChangeTeam", IE_Pressed, this, &AIDPlayerController::OpenChangeTeam);
+	InputComponent->BindAction("Accept", IE_Pressed, this, &AIDPlayerController::PopUpAccept);
+	InputComponent->BindAction("Deny", IE_Pressed, this, &AIDPlayerController::PopUpDeny);
+	InputComponent->BindAction("Skip", IE_Pressed, this, &AIDPlayerController::PopUpSkip);
+}
+
+void AIDPlayerController::OpenMenuWidget()
+{
+	IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::None);
+
+	AddUIOnlyInputWidget(IDLocalPlayer->GetMenuWidget());
+
+	IDLocalPlayer->OnMenuWidgetOpen.Broadcast();
+}
+
+void AIDPlayerController::CloseMenuWidget()
+{
+	IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::None);
+
+	RemoveUIOnlyInputWidget(IDLocalPlayer->GetMenuWidget());
+
+	IDLocalPlayer->OnMenuWidgetClose.Broadcast();
+}
+
+void AIDPlayerController::OpenGameInfo()
+{
+	//if (!GameWidget->IsInGameMenu())
+	{
+		IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::GameInfo);
+	}
+}
+
+void AIDPlayerController::CloseGameInfo()
+{
+	IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::None);
+}
+
+void AIDPlayerController::OpenChangeTeam()
+{
+	//if (!GameWidget->IsInGameMenu())
+	{
+		IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::ChangeTeam);
+	}
+}
+//~ End Input
+
+//~ Begin Camera
+void AIDPlayerController::SpawnPlayerCameraManager()
+{
+	Super::SpawnPlayerCameraManager();
+
+	IDPlayerCameraManager = Cast<AIDPlayerCameraManager>(PlayerCameraManager);
+
+	check(IDPlayerCameraManager);
+}
+//~ End Camera
+
+//~ Begin Interact
+void AIDPlayerController::InteractFocusUpdate()
+{
+	if (PlayerCharacter)
+	{
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+		check(IDGameState);
+
+		FVector TraceStart = PlayerCharacter->GetViewLocation();
+
+		FVector TraceEnd = TraceStart + GetControlRotation().Vector() * IDGameState->K2_GetInteractMaxDistance();
+
+		//EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::ForDuration;
+
+		EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::None;
+
+		FHitResult TraceHitResult;
+
+		UKismetSystemLibrary::SphereTraceSingle(this, TraceStart, TraceEnd, 32.0f, TraceTypeQuery_Interact, false, { PlayerCharacter }, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Red, FLinearColor::Green, 10.0f);
+
+		if (TScriptInterface<IInteractInterface> InteractTarget = TraceHitResult.GetActor())
+		{
+			float InteractDuration = 0.0f;
+
+			if (InteractTarget->TryReceiveInteractFrom(PlayerCharacter.Get(), InteractDuration))
+			{
+				if (InteractTarget != InteractLocalFocusTarget)
+				{
+					if (InteractLocalFocusTarget)
+					{
+						InteractLocalFocusTarget->OnLostLocalFocus();
+					}
+					InteractTarget->OnReceiveLocalFocus();
+
+					InteractLocalFocusTarget = InteractTarget;
+				}
+				return; // Do not reset local focus target
+			}
+		}
+	}
+	if (InteractLocalFocusTarget)
+	{
+		InteractLocalFocusTarget->OnLostLocalFocus();
+
+		InteractLocalFocusTarget = nullptr;
+	}
+}
+//~ End Interact
+
+//~ Begin Info
+const FTeamIdentity& AIDPlayerController::GetTeamIdentity() const // IControllerInterface
+{
+	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
+
+	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
+}
+
+bool AIDPlayerController::IsAlive() const // IControllerInterface
+{
+	return GetPawn() != nullptr;
+}
+//~ End Info
+
+//~ Begin Team
+bool AIDPlayerController::TryJoinTeam(const FTeamIdentity& InNewTeamIdentity)
+{
+	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+	check(IDGameState);
+
+	const bool bCanJoin = IDGameState->CanPlayerJoinTeam(this, InNewTeamIdentity);
+
+	if (bCanJoin)
+	{
+		ServerTryJoinTeam(InNewTeamIdentity);
+	}
+	OnTryJoinTeam.Broadcast(bCanJoin);
+
+	return bCanJoin;
+}
+
+void AIDPlayerController::ServerTryJoinTeam_Implementation(const FTeamIdentity& InNewTeamIdentity)
+{
+	if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
+	{
+		if (IDGameState->CanPlayerJoinTeam(this, InNewTeamIdentity))
+		{
+			if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
+			{
+				if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
+				{
+					const FTeamIdentity& OldTeamIdentity = IDPlayerState->GetTeamIdentity();
+
+					IDGameMode->OnPlayerLeaveTeam(this, OldTeamIdentity);
+
+					IDGameMode->OnPlayerJoinTeam(this, InNewTeamIdentity);
+				}
+			}
+		}
+	}
+}
+//~ End Team
+
+//~ Begin UI
+void AIDPlayerController::AddUIOnlyInputWidget(UUserWidget* InWidget)
+{
+	if (InWidget == nullptr)
+	{
+		return;
+	}
+	UIOnlyInputWidgetSet.Add(InWidget);
+
+	OnUIOnlyInputWidgetNumUpdate();
+}
+
+void AIDPlayerController::RemoveUIOnlyInputWidget(UUserWidget* InWidget)
+{
+	if (InWidget == nullptr)
+	{
+		return;
+	}
+	UIOnlyInputWidgetSet.Remove(InWidget);
+
+	OnUIOnlyInputWidgetNumUpdate();
+}
+
+void AIDPlayerController::OnUIOnlyInputWidgetNumUpdate()
+{
+	if (UIOnlyInputWidgetSet.IsEmpty())
+	{
+		FInputModeGameOnly InputMode;
+
+		SetInputMode(InputMode);
+
+		SetShowMouseCursor(false);
+	}
+	else
+	{
+		FInputModeUIOnly InputMode;
+
+		SetInputMode(InputMode);
+
+		SetShowMouseCursor(true);
+	}
+}
+//~ End UI
+
+//~ Begin Restart
+bool AIDPlayerController::CanRestartPlayer()
+{
+
+
+	return Super::CanRestartPlayer();
+}
+//~ End Restart
+
+//~ Begin ClassSelect
+const TArray<FName>& AIDPlayerController::GetClassSelectArray() const
+{
+	return ClassSelectArray;
+}
+
+void AIDPlayerController::SetClassSelectArray(const TArray<FName>& InArray)
+{
+	ClassSelectArray = InArray;
+
+	OnClassSelectArrayChanged.Broadcast();
+}
+
+TSubclassOf<APlayableCharacter> AIDPlayerController::GetSelectedCharacterClass_RespawnOverride() const
+{
+	return SelectedCharacterClass_RespawnOverride;
+}
+
+void AIDPlayerController::SetSelectedCharacterClass_RespawnOverride(TSubclassOf<APlayableCharacter> InClass)
+{
+	SelectedCharacterClass_RespawnOverride = InClass;
+}
+
+void AIDPlayerController::TryRespawnAsClass(const FName& InClassName)
+{
+	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
+	{
+		if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
+		{
+			const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable;
+
+			check(DataTable);
+
+			if (const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InClassName, FString()))
+			{
+				SetSelectedCharacterClass_RespawnOverride(ClassData->PlayerCharacterClass);
+
+				if (IDGameMode->TryRespawnPlayer(this))
+				{
+					SetSelectedCharacterClass_RespawnOverride(nullptr);
+
+					SetClassSelectArray(TArray<FName>());
+				}
+			}
+			else
+			{
+				UE_LOG(LogServer, Error, TEXT("TryRespawnAsClass() unknown class %s!"), *InClassName.ToString());
+			}
+		}
+	}
+}
+
+bool AIDPlayerController::TrySelectClass(int32 InIndex)
+{
+	const bool bCanSelect = ClassSelectArray.IsValidIndex(InIndex);
+
+	if (bCanSelect)
+	{
+		ServerSelectClass(InIndex);
+	}
+	return bCanSelect;
+}
+
+void AIDPlayerController::ServerSelectClass_Implementation(int32 InIndex)
+{
+	if (ClassSelectArray.IsValidIndex(InIndex))
+	{
+		TryRespawnAsClass(ClassSelectArray[InIndex]);
+	}
+}
+
+void AIDPlayerController::OnRep_ClassSelectArray()
+{
+	OnClassSelectArrayChanged.Broadcast();
+}
+//~ End ClassSelect
+
+//~ Begin Flash
+void AIDPlayerController::ClientApplyFlash_Implementation(float InDuration)
+{
+	OnFlash.Broadcast(InDuration);
+}
+//~ End Flash
+
+//~ Begin PopUp
+void AIDPlayerController::PopUpAccept()
+{
+	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
+
+	check(IDPlayerState);
+
+	IDPlayerState->ServerSetCurrentPopUpInteractState(EPopUpInteract::Accept);
+}
+
+void AIDPlayerController::PopUpDeny()
+{
+	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
+
+	check(IDPlayerState);
+
+	IDPlayerState->ServerSetCurrentPopUpInteractState(EPopUpInteract::Deny);
+}
+
+void AIDPlayerController::PopUpSkip()
+{
+	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
+
+	check(IDPlayerState);
+
+	IDPlayerState->ServerSetCurrentPopUpInteractState(EPopUpInteract::Skip);
+}
+//~ End PopUp

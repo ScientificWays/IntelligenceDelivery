@@ -1,0 +1,1452 @@
+// Scientific Ways
+
+#include "Gameplay/AbilitySystem/IDASC_Character.h"
+
+#include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/AbilitySystem/IDGA_Base.h"
+#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/FirstPersonMeshComponent.h"
+#include "Gameplay/AbilitySystem/IDAttributeSet_Character.h"
+
+#include "Framework/IDGameMode.h"
+#include "Framework/IDGameState.h"
+#include "Framework/IDPlayerController.h"
+
+#include "Animation/IDAnimInstance_Item.h"
+#include "Animation/IDAnimInstance_FirstPerson.h"
+#include "Animation/IDAnimInstance_ThirdPerson.h"
+
+#include "Camera/IDPlayerCameraManager.h"
+
+#include "Interfaces/CharacterInterface.h"
+
+UIDASC_Character::UIDASC_Character()
+{
+	AttributeSetClass = UIDAttributeSet_Character::StaticClass();
+
+	MaxRelevantItemNum = 5;
+
+	AbilityItemTag = FGameplayTag::RequestGameplayTag("Ability.Item");
+	BlockItemTag = FGameplayTag::RequestGameplayTag("Effect.BlockItem");
+	AimingTag = FGameplayTag::RequestGameplayTag("State.Aiming");
+	ReloadingTag = FGameplayTag::RequestGameplayTag("State.Reloading");
+
+	InventoryType = EInventoryType::Array;
+}
+
+//~ Begin Replication
+void UIDASC_Character::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{	
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(UIDASC_Character, InventoryData);
+}
+//~ End Replication
+
+//~ Begin Initialize
+void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor)
+{
+	Super::InitAbilityActorInfo(InOwnerActor, InAvatarActor);
+
+	if (!GetWorld() || !GetWorld()->IsGameWorld())
+	{
+		return;
+	}
+	OwnerCharacter = Cast<ACharacter>(InAvatarActor);
+
+	check(OwnerCharacter);
+
+	CharacterInterface = InAvatarActor;
+
+	check(CharacterInterface);
+
+	UpdateLocalInventoryData();
+
+	InitScopeSceneCaptureComponent();
+}
+
+void UIDASC_Character::OnRegister()
+{
+	Super::OnRegister();
+
+	const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
+
+	check(AttributeSet);
+
+	MaxWalkSpeedChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxWalkSpeedAttribute()).AddUObject(this, &UIDASC_Character::OnMaxWalkSpeedChanged);
+
+	MaxWalkSpeedCrouchedChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxWalkSpeedCrouchedAttribute()).AddUObject(this, &UIDASC_Character::OnMaxWalkSpeedCrouchedChanged);
+
+	MaxAccelerationChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxAccelerationAttribute()).AddUObject(this, &UIDASC_Character::OnMaxAccelerationChanged);
+
+	BrakingDecelerationWalkingChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetBrakingDecelerationWalkingAttribute()).AddUObject(this, &UIDASC_Character::OnBrakingDecelerationWalkingChanged);
+
+	GravityScaleChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetGravityScaleAttribute()).AddUObject(this, &UIDASC_Character::OnGravityScaleChanged);
+
+	AirControlChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetAirControlAttribute()).AddUObject(this, &UIDASC_Character::OnAirControlChanged);
+
+	RegisterGameplayTagEvent(FGameplayTag::RequestGameplayTag(FName("State.FlashlightOn")), EGameplayTagEventType::NewOrRemoved).AddUObject(this, &UIDASC_Character::OnFlashlightOnTagChanged);
+}
+//~ End Initialize
+
+//~ Begin Info
+void UIDASC_Character::UpdateRelevantItemArray()
+{
+	RelevantItemArray.Empty();
+
+	if (MaxRelevantItemNum < 1 || InventoryData.SlotArray.Num() <= 0)
+	{
+		OnUpdateRelevantItemArrayDelegate.Broadcast();
+
+		return;
+	}
+	check(InventoryData.SlotArray.IsValidIndex(InventoryData.ActiveSlotIndex));
+
+	const FName& ActiveItemName = InventoryData.SlotArray[InventoryData.ActiveSlotIndex].Item.ItemName;
+
+	if (!ActiveItemName.IsNone())
+	{
+		RelevantItemArray.Add(ActiveItemName);
+
+		if (MaxRelevantItemNum == 1)
+		{
+			OnUpdateRelevantItemArrayDelegate.Broadcast();
+
+			return;
+		}
+	}
+	if (InventoryType == EInventoryType::Array || InventoryType == EInventoryType::DeliveryStatic)
+	{
+		for (const FInventorySlot& SampleSlot : InventoryData.SlotArray)
+		{
+			if (!SampleSlot.Item.ItemName.IsNone())
+			{
+				RelevantItemArray.AddUnique(SampleSlot.Item.ItemName);
+
+				if (RelevantItemArray.Num() >= MaxRelevantItemNum)
+				{
+					break;
+				}
+			}
+		}
+	}
+	OnUpdateRelevantItemArrayDelegate.Broadcast();
+}
+//~ End Info
+
+//~ Begin Attributes
+void UIDASC_Character::OnHealthChanged(const FOnAttributeChangeData& InData) // UIDASC_Base
+{
+	Super::OnHealthChanged(InData);
+
+	CharacterInterface->OnHealthChanged(InData.NewValue);
+}
+
+void UIDASC_Character::OnMaxWalkSpeedChanged(const FOnAttributeChangeData& InData)
+{
+	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+
+	MovementComponent->MaxWalkSpeed = InData.NewValue;
+}
+
+void UIDASC_Character::OnMaxWalkSpeedCrouchedChanged(const FOnAttributeChangeData& InData)
+{
+	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+
+	MovementComponent->MaxWalkSpeedCrouched = InData.NewValue;
+}
+
+void UIDASC_Character::OnMaxAccelerationChanged(const FOnAttributeChangeData& InData)
+{
+	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+
+	MovementComponent->MaxAcceleration = InData.NewValue;
+}
+
+void UIDASC_Character::OnBrakingDecelerationWalkingChanged(const FOnAttributeChangeData& InData)
+{
+	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+
+	MovementComponent->BrakingDecelerationWalking = InData.NewValue;
+}
+
+void UIDASC_Character::OnGravityScaleChanged(const FOnAttributeChangeData& InData)
+{
+	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+
+	MovementComponent->GravityScale = InData.NewValue;
+}
+
+void UIDASC_Character::OnAirControlChanged(const FOnAttributeChangeData& InData)
+{
+	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+
+	MovementComponent->AirControl = InData.NewValue;
+}
+//~ End Attributes
+
+//~ Begin ViewTarget
+void UIDASC_Character::NotifyBecomeViewTarget(APlayerController* InPlayerController) // UIDASC_Base
+{
+	if (InPlayerController->IsLocalController())
+	{
+		UpdateLocalInventoryData();
+
+		if (HasMatchingGameplayTag(AimingTag) && !bCameraAimModifierEnabled)
+		{
+			EnableCameraAimModifierIfLocal();
+		}
+	}
+}
+
+void UIDASC_Character::NotifyEndViewTarget(APlayerController* InPlayerController) // UIDASC_Base
+{
+	if (InPlayerController->IsLocalController())
+	{
+		UpdateLocalInventoryData();
+
+		if (HasMatchingGameplayTag(AimingTag) && bCameraAimModifierEnabled)
+		{
+			DisableCameraAimModifierIfLocal();
+		}
+	}
+}
+//~ End ViewTarget
+
+//~ Begin Invetory
+void UIDASC_Character::InitInventoryData(int32 InSlotNum)
+{
+	TryRemoveAbility(ShoveAbilityHandle);
+
+	TryRemoveAbility(ReloadAbilityHandle);
+
+	if (InSlotNum > 0)
+	{
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+		check(IDGameState);
+
+		ShoveAbilityHandle = AddInputAbility(EIDAbilityInputID::Shove, { IDGameState->GetClassData().ShoveAbilityClass });
+
+		ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, { IDGameState->GetClassData().ReloadAbilityClass });
+	}
+	if (InventoryData.FirstPersonActiveItemMesh)
+	{
+		InventoryData.FirstPersonActiveItemMesh->ConditionalBeginDestroy();
+
+		InventoryData.FirstPersonActiveItemMesh = nullptr;
+	}
+	for (FInventorySlot& SampleSlot : InventoryData.SlotArray)
+	{
+		if (SampleSlot.InactiveItemMesh)
+		{
+			SampleSlot.InactiveItemMesh->ConditionalBeginDestroy();
+
+			SampleSlot.InactiveItemMesh = nullptr;
+		}
+	}
+	InventoryData.SlotArray.Init(FInventorySlot(), InSlotNum);
+
+	UpdateLocalInventoryData();
+}
+
+void UIDASC_Character::SetInventoryDisable(const bool bNewState)
+{
+	bInventoryLock = bNewState;
+
+	if (bInventoryLock)
+	{
+		SetLooseGameplayTagCount(BlockItemTag, 1);
+
+		if (UFirstPersonMeshComponent* FirstPersonArms = CharacterInterface->GetFirstPersonArms())
+		{
+			if (const FItemData* ActiveItemData = GetInventoryItemCache(ESlotType::Active).ItemData)
+			{
+				TryPlayAnimation(0, {ActiveItemData->HolsterMontageData, ActiveItemData->HolsterDuration * 0.5f, 0.0f});
+
+				CancelAbilities(&AbilityItemTag.GetSingleTagContainer());
+			}
+		}
+	}
+	else
+	{
+		SetLooseGameplayTagCount(BlockItemTag, 0);
+
+		OnSwitchActiveItem(InventoryData.ActiveSlotIndex, InventoryData.ActiveSlotIndex);
+	}
+}
+
+const FInventorySlot& UIDASC_Character::GetInventorySlot(ESlotType InSlotType) const
+{
+	static const FInventorySlot& OutInvalidSlot = FInventorySlot();
+
+	int32 SampleIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
+
+	return InventoryData.SlotArray.IsValidIndex(SampleIndex) ? InventoryData.SlotArray[SampleIndex] : OutInvalidSlot;
+}
+
+const FInventoryItem& UIDASC_Character::GetInventoryItem(ESlotType InSlotType) const
+{
+	return GetInventorySlot(InSlotType).Item;
+}
+
+const FItemCache& UIDASC_Character::GetInventoryItemCache(ESlotType InSlotType) const
+{
+	return GetInventorySlot(InSlotType).ItemCache;
+}
+
+UStaticMeshComponent* UIDASC_Character::GetInventoryInactiveItemMesh(int32 InSlotIndex) const
+{
+	return GetInventorySlot(static_cast<ESlotType>(InSlotIndex)).InactiveItemMesh;
+}
+
+UFirstPersonMeshComponent* UIDASC_Character::GetFirstPersonActiveItemMesh() const
+{
+	return InventoryData.FirstPersonActiveItemMesh;
+}
+
+USkeletalMeshComponent* UIDASC_Character::GetThirdPersonActiveItemMesh() const
+{
+	return InventoryData.ThirdPersonActiveItemMesh;
+}
+
+UIDAnimInstance_Item* UIDASC_Character::GetFirstPersonActiveItemAnimInstance() const
+{
+	UFirstPersonMeshComponent* ItemMeshComponent = GetFirstPersonActiveItemMesh();
+
+	return ItemMeshComponent ? Cast<UIDAnimInstance_Item>(ItemMeshComponent->GetAnimInstance()) : nullptr;
+}
+
+UIDAnimInstance_Item* UIDASC_Character::GetThirdPersonActiveItemAnimInstance() const
+{
+	USkeletalMeshComponent* ItemMeshComponent = GetThirdPersonActiveItemMesh();
+
+	return ItemMeshComponent ? Cast<UIDAnimInstance_Item>(ItemMeshComponent->GetAnimInstance()) : nullptr;
+}
+
+void UIDASC_Character::SetInventoryItem(ESlotType InSlotType, const FInventoryItem& InNewItem)
+{
+	int32 SampleIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
+
+	check(InventoryData.SlotArray.IsValidIndex(SampleIndex));
+
+	InventoryData.SlotArray[SampleIndex].Item = InNewItem;
+
+	UpdateLocalInventoryData();
+
+	if (SampleIndex == InventoryData.ActiveSlotIndex)
+	{
+		OnSwitchActiveItem(SampleIndex, SampleIndex);
+	}
+}
+
+void UIDASC_Character::GetConsumableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges)
+{
+	const FInventoryItem& ConsumableItem = GetInventoryItem(InSlotType);
+
+	check(!ConsumableItem.ItemName.IsNone());
+
+	const FConsumableData* ConsumableData = GetInventoryItemCache(InSlotType).ConsumableData;
+
+	check(ConsumableData);
+
+	OutCharges = ConsumableItem.ExtraData[0];
+
+	OutMaxCharges = ConsumableData->MaxCharges;
+}
+
+void UIDASC_Character::SetConsumableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges)
+{
+	int32 TargetSlotIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
+
+	FInventoryItem& ConsumableItem = InventoryData.SlotArray[TargetSlotIndex].Item;
+
+	int32& Charges = ConsumableItem.ExtraData[0];
+
+	const FConsumableData* ConsumableData = GetInventoryItemCache(InSlotType).ConsumableData;
+
+	check(ConsumableData);
+
+	Charges = FMath::Clamp(bOverride ? InCharges : Charges + InCharges, 0, ConsumableData->MaxCharges);
+
+	TryUpdateInventoryWidget(TargetSlotIndex);
+}
+
+void UIDASC_Character::GetPlaceableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges)
+{
+	const FInventoryItem& PlaceableItem = GetInventoryItem(InSlotType);
+
+	check(!PlaceableItem.ItemName.IsNone());
+
+	const FPlaceableData* PlaceableData = GetInventoryItemCache(InSlotType).PlaceableData;
+
+	check(PlaceableData);
+
+	OutCharges = PlaceableItem.ExtraData[0];
+
+	OutMaxCharges = PlaceableData->PlaceMaxCharges;
+}
+
+void UIDASC_Character::SetPlaceableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges)
+{
+	int32 TargetSlotIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
+
+	FInventoryItem& PlaceableItem = InventoryData.SlotArray[TargetSlotIndex].Item;
+
+	int32& Charges = PlaceableItem.ExtraData[0];
+
+	const FPlaceableData* PlaceableData = GetInventoryItemCache(InSlotType).PlaceableData;
+
+	check(PlaceableData);
+
+	Charges = FMath::Clamp(bOverride ? InCharges : Charges + InCharges, 0, PlaceableData->PlaceMaxCharges);
+
+	TryUpdateInventoryWidget(TargetSlotIndex);
+}
+
+void UIDASC_Character::ServerTryGiveItem_Implementation(const FInventoryItem& InNewItem)
+{
+	TryGiveItem(InNewItem);
+}
+
+bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem)
+{
+	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+	check(IDGameState);
+
+	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+
+	check(ItemDataTable);
+
+	const FItemData* NewItemData = ItemDataTable->FindRow<FItemData>(InNewItem.ItemName, FString());
+
+	if (!NewItemData)
+	{
+		UE_LOG(LogServer, Error, TEXT("%s TryPickUpItem() invalid item name"), *GetName());
+
+		return false;
+	}
+	ESlotType SlotType = NewItemData->SlotType;
+
+	int32 SlotIndex = static_cast<int32>(SlotType);
+
+	const FInventoryItem& OldItem = GetInventoryItem(SlotType);
+
+	bool bPickUpItem = false;
+
+	if (!OldItem.ItemName.IsNone())
+	{
+		const FItemData* OldItemData = ItemDataTable->FindRow<FItemData>(OldItem.ItemName, FString());
+
+		check(OldItemData);
+
+		if (OldItem.ItemName == InNewItem.ItemName)
+		{
+			bPickUpItem = false;
+		}
+		else
+		{
+			bPickUpItem = true;
+		}
+	}
+	else
+	{
+		bPickUpItem = true;
+	}
+	if (bPickUpItem)
+	{
+		if (GetOwnerRole() == ENetRole::ROLE_Authority)
+		{
+			TryDropItem(SlotType);
+			
+			SetInventoryItem(SlotType, InNewItem);
+
+			if (InventoryData.ActiveSlotIndex != SlotIndex)
+			{
+				ServerSwitchActiveItem(SlotIndex);
+			}
+			CharacterInterface->OnPickupItem(InNewItem);
+		}
+		else
+		{
+			ServerTryGiveItem(InNewItem);
+		}
+	}
+	return bPickUpItem;
+}
+
+void UIDASC_Character::ServerTryDropItem_Implementation(ESlotType InSlotType)
+{
+	TryDropItem(InSlotType);
+}
+
+void UIDASC_Character::TryDropItem(ESlotType InSlotType)
+{
+	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+
+	const FInventoryItem& SampleItem = GetInventoryItem(InSlotType);
+
+	if (SampleItem.ItemName.IsNone() || bInventoryLock)
+	{
+		return;
+	}
+	CharacterInterface->OnDropItem(SampleItem);
+
+	SetInventoryItem(InSlotType, FInventoryItem());
+}
+
+void UIDASC_Character::RemoveAllItems(const bool bDrop)
+{
+	for (FInventorySlot& InventorySlot : InventoryData.SlotArray)
+	{
+		if (!InventorySlot.Item.ItemName.IsNone())
+		{
+			CharacterInterface->OnDropItem(InventorySlot.Item);
+		}
+		InventorySlot.Item = FInventoryItem();
+	}
+	UpdateLocalInventoryData();
+}
+
+void UIDASC_Character::TryUpdateInventoryWidget(int32 InTargetSlotIndex)
+{
+	if (OwnerPlayerController && OwnerPlayerController->IsLocalPlayerController())
+	{
+		OwnerPlayerController->OnInventoryWidgetChanged.Broadcast(InTargetSlotIndex);
+	}
+}
+
+bool UIDASC_Character::TrySwitchToValidItem()
+{
+	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
+	{
+		if (!InventoryData.SlotArray[SampleIndex].Item.ItemName.IsNone())
+		{
+			return HolsterActiveItemAndRequestSwitch(SampleIndex);
+		}
+	}
+	return false;
+}
+
+bool UIDASC_Character::TrySwitchToItemBySlotIndex(int32 InSlotIndex)
+{
+	return HolsterActiveItemAndRequestSwitch(InSlotIndex);
+}
+
+bool UIDASC_Character::TrySwitchToItemBySlotType(ESlotType InSlotType)
+{
+	return TrySwitchToItemBySlotIndex(static_cast<int32>(InSlotType));
+}
+
+bool UIDASC_Character::TrySwitchToItemByItemType(EItemType InItemType)
+{
+	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
+	{
+		if (InventoryData.SlotArray[SampleIndex].ItemCache.ItemData->ItemType == InItemType)
+		{
+			return HolsterActiveItemAndRequestSwitch(SampleIndex);
+		}
+	}
+	return false;
+}
+
+bool UIDASC_Character::TrySwitchToItemScroll(const bool bScrollUp)
+{
+	int32 NewSlotIndex = InventoryData.ActiveSlotIndex;
+
+	if (bScrollUp)
+	{
+		++NewSlotIndex;
+
+		if (NewSlotIndex >= InventoryData.SlotArray.Num())
+		{
+			NewSlotIndex = 0;
+		}
+	}
+	else
+	{
+		--NewSlotIndex;
+
+		if (NewSlotIndex < 0)
+		{
+			NewSlotIndex = InventoryData.SlotArray.Num() - 1;
+		}
+	}
+	return TrySwitchToItemBySlotIndex(NewSlotIndex);
+}
+
+void UIDASC_Character::CreateFirstPersonActiveItemMeshComponent(TObjectPtr<UFirstPersonMeshComponent>& InMeshComponent)
+{
+	InMeshComponent = NewObject<UFirstPersonMeshComponent>(this);
+
+	InMeshComponent->CastShadow = false;
+
+	InMeshComponent->bCastHiddenShadow = false;
+
+	InMeshComponent->SetOwnerNoSee(false);
+
+	InMeshComponent->SetOnlyOwnerSee(true);
+
+	InMeshComponent->SetCollisionProfileName(TEXT("CharacterMesh"));
+
+	InMeshComponent->RegisterComponent();
+}
+
+void UIDASC_Character::CreateThirdPersonActiveItemMeshComponent(TObjectPtr<USkeletalMeshComponent>& InMeshComponent)
+{
+	InMeshComponent = NewObject<USkeletalMeshComponent>(this);
+
+	InMeshComponent->CastShadow = true;
+
+	InMeshComponent->bCastHiddenShadow = true;
+
+	InMeshComponent->SetOwnerNoSee(true);
+
+	InMeshComponent->SetOnlyOwnerSee(false);
+
+	InMeshComponent->SetCollisionProfileName(TEXT("CharacterMesh"));
+
+	InMeshComponent->RegisterComponent();
+}
+
+void UIDASC_Character::CreateIncativeItemMeshComponent(TObjectPtr<UStaticMeshComponent>& InMeshComponent)
+{
+	InMeshComponent = NewObject<UStaticMeshComponent>(this);
+
+	InMeshComponent->CastShadow = true;
+
+	InMeshComponent->bCastHiddenShadow = true;
+
+	InMeshComponent->SetOwnerNoSee(true);
+
+	InMeshComponent->SetOnlyOwnerSee(false);
+
+	InMeshComponent->SetCollisionProfileName(TEXT("CharacterMesh"));
+
+	InMeshComponent->RegisterComponent();
+}
+
+bool UIDASC_Character::HolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
+{
+	// Do not do anything when trying to select active slot or items are blocked
+	if (InventoryData.ActiveSlotIndex == InSlotIndex || GetGameplayTagCount(BlockItemTag) > 0)
+	{
+		return false;
+	}
+	if (const FItemData* ActiveItemData = GetInventoryItemCache(ESlotType::Active).ItemData)
+	{
+		TryPlayAnimation(0, {ActiveItemData->HolsterMontageData, ActiveItemData->HolsterDuration, 0.0f});
+	}
+	ServerHolsterAndSwitchActiveItem(InSlotIndex);
+
+	return true;
+}
+
+void UIDASC_Character::ServerHolsterAndSwitchActiveItem_Implementation(int32 InSlotIndex)
+{
+	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+
+	// Do not do anything when trying to select active slot or items are blocked
+	if (InventoryData.ActiveSlotIndex == InSlotIndex || GetGameplayTagCount(BlockItemTag) > 0)
+	{
+		return;
+	}
+	if (const FItemData* ActiveItemData = GetInventoryItemCache(ESlotType::Active).ItemData)
+	{
+		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
+
+		check(AttributeSet);
+
+		TryPlayAnimation(0, {ActiveItemData->HolsterMontageData, ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul(), 0.0f});
+
+		UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul());
+
+		FTimerManager& TimerManager = GetWorld()->GetTimerManager();
+
+		check(!TimerManager.TimerExists(HolsterDelayHandle));
+
+		TimerManager.SetTimer(HolsterDelayHandle, FTimerDelegate::CreateLambda([this, InSlotIndex]
+		{
+			ServerSwitchActiveItem(InSlotIndex);
+		}), ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul(), false);
+	}
+	else
+	{
+		ServerSwitchActiveItem(InSlotIndex);
+	}
+}
+
+void UIDASC_Character::ServerSwitchActiveItem(int32 InSlotIndex)
+{
+	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+
+	if (bInventoryLock)
+	{
+		return;
+	}
+	int32 OldActiveSlotIndex = InventoryData.ActiveSlotIndex;
+
+	check(InventoryData.ActiveSlotIndex != InSlotIndex);
+	
+	InventoryData.ActiveSlotIndex = InSlotIndex;
+	
+	UpdateLocalInventoryData();
+
+	OnSwitchActiveItem(InventoryData.ActiveSlotIndex, OldActiveSlotIndex);
+}
+
+void UIDASC_Character::OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex)
+{
+	CancelAbilities(&FGameplayTag::RequestGameplayTag(FName("Ability.Item")).GetSingleTagContainer());
+
+	const FItemData* ActiveItemData = GetInventoryItemCache(static_cast<ESlotType>(ToSlotIndex)).ItemData;
+
+	if (UIDAnimInstance_FirstPerson* FistPersonAnimInstance = CharacterInterface->GetFirstPersonAnimInstance())
+	{
+		FistPersonAnimInstance->StopAllMontages(0.0f);
+
+		if (ActiveItemData)
+		{
+			FistPersonAnimInstance->SetStaticAnimationData(ActiveItemData->FirstPersonArmsStaticAnimationData);
+		}
+		else
+		{
+			FistPersonAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
+	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = CharacterInterface->GetThirdPersonAnimInstance())
+	{
+		ThirdPersonAnimInstance->StopAllMontages(0.0f);
+
+		if (ActiveItemData)
+		{
+			ThirdPersonAnimInstance->SetStaticAnimationData(ActiveItemData->ThirdPersonArmsStaticAnimationData);
+		}
+		else
+		{
+			ThirdPersonAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
+	if (UIDAnimInstance_Item* FirstPersonItemAnimInstance = GetFirstPersonActiveItemAnimInstance())
+	{
+		//FirstPersonItemAnimInstance->StopAllMontages(0.0f);
+
+		if (ActiveItemData)
+		{
+			FirstPersonItemAnimInstance->SetStaticAnimationData(ActiveItemData->FirstPersonItemStaticAnimationData);
+		}
+		else
+		{
+			FirstPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
+	if (UIDAnimInstance_Item* ThirdPersonItemAnimInstance = GetThirdPersonActiveItemAnimInstance())
+	{
+		//ThirdPersonItemAnimInstance->StopAllMontages(0.0f);
+
+		if (ActiveItemData)
+		{
+			ThirdPersonItemAnimInstance->SetStaticAnimationData(ActiveItemData->ThirdPersonItemStaticAnimationData);
+		}
+		else
+		{
+			ThirdPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
+	if (GetOwnerRole() == ENetRole::ROLE_Authority)
+	{
+		TryRemoveAbility(UsePrimaryAbilityHandle);
+
+		TryRemoveAbility(UseSecondaryAbilityHandle);
+
+		if (ActiveItemData)
+		{
+			UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, ActiveItemData->AbilityPrimary);
+
+			UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, ActiveItemData->AbilitySecondary);
+		}
+	}
+	if (ActiveItemData)
+	{
+		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
+
+		check(AttributeSet);
+
+		float EquipDuration = ActiveItemData->EquipDuration / AttributeSet->GetItemSwitchSpeedMul();
+
+		TryPlayAnimation(0, { ActiveItemData->EquipMontageData, EquipDuration, 0.0f });
+
+		UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, EquipDuration * 0.75f);
+	}
+}
+
+void UIDASC_Character::UpdateLocalInventoryData()
+{
+	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
+	{
+		FInventorySlot& SampleSlot = InventoryData.SlotArray[SampleIndex];
+
+		if (SampleSlot.ItemCache.ItemName != SampleSlot.Item.ItemName)
+		{
+			UpdateItemCache(SampleIndex);
+		}
+		if (SampleSlot.InactiveItemMesh == nullptr)
+		{
+			CreateIncativeItemMeshComponent(SampleSlot.InactiveItemMesh);
+		}
+		UpdateThirdPersonInactiveItemMesh(SampleIndex);
+	}
+	if (InventoryData.SlotArray.Num() > 0)
+	{
+		if (InventoryData.FirstPersonActiveItemMesh == nullptr)
+		{
+			CreateFirstPersonActiveItemMeshComponent(InventoryData.FirstPersonActiveItemMesh);
+		}
+		if (InventoryData.ThirdPersonActiveItemMesh == nullptr)
+		{
+			CreateThirdPersonActiveItemMeshComponent(InventoryData.ThirdPersonActiveItemMesh);
+		}
+		UpdateFirstThirdPersonActiveItemMesh();
+
+		if (ScopeSceneCaptureComponent)
+		{
+			UpdateScopeMaterialState();
+		}
+		if (CharacterInterface->GetFlashlightComponent())
+		{
+			UpdateFlashlightAttachment();
+		}
+	}
+	TryUpdateInventoryWidget();
+
+	UpdateRelevantItemArray();
+}
+
+void UIDASC_Character::UpdateItemCache(int32 InSlotIndex)
+{
+	FInventorySlot& InventorySlot = InventoryData.SlotArray[InSlotIndex];
+
+	FItemCache& SampleItemCache = InventorySlot.ItemCache;
+
+	SampleItemCache.ItemName = InventorySlot.Item.ItemName;
+
+	SampleItemCache.ItemData = nullptr;
+
+	SampleItemCache.FirearmData = nullptr;
+
+	SampleItemCache.ThrowableData = nullptr;
+
+	SampleItemCache.ConsumableData = nullptr;
+
+	if (!InventorySlot.Item.ItemName.IsNone())
+	{
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+		check(IDGameState);
+
+		const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+
+		check(ItemDataTable);
+
+		SampleItemCache.ItemData = ItemDataTable->FindRow<FItemData>(SampleItemCache.ItemName, FString());
+
+		check(SampleItemCache.ItemData);
+
+		switch (SampleItemCache.ItemData->ItemType)
+		{
+			case EItemType::Firearm:
+			{
+				const UDataTable* FirearmDataTable = IDGameState->GetClassData().FirearmDataTable;
+
+				check(FirearmDataTable);
+
+				SampleItemCache.FirearmData = FirearmDataTable->FindRow<FFirearmData>(SampleItemCache.ItemData->ExtraDataTableRow, FString());
+
+				check(SampleItemCache.FirearmData);
+
+				break;
+			}
+			case EItemType::Melee:
+			{
+				const UDataTable* MeleeDataTable = IDGameState->GetClassData().MeleeDataTable;
+
+				check(MeleeDataTable);
+
+				SampleItemCache.MeleeData = MeleeDataTable->FindRow<FMeleeData>(SampleItemCache.ItemData->ExtraDataTableRow, FString());
+
+				check(SampleItemCache.MeleeData);
+
+				break;
+			}
+			case EItemType::Throwable:
+			{
+				const UDataTable* ThrowableDataTable = IDGameState->GetClassData().ThrowableDataTable;
+
+				check(ThrowableDataTable);
+
+				SampleItemCache.ThrowableData = ThrowableDataTable->FindRow<FThrowableData>(SampleItemCache.ItemData->ExtraDataTableRow, FString());
+
+				check(SampleItemCache.ThrowableData);
+
+				break;
+			}
+			case EItemType::Consumable:
+			{
+				const UDataTable* ConsumableDataTable = IDGameState->GetClassData().ConsumableDataTable;
+
+				check(ConsumableDataTable);
+
+				SampleItemCache.ConsumableData = ConsumableDataTable->FindRow<FConsumableData>(SampleItemCache.ItemData->ExtraDataTableRow, FString());
+
+				check(SampleItemCache.ConsumableData);
+
+				break;
+			}
+			case EItemType::Placeable:
+			{
+				const UDataTable* PlaceableDataTable = IDGameState->GetClassData().PlaceableDataTable;
+
+				check(PlaceableDataTable);
+
+				SampleItemCache.PlaceableData = PlaceableDataTable->FindRow<FPlaceableData>(SampleItemCache.ItemData->ExtraDataTableRow, FString());
+
+				check(SampleItemCache.PlaceableData);
+
+				break;
+			}
+			case EItemType::Custom:
+			{
+				// TODO: overridable implementation somewhere for custom type
+
+				break;
+			}
+			default:
+			{
+				checkNoEntry();
+
+				break;
+			}
+		}
+	}
+}
+
+void UIDASC_Character::UpdateFirstThirdPersonActiveItemMesh()
+{
+	const FInventorySlot& ActiveSlot = GetInventorySlot(ESlotType::Active);
+
+	if (ActiveSlot.Item.ItemName.IsNone())
+	{
+		InventoryData.FirstPersonActiveItemMesh->SetSkeletalMesh(nullptr);
+
+		InventoryData.ThirdPersonActiveItemMesh->SetSkeletalMesh(nullptr);
+	}
+	else
+	{
+		const FItemData* ItemData = ActiveSlot.ItemCache.ItemData;
+
+		check(ItemData);
+
+		InventoryData.FirstPersonActiveItemMesh->SetSkeletalMesh(ItemData->SkeletalMesh);
+
+		InventoryData.ThirdPersonActiveItemMesh->SetSkeletalMesh(ItemData->SkeletalMesh);
+
+		InventoryData.FirstPersonActiveItemMesh->AttachToComponent(CharacterInterface->GetFirstPersonArms(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
+
+		InventoryData.ThirdPersonActiveItemMesh->AttachToComponent(CharacterInterface->GetCharacterMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
+
+		InventoryData.FirstPersonActiveItemMesh->SetAnimClass(ItemAnimInstanceClass);
+
+		InventoryData.ThirdPersonActiveItemMesh->SetAnimClass(ItemAnimInstanceClass);
+	}
+}
+
+void UIDASC_Character::UpdateThirdPersonInactiveItemMesh(int32 InSlotIndex)
+{
+	FInventorySlot& InventorySlot = InventoryData.SlotArray[InSlotIndex];
+
+	if (InventorySlot.Item.ItemName.IsNone() || InSlotIndex == InventoryData.ActiveSlotIndex)
+	{
+		InventorySlot.InactiveItemMesh->SetStaticMesh(nullptr);
+	}
+	else
+	{
+		const FItemData* ItemData = InventorySlot.ItemCache.ItemData;
+
+		check(ItemData);
+
+		InventorySlot.InactiveItemMesh->SetStaticMesh(ItemData->StaticMesh);
+
+		InventorySlot.InactiveItemMesh->AttachToComponent(CharacterInterface->GetCharacterMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), ItemData->ThirdPersonInactiveAttachmentSocket);
+	}
+}
+
+void UIDASC_Character::OnRep_InventoryData()
+{
+	UpdateLocalInventoryData();
+}
+//~ End Inventory
+
+//~ Begin Aim
+void UIDASC_Character::EnableCameraAimModifierIfLocal()
+{
+	if (bCameraAimModifierEnabled)
+	{
+		return;
+	}
+	check(OwnerCharacter);
+
+	if (!OwnerCharacter->IsLocallyViewed())
+	{
+		return;
+	}
+	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+	check(IDGameState);
+
+	if (AIDPlayerCameraManager* IDPlayerCameraManager = IDGameState->GetLocalPlayerController()->GetIDPlayerCameraManager())
+	{
+		const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
+
+		IDPlayerCameraManager->EnableAimModifier(RelevantFirearmData.AimToggleTime, RelevantFirearmData.AimZoomMagnification, RelevantFirearmData.AimZoomRoll);
+
+		bCameraAimModifierEnabled = true;
+	}
+}
+
+void UIDASC_Character::DisableCameraAimModifierIfLocal()
+{
+	if (!bCameraAimModifierEnabled)
+	{
+		return;
+	}
+	check(OwnerCharacter);
+
+	if (!OwnerCharacter->IsLocallyViewed())
+	{
+		return;
+	}
+	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+	check(IDGameState);
+
+	if (AIDPlayerCameraManager* IDPlayerCameraManager = IDGameState->GetLocalPlayerController()->GetIDPlayerCameraManager())
+	{
+		const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
+
+		IDPlayerCameraManager->DisableAimModifier(RelevantFirearmData.AimToggleTime);
+
+		bCameraAimModifierEnabled = false;
+	}
+}
+//~ End Aim
+
+//~ Begin Scope
+void UIDASC_Character::UpdateScopeMaterialState()
+{
+	check(CharacterInterface && ScopeSceneCaptureComponent);
+
+	const FFirearmData* ActiveItemFirearmData = GetInventoryItemCache(ESlotType::Active).FirearmData;
+
+	if (CharacterInterface->IsLocallyViewedFirstPerson() && ActiveItemFirearmData && ActiveItemFirearmData->bUseScopeMaterial)
+	{
+		EnableScopeMaterialUpdate(ActiveItemFirearmData->ScopeFOV);
+	}
+	else
+	{
+		DisableScopeMaterialUpdate();
+	}
+}
+
+void UIDASC_Character::InitScopeSceneCaptureComponent()
+{
+	if (APlayableCharacter* PlayableCharacter = Cast<APlayableCharacter>(OwnerCharacter))
+	{
+		if (ScopeSceneCaptureComponent)
+		{
+			ScopeSceneCaptureComponent->ConditionalBeginDestroy();
+
+			ScopeSceneCaptureComponent = nullptr;
+		}
+		ScopeSceneCaptureComponent = NewObject<USceneCaptureComponent2D>(this);
+
+		ScopeSceneCaptureComponent->TextureTarget = ScopeRenderTarget;
+
+		ScopeSceneCaptureComponent->SetVisibility(false);
+
+		ScopeSceneCaptureComponent->HideActorComponents(PlayableCharacter);
+
+		ScopeSceneCaptureComponent->RegisterComponent();
+
+		ScopeSceneCaptureComponent->AttachToComponent(PlayableCharacter->GetCameraComponent(), FAttachmentTransformRules(EAttachmentRule::KeepRelative, true));
+	}
+}
+
+void UIDASC_Character::EnableScopeMaterialUpdate(float InScopeFOV)
+{
+	check(ScopeSceneCaptureComponent);
+
+	ScopeSceneCaptureComponent->FOVAngle = InScopeFOV;
+
+	ScopeSceneCaptureComponent->SetVisibility(true);
+}
+
+void UIDASC_Character::DisableScopeMaterialUpdate()
+{
+	check(ScopeSceneCaptureComponent);
+
+	ScopeSceneCaptureComponent->SetVisibility(false);
+}
+//~ End Scope
+
+//~ Begin Animation
+void UIDASC_Character::TryPlayAnimation(int32 InSlotIndex, const FCharacterMontageData_Replicated& InReplicatedData)
+{
+	MulticastPlayAnimation(InSlotIndex, InReplicatedData);
+}
+
+void UIDASC_Character::TryStopActiveAnimation(int32 InSlotIndex, float InBlendOutTime)
+{
+	MulticastStopAnimation(InSlotIndex, InBlendOutTime);
+}
+
+void UIDASC_Character::TryClearReplicatedAnimationSlot(int32 InSlotIndex)
+{
+	check(!IsRunningDedicatedServer());
+
+	FCharacterMontageSlotData* AnimationSlot = ReplicatedAnimationSlotMap.Find(InSlotIndex);
+
+	if (AnimationSlot)
+	{
+		FTimerManager& TimerManager = GetWorld()->GetTimerManager();
+
+		TimerManager.ClearTimer(AnimationSlot->AutoRemoveHandle);
+
+		ReplicatedAnimationSlotMap.Remove(InSlotIndex);
+	}
+}
+
+void UIDASC_Character::MulticastPlayAnimation_Implementation(int32 InSlotIndex, const FCharacterMontageData_Replicated& InReplicatedData)
+{
+	check(!IsRunningDedicatedServer());
+
+	FTimerManager& TimerManager = GetWorld()->GetTimerManager();
+
+	FCharacterMontageSlotData& AnimationSlot = ReplicatedAnimationSlotMap.Emplace(InSlotIndex, FCharacterMontageSlotData(InReplicatedData));
+
+	float EstimatedDuration = PlayReplicatedAnimation(AnimationSlot.AnimationData);
+
+	if (EstimatedDuration != -1.0f)
+	{
+		if (EstimatedDuration > 0.0f)
+		{
+			TimerManager.SetTimer(AnimationSlot.AutoRemoveHandle, FTimerDelegate::CreateLambda([this, InSlotIndex]
+			{
+				TryClearReplicatedAnimationSlot(InSlotIndex);
+			}), EstimatedDuration, false);
+		}
+		else
+		{
+			TryClearReplicatedAnimationSlot(InSlotIndex);
+		}
+	}
+}
+
+void UIDASC_Character::MulticastStopAnimation_Implementation(int32 InSlotIndex, float InBlendOutTime)
+{
+	check(!IsRunningDedicatedServer());
+
+	const FCharacterMontageSlotData* AnimationSlot = ReplicatedAnimationSlotMap.Find(InSlotIndex);
+
+	if (AnimationSlot)
+	{
+		StopReplicatedAnimation(AnimationSlot->AnimationData, InBlendOutTime);
+
+		TryClearReplicatedAnimationSlot(InSlotIndex);
+	}
+}
+
+float UIDASC_Character::PlayReplicatedAnimation(const FCharacterMontageData_Replicated& InReplicatedData)
+{
+	check(!IsRunningDedicatedServer());
+
+	float OutEstimatedDuration = 0.0f;
+
+	bool bEnableAutoBlendOut = true;
+
+	const FCharacterMontageData& MontageData = InReplicatedData.MontageData;
+
+	if (CharacterInterface->IsLocallyViewedFirstPerson())
+	{
+		if (MontageData.FirstPersonMontage)
+		{
+			if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = CharacterInterface->GetFirstPersonAnimInstance())
+			{
+				OutEstimatedDuration = FirstPersonAnimInstance->Montage_Play(MontageData.FirstPersonMontage, 1.0f / InReplicatedData.TimeMul, EMontagePlayReturnType::Duration, InReplicatedData.StartTime, false);
+
+				bEnableAutoBlendOut |= MontageData.FirstPersonMontage->bEnableAutoBlendOut;
+			}
+		}
+		if (MontageData.FirstPersonActiveItemMontage)
+		{
+			if (UIDAnimInstance_Item* FirstPersonActiveItemAnimInstance = GetFirstPersonActiveItemAnimInstance())
+			{
+				OutEstimatedDuration = FirstPersonActiveItemAnimInstance->Montage_Play(MontageData.FirstPersonActiveItemMontage, 1.0f / InReplicatedData.TimeMul, EMontagePlayReturnType::Duration, InReplicatedData.StartTime, false);
+
+				bEnableAutoBlendOut |= MontageData.FirstPersonMontage->bEnableAutoBlendOut;
+			}
+		}
+		if (MontageData.FirstPersonCameraShake && OwnerPlayerController)
+		{
+			if (AIDPlayerCameraManager* IDPlayerCameraManager = OwnerPlayerController->GetIDPlayerCameraManager())
+			{
+				// Multiple camera shakes crash bug workaround
+				if (!IDPlayerCameraManager->HasAnyActiveCameraShake())
+				{
+					IDPlayerCameraManager->StartCameraShake(MontageData.FirstPersonCameraShake, InReplicatedData.FirstPersonCameraShakeScale);
+				}
+			}
+		}
+	}
+	else 
+	{
+		if (MontageData.ThirdPersonMontage)
+		{
+			if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = CharacterInterface->GetThirdPersonAnimInstance())
+			{
+				OutEstimatedDuration = ThirdPersonAnimInstance->Montage_Play(MontageData.ThirdPersonMontage, 1.0f / InReplicatedData.TimeMul, EMontagePlayReturnType::Duration, InReplicatedData.StartTime, false);
+
+				bEnableAutoBlendOut |= MontageData.FirstPersonMontage->bEnableAutoBlendOut;
+			}
+		}
+		if (MontageData.ThirdPersonActiveItemMontage)
+		{
+			if (UIDAnimInstance_Item* ThirdPersonActiveItemAnimInstance = GetThirdPersonActiveItemAnimInstance())
+			{
+				OutEstimatedDuration = ThirdPersonActiveItemAnimInstance->Montage_Play(MontageData.ThirdPersonActiveItemMontage, 1.0f / InReplicatedData.TimeMul, EMontagePlayReturnType::Duration, InReplicatedData.StartTime, false);
+
+				bEnableAutoBlendOut |= MontageData.FirstPersonMontage->bEnableAutoBlendOut;
+			}
+		}
+	}
+	return bEnableAutoBlendOut ? -1.0f : OutEstimatedDuration;
+}
+
+void UIDASC_Character::StopReplicatedAnimation(const FCharacterMontageData_Replicated& InReplicatedData, float InBlendOutTime)
+{
+	check(!IsRunningDedicatedServer());
+
+	const FCharacterMontageData& MontageData = InReplicatedData.MontageData;
+
+	if (MontageData.FirstPersonMontage)
+	{
+		if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = CharacterInterface->GetFirstPersonAnimInstance())
+		{
+			FirstPersonAnimInstance->Montage_Stop(InBlendOutTime, MontageData.FirstPersonMontage);
+		}
+	}
+	if (MontageData.ThirdPersonMontage)
+	{
+		if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = CharacterInterface->GetThirdPersonAnimInstance())
+		{
+			ThirdPersonAnimInstance->Montage_Stop(InBlendOutTime, MontageData.ThirdPersonMontage);
+		}
+	}
+	if (MontageData.FirstPersonActiveItemMontage)
+	{
+		if (UIDAnimInstance_Item* FirstPersonActiveItemAnimInstance = GetFirstPersonActiveItemAnimInstance())
+		{
+			FirstPersonActiveItemAnimInstance->Montage_Stop(InBlendOutTime, MontageData.FirstPersonActiveItemMontage);
+		}
+	}
+	if (MontageData.ThirdPersonActiveItemMontage)
+	{
+		if (UIDAnimInstance_Item* ThirdPersonActiveItemAnimInstance = GetThirdPersonActiveItemAnimInstance())
+		{
+			ThirdPersonActiveItemAnimInstance->Montage_Stop(InBlendOutTime, MontageData.ThirdPersonActiveItemMontage);
+		}
+	}
+	if (MontageData.FirstPersonCameraShake && OwnerPlayerController)
+	{
+		if (AIDPlayerCameraManager* IDPlayerCameraManager = OwnerPlayerController->GetIDPlayerCameraManager())
+		{
+			IDPlayerCameraManager->StopAllInstancesOfCameraShake(MontageData.FirstPersonCameraShake, false);
+		}
+	}
+}
+//~ End Animation
+
+//~ Begin Firearm
+const FFirearmData& UIDASC_Character::GetRelevantFirearmData() const // UIDASC_Base
+{
+	if (const FFirearmData* FirearmData = GetInventoryItemCache(ESlotType::Active).FirearmData)
+	{
+		return *FirearmData;
+	}
+	else
+	{
+		return Super::GetRelevantFirearmData();
+	}
+}
+
+void UIDASC_Character::GetRelevantFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) // UIDASC_Base
+{
+	return GetSlotFirearmAmmo(ESlotType::Active, OutMagazineAmmo, OutMaxMagazineAmmo, OutReserveAmmo, OutMaxReserveAmmo);
+}
+
+void UIDASC_Character::SetRelevantFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) // UIDASC_Base
+{
+	SetSlotFirearmAmmo(ESlotType::Active, bMagazineOverride, InMagazineAmmo, bReserveOverride, InReserveAmmo);
+}
+
+void UIDASC_Character::GetSlotFirearmAmmo(ESlotType InSlotType, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo)
+{
+	const FInventoryItem& FirearmItem = GetInventoryItem(InSlotType);
+
+	check(!FirearmItem.ItemName.IsNone());
+
+	const FFirearmData* FirearmData = GetInventoryItemCache(InSlotType).FirearmData;
+
+	check(FirearmData);
+
+	OutMagazineAmmo = FirearmItem.ExtraData[0];
+
+	OutMaxMagazineAmmo = FirearmData->MaxMagazineAmmo;
+
+	OutReserveAmmo = FirearmItem.ExtraData[1];
+
+	OutMaxReserveAmmo = FirearmData->MaxReserveAmmo;
+}
+
+void UIDASC_Character::SetSlotFirearmAmmo(ESlotType InSlotType, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo)
+{
+	int32 TargetSlotIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
+
+	FInventoryItem& FirearmItem = InventoryData.SlotArray[TargetSlotIndex].Item;
+
+	int32& MagazineAmmo = FirearmItem.ExtraData[0];
+
+	int32& ReserveAmmo = FirearmItem.ExtraData[1];
+
+	const FFirearmData* FirearmData = GetInventoryItemCache(InSlotType).FirearmData;
+
+	check(FirearmData);
+
+	MagazineAmmo = FMath::Clamp(bMagazineOverride ? InMagazineAmmo : MagazineAmmo + InMagazineAmmo, 0, FirearmData->MaxMagazineAmmo);
+
+	const int32& MaxReserveAmmoAdjusted = FirearmData->MaxReserveAmmo + (FirearmData->MaxMagazineAmmo - MagazineAmmo);
+
+	ReserveAmmo = FMath::Clamp(bReserveOverride ? InReserveAmmo : ReserveAmmo + InReserveAmmo, 0, MaxReserveAmmoAdjusted);
+
+	TryUpdateInventoryWidget(TargetSlotIndex);
+}
+
+float UIDASC_Character::GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const
+{
+	return UGameplayFunctionLibrary::GetCharacterFirearmSpread(this, OwnerCharacter->GetCharacterMovement(), GetRelevantFirearmData(), bWithLastTimeShootAdditive);
+}
+
+void UIDASC_Character::OnShoot()
+{
+	Super::OnShoot();
+
+	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
+
+	float RecoilScale = RelevantFirearmData.RecoilScale;
+
+	if (HasMatchingGameplayTag(AimingTag))
+	{
+		RecoilScale *= 0.5f;
+	}
+	FRotator RecoilRotation = FRotator(2.0f, 1.0f, 0.0f) * RecoilScale;
+
+	UGameplayFunctionLibrary::AddControllerViewRotation(OwnerController, RecoilRotation);
+
+	/*const FCharacterMontageData&*/FCharacterMontageData ShootMontageData = RelevantFirearmData.ShootMontageData;
+
+	TryPlayAnimation(1, { ShootMontageData, 1.0f, 0.0f, RecoilScale });
+}
+//~ End Firearm
+	
+//~ Begin Tracers
+FVector UIDASC_Character::GetTracerShootMuzzleFlashLocation() const
+{
+	USkeletalMeshComponent* ActiveItemMesh = CharacterInterface->IsLocallyViewedFirstPerson() ? GetFirstPersonActiveItemMesh() : GetThirdPersonActiveItemMesh();
+	
+	check(ActiveItemMesh);
+
+	FVector MuzzleFlashLocation = ActiveItemMesh->GetSocketLocation(TEXT("MuzzleFlash"));
+
+	return MuzzleFlashLocation;
+}
+//~ End Tracers
+
+//~ Begin Flashlight
+void UIDASC_Character::OnFlashlightOnTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	const bool bNewFlashlightOn = InNewCount > 0;
+
+	if (bNewFlashlightOn != bFlashlightOn)
+	{
+		bFlashlightOn = bNewFlashlightOn;
+
+		if (bFlashlightOn)
+		{
+			check(InNewCount == 1);
+
+			OnFlashligtOn();
+		}
+		else
+		{
+			OnFlashligtOff();
+		}
+	}
+}
+
+void UIDASC_Character::UpdateFlashlightAttachment()
+{
+	USpotLightComponent* FlashlightComponent = CharacterInterface->GetFlashlightComponent();
+
+	check(FlashlightComponent);
+
+	USceneComponent* AttachmentComponent = nullptr;
+
+	const FItemData* ActiveItemData = GetInventoryItemCache(ESlotType::Active).ItemData;
+
+	if (ActiveItemData && ActiveItemData->bAttachFlashlight)
+	{
+		AttachmentComponent = CharacterInterface->IsLocallyViewedFirstPerson() ? GetFirstPersonActiveItemMesh() : GetThirdPersonActiveItemMesh();
+
+		CharacterInterface->SetFlashlightRotateToView(false);
+	}
+	else
+	{
+		AttachmentComponent = CharacterInterface->GetCharacterMesh();
+
+		CharacterInterface->SetFlashlightRotateToView(true);
+	}
+	check(AttachmentComponent);
+
+	FlashlightComponent->AttachToComponent(AttachmentComponent, FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("FlashlightAttachment"));
+}
+
+void UIDASC_Character::OnFlashligtOn()
+{
+	USpotLightComponent* FlashlightComponent = CharacterInterface->GetFlashlightComponent();
+
+	check(FlashlightComponent);
+
+	FlashlightComponent->SetVisibility(true);
+}
+
+void UIDASC_Character::OnFlashligtOff()
+{
+	USpotLightComponent* FlashlightComponent = CharacterInterface->GetFlashlightComponent();
+
+	if (FlashlightComponent == nullptr)
+	{
+		return;
+	}
+	FlashlightComponent->SetVisibility(false);
+}
+//~ End Flashlight

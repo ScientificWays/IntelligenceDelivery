@@ -1,0 +1,197 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "Gameplay/GameplayTypes.h"
+
+#include "Interfaces/InteractInterface.h"
+
+#include "GameplayFunctionLibrary.generated.h"
+
+struct FFirearmData;
+struct FInventoryItem;
+
+/**
+ * 
+ */
+UCLASS()
+class INTELLIGENCEDELIVERY_API UGameplayFunctionLibrary : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+
+public:
+
+//~ Begin Teams
+	UFUNCTION(Category = Teams, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InTeamName"))
+	static bool HasTeamLOS(const UObject* InWorldContextObject, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer);
+//~ End Teams
+
+//~ Begin Characters
+	UFUNCTION(Category = Collision, BlueprintCallable, BlueprintPure)
+	static bool IsVolumeOverlappingAllCharacters(AVolume* InVolume, TArray<class APlayableCharacter*> InPlayerCharacterArray);
+
+	UFUNCTION(Category = Collision, BlueprintCallable, BlueprintPure)
+	static bool IsCharacterInsideWall(ACharacter* InCharacter);
+	
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static TArray<ACharacter*> GetAllCharactersInRadius(const UObject* InWorldContextObject, const FVector& InSearchLocation, const float InRadius);
+
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static TArray<ACharacter*> FilterCharactersByVisibility(const UObject* InWorldContextObject, const TArray<ACharacter*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible);
+
+	UFUNCTION(BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	static TArray<ACharacter*> FilterCharactersByTeam(const TArray<ACharacter*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam);
+//~ End Characters
+	
+//~ Begin Items
+	UFUNCTION(Category = Items, BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
+	static class AIDItem* SpawnItem(const UObject* InWorldContextObject, const FTransform& InTransform, const FInventoryItem& InItem, const bool bSimulatePhysics, const bool bUnlimitedPickup);
+	
+	UFUNCTION(Category = Items, BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InItemName"))
+	static bool TryGiveItemToCharacter(TScriptInterface<class ICharacterInterface> InCharacterInterface, const FName& InItemName);
+
+	UFUNCTION(Category = Items, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InItemName"))
+	static TArray<int32> GetExtraDataForItem(const UObject* InWorldContextObject, const FName& InItemName);
+	
+	UFUNCTION(Category = Items, BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InItemName"))
+	static int32 GetCharacterItemCount(const FName& InItemName, TArray<class APlayableCharacter*> InPlayerCharacterArray);
+
+	UFUNCTION(Category = Items, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InFilterItemName, InFilterItemClass"))
+	static void GetItemActorArray(const UObject* InWorldContextObject, const FName& InFilterItemName, const TSubclassOf<class AIDItem>& InFilterItemClass, TArray<class AIDItem*>& OutItemArray);
+	
+	UFUNCTION(Category = Items, BlueprintCallable)
+	static void InitInventoryFromArray(class UIDASC_Character* InASC, const TArray<FName> InItemArray);
+//~ End Items
+	
+//~ Begin Effects
+	UFUNCTION(Category = Effects, BlueprintCallable, BlueprintAuthorityOnly)
+	static FActiveGameplayEffectHandle ApplyBlockAllGameplayEffect(class UIDASC_Base* InASC, float InDuration);
+	
+	UFUNCTION(Category = Effects, BlueprintCallable, BlueprintAuthorityOnly)
+	static FActiveGameplayEffectHandle ApplyBlockItemGameplayEffect(class UIDASC_Base* InASC, float InDuration);
+
+	UFUNCTION(Category = Effects, BlueprintCallable, BlueprintAuthorityOnly)
+	static FGameplayEffectSpecHandle& SetGameplayEffectPeriod(UPARAM(ref) FGameplayEffectSpecHandle& InEffectHandle, float InNewPeriod);
+
+	UFUNCTION(Category = Effects, BlueprintCallable, BlueprintAuthorityOnly)
+	static void TryApplyTraceShootDamage(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData);
+	
+	UFUNCTION(Category = Effects, BlueprintCallable, BlueprintAuthorityOnly)
+	static void TryApplyShove(ACharacter* InShovingCharacter, const FHitResult& InHitResult, const FShoveData& InShoveData);
+
+	UFUNCTION(Category = Effects, BlueprintCallable, BlueprintAuthorityOnly)
+	static void TryApplyMeleeDamage(ACharacter* InSwingingCharacter, const FHitResult& InHitResult, const FMeleeData& InMeleeData);
+	
+	UFUNCTION(Category = Effects, BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
+	static void CreateWorldFX(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
+	
+	UFUNCTION(Category = Effects, BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
+	static void CreateExplosionImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TArray<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypes, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
+	
+	UFUNCTION(Category = Effects, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static void CreateExplosion(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TArray<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypes, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX);
+
+	UFUNCTION(Category = Effects, BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
+	static void CreateFlashImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
+
+	UFUNCTION(Category = Effects, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static void CreateFlash(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX);
+//~ End Effects
+
+//~ Begin Interact
+	UFUNCTION(Category = Interact, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static bool TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, const FHitResult& InHitResult, FInteractData& OutInteractData);
+
+	UFUNCTION(Category = Interact, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static bool TryFinishInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, const bool bWasCancelled);
+//~ End Interact
+
+//~ Begin Shooting
+	UFUNCTION(Category = Shooting, BlueprintCallable, BlueprintAuthorityOnly)
+	static void TryApplyHitImpulse(const FHitResult& InHitResult, const FFirearmData& InFirearmData);
+	
+	//UFUNCTION(Category = Shooting, BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
+	//static void TryCreateShootImpactFX(const UObject* InWorldContextObject, const FHitResult& InHitResult, const FFirearmData& InFirearmData);
+	
+	UFUNCTION(Category = Shooting, BlueprintCallable, BlueprintCosmetic, meta = (WorldContext = "InWorldContextObject"))
+	static void ClientCreateShootTracerFX(const UObject* InWorldContextObject, const FFirearmData& InFirearmData, const FVector& InStartLocation, const TArray<FVector>& InImpactPoints);
+
+	UFUNCTION(Category = Shooting, BlueprintCallable, BlueprintPure)
+	static float GetCharacterFirearmSpread(const UIDASC_Character* InCharacterASC, UCharacterMovementComponent* InCharacterMovement, const FFirearmData& InFirearmData, const bool bWithLastTimeShootAdditive);
+	
+	UFUNCTION(Category = Shooting, BlueprintCallable, BlueprintPure)
+	static float GetCharacterFirearmLastTimeShootSpreadAdditive(const UIDASC_Character* InCharacterASC, const FFirearmData& InFirearmData);
+//~ End Shooting
+	
+//~ Begin Animation
+	UFUNCTION(Category = Animation, BlueprintCallable)
+	static float GetMontageSectionLength(UAnimMontage* InMontage, int32 InIndex)
+	{
+		return InMontage ? InMontage->GetSectionLength(InIndex) : 0.0f;
+	}
+
+	UFUNCTION(Category = Animation, BlueprintCallable, meta = (AutoCreateRefTerm = "InDeltaRotation"))
+	static void AddControllerViewRotation(AController* InController, const FRotator& InDeltaRotation);
+//~ End Animation
+
+//~ Begin DataTable
+	UFUNCTION(Category = DataTable, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static bool TryGetItemDataFromItemName(const UObject* InWorldContextObject, const FName& InItemName, FItemData& OutItemData);
+
+	UFUNCTION(Category = DataTable, BlueprintCallable)
+	static bool TryGetItemData(const FItemCache& InItemCache, FItemData& OutItemData);
+
+	UFUNCTION(Category = DataTable, BlueprintCallable)
+	static bool TryGetFirearmData(const FItemCache& InItemCache, FFirearmData& OutFirearmData);
+
+	UFUNCTION(Category = DataTable, BlueprintCallable)
+	static bool TryGetMeleeData(const FItemCache& InItemCache, FMeleeData& OutMeleeData);
+
+	UFUNCTION(Category = DataTable, BlueprintCallable)
+	static bool TryGetThrowableData(const FItemCache& InItemCache, FThrowableData& OutThrowableData);
+
+	UFUNCTION(Category = DataTable, BlueprintCallable)
+	static bool TryGetConsumableData(const FItemCache& InItemCache, FConsumableData& OutConsumableData);
+	
+	UFUNCTION(Category = DataTable, BlueprintCallable)
+	static bool TryGetPlaceableData(const FItemCache& InItemCache, FPlaceableData& OutPlaceableData);
+
+	UFUNCTION(Category = DataTable, BlueprintCallable, BlueprintPure, meta = (GetByRef, WorldContext = "InWorldContextObject"))
+	static const FCharacterClassData& GetCharacterClassData(const UObject* InWorldContextObject, const FName& InClassName);
+//~ End DataTable
+	
+//~ Begin Preview
+	UFUNCTION(Category = Place, BlueprintCallable)
+	static void GetPreviewActorTransform(class AIDPreview* InPreviewActor, AController* InOwnerController, float InMaxEmplaceDistance, float InValidFloorZ, ETraceTypeQuery InTraceTypeQuery, FTransform& OutTransform, bool& OutCanBePlaced);
+//~ End Preview
+
+//~ Begin Utility
+	UFUNCTION(Category = Utility, BlueprintCallable, BlueprintPure)
+	static void GetActorArrayLocationArray(const TArray<AActor*>& InActorArray, TArray<FVector>& OutLocationArray);
+
+	UFUNCTION(Category = Utility, BlueprintCallable)
+	static void GetActorAllMaterialsMap(AActor* InActor, TMap<UPrimitiveComponent*, FPrimitiveMaterialData>& OutMaterialMap);
+
+	UFUNCTION(Category = Utility, BlueprintCallable)
+	static void ApplyPrimitiveMaterialData(UPrimitiveComponent* InPrimitiveComponent, const FPrimitiveMaterialData& InPrimitiveMaterialData);
+	
+	UFUNCTION(Category = Utility, BlueprintCallable)
+	static void ApplyActorAllMaterialsMap(AActor* InActor, const TMap<UPrimitiveComponent*, FPrimitiveMaterialData>& InMaterialMap);
+	
+	UFUNCTION(Category = Utility, BlueprintCallable)
+	static void SetActorAllMaterials(AActor* InActor, UMaterialInterface* InMaterial);
+//~ End Utility
+	
+//~ Begin Path
+	UFUNCTION(Category = Path, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	static void GetNavMeshPathLengthArray(const UObject* InWorldContextObject, const TArray<FVector>& InLocationArray, const FVector& InPathEnd, TArray<float>& OutPathLengthArray);
+
+	UFUNCTION(Category = Path, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	static float GetNavMeshPathLength(const UObject* InWorldContextObject, const FVector& InPathStart, const FVector& InPathEnd, FVector& OutProjectedPathStart, FVector& OutProjectedPathEnd);
+	
+	UFUNCTION(Category = Path, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	static float GetPathNodeWeightedFraction(const UObject* InWorldContextObject, const FVector& InCheckLocation, const TArray<class APathNode*>& InSortedPathNodeArray);
+//~ End Path
+};
