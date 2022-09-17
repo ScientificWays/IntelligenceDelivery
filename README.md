@@ -1,4 +1,4 @@
 # IntelligenceDelivery
  
 Separated heavy content:
-https://cloud.mail.ru/public/H8h5/dzDKTBMG4
+https://drive.google.com/file/d/1_XfGoUqnq4P9oW5jyXyPK5x9igeE8TeY/view?usp=sharing
