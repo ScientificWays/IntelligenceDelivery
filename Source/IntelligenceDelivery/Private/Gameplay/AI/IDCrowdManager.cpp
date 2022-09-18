@@ -2,8 +2,6 @@
 
 #include "Gameplay/AI/IDCrowdManager.h"
 
-#include "Async/Async.h"
-
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerController.h"
 
@@ -13,10 +11,6 @@
 
 #include "Interfaces/ControllerInterface.h"
 #include "NavigationSystemTypes.h"
-
-#include "NavigationPath.h"
-
-#include "DrawDebugHelpers.h"
 
 FAttackingGroup::FAttackingGroup()
 {
@@ -656,11 +650,21 @@ void UIDCrowdManager::Tick(float InDeltaTime)
 {
 	Super::Tick(InDeltaTime);
 
-	TryUpdateRelevantAIGridPointsForAttackingPawns();
+#if WITH_RECAST
+	if (DetourCrowd)
+	{
+		int32 NumActive = DetourCrowd->cacheActiveAgents();
 
-	TryUpdateCoverageOfAllGridPoints();
+		if (NumActive > 0)
+		{
+			TryUpdateRelevantAIGridPointsForAttackingPawns();
 
-	TryClearAttackingGroups();
+			TryUpdateCoverageOfAllGridPoints();
 
-	TryRegenerateAIGrid();
+			TryClearAttackingGroups();
+
+			TryRegenerateAIGrid();
+		}
+	}
+#endif // WITH_RECAST
 }

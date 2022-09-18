@@ -10,9 +10,8 @@
 #include "Gameplay/AI/IDAIPerceptionComponent.h"
 #include "Gameplay/AI/IDAIFunctionLibrary.h"
 
+#include "Interfaces/CharacterInterface.h"
 #include "Interfaces/ControllerInterface.h"
-
-#include "DrawDebugHelpers.h"
 
 //AIDAIController::AIDAIController() {}
 

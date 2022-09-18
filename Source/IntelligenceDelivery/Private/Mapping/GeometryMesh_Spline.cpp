@@ -17,7 +17,7 @@ AGeometryMesh_Spline::AGeometryMesh_Spline(const FObjectInitializer& InObjectIni
 
 	GeometryMeshComponent_Spline->SetupAttachment(RootComponent);
 	{
-		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> StaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube.SM_GeometryCube'"));
+		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> StaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube001.SM_GeometryCube001'"));
 
 		GeometryMeshComponent_Spline->SetStaticMesh(StaticMeshObject.Get());
 	}
