@@ -15,7 +15,7 @@ AGeometryMesh::AGeometryMesh(const FObjectInitializer& InObjectInitializer)
 	GeometryMeshComponent = Cast<UGeometryMeshComponent>(GetStaticMeshComponent());
 	GeometryMeshComponent->SetupAttachment(RootComponent);
 	{
-		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> DefaultStaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube.SM_GeometryCube'"));
+		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> DefaultStaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube001.SM_GeometryCube001'"));
 
 		GeometryMeshComponent->SetStaticMesh(DefaultStaticMeshObject.Get());
 	}

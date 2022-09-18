@@ -5,8 +5,10 @@
 #include "CoreMinimal.h"
 
 #include "EngineUtils.h"
+#include "Async/Async.h"
 #include "AIController.h"
 #include "AttributeSet.h"
+#include "NavigationPath.h"
 #include "Misc/MapErrors.h"
 #include "Sound/SoundMix.h"
 #include "Sound/SoundClass.h"
@@ -47,6 +49,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/SplineMeshActor.h"
 #include "Engine/LevelScriptActor.h"
+#include "DetourCrowd/DetourCrowd.h"
 #include "GameFramework/Character.h"
 #include "GameplayEffectExtension.h"
 #include "Components/BoxComponent.h"

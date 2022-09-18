@@ -48,7 +48,17 @@ void UGeometryMeshComponent::PostEditChangeProperty(FPropertyChangedEvent& InPro
 		{
 			LightmapResolution = 1 << (int32)FMath::RoundHalfToEven(FMath::Log2((float)LightmapResolution));
 
+			bOverrideLightMapRes = LightmapResolution != 16;
+
+			OverriddenLightMapRes = LightmapResolution;
+
 			InvalidateLightingCache();
+		}
+		else if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(UStaticMeshComponent, OverriddenLightMapRes))
+		{
+			OverriddenLightMapRes = 1 << (int32)FMath::RoundHalfToEven(FMath::Log2((float)OverriddenLightMapRes));
+
+			LightmapResolution = OverriddenLightMapRes;
 		}
 	}
 	Super::PostEditChangeProperty(InPropertyChangedEvent);
