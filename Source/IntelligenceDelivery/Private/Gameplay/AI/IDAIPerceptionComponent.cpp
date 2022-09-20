@@ -60,6 +60,8 @@ void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutAct
 
 		if (InIDAIPerceptionParams.bOnlyEnemy && OwnerTeam == CheckedTeam) continue;
 
+		if (InIDAIPerceptionParams.PriorityTeamName != CheckedTeam && OwnerAncestorContoller->GetPawn()->GetDistanceTo(AllPerceivedActorArray[i]) > InIDAIPerceptionParams.NotPriorityTeamsCheckedRadius) continue;
+
 		AInterceptorCharacter* LikeInterceptorCharacter = Cast<AInterceptorCharacter>(AllPerceivedActorArray[i]);
 
 		if (LikeInterceptorCharacter != nullptr && !InIDAIPerceptionParams.bAlsoInGhostMode && LikeInterceptorCharacter->IsInGhostMode()) continue;
@@ -70,7 +72,7 @@ void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutAct
 	}
 }
 
-AActor* UIDAIPerceptionComponent::GetNearestPerceivedActor(FIDAIPerceptionParams& InIDAIPerceptionParams)
+AActor* UIDAIPerceptionComponent::GetNearestDesiredPerceivedActor(FIDAIPerceptionParams& InIDAIPerceptionParams)
 {
 	const AController* OwnerAncestorContoller = Cast<AController>(GetOwner());
 

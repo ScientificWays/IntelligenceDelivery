@@ -15,6 +15,12 @@ struct FIDAIPerceptionParams
 	TArray<FGameplayTag> IgnoreActorsWithTagsArray;
 
 	UPROPERTY()
+	FName PriorityTeamName;
+
+	UPROPERTY()
+	float NotPriorityTeamsCheckedRadius;
+
+	UPROPERTY()
 	bool bUseSightSence;
 
 	UPROPERTY()
@@ -34,13 +40,15 @@ struct FIDAIPerceptionParams
 	FIDAIPerceptionParams
 	(
 		const TArray<FGameplayTag>& InIgnoreActorsWithTagsArray,
+		FName InPriorityTeamName = FName(TEXT("NonExistentTeamName")),
+		float InNotPriorityTeamsCheckedRadius = 10e15,
 		bool InUseSightSence = true,
 		bool InUseHearingSence = false,
 		bool InAlsoInGhostMode = false,
 		bool InOnlyEnemy = true,
 		bool InAlsoInvisible = false
 	
-	) : IgnoreActorsWithTagsArray(InIgnoreActorsWithTagsArray), bUseSightSence(InUseSightSence), bUseHearingSence(InUseHearingSence), bAlsoInGhostMode(InAlsoInGhostMode), bOnlyEnemy(InOnlyEnemy), bAlsoInvisible(InAlsoInvisible) {}
+	) : IgnoreActorsWithTagsArray(InIgnoreActorsWithTagsArray), PriorityTeamName(InPriorityTeamName), NotPriorityTeamsCheckedRadius(InNotPriorityTeamsCheckedRadius), bUseSightSence(InUseSightSence), bUseHearingSence(InUseHearingSence), bAlsoInGhostMode(InAlsoInGhostMode), bOnlyEnemy(InOnlyEnemy), bAlsoInvisible(InAlsoInvisible) {}
 };
 
 /**
@@ -55,7 +63,7 @@ public:
 	
 	void GetDesiredPerceivedActors(TArray<AActor*>& OutActorArray, FIDAIPerceptionParams& InIDAIPerceptionParams);
 
-	AActor* GetNearestPerceivedActor(FIDAIPerceptionParams& InIDAIPerceptionParams);
+	AActor* GetNearestDesiredPerceivedActor(FIDAIPerceptionParams& InIDAIPerceptionParams);
 
 	bool IsInSight(AActor* InActor);
 };

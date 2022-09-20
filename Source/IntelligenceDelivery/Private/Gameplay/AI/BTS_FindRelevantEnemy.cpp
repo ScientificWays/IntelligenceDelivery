@@ -1,18 +1,17 @@
 // Scientific Ways
 
-
-#include "Gameplay/AI/BTS_FindNearestEnemy.h"
+#include "Gameplay/AI/BTS_FindRelevantEnemy.h"
 
 #include "Gameplay/AI/IDAIPerceptionComponent.h"
 
-UBTS_FindNearestEnemy::UBTS_FindNearestEnemy()
+UBTS_FindRelevantEnemy::UBTS_FindRelevantEnemy()
 {
-	NodeName = "Find Nearest Enemy";
+	NodeName = "Find Relevant Enemy";
 
 	ForgettableLastSeenEnemyActorKey.AllowNoneAsValue(true);
 }
 
-void UBTS_FindNearestEnemy::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
+void UBTS_FindRelevantEnemy::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
 {
 	AAIController* Controller = InOwnerComp.GetAIOwner();
 
@@ -22,9 +21,9 @@ void UBTS_FindNearestEnemy::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8*
 	{
 		if (UIDAIPerceptionComponent* PerceptionComponent = Cast<UIDAIPerceptionComponent>(Controller->GetPerceptionComponent()))
 		{
-			FIDAIPerceptionParams PerceptionParams(IgnoreActorsWithTags, true, true);
+			FIDAIPerceptionParams PerceptionParams(IgnoreActorsWithTags, PriorityTeamName, NotPriorityTeamsCheckedRadius, true, true);
 
-			AActor* CurrentNearestEnemyActor = PerceptionComponent->GetNearestPerceivedActor(PerceptionParams);
+			AActor* CurrentNearestEnemyActor = PerceptionComponent->GetNearestDesiredPerceivedActor(PerceptionParams);
 
 			BlackboardComponent->SetValueAsObject(NearestEnemyActorKey.SelectedKeyName, CurrentNearestEnemyActor);
 

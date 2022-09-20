@@ -4,19 +4,19 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "BTS_FindNearestEnemy.generated.h"
+#include "BTS_FindRelevantEnemy.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UBTS_FindNearestEnemy : public UBTService
+class INTELLIGENCEDELIVERY_API UBTS_FindRelevantEnemy : public UBTService
 {
 	GENERATED_BODY()
 	
 public:
 
-	UBTS_FindNearestEnemy();
+	UBTS_FindRelevantEnemy();
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Keys")
 	FBlackboardKeySelector NearestEnemyActorKey;
@@ -38,6 +38,12 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Settings")
 	TArray<FGameplayTag> IgnoreActorsWithTags;
+
+	UPROPERTY(EditAnywhere, Category = "Settings")
+	FName PriorityTeamName = FDefaultTeams::Agent;
+
+	UPROPERTY(EditAnywhere, Category = "Settings")
+	float NotPriorityTeamsCheckedRadius = 10e15;
 
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override;
 };
