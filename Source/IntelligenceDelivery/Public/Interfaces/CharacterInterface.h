@@ -41,7 +41,7 @@ public:
 	virtual const FName& GetCharacterType() const = 0;
 
 	UFUNCTION(Category = Info, BlueprintCallable, meta = (GetByRef))
-	virtual const FTeamIdentity& GetTeamIdentity() const = 0;
+	virtual const FTeamIdentity& GetCharacterTeamIdentity() const = 0;
 //~ End Info
 	
 //~ Begin Controller

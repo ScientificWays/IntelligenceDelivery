@@ -9,6 +9,7 @@
 #include "Gameplay/GameplayTypes.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 
+#include "Interfaces/TeamInterface.h"
 #include "Interfaces/CharacterInterface.h"
 
 #include "NonPlayableCharacter.generated.h"
@@ -17,7 +18,7 @@
 * 
 */
 UCLASS(Abstract)
-class INTELLIGENCEDELIVERY_API ANonPlayableCharacter : public ACharacter, public ICharacterInterface, public IAbilitySystemInterface
+class INTELLIGENCEDELIVERY_API ANonPlayableCharacter : public ACharacter, public ICharacterInterface, public ITeamInterface, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 
@@ -66,9 +67,14 @@ public:
 	bool IsFullHealth() const override; // ICharacterInterface
 	bool IsZeroHealth() const override; // ICharacterInterface
 	const FName& GetCharacterType() const override { return NPCType; } // ICharacterInterface
-	const FTeamIdentity& GetTeamIdentity() const override { return TeamIdentity; } // ICharacterInterface
 //~ End Info
-
+	
+//~ Begin Team
+public:
+	const FTeamIdentity& GetCharacterTeamIdentity() const override { return GetTeamIdentity(); } // ICharacterInterface
+	const FTeamIdentity& GetTeamIdentity() const override { return TeamIdentity; } // ITeamInterface
+//~ End Team
+	
 //~ Begin View
 public:
 	bool IsLocallyViewedFirstPerson() const override { return IsLocallyViewed(); } // ICharacterInterface

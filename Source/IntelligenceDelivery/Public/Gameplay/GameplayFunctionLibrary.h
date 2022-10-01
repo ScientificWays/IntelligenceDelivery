@@ -100,6 +100,11 @@ public:
 	static void CreateFlash(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX);
 //~ End Effects
 
+//~ Begin Damage
+	UFUNCTION(Category = Damage, BlueprintCallable)
+	static float ApplyPointDamage(AActor* InSourceActor, AActor* InTargetActor, float InDamage, const FVector& InHitFromDirection, const FHitResult& InHitResult, AController* InInstigator, const TSubclassOf<UDamageType>& InDamageTypeClass);
+//~ End Damage
+
 //~ Begin Interact
 	UFUNCTION(Category = Interact, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
 	static bool TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData);

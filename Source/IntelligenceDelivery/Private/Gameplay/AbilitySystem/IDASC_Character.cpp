@@ -89,6 +89,15 @@ void UIDASC_Character::OnRegister()
 }
 //~ End Initialize
 
+//~ Begin Team
+const FTeamIdentity& UIDASC_Character::GetTeamIdentity() const
+{
+	check(CharacterInterface);
+
+	return CharacterInterface->GetCharacterTeamIdentity();
+}
+//~ End Team
+	
 //~ Begin Info
 void UIDASC_Character::UpdateRelevantItemArray()
 {

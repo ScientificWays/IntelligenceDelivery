@@ -26,9 +26,6 @@
 #include "Assets/IDAssetManager.h"
 #include "Assets/GameModeDataAsset.h"
 
-#include "Interfaces/CharacterInterface.h"
-#include "Interfaces/ControllerInterface.h"
-
 AIDGameMode::AIDGameMode()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -431,9 +428,9 @@ void AIDGameMode::HandleStartingNewPlayer_Implementation(APlayerController* InPl
 
 UClass* AIDGameMode::GetDefaultPawnClassForController_Implementation(AController* InController) // AGameModeBase
 {
-	if (TScriptInterface<IControllerInterface> ControllerInterface = InController)
+	if (TScriptInterface<ITeamInterface> TeamInterface = InController)
 	{
-		const FTeamIdentity& TeamIdentity = ControllerInterface->GetTeamIdentity();
+		const FTeamIdentity& TeamIdentity = TeamInterface->GetTeamIdentity();
 
 		if (TeamIdentity.UniqueSlotIndex != INDEX_NONE)
 		{
@@ -542,9 +539,9 @@ void AIDGameMode::RestartPlayer(AController* InController) // AGameModeBase
 
 AActor* AIDGameMode::ChoosePlayerStart_Implementation(AController* InController) // AGameModeBase
 {
-	if (TScriptInterface<IControllerInterface> ControllerInterface = InController)
+	if (TScriptInterface<ITeamInterface> TeamInterface = InController)
 	{
-		const FTeamIdentity& TeamIdentity = ControllerInterface->GetTeamIdentity();
+		const FTeamIdentity& TeamIdentity = TeamInterface->GetTeamIdentity();
 
 		TArray<AMapPointSpawn*> TeamPointSpawnArray;
 

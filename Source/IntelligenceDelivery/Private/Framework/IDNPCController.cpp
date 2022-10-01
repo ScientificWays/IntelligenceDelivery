@@ -10,7 +10,7 @@ AIDNPCController::AIDNPCController()
 }
 
 //~ Begin Team
-const FTeamIdentity& AIDNPCController::GetTeamIdentity() const // IControllerInterface
+const FTeamIdentity& AIDNPCController::GetTeamIdentity() const // ITeamInterface
 {
 	if (ANonPlayableCharacter* NPCCharacter = GetPawn<ANonPlayableCharacter>())
 	{

@@ -167,6 +167,33 @@ protected:
 	float ShootImpactDecalLifeSpan;
 //~ End Impact
 	
+//~ Begin Damage
+public:
+	
+	UFUNCTION(Category = Damage, BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetTeamDamageMultiplier"))
+	float K2_GetTeamDamageMultiplier(const FTeamIdentity& InSourceTeamIdentity, const FTeamIdentity& InTargetTeamIdentity) const;
+	
+	UFUNCTION(Category = Damage, BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetBoneDamageMultiplier"))
+	float K2_GetBoneDamageMultiplier(const FName& InTargetBoneName) const;
+
+protected:
+	
+	UPROPERTY(Category = Damage, BlueprintReadWrite, EditDefaultsOnly)
+	float FriendlyFireDamageMultiplier; // Used for K2_GetTeamDamageMultiplier() default implementation
+
+	UPROPERTY(Category = Damage, BlueprintReadWrite, EditDefaultsOnly)
+	TSet<FName> HighDamageBoneSet; // Used for K2_GetBoneDamageMultiplier() default implementation
+
+	UPROPERTY(Category = Damage, BlueprintReadWrite, EditDefaultsOnly)
+	float HighDamageBoneMultiplier; // Used for K2_GetBoneDamageMultiplier() default implementation
+
+	UPROPERTY(Category = Damage, BlueprintReadWrite, EditDefaultsOnly)
+	TSet<FName> LowDamageBoneSet; // Used for K2_GetBoneDamageMultiplier() default implementation
+
+	UPROPERTY(Category = Damage, BlueprintReadWrite, EditDefaultsOnly)
+	float LowDamageBoneMultiplier; // Used for K2_GetBoneDamageMultiplier() default implementation
+//~ End Damage
+
 //~ Begin Phases
 public:
 

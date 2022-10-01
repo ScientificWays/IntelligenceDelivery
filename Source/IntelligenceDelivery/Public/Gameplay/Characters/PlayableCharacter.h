@@ -8,6 +8,7 @@
 
 #include "Framework/FrameworkTypes.h"
 
+#include "Interfaces/TeamInterface.h"
 #include "Interfaces/InteractInterface.h"
 #include "Interfaces/CharacterInterface.h"
 
@@ -17,7 +18,7 @@
 * 
 */
 UCLASS(Abstract)
-class INTELLIGENCEDELIVERY_API APlayableCharacter : public ACharacter, public ICharacterInterface, public IAbilitySystemInterface, public IInteractInterface, public ICrowdAgentInterface
+class INTELLIGENCEDELIVERY_API APlayableCharacter : public ACharacter, public ICharacterInterface, public ITeamInterface, public IAbilitySystemInterface, public IInteractInterface, public ICrowdAgentInterface
 {
 	GENERATED_BODY()
 
@@ -59,14 +60,12 @@ protected:
 	
 	UPROPERTY(Category = Info, EditDefaultsOnly, BlueprintReadOnly)
 	FString CharacterBotName;
-	
-	//UPROPERTY()
-	//FTeamIdentity TeamIdentity;
 //~ End Info
 
 //~ Begin Team
 public:
-	const FTeamIdentity& GetTeamIdentity() const override; // ICharacterInterface
+	const FTeamIdentity& GetCharacterTeamIdentity() const override { return GetTeamIdentity(); } // ICharacterInterface
+	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
 
 	UFUNCTION(Category = Team, BlueprintCallable)
 	void UpdateLocalTeamBasedData();

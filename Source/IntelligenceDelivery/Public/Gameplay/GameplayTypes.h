@@ -143,6 +143,15 @@ struct FBuildingMontageData
 };
 
 USTRUCT(BlueprintType)
+struct FFirearmBulletData
+{
+	GENERATED_BODY()
+		
+	UPROPERTY(Category = Ammo, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
+	float Caliber = 0.9f;
+};
+
+USTRUCT(BlueprintType)
 struct FFirearmData : public FTableRowBase
 {
 	GENERATED_BODY()
@@ -153,33 +162,36 @@ struct FFirearmData : public FTableRowBase
 	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	int32 MaxMagazineAmmo = 0;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = Ammo, EditDefaultsOnly, BlueprintReadOnly)
 	bool bInfiniteReserveAmmo = false;
 
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInfiniteReserveAmmo", ClampMin = "0"))
+	UPROPERTY(Category = Ammo, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInfiniteReserveAmmo", ClampMin = "0"))
 	int32 MaxReserveAmmo = 0;
+	
+	UPROPERTY(Category = Ammo, EditDefaultsOnly, BlueprintReadOnly)
+	FFirearmBulletData FirearmBulletData = FFirearmBulletData();
+	
+	UPROPERTY(Category = Spread, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
+	float SpreadBase = 0.0f;
+	
+	UPROPERTY(Category = Spread, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
+	float SpreadBaseCrouched = 0.0f;
+	
+	UPROPERTY(Category = Spread, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float SpreadMultiplierMin = 0.0f;
 
+	UPROPERTY(Category = Spread, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
+	float SpreadMultiplierMax = 1.0f;
+	
+	UPROPERTY(Category = Spread, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
+	float SpreadPostShootAdditive = 0.0f;
+	
 	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	int32 ShootBulletCount = 1;
 	
 	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float RecoilScale = 0.0f;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
-	float SpreadBase = 0.0f;
-	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
-	float SpreadBaseCrouched = 0.0f;
-	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float SpreadMultiplierMin = 0.0f;
-
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
-	float SpreadMultiplierMax = 1.0f;
-	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
-	float SpreadPostShootAdditive = 0.0f;
-
 	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly)
 	float ShootImpactDamage = 1.0f;
 	

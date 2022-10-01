@@ -21,6 +21,15 @@ void UIDASC_Building::InitializeComponent() // UActorComponent
 }
 //~ End Initialize
 
+//~ Begin Team
+const FTeamIdentity& UIDASC_Building::GetTeamIdentity() const
+{
+	check(OwnerBuilding);
+
+	return OwnerBuilding->GetTeamIdentity();
+}
+//~ End Team
+
 //~ Begin Replication
 void UIDASC_Building::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {

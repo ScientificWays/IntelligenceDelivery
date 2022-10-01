@@ -102,16 +102,16 @@ UIDAnimInstance_Building* AIDBuilding::GetBuildingAnimInstance() const
 }
 //~ End Animation
 
-//~ Begin Owner
-const FTeamIdentity& AIDBuilding::GetTeamIdentity() const
+//~ Begin Team
+const FTeamIdentity& AIDBuilding::GetTeamIdentity() const // ITeamInterface
 {
-	if (TScriptInterface<ICharacterInterface> CharacterOwnerInterface = GetInstigator())
+	if (TScriptInterface<ITeamInterface> OwnerTeamInterface = GetInstigator())
 	{
-		return CharacterOwnerInterface->GetTeamIdentity();
+		return OwnerTeamInterface->GetTeamIdentity();
 	}
 	else
 	{
 		return FDefaultTeamIdentity::None;
 	}
 }
-//~ End Owner
+//~ End Team

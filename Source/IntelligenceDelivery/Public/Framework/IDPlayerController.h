@@ -4,6 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Interfaces/TeamInterface.h"
 #include "Interfaces/InteractInterface.h"
 #include "Interfaces/ControllerInterface.h"
 
@@ -20,7 +21,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInteractDataChangedSignature, con
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AIDPlayerController : public APlayerController, public IControllerInterface
+class INTELLIGENCEDELIVERY_API AIDPlayerController : public APlayerController, public IControllerInterface, public ITeamInterface
 {
 	GENERATED_BODY()
 
@@ -104,10 +105,26 @@ protected:
 
 //~ Begin Info
 public:
-	const FTeamIdentity& GetTeamIdentity() const override; // IControllerInterface
 	bool IsAlive() const override; // IControllerInterface
 //~ End Info
 
+//~ Begin Team
+public:
+	const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
+	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+
+	UFUNCTION(Category = Team, BlueprintCallable)
+	bool TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
+	
+	UPROPERTY(Category = Team, BlueprintAssignable)
+	FOnTryJoinTeamSignature OnTryJoinTeam;
+
+protected:
+	
+	UFUNCTION(Server, Unreliable)
+	void ServerTryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
+//~ End Team
+	
 //~ Begin Events
 public:
 
@@ -123,21 +140,6 @@ public:
 	UPROPERTY(Category = Events, BlueprintAssignable)
 	FOnInteractDataChangedSignature OnInteractDataChanged;
 //~ End Events
-
-//~ Begin Team
-public:
-
-	UFUNCTION(Category = Team, BlueprintCallable)
-	bool TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
-	
-	UPROPERTY(Category = Team, BlueprintAssignable)
-	FOnTryJoinTeamSignature OnTryJoinTeam;
-
-protected:
-	
-	UFUNCTION(Server, Unreliable)
-	void ServerTryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
-//~ End Team
 
 //~ Begin UI
 public:

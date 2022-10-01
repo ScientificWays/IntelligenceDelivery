@@ -8,13 +8,15 @@
 
 #include "Framework/FrameworkTypes.h"
 
+#include "Interfaces/TeamInterface.h"
+
 #include "IDBuilding.generated.h"
 
 /**
  *
  */
 UCLASS(Abstract)
-class INTELLIGENCEDELIVERY_API AIDBuilding : public APawn, public IAbilitySystemInterface
+class INTELLIGENCEDELIVERY_API AIDBuilding : public APawn, public ITeamInterface, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 	
@@ -85,9 +87,10 @@ protected:
 //~ End Components
 
 //~ Begin Owner
-public:
-	
-	UFUNCTION(Category = Owner, BlueprintCallable)
-	const FTeamIdentity& GetTeamIdentity() const;
 //~ End Owner
+
+//~ Begin Team
+public:
+	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+//~ End Team
 };

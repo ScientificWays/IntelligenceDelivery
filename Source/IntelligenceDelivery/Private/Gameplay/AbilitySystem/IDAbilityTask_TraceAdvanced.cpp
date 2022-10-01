@@ -6,6 +6,7 @@ UIDAbilityTask_TraceAdvanced* UIDAbilityTask_TraceAdvanced::TraceAdvanced(UGamep
 {
 	UIDAbilityTask_TraceAdvanced* OutTaskObject = NewAbilityTask<UIDAbilityTask_TraceAdvanced>(InOwningAbility);
 
+	OutTaskObject->bTraceMulti = bMulti;
 	OutTaskObject->bHitActorOnce = bHitActorOnce;
 
 	OutTaskObject->TraceStart = InStart;

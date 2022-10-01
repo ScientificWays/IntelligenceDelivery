@@ -309,13 +309,6 @@ void AIDPlayerController::InteractFocusUpdate()
 //~ End Interact
 
 //~ Begin Info
-const FTeamIdentity& AIDPlayerController::GetTeamIdentity() const // IControllerInterface
-{
-	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-
-	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
-}
-
 bool AIDPlayerController::IsAlive() const // IControllerInterface
 {
 	return GetPawn() != nullptr;
@@ -323,6 +316,13 @@ bool AIDPlayerController::IsAlive() const // IControllerInterface
 //~ End Info
 
 //~ Begin Team
+const FTeamIdentity& AIDPlayerController::GetTeamIdentity() const // ITeamInterface
+{
+	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
+
+	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
+}
+
 bool AIDPlayerController::TryJoinTeam(const FTeamIdentity& InNewTeamIdentity)
 {
 	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
@@ -361,6 +361,9 @@ void AIDPlayerController::ServerTryJoinTeam_Implementation(const FTeamIdentity& 
 	}
 }
 //~ End Team
+
+//~ Begin Events
+//~ End Events
 
 //~ Begin UI
 void AIDPlayerController::AddUIOnlyInputWidget(UUserWidget* InWidget)

@@ -40,7 +40,12 @@ public:
 protected:
 	void InitializeComponent() override; // UActorComponent
 //~ End Initialize
-
+	
+//~ Begin Team
+public:
+	const FTeamIdentity& GetTeamIdentity() const override; // UIDASC_Base
+//~ End Team
+	
 //~ Begin Replication
 protected:
 	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
