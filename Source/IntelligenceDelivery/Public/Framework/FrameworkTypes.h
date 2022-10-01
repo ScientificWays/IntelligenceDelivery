@@ -455,6 +455,24 @@ struct FGeometryMaterialData
 
 namespace FDefaultGeometryMaterialData
 {
-	static const FGeometryMaterialData Initial = { {256.0f, 256.0f, 256.0f}, {0.0f, 0.0f, 0.0f}, 0.0f };
+	static const FGeometryMaterialData Initial = { {100.0f, 100.0f, 100.0f}, {0.0f, 0.0f, 0.0f}, 0.0f };
 }
 #endif // WITH_EDITORONLY_DATA
+
+USTRUCT(BlueprintType)
+struct FTraceDebugData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = Trace, BlueprintReadWrite)
+	TEnumAsByte<EDrawDebugTrace::Type> DrawDebugType = EDrawDebugTrace::None;
+
+	UPROPERTY(Category = Trace, BlueprintReadWrite)
+	float DrawTime = 10.0f;
+
+	UPROPERTY(Category = Trace, BlueprintReadWrite)
+	FLinearColor TraceColor = FLinearColor::Green;
+
+	UPROPERTY(Category = Trace, BlueprintReadWrite)
+	FLinearColor TraceHitColor = FLinearColor::Red;
+};

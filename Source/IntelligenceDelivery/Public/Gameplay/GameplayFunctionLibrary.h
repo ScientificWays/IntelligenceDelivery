@@ -102,10 +102,13 @@ public:
 
 //~ Begin Interact
 	UFUNCTION(Category = Interact, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	static bool TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, const FHitResult& InHitResult, FInteractData& OutInteractData);
+	static bool TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData);
 
 	UFUNCTION(Category = Interact, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
 	static bool TryFinishInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, const bool bWasCancelled);
+
+	UFUNCTION(Category = Interact, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InTraceDebugData, InActorFilter"))
+	static TScriptInterface<IInteractInterface> TryGetInteractTargetInLocation(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilter);
 //~ End Interact
 
 //~ Begin Shooting

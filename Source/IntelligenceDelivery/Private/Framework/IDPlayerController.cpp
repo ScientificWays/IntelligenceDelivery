@@ -10,6 +10,7 @@
 #include "Framework/FrameworkFunctionLibrary.h"
 
 #include "Gameplay/AI/IDAIController.h"
+#include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/AI/IDAIPerceptionComponent.h"
 #include "Gameplay/Characters/PlayableCharacter.h"
 #include "Gameplay/AbilitySystem/IDAttributeSet_Base.h"
@@ -265,7 +266,7 @@ void AIDPlayerController::InteractFocusUpdate()
 
 		FVector TraceStart = PlayerCharacter->GetViewLocation();
 
-		FVector TraceEnd = TraceStart + GetControlRotation().Vector() * IDGameState->K2_GetInteractMaxDistance();
+		FVector TraceEnd = TraceStart + GetControlRotation().Vector() * (IDGameState->K2_GetInteractMaxDistance() - 32.0f);
 
 		//EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::ForDuration;
 
@@ -273,25 +274,28 @@ void AIDPlayerController::InteractFocusUpdate()
 
 		FHitResult TraceHitResult;
 
-		UKismetSystemLibrary::SphereTraceSingle(this, TraceStart, TraceEnd, 32.0f, TraceTypeQuery_Interact, false, { PlayerCharacter }, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Red, FLinearColor::Green, 10.0f);
+		const bool bWasHit = UKismetSystemLibrary::LineTraceSingle(this, TraceStart, TraceEnd, TraceTypeQuery_Interact, false, { PlayerCharacter }, DrawDebugTraceType, TraceHitResult, false, FLinearColor::Red, FLinearColor::Green, 10.0f);
 
-		if (TScriptInterface<IInteractInterface> InteractTarget = TraceHitResult.GetActor())
+		if (bWasHit)
 		{
-			float InteractDuration = 0.0f;
-
-			if (InteractTarget->TryReceiveInteractFrom(PlayerCharacter.Get(), InteractDuration))
+			if (TScriptInterface<IInteractInterface> InteractTarget = UGameplayFunctionLibrary::TryGetInteractTargetInLocation(this, TraceHitResult.Location, 32.0f, FTraceDebugData(), TArray<AActor*>()))
 			{
-				if (InteractTarget != InteractLocalFocusTarget)
-				{
-					if (InteractLocalFocusTarget)
-					{
-						InteractLocalFocusTarget->OnLostLocalFocus();
-					}
-					InteractTarget->OnReceiveLocalFocus();
+				float InteractDuration = 0.0f;
 
-					InteractLocalFocusTarget = InteractTarget;
+				if (InteractTarget->TryReceiveInteractFrom(PlayerCharacter.Get(), InteractDuration))
+				{
+					if (InteractTarget != InteractLocalFocusTarget)
+					{
+						if (InteractLocalFocusTarget)
+						{
+							InteractLocalFocusTarget->OnLostLocalFocus();
+						}
+						InteractTarget->OnReceiveLocalFocus();
+
+						InteractLocalFocusTarget = InteractTarget;
+					}
+					return; // Do not reset local focus target
 				}
-				return; // Do not reset local focus target
 			}
 		}
 	}
