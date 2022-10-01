@@ -2,26 +2,22 @@
 
 #include "Gameplay/AbilitySystem/IDAbilityTask_TraceAdvanced.h"
 
-UIDAbilityTask_TraceAdvanced* UIDAbilityTask_TraceAdvanced::TraceAdvanced(UGameplayAbility* InOwningAbility, bool bMulti, bool bHitActorOnce, FVector InStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, TArray<AActor*> InActorFilter)
+UIDAbilityTask_TraceAdvanced* UIDAbilityTask_TraceAdvanced::TraceAdvanced(UGameplayAbility* InOwningAbility, bool bMulti, bool bHitActorOnce, FVector InStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilter)
 {
 	UIDAbilityTask_TraceAdvanced* OutTaskObject = NewAbilityTask<UIDAbilityTask_TraceAdvanced>(InOwningAbility);
-
-	OutTaskObject->bTraceMulti = bMulti;
 
 	OutTaskObject->bHitActorOnce = bHitActorOnce;
 
 	OutTaskObject->TraceStart = InStart;
-
 	OutTaskObject->BaseDirection = InBaseDirection;
 
 	OutTaskObject->TraceTypeQuery = InTraceTypeQuery;
+	OutTaskObject->TraceDebugData = InTraceDebugData;
 
 	OutTaskObject->TraceNum = InTraceNum;
 
 	OutTaskObject->TraceRadius = InRadius;
-
 	OutTaskObject->MaxSpread = InMaxSpread;
-
 	OutTaskObject->MaxRange = InMaxRange;
 
 	OutTaskObject->ActorFilter = InActorFilter;
@@ -47,15 +43,11 @@ void UIDAbilityTask_TraceAdvanced::Activate()
 
 		FVector TraceEnd = TraceStart + (FinalDirection.Vector() * MaxRange);
 
-		//EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::ForDuration;
-		
-		EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::None;
-
 		if (bTraceMulti)
 		{
 			TArray<FHitResult> TraceHitResultArray;
 
-			UKismetSystemLibrary::SphereTraceMulti(this, TraceStart, TraceEnd, TraceRadius, TraceTypeQuery, false, ActorFilter, DrawDebugTraceType, TraceHitResultArray, true, FLinearColor::Red, FLinearColor::Green, 10.0f);
+			UKismetSystemLibrary::SphereTraceMulti(this, TraceStart, TraceEnd, TraceRadius, TraceTypeQuery, false, ActorFilter, TraceDebugData.DrawDebugType, TraceHitResultArray, true, TraceDebugData.TraceColor, TraceDebugData.TraceHitColor, TraceDebugData.DrawTime);
 
 			TSet<AActor*> HitActorSet;
 
@@ -79,7 +71,7 @@ void UIDAbilityTask_TraceAdvanced::Activate()
 		{
 			FHitResult TraceHitResult;
 
-			UKismetSystemLibrary::SphereTraceSingle(this, TraceStart, TraceEnd, TraceRadius, TraceTypeQuery, false, ActorFilter, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Red, FLinearColor::Green, 10.0f);
+			UKismetSystemLibrary::SphereTraceSingle(this, TraceStart, TraceEnd, TraceRadius, TraceTypeQuery, false, ActorFilter, TraceDebugData.DrawDebugType, TraceHitResult, true, TraceDebugData.TraceColor, TraceDebugData.TraceHitColor, TraceDebugData.DrawTime);
 
 			TraceResult.Broadcast(TraceHitResult);
 		}

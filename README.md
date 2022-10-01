@@ -1,4 +1,4 @@
 # IntelligenceDelivery
  
 Separated heavy content:
-https://drive.google.com/file/d/1_XfGoUqnq4P9oW5jyXyPK5x9igeE8TeY/view?usp=sharing
+https://drive.google.com/drive/folders/1EZOE6jBS9ru50UqPWO9u1vTZ4gGDcazX?usp=sharing

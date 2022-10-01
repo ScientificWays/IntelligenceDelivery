@@ -527,34 +527,37 @@ void UGameplayFunctionLibrary::CreateFlash(const UObject* InWorldContextObject, 
 //~ End Effects
 
 //~ Begin Interact
-bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, const FHitResult& InHitResult, FInteractData& OutInteractData)
+bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData)
 {
-	AActor* HitActor = InHitResult.GetActor();
-
-	if (TScriptInterface<IInteractInterface> TargetInteractInterface = HitActor)
+	if (InSourceInteractInterface == nullptr || InTargetInteractInterface == nullptr)
 	{
-		float InteractDuration = 0.0f;
+		return false;
+	}
+	float InteractDuration = 0.0f;
 
-		if (TargetInteractInterface->TryReceiveInteractFrom(InSourceInteractInterface, InteractDuration))
-		{
-			UWorld* World = InWorldContextObject->GetWorld();
+	if (InTargetInteractInterface->TryReceiveInteractFrom(InSourceInteractInterface, InteractDuration))
+	{
+		UWorld* World = InWorldContextObject->GetWorld();
 
-			check(World);
+		check(World);
 
-			float TimeSeconds = World->GetTimeSeconds();
+		float TimeSeconds = World->GetTimeSeconds();
 
-			InSourceInteractInterface->SetInteractData({Cast<AActor>(InSourceInteractInterface.GetObject()), Cast<AActor>(TargetInteractInterface.GetObject()), TimeSeconds, TimeSeconds + InteractDuration});
+		InSourceInteractInterface->SetInteractData({Cast<AActor>(InSourceInteractInterface.GetObject()), Cast<AActor>(InTargetInteractInterface.GetObject()), TimeSeconds, TimeSeconds + InteractDuration});
 
-			TargetInteractInterface->SetInteractData(InSourceInteractInterface->GetInteractData());
+		InTargetInteractInterface->SetInteractData(InSourceInteractInterface->GetInteractData());
 
-			return true;
-		}
+		return true;
 	}
 	return false;
 }
 
 bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, const bool bWasCancelled)
 {
+	if (InSourceInteractInterface == nullptr)
+	{
+		return false;
+	}
 	const FInteractData& InteractData = InSourceInteractInterface->GetInteractData();
 
 	UWorld* World = InWorldContextObject->GetWorld();
@@ -589,6 +592,46 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWorldContextOb
 		return bFinished;
 	}
 	return false;
+}
+
+TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTargetInLocation(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilter)
+{
+	float RadiusSquared = InRadius * InRadius;
+
+	TArray<FHitResult> TraceHitResultArray;
+
+	UKismetSystemLibrary::SphereTraceMulti(InWorldContextObject, InLocation, InLocation, InRadius, TraceTypeQuery_Interact, false, InActorFilter, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
+
+	TScriptInterface<IInteractInterface> OutInterface = TScriptInterface<IInteractInterface>();
+
+	float NearestDistanceSquared = FLT_MAX;
+
+	for (const FHitResult& SampleHitResult : TraceHitResultArray)
+	{
+		AActor* SampleActor = SampleHitResult.GetActor();
+
+		if (TScriptInterface<IInteractInterface> TargetInteractInterface = SampleActor)
+		{
+			FVector SampleLocation = SampleActor->GetActorLocation();
+
+			float SampleDistanceSquared = FVector::DistSquared(InLocation, SampleLocation);
+
+			if (SampleDistanceSquared < NearestDistanceSquared)
+			{
+				FHitResult CheckHitResult;
+
+				UKismetSystemLibrary::LineTraceSingle(InWorldContextObject, InLocation, SampleLocation, TraceTypeQuery_Interact, false, {}, InTraceDebugData.DrawDebugType, CheckHitResult, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
+
+				if (CheckHitResult.GetActor() == SampleActor)
+				{
+					OutInterface = TargetInteractInterface;
+
+					NearestDistanceSquared = SampleDistanceSquared;
+				}
+			}
+		}
+	}
+	return OutInterface;
 }
 //~ End Interact
 
