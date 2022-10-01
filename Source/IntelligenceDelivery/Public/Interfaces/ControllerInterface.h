@@ -37,7 +37,7 @@ public:
 	virtual bool IsAlive() const = 0;
 
 	UFUNCTION(Category = Info, BlueprintCallable, meta = (GetByRef))
-	virtual const FTeamIdentity& GetTeamIdentity() const = 0;
+	virtual const FTeamIdentity& GetControllerTeamIdentity() const = 0;
 //~ End Info
 	
 //~ Begin AI

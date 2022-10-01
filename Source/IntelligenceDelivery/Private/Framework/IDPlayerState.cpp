@@ -75,6 +75,35 @@ void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayer, APawn* InNewPawn,
 }
 //~ End Initialize
 
+//~ Begin Team
+void AIDPlayerState::SetTeamIdentity(const FTeamIdentity& InTeamIdentity)
+{
+	TeamIdentity = InTeamIdentity;
+
+	OnRep_TeamIdentity();
+
+	ForceNetUpdate();
+}
+
+void AIDPlayerState::OnRep_TeamIdentity()
+{
+	if (AIDPlayerController* IDPlayerController = Cast<AIDPlayerController>(GetOwner()))
+	{
+		if (IDPlayerController->IsLocalController())
+		{
+			for (TActorIterator<APlayableCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
+			{
+				SamplePlayerCharacter->UpdateLocalTeamBasedData();
+			}
+			if (UIDLocalPlayer* IDLocalPlayer = IDPlayerController->GetIDLocalPlayer())
+			{
+				IDLocalPlayer->CreateHUDWidget();
+			}
+		}
+	}
+}
+//~ End Team
+
 //~ Begin Pawn
 bool AIDPlayerState::IsAlive() const
 {
@@ -100,33 +129,6 @@ void AIDPlayerState::TrySetLastRelevantCharacterClassFromPawn(APawn* InPawn)
 	if (APlayableCharacter* PlayerCharacter = Cast<APlayableCharacter>(InPawn))
 	{
 		LastRelevantCharacterClass = PlayerCharacter->GetClass();
-	}
-}
-
-void AIDPlayerState::SetTeamIdentity(const FTeamIdentity& InTeamIdentity)
-{
-	TeamIdentity = InTeamIdentity;
-
-	OnRep_TeamIdentity();
-
-	ForceNetUpdate();
-}
-
-void AIDPlayerState::OnRep_TeamIdentity()
-{
-	if (AIDPlayerController* IDPlayerController = Cast<AIDPlayerController>(GetOwner()))
-	{
-		if (IDPlayerController->IsLocalController())
-		{
-			for (TActorIterator<APlayableCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
-			{
-				SamplePlayerCharacter->UpdateLocalTeamBasedData();
-			}
-			if (UIDLocalPlayer* IDLocalPlayer = IDPlayerController->GetIDLocalPlayer())
-			{
-				IDLocalPlayer->CreateHUDWidget();
-			}
-		}
 	}
 }
 //~ End Pawn

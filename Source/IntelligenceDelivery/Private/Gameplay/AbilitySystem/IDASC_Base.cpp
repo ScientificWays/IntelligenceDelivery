@@ -47,6 +47,9 @@ void UIDASC_Base::OnRegister() // UActorComponent
 }
 //~ End Initialize
 
+//~ Begin Team
+//~ End Team
+	
 //~ Begin Replication
 void UIDASC_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {

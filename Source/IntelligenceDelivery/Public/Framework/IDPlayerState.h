@@ -6,13 +6,15 @@
 
 #include "Framework/FrameworkTypes.h"
 
+#include "Interfaces/TeamInterface.h"
+
 #include "IDPlayerState.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AIDPlayerState : public APlayerState
+class INTELLIGENCEDELIVERY_API AIDPlayerState : public APlayerState, public ITeamInterface
 {
 	GENERATED_BODY()
 
@@ -30,6 +32,22 @@ public:
 	UFUNCTION()
 	void OnPawnSetCallback(APlayerState* InPlayer, APawn* InNewPawn, APawn* InOldPawn);
 //~ End Initialize
+	
+//~ Begin Team
+public:
+	const FTeamIdentity& GetTeamIdentity() const { return TeamIdentity; } // ITeamInterface
+	
+	UFUNCTION(Category = Pawn, BlueprintCallable)
+	void SetTeamIdentity(const FTeamIdentity& InTeamIdentity);
+
+protected:
+
+	UPROPERTY(ReplicatedUsing = OnRep_TeamIdentity)
+	FTeamIdentity TeamIdentity;
+
+	UFUNCTION()
+	virtual void OnRep_TeamIdentity();
+//~ End Team
 
 //~ Begin Pawn
 public:
@@ -41,12 +59,6 @@ public:
 	class APlayableCharacter* GetPlayerCharacter() const;
 
 	UFUNCTION(Category = Pawn, BlueprintCallable)
-	const FTeamIdentity& GetTeamIdentity() const { return TeamIdentity; }
-	
-	UFUNCTION(Category = Pawn, BlueprintCallable)
-	void SetTeamIdentity(const FTeamIdentity& InTeamIdentity);
-
-	UFUNCTION(Category = Pawn, BlueprintCallable)
 	TSubclassOf<class APlayableCharacter> GetLastRelevantCharacterClass() const;
 
 	UFUNCTION(Category = Pawn, BlueprintCallable)
@@ -56,12 +68,6 @@ protected:
 
 	UPROPERTY()
 	TSubclassOf<class APlayableCharacter> LastRelevantCharacterClass;
-
-	UPROPERTY(ReplicatedUsing = OnRep_TeamIdentity)
-	FTeamIdentity TeamIdentity;
-
-	UFUNCTION()
-	virtual void OnRep_TeamIdentity();
 //~ End Pawn
 	
 //~ Begin PopUp

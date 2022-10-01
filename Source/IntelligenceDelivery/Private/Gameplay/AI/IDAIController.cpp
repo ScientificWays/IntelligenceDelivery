@@ -103,17 +103,19 @@ void AIDAIController::OnUnPossess() // AController
 }
 //~ End Pawn
 
+//~ Begin Info
+bool AIDAIController::IsAlive() const // IControllerInterface
+{
+	return GetPawn() != nullptr;
+}
+//~ End Info
+
 //~ Begin Team
 const FTeamIdentity& AIDAIController::GetTeamIdentity() const // IControllerInterface
 {
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
 
 	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
-}
-
-bool AIDAIController::IsAlive() const // IControllerInterface
-{
-	return GetPawn() != nullptr;
 }
 //~ End Team
 
@@ -147,9 +149,9 @@ void AIDAIController::UpdateAIDisabled()
 
 bool AIDAIController::IsEnemy(AController* InController) const
 {
-	if (TScriptInterface<IControllerInterface> CheckedControllerInterface = InController)
+	if (TScriptInterface<ITeamInterface> CheckedTeamInterface = InController)
 	{
-		const FTeamIdentity& CheckedTeamIdentity = CheckedControllerInterface->GetTeamIdentity();
+		const FTeamIdentity& CheckedTeamIdentity = CheckedTeamInterface->GetTeamIdentity();
 
 		if (CheckedTeamIdentity.TeamName != FDefaultTeams::Spectator && CheckedTeamIdentity.TeamName != FDefaultTeams::None)
 		{

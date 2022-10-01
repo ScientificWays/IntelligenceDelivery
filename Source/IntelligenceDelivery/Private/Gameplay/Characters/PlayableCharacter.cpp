@@ -323,7 +323,7 @@ bool APlayableCharacter::IsZeroHealth() const // ICharacterInterface
 //~ End Info
 
 //~ Begin Team
-const FTeamIdentity& APlayableCharacter::GetTeamIdentity() const // ICharacterInterface
+const FTeamIdentity& APlayableCharacter::GetTeamIdentity() const // ITeamInterface
 {
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
 
@@ -789,7 +789,7 @@ void APlayableCharacter::Landed(const FHitResult& InHitResult) // ACharacter
 
 		FallDamage = IDGameMode->K2_AdjustFallDamage(this, FallDamage, FallVelocity, InHitResult);
 
-		UGameplayStatics::ApplyPointDamage(this, FallDamage, FVector::UpVector, InHitResult, GetController(), this, UDamageType::StaticClass());
+		UGameplayFunctionLibrary::ApplyPointDamage(this, this, FallDamage, FVector::UpVector, InHitResult, GetController(), UDamageType::StaticClass());
 
 		UE_LOG(LogServer, Log, TEXT("Land FallDamage = %f"), FallDamage);
 	}

@@ -24,8 +24,8 @@ public:
 
 	AIDNPCController();
 
-//~ Begin Info
+//~ Begin Team
 public:
-	const FTeamIdentity& GetTeamIdentity() const override; // IControllerInterface
-//~ End Info
+	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+//~ End Team
 };

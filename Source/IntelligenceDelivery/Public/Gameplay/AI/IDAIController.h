@@ -4,9 +4,10 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Interfaces/ControllerInterface.h"
-
 #include "Mapping/SquadHint_Defence.h"
+
+#include "Interfaces/TeamInterface.h"
+#include "Interfaces/ControllerInterface.h"
 
 #include "IDAIController.generated.h"
 
@@ -18,7 +19,7 @@ struct FAIGridPoint;
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AIDAIController : public AAIController, public IControllerInterface
+class INTELLIGENCEDELIVERY_API AIDAIController : public AAIController, public IControllerInterface, public ITeamInterface
 {
 	GENERATED_BODY()
 
@@ -42,9 +43,14 @@ protected:
 
 //~ Begin Info
 public:
-	const FTeamIdentity& GetTeamIdentity() const override; // IControllerInterface
 	bool IsAlive() const override; // IControllerInterface
 //~ End Info
+
+//~ Begin Team
+public:
+	const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
+	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+//~ End Team
 
 //~ Begin AI
 public:

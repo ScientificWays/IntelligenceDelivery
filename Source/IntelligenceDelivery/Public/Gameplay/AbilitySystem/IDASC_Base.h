@@ -30,7 +30,12 @@ public:
 protected:
 	void OnRegister() override; // UActorComponent
 //~ End Initialize
-
+	
+//~ Begin Team
+public:
+	virtual const FTeamIdentity& GetTeamIdentity() const { return FDefaultTeamIdentity::None; }
+//~ End Team
+	
 //~ Begin Replication
 protected:
 	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject

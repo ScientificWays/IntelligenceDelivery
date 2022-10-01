@@ -18,6 +18,12 @@ AIDGameState::AIDGameState()
 
 	ShootImpactDecalLifeSpan = 30.0f;
 
+	FriendlyFireDamageMultiplier = 0.5f;
+	HighDamageBoneSet = { TEXT("neck_01"), TEXT("head") };
+	HighDamageBoneMultiplier = 2.0f;
+	LowDamageBoneSet = { TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r") };
+	LowDamageBoneMultiplier = 0.5f;
+
 	CurrentPhase = FDefaultPhases::None;
 
 	DurationTag = FGameplayTag::RequestGameplayTag("Data.Duration");
@@ -563,7 +569,7 @@ void AIDGameState::OnCharacterReceivedDamage(AController* InTargetController, AC
 
 			InstigatorPlayerState->AddStatValue(CharacterDamageType, InReceivedDamage);
 
-			const FName& TeamDamageType = TargetCharacterInterface->GetTeamIdentity().TeamName == InstigatorCharacterInterface->GetTeamIdentity().TeamName
+			const FName& TeamDamageType = TargetCharacterInterface->GetCharacterTeamIdentity().TeamName == InstigatorCharacterInterface->GetCharacterTeamIdentity().TeamName
 				? TEXT("FriendlyDamage") : TEXT("EnemyDamage");
 
 			InstigatorPlayerState->AddStatValue(TeamDamageType, InReceivedDamage);
@@ -741,6 +747,26 @@ void AIDGameState::ClientCreateShootTracerImpactFX(const FHitResult& InHitResult
 	}
 }
 //~ End Impact
+
+//~ Begin Damage
+float AIDGameState::K2_GetTeamDamageMultiplier_Implementation(const FTeamIdentity& InSourceTeamIdentity, const FTeamIdentity& InTargetTeamIdentity) const
+{
+	return InSourceTeamIdentity.TeamName == InTargetTeamIdentity.TeamName ? FriendlyFireDamageMultiplier : 1.0f;
+}
+
+float AIDGameState::K2_GetBoneDamageMultiplier_Implementation(const FName& InTargetBoneName) const
+{
+	if (HighDamageBoneSet.Contains(InTargetBoneName))
+	{
+		return HighDamageBoneMultiplier;
+	}
+	else if (LowDamageBoneSet.Contains(InTargetBoneName))
+	{
+		return LowDamageBoneMultiplier;
+	}
+	return 1.0f;
+}
+//~ End Damage
 
 //~ Begin Phases
 void AIDGameState::OnRep_CurrentPhase()

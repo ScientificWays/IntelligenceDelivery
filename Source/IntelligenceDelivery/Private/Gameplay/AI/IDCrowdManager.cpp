@@ -9,7 +9,6 @@
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/AI/IDAIPerceptionComponent.h"
 
-#include "Interfaces/ControllerInterface.h"
 #include "NavigationSystemTypes.h"
 
 FAttackingGroup::FAttackingGroup()
@@ -79,64 +78,61 @@ const FAttackingGroup* UIDCrowdManager::TryAddAttackingPawn(APawn* InPawn)
 
 	FAttackingGroup* AttackingGroupPtr = nullptr;
 
-	if (InPawn)
+	if (TScriptInterface<ITeamInterface> AttackerTeamInterface = InPawn)
 	{
-		if (TScriptInterface<IControllerInterface> AttackerControllerInterface = InPawn->GetController())
+		const FTeamIdentity& NewAttackingPawnTeam = AttackerTeamInterface->GetTeamIdentity();
+
+		if (NewAttackingPawnTeam.TeamName != FDefaultTeams::Spectator)
 		{
-			const FTeamIdentity& NewAttackingPawnTeam = AttackerControllerInterface->GetTeamIdentity();
-
-			if (NewAttackingPawnTeam.TeamName != FDefaultTeams::Spectator)
+			for (int32 GroupIndex = 0; GroupIndex < AttackingGroupArray.Num(); GroupIndex++)
 			{
-				for (int32 GroupIndex = 0; GroupIndex < AttackingGroupArray.Num(); GroupIndex++)
+				if (AttackingGroupArray[GroupIndex].TeamName == NewAttackingPawnTeam.TeamName)
 				{
-					if (AttackingGroupArray[GroupIndex].TeamName == NewAttackingPawnTeam.TeamName)
+					for (int32 i = 0; i < AttackingGroupArray[GroupIndex].AttackingPawnArray.Num(); i++)
 					{
-						for (int32 i = 0; i < AttackingGroupArray[GroupIndex].AttackingPawnArray.Num(); i++)
+						if (RemoveAttackingPawnIfNeed(AttackingGroupArray[GroupIndex].AttackingPawnArray[i], &AttackingGroupArray[GroupIndex]))
 						{
-							if (RemoveAttackingPawnIfNeed(AttackingGroupArray[GroupIndex].AttackingPawnArray[i], &AttackingGroupArray[GroupIndex]))
-							{
-								i--;
+							i--;
 
-								continue;
-							}
-							if (InPawn->IsPlayerControlled())
-							{
-								AddAttackingPlayerPawn(InPawn);
-							}
-							if (AttackingGroupArray[GroupIndex].AttackingPawnArray[i] == InPawn)
-							{
-								AttackingGroupArray[GroupIndex].PawnUpdateTimeArray[i] = TimeSeconds;
-
-								return &AttackingGroupArray[GroupIndex];
-							}
+							continue;
 						}
-						AttackingGroupArray[GroupIndex].AttackingPawnArray.Add(InPawn);
+						if (InPawn->IsPlayerControlled())
+						{
+							AddAttackingPlayerPawn(InPawn);
+						}
+						if (AttackingGroupArray[GroupIndex].AttackingPawnArray[i] == InPawn)
+						{
+							AttackingGroupArray[GroupIndex].PawnUpdateTimeArray[i] = TimeSeconds;
 
-						AttackingGroupArray[GroupIndex].PawnUpdateTimeArray.Add(TimeSeconds);
-
-						AttackingGroupArray[GroupIndex].RelevantToPawnCoveredAIGridPointArray.Add(nullptr);
-
-						AttackingGroupArray[GroupIndex].RelevantToPawnUncoveredAIGridPointArray.Add(nullptr);
-
-						return &AttackingGroupArray[GroupIndex];
+							return &AttackingGroupArray[GroupIndex];
+						}
 					}
+					AttackingGroupArray[GroupIndex].AttackingPawnArray.Add(InPawn);
+
+					AttackingGroupArray[GroupIndex].PawnUpdateTimeArray.Add(TimeSeconds);
+
+					AttackingGroupArray[GroupIndex].RelevantToPawnCoveredAIGridPointArray.Add(nullptr);
+
+					AttackingGroupArray[GroupIndex].RelevantToPawnUncoveredAIGridPointArray.Add(nullptr);
+
+					return &AttackingGroupArray[GroupIndex];
 				}
-				AttackingGroupPtr = new FAttackingGroup();
-
-				AttackingGroupArray.Add(*AttackingGroupPtr);
-
-				AttackingGroupPtr->TeamName = NewAttackingPawnTeam.TeamName;
-
-				AttackingGroupPtr->AttackingPawnArray.Add(InPawn);
-
-				AttackingGroupPtr->PawnUpdateTimeArray.Add(TimeSeconds);
-
-				AttackingGroupPtr->RelevantToPawnCoveredAIGridPointArray.Add(nullptr);
-
-				AttackingGroupPtr->RelevantToPawnUncoveredAIGridPointArray.Add(nullptr);
-
-				AttackingGroupArray.Add(*AttackingGroupPtr);
 			}
+			AttackingGroupPtr = new FAttackingGroup();
+
+			AttackingGroupArray.Add(*AttackingGroupPtr);
+
+			AttackingGroupPtr->TeamName = NewAttackingPawnTeam.TeamName;
+
+			AttackingGroupPtr->AttackingPawnArray.Add(InPawn);
+
+			AttackingGroupPtr->PawnUpdateTimeArray.Add(TimeSeconds);
+
+			AttackingGroupPtr->RelevantToPawnCoveredAIGridPointArray.Add(nullptr);
+
+			AttackingGroupPtr->RelevantToPawnUncoveredAIGridPointArray.Add(nullptr);
+
+			AttackingGroupArray.Add(*AttackingGroupPtr);
 		}
 	}
 	return AttackingGroupPtr;

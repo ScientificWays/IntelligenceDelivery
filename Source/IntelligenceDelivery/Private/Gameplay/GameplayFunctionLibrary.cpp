@@ -19,9 +19,6 @@
 
 #include "Mapping/PathNode.h"
 
-#include "Interfaces/CharacterInterface.h"
-#include "Interfaces/ControllerInterface.h"
-
 //~ Begin Teams
 bool UGameplayFunctionLibrary::HasTeamLOS(const UObject* InWorldContextObject, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer)
 {
@@ -143,9 +140,9 @@ TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByTeam(const TArra
 
 	for (ACharacter* SampleCharacter : InCharacterArray)
 	{
-		if (TScriptInterface<ICharacterInterface> SampleCharacterInterface = SampleCharacter)
+		if (TScriptInterface<ITeamInterface> SampleTeamInterface = SampleCharacter)
 		{
-			const FName& SampleTeam = SampleCharacterInterface->GetTeamIdentity().TeamName;
+			const FName& SampleTeam = SampleTeamInterface->GetTeamIdentity().TeamName;
 
 			if (bExcludeTeam ? SampleTeam == InTeamName : SampleTeam != InTeamName)
 			{
@@ -407,14 +404,24 @@ FGameplayEffectSpecHandle& UGameplayFunctionLibrary::SetGameplayEffectPeriod(FGa
 
 void UGameplayFunctionLibrary::TryApplyTraceShootDamage(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData)
 {
+	if (InShootingASC == nullptr)
+	{
+		UE_LOG(LogServer, Error, TEXT("TryApplyTraceShootDamage() InShootingASC is nullptr!"));
+
+		return;
+	}
 	AActor* HitActor = InHitResult.GetActor();
 
 	if (HitActor && HitActor->CanBeDamaged())
 	{
 		float DamageFalloff = InFirearmData.ShootDamageFalloffCurve->GetFloatValue(InHitResult.Distance / InFirearmData.ShootMaxRange);
 
-		float FinalDamage = InFirearmData.ShootImpactDamage * DamageFalloff;
+		float AdjustedDamage = InFirearmData.ShootImpactDamage * DamageFalloff;
 
+		if (AdjustedDamage <= 0.0f)
+		{
+			return;
+		}
 		if (TScriptInterface<ICharacterInterface> TargetCharacterInterface = HitActor)
 		{
 			const UIDAttributeSet_Base* TargetAttributeSet = TargetCharacterInterface->GetASC()->GetAttributeSet<UIDAttributeSet_Base>();
@@ -425,7 +432,7 @@ void UGameplayFunctionLibrary::TryApplyTraceShootDamage(UIDASC_Base* InShootingA
 
 			if (FMath::FRand() <= EvasionChance)
 			{
-				TargetCharacterInterface->OnTraceShootEvade(FinalDamage);
+				TargetCharacterInterface->OnTraceShootEvade(AdjustedDamage);
 
 				return;
 			}
@@ -438,7 +445,7 @@ void UGameplayFunctionLibrary::TryApplyTraceShootDamage(UIDASC_Base* InShootingA
 
 		DirectionVector.Normalize();
 
-		UGameplayStatics::ApplyPointDamage(HitActor, FinalDamage, DirectionVector, InHitResult, ShootingController, ShootingPawn, UDamageType::StaticClass());
+		UGameplayFunctionLibrary::ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, DirectionVector, InHitResult, ShootingController, UDamageType::StaticClass());
 	}
 }
 
@@ -469,7 +476,7 @@ void UGameplayFunctionLibrary::TryApplyMeleeDamage(ACharacter* InSwingingCharact
 
 		DirectionVector.Normalize();
 
-		UGameplayStatics::ApplyPointDamage(HitActor, InMeleeData.SwingDamage, DirectionVector, InHitResult, InSwingingCharacter->GetController(), InSwingingCharacter, UDamageType::StaticClass());
+		UGameplayFunctionLibrary::ApplyPointDamage(InSwingingCharacter, HitActor, InMeleeData.SwingDamage, DirectionVector, InHitResult, InSwingingCharacter->GetController(), UDamageType::StaticClass());
 	}
 }
 
@@ -525,6 +532,40 @@ void UGameplayFunctionLibrary::CreateFlash(const UObject* InWorldContextObject, 
 	CreateFlashImpactOnly(InWorldContextObject, InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
 }
 //~ End Effects
+
+//~ Begin Damage
+float UGameplayFunctionLibrary::ApplyPointDamage(AActor* InSourceActor, AActor* InTargetActor, float InDamage, const FVector& InHitFromDirection, const FHitResult& InHitResult, AController* InInstigator, const TSubclassOf<UDamageType>& InDamageTypeClass)
+{
+	AIDGameState* IDGameState = InSourceActor->GetWorld()->GetGameState<AIDGameState>();
+
+	check(IDGameState);
+
+	TScriptInterface<ITeamInterface> SourceTeamInterface = InSourceActor;
+
+	TScriptInterface<ITeamInterface> TargetTeamInterface = InTargetActor;
+
+	InDamage *= IDGameState->K2_GetTeamDamageMultiplier(
+		SourceTeamInterface ? SourceTeamInterface->GetTeamIdentity() : FDefaultTeamIdentity::None,
+		TargetTeamInterface ? TargetTeamInterface->GetTeamIdentity() : FDefaultTeamIdentity::None
+	);
+
+	if (InDamage <= 0.0f)
+	{
+		return 0.0f;
+	}
+	InDamage *= IDGameState->K2_GetBoneDamageMultiplier(InHitResult.BoneName);
+
+	if (InDamage <= 0.0f)
+	{
+		return 0.0f;
+	}
+	const TSubclassOf<UDamageType> ValidDamageTypeClass = InDamageTypeClass ? InDamageTypeClass : TSubclassOf<UDamageType>(UDamageType::StaticClass());
+
+	FPointDamageEvent PointDamageEvent = { InDamage, InHitResult, InHitFromDirection, ValidDamageTypeClass };
+
+	return InTargetActor->TakeDamage(InDamage, PointDamageEvent, InInstigator, InSourceActor);
+}
+//~ End Damage
 
 //~ Begin Interact
 bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData)

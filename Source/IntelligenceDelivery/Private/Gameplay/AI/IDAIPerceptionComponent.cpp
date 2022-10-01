@@ -5,8 +5,6 @@
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 #include "Gameplay/Characters/InterceptorCharacter.h"
 
-#include "Interfaces/ControllerInterface.h"
-
 void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutActorArray, FIDAIPerceptionParams& InIDAIPerceptionParams)
 {
 	TArray<AActor*> AllPerceivedActorArray;
@@ -25,9 +23,9 @@ void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutAct
 
 	if (!OwnerAncestorContoller) return;
 
-	TScriptInterface<IControllerInterface> OwnerControllerInterface = OwnerAncestorContoller;
+	TScriptInterface<ITeamInterface> OwnerTeamInterface = OwnerAncestorContoller;
 
-	if (!OwnerControllerInterface) return;
+	if (!OwnerTeamInterface) return;
 
 	for (int i = 0; i < AllPerceivedActorArray.Num(); i++)
 	{
@@ -48,13 +46,13 @@ void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutAct
 			}
 			if (HasExeptingTag) continue;
 		}
-		TScriptInterface<IControllerInterface> CheckedControllerInterface = Cast<APawn>(AllPerceivedActorArray[i])->GetController();
+		TScriptInterface<ITeamInterface> CheckedTeamInterface = Cast<APawn>(AllPerceivedActorArray[i]);
 
-		if (!CheckedControllerInterface) continue;
+		if (!CheckedTeamInterface) continue;
 
-		const FName& OwnerTeam = OwnerControllerInterface->GetTeamIdentity().TeamName;
+		const FName& OwnerTeam = OwnerTeamInterface->GetTeamIdentity().TeamName;
 
-		const FName& CheckedTeam = CheckedControllerInterface->GetTeamIdentity().TeamName;
+		const FName& CheckedTeam = CheckedTeamInterface->GetTeamIdentity().TeamName;
 
 		if (CheckedTeam == FDefaultTeams::Spectator) continue;
 

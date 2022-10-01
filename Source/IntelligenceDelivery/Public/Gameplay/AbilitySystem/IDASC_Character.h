@@ -63,7 +63,12 @@ public:
 protected:
 	void OnRegister() override; // UActorComponent
 //~ End Initialize
-
+	
+//~ Begin Team
+public:
+	const FTeamIdentity& GetTeamIdentity() const override; // UIDASC_Base
+//~ End Team
+	
 //~ Begin Info
 public:
 	
