@@ -91,6 +91,8 @@ void AMeshGenerator_Spline::GenerateMeshes()
 
 		SampleComponent->SetupAttachment(RootComponent);
 
+		SampleComponent->bUseDefaultCollision = true;
+
 		SampleComponent->SetStaticMesh(ValidMeshDataArray[SampleIndex]->StaticMesh);
 
 		SampleComponent->RegisterComponent();

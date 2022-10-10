@@ -4,6 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/FrameworkTypes.h"
+
 #include "BTS_FindRelevantEnemy.generated.h"
 
 /**

@@ -6,8 +6,11 @@
 
 #include "PropertyEditorModule.h"
 
+#include "GameplayDebugger.h"
+
 #include "MapActorDetails.h"
 #include "GeometryMeshDetails.h"
+#include "GameplayDebuggerCategory_Delivery.h"
 
 #include "Mapping/IDVolume.h"
 #include "Mapping/IDLevelActor.h"
@@ -82,6 +85,15 @@ public:
 
 			MaterialsSection->AddCategory("Materials");
 		}
+#if WITH_GAMEPLAY_DEBUGGER
+
+		//If the gameplay debugger is available, register the category and notify the editor about the changes
+		IGameplayDebugger& GameplayDebuggerModule = IGameplayDebugger::Get();
+
+		GameplayDebuggerModule.RegisterCategory("Delivery", IGameplayDebugger::FOnGetCategory::CreateStatic(&FGameplayDebuggerCategory_Delivery::MakeInstance), EGameplayDebuggerCategoryState::Disabled);
+
+		GameplayDebuggerModule.NotifyCategoriesChanged();
+#endif
 	}
 	// This function may be called during shutdown to clean up your module. For modules that support dynamic reloading,
 	// we call this function before unloading the module.
@@ -105,6 +117,15 @@ public:
 
 			PlacementModeModulePtr->OnPlacementModeCategoryRefreshed().Remove(PlacementModeCategoryRefreshHandle);
 		}
+#if WITH_GAMEPLAY_DEBUGGER
+		//If the gameplay debugger is available, unregister the category
+		if (IGameplayDebugger::IsAvailable())
+		{
+			IGameplayDebugger& GameplayDebuggerModule = IGameplayDebugger::Get();
+
+			GameplayDebuggerModule.UnregisterCategory("Delivery");
+		}
+#endif
 	}
 	//~ End IModuleInterface Interface
 

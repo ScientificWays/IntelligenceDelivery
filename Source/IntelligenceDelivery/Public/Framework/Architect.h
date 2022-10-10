@@ -48,12 +48,12 @@ public:
 	ASafeZoneActor* NextSafeZoneActor;
 
 	UPROPERTY(EditDefaultsOnly)
-	UDataTable* SafeZoneTypeDataTable;
+	TObjectPtr<UDataTable> SafeZoneTypeDataTable;
 
 protected:
 
 	UPROPERTY(EditDefaultsOnly)
-	UDataTable* AreaTypeDataTable;
+	TObjectPtr<UDataTable> AreaTypeDataTable;
 
 	UPROPERTY()
 	FSquareMapInfo SquareMapInfo;
