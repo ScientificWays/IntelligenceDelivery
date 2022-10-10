@@ -44,6 +44,7 @@ public class Redaktor : ModuleRules
 				"EditorInteractiveToolsFramework",
 				"PropertyEditor",
 				"PlacementMode",
+				"GameplayDebugger",
 				"IntelligenceDelivery"
 				// ... add private dependencies that you statically link with here ...	
 			}

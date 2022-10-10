@@ -17,7 +17,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPhaseChangedSignature, const FNa
 * 
 */
 UCLASS(Abstract, HideFunctions = "GetDefaultPawnClassForController, StartPlay, HasMatchStarted, HasMatchEnded, HandleStartingNewPlayer, MustSpectate, CanSpectate, ChoosePlayerStart, FindPlayerStart, PlayerCanRestart, SpawnDefaultPawnFor, SpawnDefaultPawnAtTransform, InitStartSpot, InitializeHUDForPlayer")
-class AIDGameMode : public AGameModeBase
+class INTELLIGENCEDELIVERY_API AIDGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
 

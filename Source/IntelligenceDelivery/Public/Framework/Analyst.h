@@ -50,6 +50,12 @@ class INTELLIGENCEDELIVERY_API AAnalyst : public AInfo
 public:
 
 	AAnalyst();
+	
+//~ Begin Editor
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+#endif // WITH_EDITOR	
+//~ End Editor
 
 //~ Begin Initialize
 protected:
@@ -60,52 +66,56 @@ protected:
 
 //~ Begin NPCs
 public:
+	int32 GetNPCSpawnedRecently() const { return NPCSpawnedRecently; }
+	int32 GetNPCDiedRecently() const { return NPCDiedRecently; }
+	float GetNPCCounterResetTimeLeft() const { return NPCCounterResetTimeLeft; }
 	
-	UFUNCTION(BlueprintCallable, Category = NPCs)
+	UFUNCTION(Category = NPCs, BlueprintCallable)
 	void OnNPCSpawn(class ANonPlayableCharacter* InCharacter);
 
-	UFUNCTION(BlueprintCallable, Category = NPCs)
+	UFUNCTION(Category = NPCs, BlueprintCallable)
 	void OnNPCDie(class ANonPlayableCharacter* InCharacter);
 
-	UFUNCTION(BlueprintCallable, Category = NPCs)
+	UFUNCTION(Category = NPCs, BlueprintCallable)
 	void GetRelevantDefenceHints(TArray<ASquadHint_Defence*>& OutDefenceTargetArray);
 
-	UFUNCTION(BlueprintCallable, Category = NPCs)
+	UFUNCTION(Category = NPCs, BlueprintCallable)
 	ASquadHint_Defence* TakeRelevantDefenceTarget(APawn* InInquiringPawn);
 
-	UFUNCTION(BlueprintCallable, Category = NPCs)
+	UFUNCTION(Category = NPCs, BlueprintCallable)
 	void FreeDefenceTarget(APawn* InInquiringPawn);
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = NPCs)
+	UPROPERTY(Category = NPCs, EditDefaultsOnly, BlueprintReadWrite)
 	bool bAnalyseNPC;
 
 protected:
 
-	UFUNCTION(BlueprintCallable, Category = NPCs)
+	UFUNCTION(Category = NPCs, BlueprintCallable)
 	void AnalyseNPCTick(float InDeltaTime);
 
-	UFUNCTION(BlueprintCallable, Category = NPCs)
+	UFUNCTION(Category = NPCs, BlueprintCallable)
 	void AnalyseDefenceTargetsTick(float InDeltaTime);
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = NPCs)
+	UPROPERTY(Category = NPCs, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
 	float NPCCounterResetTime;
 	
-	UPROPERTY(BlueprintReadOnly, Category = NPCs)
+	UPROPERTY(Category = NPCs, BlueprintReadOnly)
 	int32 NPCSpawnedRecently;
 
-	UPROPERTY(BlueprintReadOnly, Category = NPCs)
+	UPROPERTY(Category = NPCs, BlueprintReadOnly)
 	int32 NPCDiedRecently;
 
-	UPROPERTY(BlueprintReadWrite, Category = NPCs)
+	UPROPERTY(Category = NPCs, BlueprintReadWrite)
 	float NPCCounterResetTimeLeft;
 
+	UPROPERTY(Category = NPCs, BlueprintReadOnly)
 	FTimerHandle NPCCounterResetHandle;
 
-	UPROPERTY(BlueprintReadWrite, Category = NPCs)
-	float DefenceTargetsUpdateTimer = 3.f;
+	UPROPERTY(Category = NPCs, BlueprintReadWrite)
+	float DefenceTargetsUpdateTimer = 3.0f;
 
-	UPROPERTY(BlueprintReadWrite, Category = NPCs)
-	float DefenceTargetsUpdateTimeLeft = 0.f;
+	UPROPERTY(Category = NPCs, BlueprintReadWrite)
+	float DefenceTargetsUpdateTimeLeft = 0.0f;
 //~ End NPCs
 	
 //~ Begin Mood
@@ -117,31 +127,38 @@ public:
 
 //~ Begin Loudness
 public:
+	float GetCurrentLoudnessValue() const { return CurrentLoudnessValue; }
 
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(Category = Loudness, BlueprintCallable)
 	const FVector& GetLastLoudLocation() const { return LastLoudLocation; }
 
-	UFUNCTION(BlueprintCallable, Category = Loudness)
+	UFUNCTION(Category = Loudness, BlueprintCallable)
 	void OnLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier = 1.0f);
 
-	UPROPERTY(BlueprintAssignable, Category = Loudness)
+	UPROPERTY(Category = Loudness, BlueprintAssignable)
 	FAnalystOnLoudnessExcessSignature OnLoudnessExcess;
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = Loudness)
+	UPROPERTY(Category = Loudness, EditDefaultsOnly, BlueprintReadWrite)
 	bool bAnalyseLoudness;
 
 protected:
 	
-	UFUNCTION(BlueprintCallable, Category = Loudness)
+	UFUNCTION(Category = Loudness, BlueprintCallable)
 	void AnalyseLoudnessTick(float InDeltaTime);
 	
-	UFUNCTION(BlueprintImplementableEvent, Category = Loudness, meta = (DisplayName = ShouldSupressLoudEvents))
-	bool K2_ShouldSupressLoudEvents() const;
+	UFUNCTION(Category = Loudness, BlueprintImplementableEvent, meta = (DisplayName = ShouldSupressLoudEvents))
+	bool K2_ShouldSupressLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier) const;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
+	UPROPERTY(Category = Loudness, EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	float LoudnessValueResetSpeed;
+
+	UPROPERTY(Category = Loudness, EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
+	float LoudnessValueExcess;
+
+	UPROPERTY(Category = Loudness, EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
 	float MaxLoudnessValue;
 
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY(Category = Loudness, BlueprintReadOnly)
 	float CurrentLoudnessValue;
 
 	UPROPERTY()

@@ -33,8 +33,33 @@ AAnalyst::AAnalyst()
 
 	NPCCounterResetTime = 30.0f;
 
+	LoudnessValueResetSpeed = 0.1f;
+	LoudnessValueExcess = 1.0f;
 	MaxLoudnessValue = 2.0f;
 }
+
+//~ Begin Editor
+#if WITH_EDITOR
+void AAnalyst::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(AAnalyst, LoudnessValueExcess))
+		{
+			MaxLoudnessValue = FMath::Max(MaxLoudnessValue, LoudnessValueExcess);
+		}
+		else if (PropertyName == GET_MEMBER_NAME_CHECKED(AAnalyst, MaxLoudnessValue))
+		{
+			LoudnessValueExcess = FMath::Min(LoudnessValueExcess, MaxLoudnessValue);
+		}
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
 
 //~ Begin Initialize
 void AAnalyst::PostInitializeComponents() // AActor
@@ -204,7 +229,7 @@ float AAnalyst::GetPlayerMoodValuePreAdjust(APlayableCharacter* InPlayerCharacte
 //~ Begin Loudness
 void AAnalyst::OnLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier)
 {
-	if (K2_ShouldSupressLoudEvents())
+	if (!bAnalyseLoudness || K2_ShouldSupressLoudEvent(InLoudEventType, InLoudLocation, InMultiplier))
 	{
 		return;
 	}
@@ -214,18 +239,18 @@ void AAnalyst::OnLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoud
 
 	CurrentLoudnessValue += EventDefaultValue * InMultiplier;
 
-	if (CurrentLoudnessValue >= 1.0f)
+	if (CurrentLoudnessValue >= LoudnessValueExcess)
 	{
 		OnLoudnessExcess.Broadcast(InLoudEventType, InLoudLocation);
 	}
 	LastLoudLocation = InLoudLocation;
 
-	UE_LOG(LogAnalyst, Log, TEXT("OnLoudEvent() current loudness value %f"), CurrentLoudnessValue);
+	//UE_LOG(LogAnalyst, Log, TEXT("OnLoudEvent() current loudness value %f"), CurrentLoudnessValue);
 }
 
 void AAnalyst::AnalyseLoudnessTick(float InDeltaTime)
 {
-	CurrentLoudnessValue = FMath::Clamp(CurrentLoudnessValue - 0.1f * InDeltaTime, 0.0f, MaxLoudnessValue);
+	CurrentLoudnessValue = FMath::Clamp(CurrentLoudnessValue - LoudnessValueResetSpeed * InDeltaTime, 0.0f, MaxLoudnessValue);
 }
 //~ End Loudness
 

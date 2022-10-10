@@ -68,10 +68,10 @@ public:
 	FUniqueSlot& GetTeamUniqueSlotEditable(const FTeamIdentity& InTeamIdentity);
 	
 	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayableCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly) const;
+	void GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayableCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false) const;
 	
 	UFUNCTION(Category = Teams, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void GetTeamUniqueSlotPlayerCharacterArray(const FName& InTeamName, TArray<APlayableCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly) const;
+	void GetTeamUniqueSlotPlayerCharacterArray(const FName& InTeamName, TArray<APlayableCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false) const;
 	
 	UFUNCTION(BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	void GetTeamFreeUniqueSlotIndexArray(const FName& InTeamName, TArray<int32>& OutArray) const;

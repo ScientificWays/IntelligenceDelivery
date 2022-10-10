@@ -9,6 +9,20 @@
 DECLARE_DYNAMIC_DELEGATE(FDefaultCallbackSignature);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDefaultEventSignature);
 
+namespace FDefaultTeams
+{
+	const FName None = FName(TEXT("None"));
+	const FName Agent = FName(TEXT("Agent"));
+	const FName Interceptor = FName(TEXT("Interceptor"));
+	const FName Spectator = FName(TEXT("Spectator"));
+}
+
+namespace FDefaultPhases
+{
+	const FName None = FName("None");
+	const FName Prepare = FName("Prepare");
+}
+
 UENUM(BlueprintType)
 enum class EAspectRatioType : uint8
 {
