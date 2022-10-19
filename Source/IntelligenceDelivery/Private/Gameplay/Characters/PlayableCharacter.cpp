@@ -242,17 +242,19 @@ void APlayableCharacter::BeginPlay() // AActor
 
 		IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Interact, { IDGameState->GetClassData().InteractAbilityClass });
+		const FGameStateClassData& GameStateClassData = IDGameState->GetClassData();
 
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Sprint, { IDGameState->GetClassData().SprintAbilityClass });
+		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Interact, { GameStateClassData.InteractAbilityClass });
 
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Jump, { IDGameState->GetClassData().JumpAbilityClass });
+		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Sprint, { GameStateClassData.SprintAbilityClass });
 
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Crouch, { IDGameState->GetClassData().CrouchAbilityClass });
+		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Jump, { GameStateClassData.JumpAbilityClass });
 
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Drop, { IDGameState->GetClassData().DropAbilityClass });
+		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Crouch, { GameStateClassData.CrouchAbilityClass });
 
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Flashlight, { IDGameState->GetClassData().FlashlightAbilityClass });
+		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Drop, { GameStateClassData.DropAbilityClass });
+
+		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Flashlight, { GameStateClassData.FlashlightAbilityClass });
 
 		SetGhostMode(bSpawnInGhostMode);
 	}
