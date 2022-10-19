@@ -20,7 +20,9 @@ AMeshButton::AMeshButton()
 	NetUpdateFrequency = 10.0f;
 
 	bEnableAutoLODGeneration = false;
+#if WITH_EDITORONLY_DATA
 	bIsSpatiallyLoaded = false;
+#endif // WITH_EDITORONLY_DATA
 
 	InteractDuration = 0.2f;
 

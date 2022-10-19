@@ -8,11 +8,15 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
+#include "Gameplay/Characters/PlayableCharacter.h"
+
 #include "DebugRenderSceneProxy.h"
 
 FGameplayDebuggerCategory_Delivery::FGameplayDebuggerCategory_Delivery()
 {
 	bShowOnlyWithDebugActor = false;
+
+	CollectDataInterval = 0.5f;
 }
 
 TSharedRef<FGameplayDebuggerCategory> FGameplayDebuggerCategory_Delivery::MakeInstance()
@@ -31,6 +35,11 @@ void FGameplayDebuggerCategory_Delivery::CollectData(APlayerController* InPlayer
 	if (World == nullptr)
 	{
 		return;
+	}
+	if (APlayableCharacter* LocalPlayerCharacter = InPlayerController->GetPawn<APlayableCharacter>())
+	{
+		LocalMoodValue = LocalPlayerCharacter->GetMoodValue();
+		//LocalMoodValue = NPCCounterResetTimeLeft;
 	}
 	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
 
@@ -67,6 +76,8 @@ void FGameplayDebuggerCategory_Delivery::CollectData(APlayerController* InPlayer
 
 void FGameplayDebuggerCategory_Delivery::DrawData(APlayerController* OwnerPC, FGameplayDebuggerCanvasContext& InOutCanvasContext) // FGameplayDebuggerCategory
 {
+	InOutCanvasContext.Printf(TEXT("{cyan}Local mood value: %s"), *FString::SanitizeFloat(LocalMoodValue));
+	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));
 	InOutCanvasContext.Printf(TEXT("{cyan}Current interceptor num: %i"), CurrentInterceptorNum);
 	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));
 	InOutCanvasContext.Printf(TEXT("{cyan}Current path percentage: %s"), *FString::SanitizeFloat(CurrentPathPercentage));

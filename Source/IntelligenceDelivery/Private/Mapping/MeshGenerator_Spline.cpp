@@ -88,13 +88,9 @@ void AMeshGenerator_Spline::GenerateMeshes()
 		UInstancedStaticMeshComponent* SampleComponent = NewObject<UInstancedStaticMeshComponent>(this);
 
 		SampleComponent->Mobility = EComponentMobility::Static;
-
-		SampleComponent->SetupAttachment(RootComponent);
-
 		SampleComponent->bUseDefaultCollision = true;
-
 		SampleComponent->SetStaticMesh(ValidMeshDataArray[SampleIndex]->StaticMesh);
-
+		SampleComponent->SetupAttachment(RootComponent);
 		SampleComponent->RegisterComponent();
 
 		AddInstanceComponent(SampleComponent);

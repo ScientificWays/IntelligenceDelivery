@@ -18,6 +18,7 @@ protected:
 	virtual void CollectData(APlayerController* InPlayerController, AActor* InDebugActor) override; // FGameplayDebuggerCategory
 	virtual void DrawData(APlayerController* InPlayerController, class FGameplayDebuggerCanvasContext& InOutCanvasContext) override; // FGameplayDebuggerCategory
 
+	float LocalMoodValue;
 	int32 CurrentInterceptorNum;
 	int32 RegisteredNPCNum;
 	float CurrentPathPercentage;

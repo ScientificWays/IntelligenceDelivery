@@ -8,13 +8,14 @@ AMeshMovable_Spline::AMeshMovable_Spline()
 	RootComponent->Mobility = EComponentMobility::Movable;
 
 	SplineComponent = CreateDefaultSubobject<USplineComponent>(TEXT("SplineComponent"));
-	SplineComponent->SetupAttachment(RootComponent);
 	SplineComponent->Mobility = EComponentMobility::Movable;
+	SplineComponent->SetupAttachment(RootComponent);
 
 	StaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMeshComponent"));
-	StaticMeshComponent->SetupAttachment(SplineComponent);
 	StaticMeshComponent->Mobility = EComponentMobility::Movable;
+	StaticMeshComponent->bUseDefaultCollision = true;
 	StaticMeshComponent->SetCanEverAffectNavigation(false);
+	StaticMeshComponent->SetupAttachment(SplineComponent);
 
 	bReplicates = true;
 
@@ -22,7 +23,9 @@ AMeshMovable_Spline::AMeshMovable_Spline()
 
 	NetUpdateFrequency = 10.0f;
 
+#if WITH_EDITORONLY_DATA
 	bIsSpatiallyLoaded = false;
+#endif // WITH_EDITORONLY_DATA
 }
 
 //~ Begin Initialize

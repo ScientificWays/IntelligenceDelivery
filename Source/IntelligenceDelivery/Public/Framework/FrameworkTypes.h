@@ -451,7 +451,6 @@ struct FProceduralData
 	TArray<FName> StageOverrideList;
 };
 
-#if WITH_EDITORONLY_DATA
 USTRUCT(BlueprintType)
 struct FGeometryMaterialData
 {
@@ -471,7 +470,6 @@ namespace FDefaultGeometryMaterialData
 {
 	static const FGeometryMaterialData Initial = { {100.0f, 100.0f, 100.0f}, {0.0f, 0.0f, 0.0f}, 0.0f };
 }
-#endif // WITH_EDITORONLY_DATA
 
 USTRUCT(BlueprintType)
 struct FTraceDebugData

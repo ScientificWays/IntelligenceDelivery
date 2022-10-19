@@ -17,7 +17,7 @@ void UMappingFunctionLibrary::GetMapActorsOfClass(const UObject* InWorldContextO
 	}
 }
 
-TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterMapActorsByTagSet(const UObject* InWorldContextObject, const TArray<AIDLevelActor*>& InMapActorArray, const TSet<FName>& InTagSet)
+TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterMapActorsByTagSet(const UObject* InWorldContextObject, const TArray<AIDLevelActor*>& InMapActorArray, const TSet<FName>& InTagSet, const bool bReturnAllInsteadOfNothing)
 {
 	TArray<AIDLevelActor*> OutMapActorArray;
 
@@ -28,10 +28,14 @@ TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterMapActorsByTagSet(const UO
 			OutMapActorArray.Add(SampleMapActor);
 		}
 	}
+	if (bReturnAllInsteadOfNothing && OutMapActorArray.Num() <= 0)
+	{
+		return InMapActorArray;
+	}
 	return OutMapActorArray;
 }
 
-TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterMapActorsByDistance(const UObject* InWorldContextObject, const TArray<AIDLevelActor*>& InMapActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax)
+TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterMapActorsByDistance(const UObject* InWorldContextObject, const TArray<AIDLevelActor*>& InMapActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bReturnAllInsteadOfNothing)
 {
 	TArray<AIDLevelActor*> OutMapActorArray;
 
@@ -48,10 +52,14 @@ TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterMapActorsByDistance(const 
 			OutMapActorArray.Add(SampleMapActor);
 		}
 	}
+	if (bReturnAllInsteadOfNothing && OutMapActorArray.Num() <= 0)
+	{
+		return InMapActorArray;
+	}
 	return OutMapActorArray;
 }
 
-TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterMapActorsByVisibility(const UObject* InWorldContextObject, const TArray<AIDLevelActor*>& InMapActorArray, const TArray<APawn*> InVisibilityFilterPawnArray)
+TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterMapActorsByVisibility(const UObject* InWorldContextObject, const TArray<AIDLevelActor*>& InMapActorArray, const TArray<APawn*> InVisibilityFilterPawnArray, const bool bReturnAllInsteadOfNothing)
 {
 	TArray<AIDLevelActor*> OutMapActorArray;
 
@@ -75,6 +83,10 @@ TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterMapActorsByVisibility(cons
 		{
 			OutMapActorArray.Add(SampleMapActor);
 		}
+	}
+	if (bReturnAllInsteadOfNothing && OutMapActorArray.Num() <= 0)
+	{
+		return InMapActorArray;
 	}
 	return OutMapActorArray;
 }

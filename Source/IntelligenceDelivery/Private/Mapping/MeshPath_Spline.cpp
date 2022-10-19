@@ -105,17 +105,12 @@ void AMeshPath_Spline::UpdateSplineMeshComponents()
 		SplineMeshComponent = NewObject<USplineMeshComponent>(this);
 
 		SplineMeshComponent->Mobility = EComponentMobility::Static;
-
 		SplineMeshComponent->CreationMethod = EComponentCreationMethod::Instance;
-
-		SplineMeshComponent->SetupAttachment(RootComponent);
-
 		SplineMeshComponent->SetStaticMesh(StaticMesh);
-
+		SplineMeshComponent->bUseDefaultCollision = true;
 		SplineMeshComponent->SetStartAndEnd(SampleStartLocation, SampleStartTangent, SampleEndLocation, SampleEndTangent);
-
 		SplineMeshComponent->SetCollisionProfileName(TEXT("BlockAll"));
-
+		SplineMeshComponent->SetupAttachment(RootComponent);
 		SplineMeshComponent->RegisterComponent();
 
 		AddInstanceComponent(SplineMeshComponent);

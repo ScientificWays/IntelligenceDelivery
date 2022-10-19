@@ -8,7 +8,6 @@
 
 #include "MeshGenerator_Spline.generated.h"
 
-#if WITH_EDITORONLY_DATA
 USTRUCT(BlueprintType)
 struct FGeneratorMeshType
 {
@@ -20,7 +19,6 @@ struct FGeneratorMeshType
 	UPROPERTY(Category = Mesh, EditInstanceOnly)
 	float OriginOffset = 0.5f;
 };
-#endif // WITH_EDITORONLY_DATA
 
 /**
  *
