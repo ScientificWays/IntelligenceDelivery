@@ -35,14 +35,19 @@ AIDTripmine::AIDTripmine()
 	BeamWidth = 4.0f;
 
 	BeamActivateDelay = 2.0f;
-
-	UpdateBeam();
 }
 
 //~ Begin Initialize
+void AIDTripmine::OnConstruction(const FTransform& InTransform) // AActor
+{
+	UpdateBeam();
+}
+
 void AIDTripmine::BeginPlay()
 {
 	Super::BeginPlay();
+
+	UpdateBeam();
 
 	if (BeamActivateDelay > 0.0f)
 	{

@@ -20,6 +20,7 @@ public:
 	
 //~ Begin Initialize
 protected:
+	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void BeginPlay() override; // AActor
 //~ End Initialize
 
