@@ -28,6 +28,15 @@ void UIDLocalPlayer::PlayerAdded(UGameViewportClient* InViewportClient, int32 In
 	check(IDGameInstance);
 }
 
+void UIDLocalPlayer::PlayerAdded(UGameViewportClient* InViewportClient, FPlatformUserId InUserId) // Initialize
+{
+	Super::PlayerAdded(InViewportClient, InUserId);
+
+	IDGameInstance = Cast<UIDGameInstance>(GetGameInstance());
+
+	check(IDGameInstance);
+}
+
 bool UIDLocalPlayer::SpawnPlayActor(const FString& InURL, FString& OutError, UWorld* InWorld) // Initialize
 {
 	if (!Super::SpawnPlayActor(InURL, OutError, InWorld))

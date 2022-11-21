@@ -45,7 +45,7 @@ void ATunnelAreaSquare::CreateWallsFloorCeiling()
 
 	FIntPoint UpperLeftCorridorEndCoords = INDEX_NONE;
 
-	FIntPoint PlaceholderCoord;
+	//FIntPoint PlaceholderCoord;
 
 	// LowRight and UpLeft are swapped for vertical oriented
 	//         ||
