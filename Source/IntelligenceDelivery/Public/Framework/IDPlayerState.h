@@ -36,14 +36,21 @@ public:
 //~ Begin Team
 public:
 	const FTeamIdentity& GetTeamIdentity() const { return TeamIdentity; } // ITeamInterface
+	//const bool GetRejoinTeam() const { return bRejoinTeam; }
 	
 	UFUNCTION(Category = Pawn, BlueprintCallable)
 	void SetTeamIdentity(const FTeamIdentity& InTeamIdentity);
+	
+	//UFUNCTION(Category = Pawn, BlueprintCallable)
+	//void SetRejoinTeam(const bool bNewRejoinTeam);
 
 protected:
 
 	UPROPERTY(ReplicatedUsing = OnRep_TeamIdentity)
 	FTeamIdentity TeamIdentity;
+
+	//UPROPERTY()
+	//bool bRejoinTeam;
 
 	UFUNCTION()
 	virtual void OnRep_TeamIdentity();

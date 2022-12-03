@@ -778,10 +778,13 @@ void AIDGameState::OnRep_CurrentPhase()
 //~ Begin UI
 void AIDGameState::UpdateLocalTeamHUDInfo(APlayableCharacter* InPlayerCharacter)
 {
-	if (LocalPlayerController)
+	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this, InPlayerCharacter]
 	{
-		LocalPlayerController->OnTeamHUDInfoChanged.Broadcast(InPlayerCharacter ? InPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr);
-	}
+		if (LocalPlayerController)
+		{
+			LocalPlayerController->OnTeamHUDInfoChanged.Broadcast(InPlayerCharacter ? InPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr);
+		}
+	}));
 }
 //~ End UI
 

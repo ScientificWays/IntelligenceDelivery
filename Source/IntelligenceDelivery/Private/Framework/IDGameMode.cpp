@@ -484,6 +484,20 @@ void AIDGameMode::RestartPlayer(AController* InController) // AGameModeBase
 		
 		check(NewTeamIdentity.UniqueSlotIndex == INDEX_NONE);
 
+		/*AIDPlayerState* IDPlayerState = PlayerController->GetPlayerState<AIDPlayerState>();
+
+		check(IDPlayerState);
+
+		if (IDPlayerState->GetRejoinTeam())
+		{
+			const bool bJoinedTeam = PlayerController->TryJoinTeam(NewTeamIdentity);
+
+			if (!bJoinedTeam)
+			{
+				UE_LOG(LogServer, Log, TEXT("RestartPlayer() can't join team from K2_TryGetNewTeamForRestartPlayer() (%s, %i)"), *NewTeamIdentity.TeamName.ToString(), NewTeamIdentity.UniqueSlotIndex);
+			}
+			return;
+		}*/
 		if (K2_TryGetNewTeamForRestartPlayer(PlayerController, NewTeamIdentity.TeamName))
 		{
 			if (TeamIdentity != NewTeamIdentity)
@@ -692,6 +706,8 @@ void AIDGameMode::OnPlayerJoinTeam(AIDPlayerController* InPlayerController, FTea
 	check(IDPlayerState);
 
 	IDPlayerState->SetTeamIdentity(InNewTeamIdentity);
+
+	//IDPlayerState->SetRejoinTeam(false);
 
 	InPlayerController->SetClassSelectArray(TArray<FName>());
 

@@ -116,6 +116,8 @@ void AIDGameMode_Menu::OnPlayerJoinTeam(AIDPlayerState* InIDPlayerState, const F
 
 	InIDPlayerState->SetTeamIdentity(InTeamIdentity);
 
+	//InIDPlayerState->SetRejoinTeam(true);
+
 	IDGameState_Menu->OnLobbyTeamSlotDataArrayChanged.Broadcast();
 }
 
@@ -136,6 +138,8 @@ void AIDGameMode_Menu::OnPlayerLeaveTeam(AIDPlayerState* InIDPlayerState, const 
 	LobbySlotRef.IDPlayerState = nullptr;
 
 	InIDPlayerState->SetTeamIdentity(FDefaultTeamIdentity::None);
+
+	//InIDPlayerState->SetRejoinTeam(false);
 
 	IDGameState_Menu->OnLobbyTeamSlotDataArrayChanged.Broadcast();
 }
