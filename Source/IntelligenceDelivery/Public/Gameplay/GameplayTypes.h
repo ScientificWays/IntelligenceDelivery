@@ -23,6 +23,13 @@ enum class EIDAbilityInputID : uint8
 };
 
 UENUM(BlueprintType)
+enum class EIDCustomMovementMode : uint8
+{
+	OnLadder = 0u,
+	Clinged = 1u
+};
+
+UENUM(BlueprintType)
 enum class EExtraWidgetType : uint8
 {
 	None,

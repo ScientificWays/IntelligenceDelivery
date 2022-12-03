@@ -220,7 +220,13 @@ protected:
 
 //~ Begin Ladder
 protected:
-	class ALadderVolume* GetActiveLadder() const override { return nullptr; } // ICharacterInterface
-	void SetActiveLadder(class ALadderVolume* InLadder) override {} // ICharacterInterface
+	class ALadderActor* GetActiveLadder() const override { return nullptr; } // ICharacterInterface
+	void SetActiveLadder(class ALadderActor* InLadder) override {} // ICharacterInterface
 //~ End Ladder
+
+//~ Begin Parkour
+protected:
+	virtual bool IsActiveCling() const override { return /*bActiveCling*/false; } // ICharacterInterface
+	virtual void SetActiveCling(bool bActive) override { /*bActiveCling = bActive;*/ } // ICharacterInterface
+//~ End Parkour
 };
