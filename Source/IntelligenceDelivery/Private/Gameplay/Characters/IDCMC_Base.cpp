@@ -2,6 +2,8 @@
 
 #include "Gameplay/Characters/IDCMC_Base.h"
 
+#include "Gameplay/GameplayTypes.h"
+
 #include "PhysicsEngine/BodyInstance.h"
 
 UIDCMC_Base::UIDCMC_Base()
@@ -141,3 +143,75 @@ void UIDCMC_Base::ApplyRepulsionForce(float InDeltaTime) // UCharacterMovementCo
 	}
 }
 //~ End Repulsion
+
+bool UIDCMC_Base::IsActiveCustomMovementMode(uint8 InIDCustomMovementMode)
+{
+	return MovementMode == EMovementMode::MOVE_Custom && CustomMovementMode == InIDCustomMovementMode;
+}
+
+bool UIDCMC_Base::CanAttemptJump() const
+{
+	if (MovementMode == MOVE_Custom)
+	{
+		if (CustomMovementMode == static_cast<uint8>(EIDCustomMovementMode::Clinged))
+		{
+			return true;
+		}
+		else if (CustomMovementMode == static_cast<uint8>(EIDCustomMovementMode::OnLadder))
+		{
+			return true;
+		}
+	}
+	else
+	{
+		return Super::CanAttemptJump();
+	}
+	return false;
+}
+
+void UIDCMC_Base::OnMovementModeChanged(EMovementMode InPreviousMovementMode, uint8 InPreviousCustomMode)
+{
+	Super::OnMovementModeChanged(InPreviousMovementMode, InPreviousCustomMode);
+
+	UCapsuleComponent* OwnerCapsuleComponent = GetCharacterOwner()->GetCapsuleComponent();
+
+	if (IsActiveCustomMovementMode(CustomMovementMode))
+	{
+		if (CustomMovementMode == static_cast<uint8>(EIDCustomMovementMode::Clinged))
+		{
+			//GetCharacterOwner()->bUseControllerRotationYaw = false;
+
+			//OwnerCapsuleComponent->SetEnableGravity(false);
+
+			//CurrentCustomFriction = 0.0f;
+
+			//CurrentCustomBrakingDeceleration = 0.0f;
+		}
+		else if (CustomMovementMode == static_cast<uint8>(EIDCustomMovementMode::OnLadder))
+		{
+			//OwnerCapsuleComponent->SetEnableGravity(false);
+
+			//CurrentCustomFriction = 0.0f;
+
+			//CurrentCustomBrakingDeceleration = 0.0f;
+		}
+	}
+	else if (MovementMode != MOVE_Walking)  
+	{
+		//OwnerCapsuleComponent->SetEnableGravity(true);
+	}
+}
+
+void UIDCMC_Base::ApplyVelocityBraking(float DeltaTime, float Friction, float BrakingDeceleration)
+{
+	Super::ApplyVelocityBraking(DeltaTime, Friction, BrakingDeceleration);
+
+	/*if (MovementMode == MOVE_Custom)
+	{
+		Super::ApplyVelocityBraking(DeltaTime, CurrentCustomFriction, CurrentCustomBrakingDeceleration);
+	}
+	else
+	{
+		Super::ApplyVelocityBraking(DeltaTime, Friction, BrakingDeceleration);
+	}*/
+}

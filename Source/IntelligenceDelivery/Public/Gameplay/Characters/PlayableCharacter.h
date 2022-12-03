@@ -542,16 +542,79 @@ protected:
 //~ End Vehicle
 
 //~ Begin Ladder
+public:
+
+	virtual class ALadderActor* GetActiveLadder() const override { return ActiveLadder; } // ICharacterInterface
+	virtual void SetActiveLadder(class ALadderActor* InLadder) override { ActiveLadder = InLadder; } // ICharacterInterface
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	float GetLadderMovementVerticalSpeed() { return LadderMovementVerticalSpeed; }
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	float GetLadderMovementHorizontalSpeed() { return LadderMovementHorizontalSpeed; }
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	float GetLadderJumpOffForceScale() { return LadderJumpOffForceScale; }
+
 protected:
-	virtual class ALadderVolume* GetActiveLadder() const override { return ActiveLadder; } // ICharacterInterface
-	virtual void SetActiveLadder(class ALadderVolume* InLadder) override { ActiveLadder = InLadder; } // ICharacterInterface
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	bool CanEnterLadder() { return EnterLadderCooldownTimeLeft <= 0.0f; };
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	void OnLeaveLadder();
 
 	UPROPERTY(ReplicatedUsing = OnRep_ActiveLadder)
-	class ALadderVolume* ActiveLadder;
+	class ALadderActor* ActiveLadder;
+
+	UPROPERTY(Category = "Ladder", EditDefaultsOnly, BlueprintReadOnly)
+	float LadderMovementVerticalSpeed; // Units/sec
+
+	UPROPERTY(Category = "Ladder", EditDefaultsOnly, BlueprintReadOnly)
+	float LadderMovementHorizontalSpeed; // Units/sec
+
+	UPROPERTY(Category = "Ladder", EditDefaultsOnly, BlueprintReadOnly)
+	float LadderJumpOffForceScale;
+
+	UPROPERTY(Category = "Ladder", EditDefaultsOnly, BlueprintReadOnly)
+	float EnterLadderCooldown;
+
+	UPROPERTY(BlueprintReadOnly)
+	float EnterLadderCooldownTimeLeft;
 
 	UFUNCTION()
 	virtual void OnRep_ActiveLadder();
 //~ End Ladder
+
+//~ Begin Advanced movment
+protected:
+	virtual bool IsActiveCling() const override { return bActiveCling; } // ICharacterInterface
+	virtual void SetActiveCling(bool bActive) override { bActiveCling = bActive; } // ICharacterInterface
+
+	UFUNCTION(Category = "Advanced movment", BlueprintCallable)
+	void OnEndCling();
+
+	UFUNCTION(Category = "Advanced movment", BlueprintImplementableEvent)
+	void EndCling();
+
+	UPROPERTY(ReplicatedUsing = OnRep_ActiveLadder)
+	bool bActiveCling;
+
+	UPROPERTY(Category = "Advanced movment", EditDefaultsOnly, BlueprintReadOnly)
+	float ClingedMovementHorizontalSpeed; // Units/sec
+
+	UPROPERTY(Category = "Advanced movment", EditDefaultsOnly, BlueprintReadOnly)
+	float WallJumpOffForceScale;
+
+	UFUNCTION()
+	virtual void OnRep_ActiveCling();
+
+	//UFUNCTION(BlueprintImplementableEvent)
+	//void TryOvercomeObstacle();
+
+	//UFUNCTION(BlueprintImplementableEvent)
+	//void TryCling();
+//~ End Advanced movment
 
 //~ Start Skin
 public:

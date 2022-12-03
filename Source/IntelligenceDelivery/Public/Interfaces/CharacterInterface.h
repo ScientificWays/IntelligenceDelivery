@@ -158,9 +158,19 @@ public:
 public:
 	
 	UFUNCTION(Category = Vehicle, BlueprintCallable)
-	virtual class ALadderVolume* GetActiveLadder() const = 0;
+	virtual class ALadderActor* GetActiveLadder() const = 0;
 	
 	UFUNCTION(Category = Vehicle, BlueprintCallable)
-	virtual void SetActiveLadder(class ALadderVolume* InLadder) = 0;
+	virtual void SetActiveLadder(class ALadderActor* InLadder) = 0;
+//~ End Ladder
+
+//~ Begin Ladder
+public:
+
+	UFUNCTION(Category = Vehicle, BlueprintCallable)
+	virtual bool IsActiveCling() const = 0;
+
+	UFUNCTION(Category = Vehicle, BlueprintCallable)
+	virtual void SetActiveCling(bool bActive) = 0;
 //~ End Ladder
 };

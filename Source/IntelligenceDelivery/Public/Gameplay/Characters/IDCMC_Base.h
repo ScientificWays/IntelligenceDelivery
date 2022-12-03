@@ -30,4 +30,18 @@ protected:
 	UPROPERTY(Category = Repulsion, EditDefaultsOnly, BlueprintReadWrite)
 	float RepulsionCharacterScale;
 //~ End Repulsion
+
+public:
+
+	bool IsActiveCustomMovementMode(uint8 InIDCustomMovementMode);
+
+	virtual bool CanAttemptJump() const override;
+
+	virtual void OnMovementModeChanged(EMovementMode InPreviousMovementMode, uint8 InPreviousCustomMode) override;
+
+	virtual void ApplyVelocityBraking(float DeltaTime, float Friction, float BrakingDeceleration) override;
+
+	//float CurrentCustomFriction;
+
+	//float CurrentCustomBrakingDeceleration;
 };

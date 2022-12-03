@@ -40,6 +40,39 @@ struct FCharacterMontageSlotData
 	FCharacterMontageSlotData(const FCharacterMontageData_Replicated& InReplicatedData = FCharacterMontageData_Replicated(), const FTimerHandle& InAutoRemoveHandle = FTimerHandle()) : AnimationData(InReplicatedData), AutoRemoveHandle(InAutoRemoveHandle) {}
 };
 
+USTRUCT(BlueprintType)
+struct FAheadObstacleData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadWrite)
+	bool bObstacleFound;
+
+	UPROPERTY(BlueprintReadWrite)
+	FVector OutDirectionToObstacle;
+
+	UPROPERTY(BlueprintReadWrite)
+	FVector OutClingedClawsLocation;
+
+	UPROPERTY(BlueprintReadWrite)
+	FVector OutClingedCharacterLocation;
+
+	UPROPERTY(BlueprintReadWrite)
+	float OutClearanceAboveObstacle;
+
+	UPROPERTY(BlueprintReadWrite)
+	bool bHasCloseWallOnFoundLedge;
+
+	UPROPERTY(BlueprintReadWrite)
+	FVector OutStandOnCharacterLocation;
+
+	UPROPERTY(BlueprintReadWrite)
+	bool bLedgeDepthLessCapsuleRadius;
+
+	UPROPERTY(BlueprintReadWrite)
+	float OutClingedCharacterToGroundDistance;
+};
+
 /**
  * 
  */
@@ -373,4 +406,24 @@ protected:
 	UPROPERTY()
 	bool bFlashlightOn;
 //~ End Flashlight
+
+//~Begin Advanced Movement
+public:
+
+	UFUNCTION(BlueprintCallable)
+	bool CanCling(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, FAheadObstacleData& OutAheadObstacleData);
+
+	UFUNCTION(BlueprintCallable)
+	bool CanClimb(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, bool& bNeedCrouchAfterClimb, FAheadObstacleData& OutAheadObstacleData);
+
+	//UFUNCTION(BlueprintCallable)
+	//bool CanClimbOver(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData);
+
+protected:
+
+	// @return true, if found obstacle close ahead
+	// @return false, if haven't obstacle close ahead
+	UFUNCTION()
+	bool GetAheadObstacleData(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData);
+	//~ End Advanced Movement
 };

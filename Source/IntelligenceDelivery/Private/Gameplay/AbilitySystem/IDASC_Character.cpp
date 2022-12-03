@@ -1459,3 +1459,183 @@ void UIDASC_Character::OnFlashligtOff()
 	FlashlightComponent->SetVisibility(false);
 }
 //~ End Flashlight
+
+//~ Begin Advanced Movement
+bool UIDASC_Character::CanCling(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, FAheadObstacleData& OutAheadObstacleData)
+{
+	if (GetAheadObstacleData(InCharacterToClingedClawsHeight, OutAheadObstacleData))
+	{
+		if (!OwnerCharacter->GetWorld()->LineTraceTestByChannel(OwnerCharacter->GetActorLocation(), OutAheadObstacleData.OutClingedCharacterLocation, ECC_OnlyCharacterIgnore))
+		{
+			if (OutAheadObstacleData.OutClingedCharacterToGroundDistance > OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight())
+			{
+				return (OwnerCharacter->GetActorLocation() - OutAheadObstacleData.OutClingedCharacterLocation).SizeSquared() < InMaxDistanceToBringOnPlace * InMaxDistanceToBringOnPlace;
+			}
+		}
+	}
+	return false;
+}
+
+bool UIDASC_Character::CanClimb(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, bool& bNeedCrouchAfterClimb, FAheadObstacleData& OutAheadObstacleData)
+{
+	bool bCanCling = CanCling(InCharacterToClingedClawsHeight, InMaxDistanceToBringOnPlace, OutAheadObstacleData);
+
+	if (!OutAheadObstacleData.bObstacleFound) return false;
+
+	if (!CharacterInterface->IsActiveCling() && bCanCling) return false;
+
+	float CapsuleHalfHeight = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+
+	bool bCanClimb = CapsuleHalfHeight <= OutAheadObstacleData.OutClearanceAboveObstacle && !OutAheadObstacleData.bHasCloseWallOnFoundLedge;
+
+	if (!bCanCling)
+	{
+		float OwnerToClingedClaws = OutAheadObstacleData.OutClingedClawsLocation.Z - OwnerCharacter->GetActorLocation().Z;
+
+		if (OwnerToClingedClaws >= 0)
+		{
+			bCanClimb = bCanClimb && OwnerToClingedClaws < InCharacterToClingedClawsHeight;
+		}
+		else
+		{
+			bCanClimb = bCanClimb && (OutAheadObstacleData.OutStandOnCharacterLocation - OwnerCharacter->GetActorLocation()).SizeSquared() < InMaxDistanceToBringOnPlace * InMaxDistanceToBringOnPlace;
+		}
+	}
+	return bCanClimb;
+}
+
+//bool UIDASC_Character::CanClimbOver(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData)
+//{
+//	bool bNeedCrouchAfterClimb;
+//
+//	if (CanClimb(InCharacterToClingedClawsHeight, bNeedCrouchAfterClimb, OutAheadObstacleData))
+//	{
+//		return OutAheadObstacleData.bLedgeLengthLessCapsuleRadius;
+//	}
+//	return false;
+//}
+
+bool UIDASC_Character::GetAheadObstacleData(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData)
+{
+	AController* Conroller = OwnerCharacter->GetController();
+
+	UCapsuleComponent* CapsuleComponent = OwnerCharacter->GetCapsuleComponent();
+
+	float CapsuleRadius = CapsuleComponent->GetScaledCapsuleRadius();
+
+	float CapsuleHalfHeight = CapsuleComponent->GetScaledCapsuleHalfHeight();
+
+	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+
+	FVector ViewLocation = OwnerCharacter->GetPawnViewLocation();
+
+	FVector ViewDirection2D = CapsuleComponent->GetForwardVector();
+
+	UWorld* World = OwnerCharacter->GetWorld();
+
+	TArray<AActor*> ArrayWithCharacter;
+
+	ArrayWithCharacter.Add(OwnerCharacter);
+
+	TArray<AActor*> IgnoreObstacleArray;
+
+	FHitResult FirstHitResult;
+
+	FHitResult HitResult;
+
+	FVector Start = OwnerCharacter->GetActorLocation();
+
+	Start.Z += ((InCharacterToClingedClawsHeight - CapsuleHalfHeight) / 2) + 20.0f;
+
+	FVector End = ViewDirection2D * (MovementComponent->Velocity.Size() * 0.5f + 20.0f) + Start;
+
+	if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, CapsuleRadius, (InCharacterToClingedClawsHeight + CapsuleHalfHeight + 60.0f) / 2, TraceTypeQuery_OnlyCharacterIgnore, false, ArrayWithCharacter, EDrawDebugTrace::ForDuration, HitResult, true))
+	{
+		OutAheadObstacleData.bObstacleFound = true;
+
+		FirstHitResult = HitResult;
+
+		OutAheadObstacleData.OutDirectionToObstacle = -FirstHitResult.ImpactNormal;
+
+		IgnoreObstacleArray.Add(FirstHitResult.GetActor());
+
+		Start = FirstHitResult.ImpactNormal * -5.0f + FirstHitResult.ImpactPoint;
+
+		End = Start + FVector(0.0f, 0.0f, 3000.0f);
+
+		AnotherOne:
+
+		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, TraceTypeQuery_OnlyCharacterIgnore, false, IgnoreObstacleArray, EDrawDebugTrace::None, HitResult, true))
+		{
+			if (World->LineTraceTestByChannel(HitResult.ImpactPoint, HitResult.ImpactPoint + FVector(0.0f, 0.0f, -10.0f), ECC_OnlyCharacterIgnore))
+			{
+				IgnoreObstacleArray.Add(HitResult.GetActor());
+
+				goto AnotherOne;
+			}
+			else
+			{
+				End = Start;
+
+				Start = HitResult.ImpactPoint;
+			}
+		}
+		else
+		{
+			End = Start;
+
+			Start += FVector(0.0f, 0.0f, 3000.0f);
+		}
+		if (World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore))
+		{
+			OutAheadObstacleData.OutClingedClawsLocation = HitResult.ImpactPoint;
+
+			OutAheadObstacleData.OutClingedCharacterLocation = FirstHitResult.ImpactNormal * CapsuleRadius + FirstHitResult.ImpactPoint;
+
+			OutAheadObstacleData.OutClingedCharacterLocation.Z = OutAheadObstacleData.OutClingedClawsLocation.Z - InCharacterToClingedClawsHeight;
+
+			OutAheadObstacleData.OutClearanceAboveObstacle = Start.Z - OutAheadObstacleData.OutClingedClawsLocation.Z;
+		}
+		Start = OutAheadObstacleData.OutClingedClawsLocation + FVector(0.0f, 0.0f, 20.0f);
+
+		End = FirstHitResult.ImpactNormal * -CapsuleRadius + Start;
+
+		OutAheadObstacleData.bHasCloseWallOnFoundLedge = World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore);
+
+		OutAheadObstacleData.OutStandOnCharacterLocation = FirstHitResult.ImpactNormal * -CapsuleRadius + OutAheadObstacleData.OutClingedClawsLocation + FVector(0.0f, 0.0f, CapsuleHalfHeight);
+
+		Start = End;
+
+		End = Start + FVector(0.0f, 0.0f, -40.0f);
+
+		OutAheadObstacleData.bLedgeDepthLessCapsuleRadius = OutAheadObstacleData.bHasCloseWallOnFoundLedge ? true : !World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore);
+
+		Start = OutAheadObstacleData.OutClingedCharacterLocation;
+
+		Start.Z = OutAheadObstacleData.OutClingedClawsLocation.Z;
+
+		End = Start + FVector(0.0f, 0.0f, -3000.f);
+
+		if (World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore))
+		{
+			OutAheadObstacleData.OutClingedCharacterToGroundDistance = OutAheadObstacleData.OutClingedCharacterLocation.Z - HitResult.ImpactPoint.Z;
+		}
+		else
+		{
+			OutAheadObstacleData.OutClingedCharacterToGroundDistance = 10e6;
+		}
+
+		DrawDebugBox(World, OutAheadObstacleData.OutClingedCharacterLocation, FVector(CapsuleRadius, CapsuleRadius, CapsuleHalfHeight), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor(255, 0, 234), false, 10.0f, 0, 15.0f);
+		DrawDebugBox(World, OutAheadObstacleData.OutClingedClawsLocation, FVector(3.0f, 40.0f, 3.0f), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor::Yellow, false, 10.0f, 0, 15.0f);
+		DrawDebugBox(World, OutAheadObstacleData.OutStandOnCharacterLocation, FVector(CapsuleRadius, CapsuleRadius, CapsuleHalfHeight), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor::Green, false, 10.0f, 0, 15.0f);
+
+		return true;
+	}
+	else
+	{
+		OutAheadObstacleData.bObstacleFound = false;
+
+		return false;
+	}
+}
+//~ End Advanced Movement

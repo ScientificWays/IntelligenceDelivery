@@ -9,6 +9,7 @@
 #include "Framework/IDLevelScriptActor.h"
 
 #include "Gameplay/IDVehicle.h"
+#include "Gameplay/GameplayTypes.h"
 #include "Gameplay/AI/IDCrowdManager.h"
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
@@ -18,7 +19,7 @@
 #include "Gameplay/AbilitySystem/IDAttributeSet_Character.h"
 #include "Gameplay/Characters/FirstPersonSpringArmComponent.h"
 
-#include "Mapping/LadderVolume.h"
+#include "Mapping/LadderActor.h"
 
 #include "Animation/IDAnimInstance_FirstPerson.h"
 
@@ -136,6 +137,14 @@ APlayableCharacter::APlayableCharacter(const FObjectInitializer& InObjectInitial
 
 	FallDamageMinVelocity = 1200.0f;
 	FallDamageInitial = 1.0f;
+
+	LadderMovementVerticalSpeed = 400.0f;
+	LadderMovementHorizontalSpeed = 300.0f;
+	LadderJumpOffForceScale = 5000000.0f;
+	EnterLadderCooldown = 0.3f;
+
+	ClingedMovementHorizontalSpeed = 300.0f;
+	WallJumpOffForceScale = 5000000.0f;
 }
 
 //~ Begin Editor
@@ -289,6 +298,10 @@ void APlayableCharacter::Tick(float InDeltaTime) // AActor
 	{
 		FirstPersonSwayTick(InDeltaTime);
 	}*/
+	if (EnterLadderCooldownTimeLeft > 0)
+	{
+		EnterLadderCooldownTimeLeft -= InDeltaTime;
+	}
 }
 
 void APlayableCharacter::Destroyed() // AActor
@@ -717,17 +730,44 @@ void APlayableCharacter::MoveForward(float InValue)
 {
 	if (ActiveVehicle && ActiveVehicle->GetVehicleMovement())
 	{
-		//ActiveVehicle->AddMovementInput(GetActorForwardVector(), InValue);
-		
 		ActiveVehicle->GetVehicleMovement()->SetTargetGear(InValue, true);
 
 		ActiveVehicle->GetVehicleMovement()->SetThrottleInput(abs(InValue));
 
 		//ActiveVehicle->GetMesh()->WakeAllRigidBodies();
 	}
-	else if (ActiveLadder)
+	else if (ActiveLadder || MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::OnLadder)))
 	{
-		AddMovementInput(GetActorUpVector(), InValue);
+		if (InValue < 0)
+		{
+			FVector CapsuleBottomLocation = FVector(0.0f, 0.0f, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()) + GetActorLocation();
+
+			if (GetWorld()->LineTraceTestByChannel(CapsuleBottomLocation, CapsuleBottomLocation + FVector(0.0f, 0.0f, -10.f), ECC_OnlyCharacterIgnore))
+			{
+				OnLeaveLadder();
+
+				return;
+			}
+		}
+		SetActorLocation(GetActorLocation() + FVector(0.0f, 0.0f, InValue * LadderMovementVerticalSpeed / 60.0f));
+	}
+	else if (bActiveCling || MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::Clinged)))
+	{
+		if (InValue > 0)
+		{
+			// Maybe swing
+		}
+		else if (InValue < 0)
+		{
+			FVector CapsuleForwardVector = GetCapsuleComponent()->GetForwardVector();
+
+			EndCling();
+
+			if (GetWorld()->LineTraceTestByChannel(GetActorLocation(), CapsuleForwardVector * 100.0f + GetActorLocation(), ECC_OnlyCharacterIgnore))
+			{
+				GetCapsuleComponent()->AddForce(CapsuleForwardVector * -1 * WallJumpOffForceScale);
+			}
+		}
 	}
 	else
 	{
@@ -739,11 +779,142 @@ void APlayableCharacter::MoveRight(float InValue)
 {
 	if (ActiveVehicle && ActiveVehicle->GetVehicleMovement())
 	{
-		//ActiveVehicle->AddMovementInput(GetActorRightVector(), InValue);
-
 		ActiveVehicle->GetVehicleMovement()->SetSteeringInput(InValue);
 
 		//ActiveVehicle->GetMesh()->WakeAllRigidBodies();
+	}
+	else if (bActiveCling && InValue != 0 && MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::Clinged)))
+	{
+		UWorld* World = GetWorld();
+
+		FVector OwnerLocation = GetActorLocation();
+
+		UCapsuleComponent* Capsule = GetCapsuleComponent();
+
+		FVector CapsuleForwardVector = Capsule->GetForwardVector();
+
+		FVector CapsuleRightVector = Capsule->GetRightVector();
+
+		float CapsuleRadius = Capsule->GetScaledCapsuleRadius();
+
+		FHitResult HitResult;
+
+		TArray<AActor*> ActorsToIgnore;
+
+		FVector Start = OwnerLocation;
+
+		FVector End = CapsuleForwardVector * (CapsuleRadius + 1.0f) + Start;
+
+		FVector ClingedClawsLocation;
+
+		//bool bIsWallAhead = World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore);
+		bool bIsWallAhead = World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
+
+		Start = End;
+
+		End = Start + FVector(0.0f, 0.0f, 500.0f);
+
+		/*if (!bIsWallAhead)
+		{
+			if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, TraceTypeQuery_OnlyCharacterIgnore, false, ActorsToIgnore, EDrawDebugTrace::ForDuration, HitResult, true))
+			{
+				ActorsToIgnore.Add(HitResult.GetActor());
+			}
+		}*/
+		if (!bIsWallAhead)
+		{
+			World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
+		}
+		ActorsToIgnore.Add(HitResult.GetActor());
+
+		AnotherOne:
+
+		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, TraceTypeQuery_OnlyCharacterIgnore, false, ActorsToIgnore, EDrawDebugTrace::None, HitResult, true))
+		{
+			if (World->LineTraceTestByChannel(HitResult.ImpactPoint, HitResult.ImpactPoint + FVector(0.0f, 0.0f, -10.0f), ECC_OnlyCharacterIgnore))
+			{
+				ActorsToIgnore.Add(HitResult.GetActor());
+
+				goto AnotherOne;
+			}
+			else End = HitResult.ImpactPoint;
+		}
+		if (World->LineTraceSingleByChannel(HitResult, End, Start, ECC_OnlyCharacterIgnore))
+		{
+			ClingedClawsLocation = HitResult.ImpactPoint;
+		}
+		else
+		{
+			check(!HitResult.bBlockingHit); // Character clinged on air or some other bad
+
+			return;
+		}
+		Start = ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
+
+		if (InValue < 0)
+		{
+			End = -CapsuleRightVector * 40.0f + Start;
+
+			if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+			{
+				Start = End;
+
+				End = Start + FVector(0.0f, 0.0f, -5.0);
+
+				if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+				{
+					Start = OwnerLocation;
+
+					End = -CapsuleRightVector * 40.f + Start;
+
+					if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+					{
+						Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 2.0f);
+
+						End = -CapsuleRightVector * 40.f + Start;
+
+						if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+						{
+							SetActorLocation(GetActorLocation() + CapsuleRightVector * InValue * ClingedMovementHorizontalSpeed / 60.0f);
+						}
+					}
+				}
+			}
+		}
+		else if (InValue > 0)
+		{
+			End = CapsuleRightVector * 40.0f + Start;
+
+			if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+			{
+				Start = End;
+
+				End = Start + FVector(0.0f, 0.0f, -5.0);
+
+				if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+				{
+					Start = OwnerLocation;
+
+					End = CapsuleRightVector * 40.f + Start;
+
+					if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+					{
+						Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 2.0f);
+
+						End = CapsuleRightVector * 40.f + Start;
+
+						if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+						{
+							SetActorLocation(GetActorLocation() + CapsuleRightVector * InValue * ClingedMovementHorizontalSpeed / 60.0f);
+						}
+					}
+				}
+			}
+		}
+	}
+	else if (ActiveLadder)
+	{
+		SetActorLocation(GetActorLocation() + GetCapsuleComponent()->GetRightVector() * InValue * LadderMovementHorizontalSpeed / 60.0f);
 	}
 	else
 	{
@@ -1357,11 +1528,42 @@ void APlayableCharacter::OnRep_ActiveVehicle()
 //~ End Vehicle
 
 //~ Begin Ladder
+void APlayableCharacter::OnLeaveLadder()
+{
+	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+
+	GetCapsuleComponent()->SetWorldRotation(FRotator(0.0f, GetControlRotation().Yaw, 0.0f));
+
+	bUseControllerRotationYaw = true;
+
+	SetActiveLadder(nullptr);
+
+	EnterLadderCooldownTimeLeft = EnterLadderCooldown;
+}
+
 void APlayableCharacter::OnRep_ActiveLadder()
 {
 
 }
 //~ End Ladder
+
+//~ Begin Parkour
+void APlayableCharacter::OnEndCling()
+{
+	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+
+	GetCapsuleComponent()->SetWorldRotation(FRotator(0.0f, GetControlRotation().Yaw, 0.0f));
+
+	bUseControllerRotationYaw = true;
+
+	bActiveCling = false;
+}
+
+void APlayableCharacter::OnRep_ActiveCling()
+{
+
+}
+//~ End Parkour
 
 //~ Begin Skin
 void APlayableCharacter::SetSkinType(ECharacterSkinType InType)
