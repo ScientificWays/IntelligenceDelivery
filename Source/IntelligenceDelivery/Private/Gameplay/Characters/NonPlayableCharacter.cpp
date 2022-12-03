@@ -171,7 +171,7 @@ void ANonPlayableCharacter::SetupPlayerInputComponent(UInputComponent* InInputCo
 {
 	check(InInputComponent);
 
-	AbilitySystemComponent->BindAbilityActivationToInputComponent(InInputComponent, FGameplayAbilityInputBinds(FString("UsePrimary"), FString("UseSecondary"), FString("EIDAbilityInputID")));
+	AbilitySystemComponent->BindAbilityActivationToInputComponent(InInputComponent, FGameplayAbilityInputBinds(FString("UsePrimary"), FString("UseSecondary"), FTopLevelAssetPath("IDAbilityInputID")));
 }
 //~ End Input
 

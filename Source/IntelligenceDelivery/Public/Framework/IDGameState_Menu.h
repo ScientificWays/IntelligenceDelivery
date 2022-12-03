@@ -108,7 +108,7 @@ public:
 	
 	UFUNCTION(Category = Lobby, BlueprintCallable, BlueprintAuthorityOnly)
 	void CloseLobby();
-
+	
 	UFUNCTION(Category = Lobby, BlueprintCallable)
 	void SaveLobbySettings();
 	
@@ -126,6 +126,12 @@ public:
 	
 	UPROPERTY(Category = Lobby, BlueprintAssignable)
 	FDefaultEventSignature OnLobbyTeamSlotDataArrayChanged;
+	
+	UFUNCTION(Category = Lobby, BlueprintCallable, BlueprintAuthorityOnly)
+	void CloseLobbyOptionList();
+	
+	UPROPERTY(Category = Lobby, BlueprintAssignable)
+	FDefaultEventSignature OnCloseLobbyOptionList;
 	
 protected:
 	

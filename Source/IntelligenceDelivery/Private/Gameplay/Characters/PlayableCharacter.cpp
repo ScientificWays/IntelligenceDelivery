@@ -433,10 +433,13 @@ void APlayableCharacter::UnPossessed()
 
 	Super::UnPossessed();
 
-	if (OldController != BotController)
+	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this, OldController]
 	{
-		BotController->Possess(this);
-	}
+		if (Controller == nullptr && OldController != BotController)
+		{
+			BotController->Possess(this);
+		}
+	}));
 }
 
 void APlayableCharacter::OnRep_PlayerState() // APawn

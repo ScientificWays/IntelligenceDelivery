@@ -53,12 +53,16 @@ void AIDPlayerState::CopyProperties(APlayerState* ToPlayerState)
 
 	ToIDPlayerState->SetTeamIdentity(TeamIdentity);
 
+	//ToIDPlayerState->SetRejoinTeam(bRejoinTeam);
+
 	ToIDPlayerState->OverridePlayerStats(PlayerStats);
 }
 
 void AIDPlayerState::SwapProperties(AIDPlayerState* WithIDPlayerState)
 {
 	Swap(TeamIdentity, WithIDPlayerState->TeamIdentity);
+
+	//Swap(bRejoinTeam, WithIDPlayerState->bRejoinTeam);
 
 	OnRep_TeamIdentity();
 
@@ -84,6 +88,11 @@ void AIDPlayerState::SetTeamIdentity(const FTeamIdentity& InTeamIdentity)
 
 	ForceNetUpdate();
 }
+
+/*void AIDPlayerState::SetRejoinTeam(const bool bNewRejoinTeam)
+{
+	bRejoinTeam = bNewRejoinTeam;
+}*/
 
 void AIDPlayerState::OnRep_TeamIdentity()
 {

@@ -407,6 +407,13 @@ void AIDGameState_Menu::StartGameFromLobby()
 	IDGameMode_Menu->ProcessServerTravel(MapAsset.GetLongPackageName() + TEXT("?Game=") + GameModeAsset.ToString());
 }
 
+void AIDGameState_Menu::CloseLobbyOptionList()
+{
+	check(IsInLobby());
+
+	OnCloseLobbyOptionList.Broadcast();
+}
+
 void AIDGameState_Menu::UpdateTeamData()
 {
 	check(HasAuthority());
