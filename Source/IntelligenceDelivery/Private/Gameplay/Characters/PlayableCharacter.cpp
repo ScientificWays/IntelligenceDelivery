@@ -807,20 +807,12 @@ void APlayableCharacter::MoveRight(float InValue)
 
 		FVector ClingedClawsLocation;
 
-		//bool bIsWallAhead = World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore);
 		bool bIsWallAhead = World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
 
 		Start = End;
 
 		End = Start + FVector(0.0f, 0.0f, 500.0f);
 
-		/*if (!bIsWallAhead)
-		{
-			if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, TraceTypeQuery_OnlyCharacterIgnore, false, ActorsToIgnore, EDrawDebugTrace::ForDuration, HitResult, true))
-			{
-				ActorsToIgnore.Add(HitResult.GetActor());
-			}
-		}*/
 		if (!bIsWallAhead)
 		{
 			World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
@@ -849,68 +841,69 @@ void APlayableCharacter::MoveRight(float InValue)
 
 			return;
 		}
-		Start = ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
+		FVector NextOwnerLocation;
 
-		if (InValue < 0)
+		FRotator NextCapsuleRotation = Capsule->GetComponentRotation();
+
+		Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 1.0f);
+
+		End = InValue * CapsuleRightVector * (CapsuleRadius + 10.0f) + Start;
+
+		TArray<AActor*> EmptyArray;
+
+		if (!UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius - 5.0f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
 		{
-			End = -CapsuleRightVector * 40.0f + Start;
+			Start = InValue * CapsuleRightVector * (CapsuleRadius + 1.0f) + ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
 
-			if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+			End = Start + FVector(0.0f, 0.0f, -5.0f);
+
+			if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
 			{
-				Start = End;
+				NextOwnerLocation = GetActorLocation() + CapsuleRightVector * InValue * ClingedMovementHorizontalSpeed / 60.0f;
+			}
+			else
+			{
+				End = ClingedClawsLocation + FVector(0.0f, 0.0f, -1.0f);
 
-				End = Start + FVector(0.0f, 0.0f, -5.0);
+				Start = InValue * CapsuleRightVector * (CapsuleRadius * 2.5f) + End;
 
-				if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+				if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius * 0.5f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
 				{
-					Start = OwnerLocation;
+					HitResult.ImpactNormal.Z = 0.0f;
 
-					End = -CapsuleRightVector * 40.f + Start;
+					HitResult.ImpactNormal.Normalize();
 
-					if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+					NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
+
+					NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
+
+					FVector ParallelToNextLedgeVector = FRotator(0.0f, (-InValue * 90.0f), 0.0f).RotateVector(HitResult.ImpactNormal);
+
+					NextOwnerLocation += ParallelToNextLedgeVector * CapsuleRadius;
+
+					if (!World->LineTraceTestByChannel(NextOwnerLocation, -HitResult.ImpactNormal * (CapsuleRadius + 5.0f) + NextOwnerLocation, ECC_OnlyCharacterIgnore))
 					{
-						Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 2.0f);
-
-						End = -CapsuleRightVector * 40.f + Start;
-
-						if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
-						{
-							SetActorLocation(GetActorLocation() + CapsuleRightVector * InValue * ClingedMovementHorizontalSpeed / 60.0f);
-						}
+						NextOwnerLocation += ParallelToNextLedgeVector * -CapsuleRadius;
 					}
+					NextOwnerLocation.Z = OwnerLocation.Z;
 				}
 			}
 		}
-		else if (InValue > 0)
+		else
 		{
-			End = CapsuleRightVector * 40.0f + Start;
+			HitResult.ImpactNormal.Z = 0.0f;
 
-			if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
-			{
-				Start = End;
+			HitResult.ImpactNormal.Normalize();
 
-				End = Start + FVector(0.0f, 0.0f, -5.0);
+			NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
 
-				if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
-				{
-					Start = OwnerLocation;
+			NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
 
-					End = CapsuleRightVector * 40.f + Start;
-
-					if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
-					{
-						Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 2.0f);
-
-						End = CapsuleRightVector * 40.f + Start;
-
-						if (!World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
-						{
-							SetActorLocation(GetActorLocation() + CapsuleRightVector * InValue * ClingedMovementHorizontalSpeed / 60.0f);
-						}
-					}
-				}
-			}
+			NextOwnerLocation.Z = OwnerLocation.Z;
 		}
+		SetActorLocation(NextOwnerLocation);
+
+		Capsule->SetWorldRotation(NextCapsuleRotation);
 	}
 	else if (ActiveLadder)
 	{
