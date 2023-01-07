@@ -6,7 +6,7 @@
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
 
-#include "Gameplay/AI/IDAIController.h"
+#include "Gameplay/AI/IDAIController_NPC.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/AbilitySystem/IDAttributeSet_Character.h"
@@ -24,7 +24,7 @@ ANonPlayableCharacter::ANonPlayableCharacter(const FObjectInitializer& InObjectI
 	{
 		PrimaryActorTick.bCanEverTick = true;
 	}
-	AIControllerClass = AIDAIController::StaticClass();
+	AIControllerClass = AIDAIController_NPC::StaticClass();
 
 	MovementComponent = Cast<UIDCMC_Base>(GetCharacterMovement());
 
