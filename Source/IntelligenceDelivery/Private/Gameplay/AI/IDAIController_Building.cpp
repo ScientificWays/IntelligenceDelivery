@@ -6,14 +6,13 @@
 
 AIDAIController_Building::AIDAIController_Building()
 {
+	bWantsPlayerState = false;
 
 }
 
 //~ Begin Info
 const FTeamIdentity& AIDAIController_Building::GetTeamIdentity() const // IControllerInterface
 {
-	AIDBuilding* BuildingActor = GetPawn<AIDBuilding>();
-
-	return BuildingActor ? BuildingActor->GetTeamIdentity() : FDefaultTeamIdentity::None;
+	return Super::GetTeamIdentity();
 }
 //~ End Info
