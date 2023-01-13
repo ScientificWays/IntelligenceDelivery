@@ -80,6 +80,23 @@ void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayer, APawn* InNewPawn,
 //~ End Initialize
 
 //~ Begin Team
+const bool AIDPlayerState::IsEnemy(AController* InController) const // ITeamInterface
+{
+	if (TScriptInterface<ITeamInterface> CheckedTeamInterface = InController)
+	{
+		const FTeamIdentity& CheckedTeamIdentity = CheckedTeamInterface->GetTeamIdentity();
+
+		if (CheckedTeamIdentity.TeamName != FDefaultTeams::Spectator && CheckedTeamIdentity.TeamName != FDefaultTeams::None)
+		{
+			if (GetTeamIdentity().TeamName != CheckedTeamIdentity.TeamName)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 void AIDPlayerState::SetTeamIdentity(const FTeamIdentity& InTeamIdentity)
 {
 	TeamIdentity = InTeamIdentity;

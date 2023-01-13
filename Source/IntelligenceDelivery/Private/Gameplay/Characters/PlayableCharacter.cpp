@@ -2,6 +2,7 @@
 
 #include "Gameplay/Characters/PlayableCharacter.h"
 
+#include "Framework/Analyst.h"
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
@@ -145,6 +146,10 @@ APlayableCharacter::APlayableCharacter(const FObjectInitializer& InObjectInitial
 
 	ClingedMovementHorizontalSpeed = 300.0f;
 	WallJumpOffForceScale = 5000000.0f;
+
+	OnShootScriptDelegate.BindUFunction(this, TEXT("OnShootCallback"));
+
+	AbilitySystemComponent->OnShootDelegate.Add(OnShootScriptDelegate);
 }
 
 //~ Begin Editor
@@ -343,6 +348,23 @@ const FTeamIdentity& APlayableCharacter::GetTeamIdentity() const // ITeamInterfa
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
 
 	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
+}
+
+const bool APlayableCharacter::IsEnemy(AController* InController) const // ITeamInterface
+{
+	if (TScriptInterface<ITeamInterface> CheckedTeamInterface = InController)
+	{
+		const FTeamIdentity& CheckedTeamIdentity = CheckedTeamInterface->GetTeamIdentity();
+
+		if (CheckedTeamIdentity.TeamName != FDefaultTeams::Spectator && CheckedTeamIdentity.TeamName != FDefaultTeams::None)
+		{
+			if (GetTeamIdentity().TeamName != CheckedTeamIdentity.TeamName)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 void APlayableCharacter::UpdateLocalTeamBasedData()
@@ -671,6 +693,42 @@ void APlayableCharacter::OnDie()
 void APlayableCharacter::K2_SpawnDropItem_Implementation(const FInventoryItem& InItem)
 {
 	UGameplayFunctionLibrary::SpawnItem(this, GetActorTransform(), InItem, true, false);
+}
+
+void APlayableCharacter::OnShootCallback()
+{
+	if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+	{
+		FVector OwnerViewDirection = Controller->GetControlRotation().Vector();
+
+		FVector OwnerViewLocation = GetPawnViewLocation();
+
+		TArray<AActor*> AllPawnActorArray;
+
+		UGameplayStatics::GetAllActorsOfClass(GetWorld(), APawn::StaticClass(), AllPawnActorArray);
+
+		FVector PawnActorLocation;
+
+		FVector OwnerToPawnActorDirection;
+
+		for (AActor* PawnActor : AllPawnActorArray)
+		{
+			PawnActorLocation = PawnActor->GetActorLocation();
+
+			OwnerToPawnActorDirection = PawnActorLocation - OwnerViewDirection;
+
+			OwnerToPawnActorDirection.Normalize();
+
+			if (((OwnerToPawnActorDirection + OwnerViewDirection).Size() > 1.2f) // - Is PawnActor ahead?
+			&&	FMath::PointDistToLine(PawnActorLocation, OwnerViewDirection, OwnerViewLocation) < 400.0f)
+			{
+				if (IsEnemy(PawnActor->GetInstigatorController()))
+				{
+					Analyst->AddThreatenedPawn(Cast<APawn>(PawnActor));
+				}
+			}
+		}
+	}
 }
 //~ End AbilitySystem
 

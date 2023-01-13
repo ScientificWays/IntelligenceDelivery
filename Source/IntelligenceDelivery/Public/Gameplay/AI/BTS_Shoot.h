@@ -32,6 +32,12 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Settings")
 	float ShootWhenTargetToTraceCloserThan = 1000000.f;
 
+	UPROPERTY(EditAnywhere, Category = "Settings", meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0"))
+	float RandomDeviationByPitch = 0.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Settings")
+	float RandomDeviationByYaw = 0.0f;
+
 	// Optional
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Keys")
 	FBlackboardKeySelector TargetActorKey;

@@ -36,6 +36,7 @@ public:
 //~ Begin Team
 public:
 	const FTeamIdentity& GetTeamIdentity() const { return TeamIdentity; } // ITeamInterface
+	const bool IsEnemy(AController* InController) const override; // ITeamInterface
 	//const bool GetRejoinTeam() const { return bRejoinTeam; }
 	
 	UFUNCTION(Category = Pawn, BlueprintCallable)

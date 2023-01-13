@@ -249,4 +249,25 @@ protected:
 	UPROPERTY()
 	float LastUsedRecordsTimeDepth = 5.f;
 //~ End Speed
+
+//~ Start Threat
+public:
+
+	void AddThreatenedPawn(APawn* InPawn);
+
+	bool IsThreatenedPawn(const APawn* InPawn);
+
+protected:
+
+	void AnalysePawnThreatTick();
+
+	UPROPERTY()
+	TArray<APawn*> ThreatenedPawnArray;
+
+	UPROPERTY()
+	TArray<float> ThreatenedPawnAdditionTimeArray;
+
+	UPROPERTY()
+	float ThreatenedPawnStorageTime = 5.0f;
+//~ End Threat
 };

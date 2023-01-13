@@ -98,6 +98,8 @@ void AAnalyst::Tick(float InDeltaTime) // AActor
 	AnalysePawnMovementTick();
 
 	AnalyseDefenceTargetsTick(InDeltaTime);
+
+	AnalysePawnThreatTick();
 }
 //~ End Initialize
 
@@ -552,3 +554,43 @@ float AAnalyst::GetPawnAverageSpeed(APawn* InPawn)
 	return PawnMovementData->AverageSpeed;
 }
 //~ End Speed
+
+//~ Start Threat
+void AAnalyst::AddThreatenedPawn(APawn* InPawn)
+{
+	int32 PawnIndex = NULL;
+
+	if (!ThreatenedPawnArray.Find(InPawn, PawnIndex))
+	{
+		ThreatenedPawnArray.Add(InPawn);
+
+		ThreatenedPawnAdditionTimeArray.Add(GetWorld()->GetTimeSeconds());
+
+		return;
+	}
+	ThreatenedPawnAdditionTimeArray[PawnIndex] = GetWorld()->GetTimeSeconds();
+}
+
+bool AAnalyst::IsThreatenedPawn(const APawn* InPawn)
+{
+	return ThreatenedPawnArray.Contains(InPawn);
+}
+
+void AAnalyst::AnalysePawnThreatTick()
+{
+	float WorldTime = GetWorld()->GetTimeSeconds();
+
+	for (int32 i = 0; i < ThreatenedPawnArray.Num(); i++)
+	{
+		if (WorldTime - ThreatenedPawnAdditionTimeArray[i] > ThreatenedPawnStorageTime)
+		{
+			ThreatenedPawnArray.RemoveAt(i);
+
+			ThreatenedPawnAdditionTimeArray.RemoveAt(i);
+
+			i--;
+		}
+	}
+
+}
+//~ End Threat

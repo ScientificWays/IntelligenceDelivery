@@ -66,6 +66,7 @@ protected:
 public:
 	const FTeamIdentity& GetCharacterTeamIdentity() const override { return GetTeamIdentity(); } // ICharacterInterface
 	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+	const bool IsEnemy(AController* InController) const override; // ITeamInterface
 
 	UFUNCTION(Category = Team, BlueprintCallable)
 	void UpdateLocalTeamBasedData();
@@ -119,6 +120,8 @@ public:
 	UPROPERTY(Category = AbilitySystem, BlueprintAssignable)
 	FDefaultEventSignature OnDieDelegate;
 
+	FScriptDelegate OnShootScriptDelegate;
+
 protected:
 	virtual float TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) override; // AActor
 	virtual void UpdateHealthBasedState() {};
@@ -143,6 +146,9 @@ protected:
 	
 	UFUNCTION(Category = Events, BlueprintImplementableEvent, meta = (DisplayName = "OnDropItem"))
 	void K2_OnTraceShootEvade(float InEvadedDamage);
+
+	UFUNCTION()
+	void OnShootCallback();
 	
 	UPROPERTY(Category = AbilitySystem, VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UIDASC_Character> AbilitySystemComponent;

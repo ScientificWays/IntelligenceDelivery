@@ -32,9 +32,6 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Settings", meta = (ClampMin = "0.0", ClampMax = "3000.0", UIMin = "0.0", UIMax = "3000.0"))
 	double RotationSpeed = 70.0;
 
-	UPROPERTY(EditAnywhere, Category = "Settings")
-	FRotator AddRotation = FRotator(0.f, 0.f, 0.f);
-
 	UPROPERTY(EditAnywhere, Category = "Debug")
 	bool bDrawDebugLine = false;
 

@@ -24,7 +24,7 @@ public:
 	FBlackboardKeySelector NearestEnemyActorKey;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings", meta = (ClampMin = "0.0", ClampMax = "5000.0", UIMin = "0.0", UIMax = "5000.0"))
-	float ForgetTimer = 20.f;
+	float ForgetTimer = 30.f;
 
 	UPROPERTY()
 	float CurrForgetTimer;
