@@ -161,7 +161,7 @@ const FAIGridPoint* UIDCrowdManager::TakeRelevantAIGridPointForPawn(APawn* InInq
 	{
 		int32 InquiringPawnIndex = GetAttackingPawnIndex(InInquiringPawn, InquiringAttackingGroup);
 
-		if (AIDAIController* InquiringController = Cast< AIDAIController>(InInquiringPawn->GetController()))
+		if (AIDAIController* InquiringController = Cast<AIDAIController>(InInquiringPawn->GetController()))
 		{
 			FAIGridPoint* OutAIGridPoint;
 
@@ -239,7 +239,7 @@ void UIDCrowdManager::UpdateRelevantAIGridPointsForAttackingPawn(APawn* InInquir
 
 				if (RemoveAttackingPawnIfNeed(InInquiringPawn, InquiringAttackingGroup)) return;
 
-				PathFindingResult = NavSystem->FindPathSync(Query);
+				if (NavSystem) PathFindingResult = NavSystem->FindPathSync(Query);
 
 				if (PathFindingResult.IsSuccessful())
 				{
@@ -267,6 +267,8 @@ void UIDCrowdManager::UpdateRelevantAIGridPointsForAttackingPawn(APawn* InInquir
 
 		for (FAIGridPointToCheck& PointToCheck : SortedByPathLengthPointToCheckArray)
 		{
+			if (!PointToCheck.AIGridPoint) continue;
+
 			if (PointToCheck.AIGridPoint->HolderPawn == InInquiringPawn || !PointToCheck.AIGridPoint->HolderPawn)
 			{
 				if (PointToCheck.BaseIndex != -1 && AttackingPawnIndex != -1)

@@ -112,6 +112,7 @@ public:
 public:
 	const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
 	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+	const bool IsEnemy(AController* InController) const override; // ITeamInterface
 
 	UFUNCTION(Category = Team, BlueprintCallable)
 	bool TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);

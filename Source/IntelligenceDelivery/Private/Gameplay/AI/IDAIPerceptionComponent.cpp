@@ -50,9 +50,9 @@ void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutAct
 
 		if (!CheckedTeamInterface) continue;
 
-		const FName& OwnerTeam = OwnerTeamInterface->GetTeamIdentity().TeamName;
+		FName OwnerTeam = OwnerTeamInterface->GetTeamIdentity().TeamName;
 
-		const FName& CheckedTeam = CheckedTeamInterface->GetTeamIdentity().TeamName;
+		FName CheckedTeam = CheckedTeamInterface->GetTeamIdentity().TeamName;
 
 		if (CheckedTeam == FDefaultTeams::Spectator) continue;
 

@@ -73,6 +73,7 @@ public:
 public:
 	const FTeamIdentity& GetCharacterTeamIdentity() const override { return GetTeamIdentity(); } // ICharacterInterface
 	const FTeamIdentity& GetTeamIdentity() const override { return TeamIdentity; } // ITeamInterface
+	const bool IsEnemy(AController* InController) const override; // ITeamInterface
 //~ End Team
 	
 //~ Begin View

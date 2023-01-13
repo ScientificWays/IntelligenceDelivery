@@ -69,7 +69,7 @@ struct FIDCrowdManagerConfig
 	float TryClearAttackingGroupDeltaTime = 1.f;
 
 	UPROPERTY(Category = "Attacking Group", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float OldPawnForgettingDeltaTime = 10.f;
+	float OldPawnForgettingDeltaTime = 30.f;
 
 	UPROPERTY(Category = "Attacking Group", DisplayName = "Relevant AIGrid Points For Pawns Update Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float RelevantAIGridPointsForPawnsUpdateDeltaTime = 1.f;

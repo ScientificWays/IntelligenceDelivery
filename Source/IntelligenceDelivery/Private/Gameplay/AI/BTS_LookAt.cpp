@@ -29,7 +29,7 @@ void UBTS_LookAt::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory,
 
 				if (TargetPawn) TargetPoint = bLookAtViewLocation ? TargetPawn->GetPawnViewLocation() : TargetPawn->GetActorLocation();
 
-				FVector DirectionToTarget = FRotator(AddRotation.Pitch, AddRotation.Yaw, 0.f).RotateVector(TargetPoint - OwnerViewLocation);
+				FVector DirectionToTarget = TargetPoint - OwnerViewLocation;
 
 				DirectionToTarget.Normalize();
 
@@ -59,7 +59,7 @@ void UBTS_LookAt::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory,
 
 					DirectionToTarget = OwnerController->GetControlRotation().Add(RemainingAngleByPitch > MaxRotationPerTick ? MaxRotationPerTick * PitchRotationDirectionSign : RemainingAngleByPitch * PitchRotationDirectionSign, RemainingAngleByYaw > MaxRotationPerTick ? MaxRotationPerTick * YawRotationDirectionSign : RemainingAngleByYaw * YawRotationDirectionSign, 0).Vector(); // :D
 				}
-				if (bDrawDebugLine) DrawDebugLine(GetWorld(), OwnerViewLocation, DirectionToTarget * 100.f + OwnerViewLocation, FColor::Red, false, 1);
+				if (bDrawDebugLine) DrawDebugLine(GetWorld(), OwnerViewLocation, DirectionToTarget * 10000.0f + OwnerViewLocation, FColor::Red, false, DeltaSeconds, 0, 1.0f);
 
 				OwnerController->K2_SetFocalPoint(DirectionToTarget * 500.f + OwnerViewLocation);
 			}

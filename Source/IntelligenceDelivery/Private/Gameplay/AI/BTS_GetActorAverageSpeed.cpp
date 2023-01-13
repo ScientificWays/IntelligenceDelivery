@@ -1,9 +1,9 @@
 // Scientific Ways
 
 #include "Gameplay/AI/BTS_GetActorAverageSpeed.h"
-
 #include "Framework/IDGameMode.h"
 #include "Framework/Analyst.h"
+
 
 UBTS_GetActorAverageSpeed::UBTS_GetActorAverageSpeed()
 {
