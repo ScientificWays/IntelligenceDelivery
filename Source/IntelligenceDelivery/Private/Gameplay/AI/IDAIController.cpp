@@ -113,13 +113,13 @@ bool AIDAIController::IsAlive() const // IControllerInterface
 //~ Begin Team
 const FTeamIdentity& AIDAIController::GetTeamIdentity() const // IControllerInterface
 {
-	if (TScriptInterface<ITeamInterface> PawnTeamInterface = GetPawn())
-	{
-		return PawnTeamInterface->GetTeamIdentity();
-	}
-	else if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
+	if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
 	{
 		return IDPlayerState->GetTeamIdentity();
+	}
+	else if (TScriptInterface<ITeamInterface> PawnTeamInterface = GetPawn())
+	{
+		return PawnTeamInterface->GetTeamIdentity();
 	}
 	else
 	{

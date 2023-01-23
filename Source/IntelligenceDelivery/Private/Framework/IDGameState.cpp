@@ -20,7 +20,7 @@ AIDGameState::AIDGameState()
 
 	FriendlyFireDamageMultiplier = 0.5f;
 	HighDamageBoneSet = { TEXT("neck_01"), TEXT("head") };
-	HighDamageBoneMultiplier = 2.0f;
+	HighDamageBoneMultiplier = 2.5f;
 	LowDamageBoneSet = { TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r") };
 	LowDamageBoneMultiplier = 0.5f;
 
@@ -587,28 +587,23 @@ void AIDGameState::OnCharacterDie(AController* InDiedController, ACharacter* InD
 
 	check(DiedCharacterInterface);
 
-	AIDPlayerState* DiedPlayerState = Cast<AIDPlayerState>(InDiedController->PlayerState);
-
-	check(DiedPlayerState);
-
+	if (AIDPlayerState* DiedPlayerState = Cast<AIDPlayerState>(InDiedController->PlayerState))
+	{
+		DiedPlayerState->AddStatValue(FName(TEXT("Deaths")), 1.0f);
+	}
 	if (InInstigatorCharacter)
 	{
-		TScriptInterface<ICharacterInterface> InstigatorCharacterInterface = InInstigatorCharacter;
-
-		check(InstigatorCharacterInterface);
-
-		AIDPlayerState* InstigatorPlayerState = Cast<AIDPlayerState>(InInstigatorCharacter->GetPlayerState());
-
-		if (InstigatorPlayerState)
+		if (AIDPlayerState* InstigatorPlayerState = Cast<AIDPlayerState>(InInstigatorCharacter->GetPlayerState()))
 		{
-			const FString& KillType = DiedPlayerState->GetTeamIdentity().TeamName == InstigatorPlayerState->GetTeamIdentity().TeamName
-				? TEXT("Teamkills") : TEXT("Frags");
+			TScriptInterface<ITeamInterface> DiedTeamInterface = InDiedCharacter;
+
+			const FString& KillType = DiedTeamInterface && DiedTeamInterface->GetTeamIdentity().TeamName == InstigatorPlayerState->GetTeamIdentity().TeamName
+					? TEXT("Teamkills")
+					: TEXT("Frags");
 
 			InstigatorPlayerState->AddStatValue(FName(DiedCharacterInterface->GetCharacterType().ToString() + KillType), 1.0f);
 		}
 	}
-	DiedPlayerState->AddStatValue(FName(TEXT("Deaths")), 1.0f);
-
 	ShowCharacterDieMessage(InDiedController, InInstigatorCharacter ? InInstigatorCharacter->GetController() : nullptr);
 }
 
