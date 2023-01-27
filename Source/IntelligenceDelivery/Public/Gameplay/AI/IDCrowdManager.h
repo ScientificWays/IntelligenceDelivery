@@ -5,7 +5,7 @@
 #include "IntelligenceDelivery.h"
 #include "Navigation/CrowdManager.h"
 #include "Templates/SharedPointer.h"
-#include "Gameplay/AI/TacticSettingTypes.h"
+#include "Gameplay/AI/Tactics/TacticSettingTypes.h"
 #include "IDCrowdManager.generated.h"
 
 struct FAIGridPoint;

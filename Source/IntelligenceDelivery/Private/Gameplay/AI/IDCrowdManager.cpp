@@ -8,8 +8,7 @@
 #include "Gameplay/GameplayTypes.h"
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/AI/IDAIPerceptionComponent.h"
-#include "Gameplay/AI/IDTacticMeta.h"
-#include "Gameplay/AI/TacticSettingTypes.h"
+#include "Gameplay/AI/Tactics/IDTacticMeta.h"
 
 #include "NavigationSystemTypes.h"
 
