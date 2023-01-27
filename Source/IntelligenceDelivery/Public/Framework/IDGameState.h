@@ -132,7 +132,7 @@ public:
 	
 //~ Begin Events
 public:
-
+	
 	UFUNCTION(Category = Events, BlueprintCallable)
 	void OnCharacterReceivedDamage(AController* InTargetController, ACharacter* InTargetCharacter, ACharacter* InInstigatorCharacter, float InReceivedDamage);
 
@@ -152,19 +152,49 @@ public:
 	void CreateFlashImpactOnly(const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
 //~ End Events
 
+//~ Begin Footstep
+public:
+	
+	UFUNCTION(Category = Footstep, BlueprintCallable, meta = (AutoCreateRefTerm = "InSocketName"))
+	void OnCharacterStep(ACharacter* InCharacter, const FName& InSocketName);
+
+	UFUNCTION(Category = Footstep, BlueprintNativeEvent, meta = (DisplayName = "OnCharacterStep"))
+	void K2_OnCharacterStep(ACharacter* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound);
+
+	UFUNCTION(Category = Footstep, BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetSurfaceStepSound"))
+	USoundBase* K2_GetSurfaceStepSound(EPhysicalSurface InSurface) const;
+
+	void TryPlayDefaultCharacterStepSound(ACharacter* InCharacter, const FName& InSocketName, float InVolumeMultiplier = 1.0f);
+//~ End Footstep
+
 //~ Begin Impact
 public:
 
 	UFUNCTION(Category = Impact, BlueprintCallable, BlueprintCosmetic)
 	void ClientCreateShootTracerImpactFX(const FHitResult& InHitResult, const FFirearmData& InFirearmData, const FRotator& InTracerRotation);
 	
+	UFUNCTION(Category = Impact, BlueprintCallable, BlueprintCosmetic)
+	void ClientCreatePhysicsImpactFX(const FVector& InImpactLocation, const FRotator& InImpactRotation, EPhysicalSurface InSurface, float InImpactVelocity);
+
 protected:
 	
-	UFUNCTION(Category = Impact, BlueprintImplementableEvent, meta = (DisplayName = "GetShootImpactDecalMaterial"))
-	void K2_GetShootImpactDecalMaterialAndFX(const FHitResult& InHitResult, const FFirearmData& InFirearmData, UMaterialInterface*& OutMaterial, UNiagaraSystem*& OutFX);
+	UFUNCTION(Category = Impact, BlueprintImplementableEvent, meta = (DisplayName = "GetShootTracerImpactDecalMaterialAndFX"))
+	void K2_GetShootTracerImpactDecalMaterialAndFX(const FHitResult& InHitResult, const FFirearmData& InFirearmData, UMaterialInterface*& OutMaterial, UNiagaraSystem*& OutFX);
 
 	UPROPERTY(Category = Impact, EditAnywhere, BlueprintReadWrite)
 	float ShootImpactDecalLifeSpan;
+	
+	UFUNCTION(Category = Impact, BlueprintImplementableEvent, meta = (DisplayName = "GetPhysicsImpactFX"))
+	void K2_GetPhysicsImpactFX(EPhysicalSurface InSurface, int32 InImpactStrength, UNiagaraSystem*& OutImpactParticles, USoundBase*& OutImpactSound);
+
+	//UPROPERTY(Category = Impact, EditAnywhere, BlueprintReadWrite)
+	//float PhysicsImpactLightThreshold;
+
+	UPROPERTY(Category = Impact, EditAnywhere, BlueprintReadWrite)
+	float PhysicsImpactMediumThreshold;
+
+	UPROPERTY(Category = Impact, EditAnywhere, BlueprintReadWrite)
+	float PhysicsImpactHeavyThreshold;
 //~ End Impact
 	
 //~ Begin Damage

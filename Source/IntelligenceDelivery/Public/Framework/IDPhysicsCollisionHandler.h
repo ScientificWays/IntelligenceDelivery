@@ -18,4 +18,30 @@ public:
 
 	UIDPhysicsCollisionHandler();
 	
+//~ Begin Initialize
+protected:
+	void InitCollisionHandler() override; // UPhysicsCollisionHandler
+//~ End Initialize
+
+//~ Begin Notifies
+protected:
+	void HandlePhysicsCollisions_AssumesLocked(TArray<FCollisionNotifyInfo>& InPendingCollisionNotifies) override; // UPhysicsCollisionHandler
+//~ End Notifies
+
+//~ Begin Impact
+protected:
+	void HandleSingleImpact(const FRigidBodyCollisionInfo& InInfo0, const FRigidBodyCollisionInfo& InInfo1, const FCollisionImpactData& InImpactData);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Impact)
+	float AngularImpactThreshold;
+//~ End Impact
+
+//~ Begin Cached
+public:
+	void SetIDGameState(class AIDGameState* InIDGameState) { IDGameState = InIDGameState; }
+protected:
+
+	UPROPERTY()
+	TObjectPtr<class AIDGameState> IDGameState;
+//~ End Cached
 };

@@ -18,6 +18,11 @@ public:
 
 	UIDCMC_Base();
 	
+//~ Begin Initialize
+protected:
+	void BeginPlay() override; // UActorComponent
+//~ End Initialize
+	
 //~ Begin Tick
 protected:
 	void TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) override; // UActorComponent
@@ -30,6 +35,20 @@ protected:
 	UPROPERTY(Category = Repulsion, EditDefaultsOnly, BlueprintReadWrite)
 	float RepulsionCharacterScale;
 //~ End Repulsion
+
+//~ Begin Jump
+protected:
+	bool DoJump(bool bReplayingMoves) override; // UCharacterMovementComponent
+	void ProcessLanded(const FHitResult& InHitResult, float InRemainingTime, int32 InIterations) override; // UCharacterMovementComponent
+//~ End Jump
+	
+//~ Begin Impact
+protected:
+	void HandleImpact(const FHitResult& InHitResult, float InTimeSlice = 0.0f, const FVector& InMoveDelta = FVector::ZeroVector) override; // UMovementComponent
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Impact)
+	float ImpactFXVelocityThreshold;
+//~ End Impact
 
 public:
 
@@ -44,4 +63,11 @@ public:
 	//float CurrentCustomFriction;
 
 	//float CurrentCustomBrakingDeceleration;
+
+//~ Begin Cached
+protected:
+
+	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	TObjectPtr<class AIDGameState> IDGameState;
+//~ End Cached
 };

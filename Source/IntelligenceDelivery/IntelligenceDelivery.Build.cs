@@ -15,6 +15,7 @@ public class IntelligenceDelivery : ModuleRules
 				"CoreUObject",
 				"Engine",
 				"EngineSettings",
+				"AudioExtensions",
 				"Projects",
 				"InputCore",
 				"Slate",

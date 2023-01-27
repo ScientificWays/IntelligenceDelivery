@@ -249,6 +249,8 @@ void APlayableCharacter::BeginPlay() // AActor
 	check(GetCapsuleComponent()->GetCollisionProfileName() == DefaultCapsuleCollisionProfile);
 
 	IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+	check(IDGameState);
 	
 	if (HasAuthority())
 	{
@@ -771,7 +773,9 @@ void APlayableCharacter::SetupPlayerInputComponent(UInputComponent* InInputCompo
 
 	InInputComponent->BindAxis("MoveRight", this, &APlayableCharacter::MoveRight);
 
-	AbilitySystemComponent->BindAbilityActivationToInputComponent(InInputComponent, FGameplayAbilityInputBinds(FString("UsePrimary"), FString("UseSecondary"), FString("EIDAbilityInputID")));
+	FTopLevelAssetPath AbilityEnumAssetPath = FTopLevelAssetPath(FName("/Script/IntelligenceDelivery"), FName("EIDAbilityInputID"));
+
+	AbilitySystemComponent->BindAbilityActivationToInputComponent(InInputComponent, FGameplayAbilityInputBinds(FString("UsePrimary"), FString("UseSecondary"), AbilityEnumAssetPath));
 }
 
 void APlayableCharacter::AddControllerPitchInput(float InValue) // APawn
@@ -974,12 +978,12 @@ void APlayableCharacter::MoveRight(float InValue)
 }
 //~ End Input
 
-//~ Begin Fall
+//~ Begin Jump
 void APlayableCharacter::Jump() // ACharacter
 {
 	Super::Jump();
 
-
+	
 }
 
 void APlayableCharacter::Landed(const FHitResult& InHitResult) // ACharacter
@@ -988,7 +992,7 @@ void APlayableCharacter::Landed(const FHitResult& InHitResult) // ACharacter
 
 	const FVector& LastUpdateVelocity = MovementComponent->GetLastUpdateVelocity();
 
-	UE_LOG(LogServer, Log, TEXT("Land VeloctyZ = %f"), LastUpdateVelocity.Z);
+	//UE_LOG(LogServer, Log, TEXT("Land VeloctyZ = %f"), LastUpdateVelocity.Z);
 
 	float FallVelocity = -LastUpdateVelocity.Z;
 
@@ -1005,7 +1009,7 @@ void APlayableCharacter::Landed(const FHitResult& InHitResult) // ACharacter
 
 					IDPlayerCameraManager->StartCameraShake(LandCameraShake, CameraShakeScale);
 
-					UE_LOG(LogServer, Log, TEXT("Land CameraShakeScale = %f"), CameraShakeScale);
+					//UE_LOG(LogServer, Log, TEXT("Land CameraShakeScale = %f"), CameraShakeScale);
 				}
 			}
 		}
@@ -1018,10 +1022,10 @@ void APlayableCharacter::Landed(const FHitResult& InHitResult) // ACharacter
 
 		UGameplayFunctionLibrary::ApplyPointDamage(this, this, FallDamage, FVector::UpVector, InHitResult, GetController(), UDamageType::StaticClass());
 
-		UE_LOG(LogServer, Log, TEXT("Land FallDamage = %f"), FallDamage);
+		//UE_LOG(LogServer, Log, TEXT("Land FallDamage = %f"), FallDamage);
 	}
 }
-//~ End Fall
+//~ End Jump
 
 //~ Begin GhostMode
 void APlayableCharacter::SetGhostMode(const bool InValue)
@@ -1558,7 +1562,7 @@ void APlayableCharacter::HandleLeaveVehicle()
 
 	FVector TeleportLocation = LeaveTeleportTransform.GetLocation() + FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 
-	FRotator TeleportRotation = LeaveTeleportTransform.GetRotation().Rotator();
+	FRotator TeleportRotation = LeaveTeleportTransform.Rotator();
 
 	TeleportRotation.Roll = 0.0f;
 

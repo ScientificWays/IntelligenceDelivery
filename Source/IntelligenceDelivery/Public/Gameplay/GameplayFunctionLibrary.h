@@ -21,14 +21,16 @@ class INTELLIGENCEDELIVERY_API UGameplayFunctionLibrary : public UBlueprintFunct
 {
 	GENERATED_BODY()
 
+//~ Begin Teams
 public:
 
-//~ Begin Teams
 	UFUNCTION(Category = Teams, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InTeamName"))
 	static bool HasTeamLOS(const UObject* InWorldContextObject, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer);
 //~ End Teams
 
 //~ Begin Characters
+public:
+
 	UFUNCTION(Category = Collision, BlueprintCallable, BlueprintPure)
 	static bool IsVolumeOverlappingAllCharacters(AVolume* InVolume, TArray<class APlayableCharacter*> InPlayerCharacterArray);
 
@@ -46,6 +48,8 @@ public:
 //~ End Characters
 	
 //~ Begin Items
+public:
+
 	UFUNCTION(Category = Items, BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
 	static class AIDItem* SpawnItem(const UObject* InWorldContextObject, const FTransform& InTransform, const FInventoryItem& InItem, const bool bSimulatePhysics, const bool bUnlimitedPickup);
 	
@@ -66,6 +70,8 @@ public:
 //~ End Items
 	
 //~ Begin Effects
+public:
+
 	UFUNCTION(Category = Effects, BlueprintCallable, BlueprintAuthorityOnly)
 	static FActiveGameplayEffectHandle ApplyBlockAllGameplayEffect(class UIDASC_Base* InASC, float InDuration);
 	
@@ -101,11 +107,15 @@ public:
 //~ End Effects
 
 //~ Begin Damage
+public:
+
 	UFUNCTION(Category = Damage, BlueprintCallable)
 	static float ApplyPointDamage(AActor* InSourceActor, AActor* InTargetActor, float InDamage, const FVector& InHitFromDirection, const FHitResult& InHitResult, AController* InInstigator, const TSubclassOf<UDamageType>& InDamageTypeClass);
 //~ End Damage
 
 //~ Begin Interact
+public:
+
 	UFUNCTION(Category = Interact, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
 	static bool TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData);
 
@@ -117,6 +127,8 @@ public:
 //~ End Interact
 
 //~ Begin Shooting
+public:
+
 	UFUNCTION(Category = Shooting, BlueprintCallable, BlueprintAuthorityOnly)
 	static void TryApplyHitImpulse(const FHitResult& InHitResult, const FFirearmData& InFirearmData);
 	
@@ -134,6 +146,8 @@ public:
 //~ End Shooting
 	
 //~ Begin Animation
+public:
+
 	UFUNCTION(Category = Animation, BlueprintCallable)
 	static float GetMontageSectionLength(UAnimMontage* InMontage, int32 InIndex)
 	{
@@ -145,6 +159,8 @@ public:
 //~ End Animation
 
 //~ Begin DataTable
+public:
+
 	UFUNCTION(Category = DataTable, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
 	static bool TryGetItemDataFromItemName(const UObject* InWorldContextObject, const FName& InItemName, FItemData& OutItemData);
 
@@ -171,11 +187,15 @@ public:
 //~ End DataTable
 	
 //~ Begin Preview
+public:
+
 	UFUNCTION(Category = Place, BlueprintCallable)
 	static void GetPreviewActorTransform(class AIDPreview* InPreviewActor, AController* InOwnerController, float InMaxEmplaceDistance, float InValidFloorZ, ETraceTypeQuery InTraceTypeQuery, FTransform& OutTransform, bool& OutCanBePlaced);
 //~ End Preview
 
 //~ Begin Utility
+public:
+
 	UFUNCTION(Category = Utility, BlueprintCallable, BlueprintPure)
 	static void GetActorArrayLocationArray(const TArray<AActor*>& InActorArray, TArray<FVector>& OutLocationArray);
 
@@ -193,6 +213,8 @@ public:
 //~ End Utility
 	
 //~ Begin Path
+public:
+
 	UFUNCTION(Category = Path, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
 	static void GetNavMeshPathLengthArray(const UObject* InWorldContextObject, const TArray<FVector>& InLocationArray, const FVector& InPathEnd, TArray<float>& OutPathLengthArray);
 
@@ -202,4 +224,11 @@ public:
 	UFUNCTION(Category = Path, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
 	static float GetPathNodeWeightedFraction(const UObject* InWorldContextObject, const FVector& InCheckLocation, const TArray<class APathNode*>& InSortedPathNodeArray);
 //~ End Path
+
+//~ Begin Audio
+public:
+
+	//UFUNCTION(BlueprintCallable, Category = Audio, meta = (WorldContext = "InWorldContextObject", AdvancedDisplay = "3", UnsafeDuringActorConstruction = "true", Keywords = "play"))
+	//static void PlaySoundWithParametersAtLocation(const UObject* InWorldContextObject, USoundBase* Sound, FVector Location, FRotator Rotation, float VolumeMultiplier = 1.0f, float PitchMultiplier = 1.0f, float StartTime = 0.0f, class USoundAttenuation* AttenuationSettings = nullptr, USoundConcurrency* ConcurrencySettings = nullptr, const AActor* OwningActor = nullptr, TArray<FAudioParameter> InParameterArray = TArray<FAudioParameter>());
+//~ End Audio
 };

@@ -223,7 +223,7 @@ void APBPlayerCharacter::LookUp(bool bIsPure, float Rate)
 
 void APBPlayerCharacter::ApplyDamageMomentum(float DamageTaken, FDamageEvent const& DamageEvent, APawn* PawnInstigator, AActor* DamageCauser)
 {
-	UDamageType const* const DmgTypeCDO = DamageEvent.DamageTypeClass->GetDefaultObject<UDamageType>();
+	/*UDamageType const* const DmgTypeCDO = DamageEvent.DamageTypeClass->GetDefaultObject<UDamageType>();
 	if (GetCharacterMovement())
 	{
 		FHitResult HitInfo;
@@ -250,7 +250,7 @@ void APBPlayerCharacter::ApplyDamageMomentum(float DamageTaken, FDamageEvent con
 		}
 
 		GetCharacterMovement()->AddImpulse(Impulse, bMassIndependentImpulse);
-	}
+	}*/
 }
 
 bool APBPlayerCharacter::CanCrouch() const

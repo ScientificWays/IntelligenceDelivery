@@ -5,6 +5,7 @@
 #include "Framework/IDPlayerState.h"
 #include "Framework/IDGameInstance.h"
 #include "Framework/IDPlayerController.h"
+#include "Framework/IDPhysicsCollisionHandler.h"
 
 #include "Gameplay/Characters/PlayableCharacter.h"
 
@@ -17,6 +18,10 @@ AIDGameState::AIDGameState()
 	PrimaryActorTick.bCanEverTick = false;
 
 	ShootImpactDecalLifeSpan = 30.0f;
+
+	//PhysicsImpactLightThreshold = 200.0f;
+	PhysicsImpactMediumThreshold = 1000.0f;
+	PhysicsImpactHeavyThreshold = 2000.0f;
 
 	FriendlyFireDamageMultiplier = 0.5f;
 	HighDamageBoneSet = { TEXT("neck_01"), TEXT("head") };
@@ -60,11 +65,13 @@ void AIDGameState::PostInitializeComponents() // AActor
 {
 	Super::PostInitializeComponents();
 
-	if (!GetWorld() || !GetWorld()->IsGameWorld())
+	UWorld* World = GetWorld();
+
+	if (!World || !World->IsGameWorld())
 	{
 		return;
 	}
-	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	for (TActorIterator<AIDPlayerController> SamplePlayerController(World); SamplePlayerController; ++SamplePlayerController)
 	{
 		if (SamplePlayerController->IsLocalPlayerController())
 		{
@@ -82,6 +89,10 @@ void AIDGameState::PostInitializeComponents() // AActor
 	if (IDAssetManager.RelevantLobbySettings.ConfigDataAsset)
 	{
 		ConfigDataAsset = IDAssetManager.RelevantLobbySettings.ConfigDataAsset;
+	}
+	if (UIDPhysicsCollisionHandler* IDPhysicsCollisionHandler = Cast<UIDPhysicsCollisionHandler>(World->PhysicsCollisionHandler))
+	{
+		IDPhysicsCollisionHandler->SetIDGameState(this);
 	}
 	/*UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
 
@@ -693,6 +704,51 @@ void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float 
 }
 //~ End Events
 
+//~ Begin Footstep
+void AIDGameState::OnCharacterStep(ACharacter* InCharacter, const FName& InSocketName)
+{
+	bool bTryPlayDefaultStepSound = false;
+
+	K2_OnCharacterStep(InCharacter, InSocketName, bTryPlayDefaultStepSound);
+
+	if (bTryPlayDefaultStepSound)
+	{
+		TryPlayDefaultCharacterStepSound(InCharacter, InSocketName, FMath::Min(InCharacter->GetCharacterMovement()->Velocity.Size() / 800.0f, 1.5f));
+	}
+
+}
+
+void AIDGameState::K2_OnCharacterStep_Implementation(ACharacter* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound)
+{
+	bTryPlayDefaultStepSound = true;
+}
+
+void AIDGameState::TryPlayDefaultCharacterStepSound(ACharacter* InCharacter, const FName& InSocketName, float InVolumeMultiplier)
+{
+	USkeletalMeshComponent* CharacterMesh = InCharacter->GetMesh();
+
+	FVector StepLocation = CharacterMesh->GetSocketLocation(InSocketName);
+
+	UCapsuleComponent* CharacterCapsuleComponent = InCharacter->GetCapsuleComponent();
+
+	StepLocation.Z = CharacterCapsuleComponent->GetComponentLocation().Z - CharacterCapsuleComponent->GetScaledCapsuleHalfHeight();
+
+	const FName& CharacterCollisionProfileName = CharacterCapsuleComponent->GetCollisionProfileName();
+
+	FHitResult TraceHitResult;
+
+	if (UKismetSystemLibrary::LineTraceSingleByProfile(this, StepLocation + FVector(0.0f, 0.0f, 16.0f), StepLocation - FVector(0.0f, 0.0f, 16.0f), CharacterCollisionProfileName, false, TArray<AActor*>(), EDrawDebugTrace::None, TraceHitResult, true))
+	{
+		EPhysicalSurface StepSurface = UGameplayStatics::GetSurfaceType(TraceHitResult);
+
+		if (USoundBase* StepSound = K2_GetSurfaceStepSound(StepSurface))
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, StepSound, StepLocation, InCharacter->GetActorRotation(), InVolumeMultiplier);
+		}
+	}
+}
+//~ End Footstep
+
 //~ Begin Impact
 void AIDGameState::ClientCreateShootTracerImpactFX(const FHitResult& InHitResult, const FFirearmData& InFirearmData, const FRotator& InTracerRotation)
 {
@@ -706,7 +762,7 @@ void AIDGameState::ClientCreateShootTracerImpactFX(const FHitResult& InHitResult
 
 	UNiagaraSystem* ImpactFX = nullptr;
 
-	K2_GetShootImpactDecalMaterialAndFX(InHitResult, InFirearmData, DecalMaterial, ImpactFX);
+	K2_GetShootTracerImpactDecalMaterialAndFX(InHitResult, InFirearmData, DecalMaterial, ImpactFX);
 
 	UPrimitiveComponent* AttachComponent = InHitResult.GetComponent();
 
@@ -739,6 +795,51 @@ void AIDGameState::ClientCreateShootTracerImpactFX(const FHitResult& InHitResult
 	if (ImpactFX)
 	{
 		UNiagaraComponent* ImpactFXComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, ImpactFX, ImpactLocation, ImpactRotation);
+	}
+}
+
+void AIDGameState::ClientCreatePhysicsImpactFX(const FVector& InImpactLocation, const FRotator& InImpactRotation, EPhysicalSurface InSurface, float InImpactVelocity)
+{
+	UWorld* World = GetWorld();
+
+	check(World);
+
+	int32 ImpactStrength = INDEX_NONE;
+
+	float ImpactVolumeMultiplier = 1.0f;
+
+	if (InImpactVelocity > PhysicsImpactHeavyThreshold)
+	{
+		ImpactStrength = 2;
+	}
+	else if (InImpactVelocity > PhysicsImpactMediumThreshold)
+	{
+		ImpactStrength = 1;
+	}
+	else
+	{
+		ImpactStrength = 0;
+
+		ImpactVolumeMultiplier = InImpactVelocity / PhysicsImpactMediumThreshold;
+	}
+	UNiagaraSystem* ImpactParticles = nullptr;
+
+	USoundBase* ImpactSound = nullptr;
+
+	K2_GetPhysicsImpactFX(InSurface, ImpactStrength, ImpactParticles, ImpactSound);
+
+	if (ImpactParticles)
+	{
+		UNiagaraComponent* ParticlesComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, ImpactParticles, InImpactLocation, InImpactRotation);
+	}
+	if (ImpactSound)
+	{
+		if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
+		{
+			TArray<FAudioParameter> ParameterArray = {{"Strength", ImpactStrength}};
+
+			AudioDevice->PlaySoundAtLocation(ImpactSound, World, ImpactVolumeMultiplier, 1.0f, 0.0f, InImpactLocation, InImpactRotation, nullptr, nullptr, &ParameterArray, nullptr);
+		}
 	}
 }
 //~ End Impact

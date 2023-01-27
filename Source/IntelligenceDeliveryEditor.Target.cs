@@ -11,5 +11,7 @@ public class IntelligenceDeliveryEditorTarget : TargetRules
 		DefaultBuildSettings = BuildSettingsVersion.V2;
 		ExtraModuleNames.Add("IntelligenceDelivery");
 		ExtraModuleNames.Add("Redaktor");
-	}
+
+        IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
+    }
 }
