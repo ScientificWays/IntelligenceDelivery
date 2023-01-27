@@ -9,6 +9,8 @@
 #include "Interfaces/TeamInterface.h"
 #include "Interfaces/ControllerInterface.h"
 
+#include "Gameplay/AI/IDCrowdManager.h"
+
 #include "IDAIController.generated.h"
 
 class UCrowdFollowingComponent;
@@ -93,6 +95,8 @@ public:
 	FAIGridPoint* StoredAIGridPoint;
 
 	class ASquadHint_Defence* StoredDefenceTarget;
+
+	struct FTacticTask StoredTacticTask;
 
 protected:
 

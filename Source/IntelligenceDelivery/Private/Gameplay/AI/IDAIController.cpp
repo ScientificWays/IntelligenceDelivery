@@ -6,7 +6,6 @@
 #include "Framework/IDPlayerState.h"
 
 #include "Gameplay/GameplayTypes.h"
-#include "Gameplay/AI/IDCrowdManager.h"
 #include "Gameplay/AI/IDAIPerceptionComponent.h"
 #include "Gameplay/AI/IDAIFunctionLibrary.h"
 

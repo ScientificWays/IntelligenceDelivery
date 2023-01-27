@@ -726,7 +726,7 @@ void APlayableCharacter::OnShootCallback()
 			{
 				if (IsEnemy(PawnActor->GetInstigatorController()))
 				{
-					Analyst->AddThreatenedPawn(Cast<APawn>(PawnActor));
+					Analyst->AddThreatenedPawn(PawnActor->GetInstigator());
 				}
 			}
 		}

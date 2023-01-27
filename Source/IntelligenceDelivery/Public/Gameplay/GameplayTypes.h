@@ -648,6 +648,18 @@ struct FAIGridPoint
 	FAIGridPoint(FVector InLocation = FVector::ZeroVector) : Location(InLocation), HolderPawn(nullptr) {}
 };
 
+UENUM(BlueprintType)
+enum class EBattlefieldZoneType : uint8
+{
+	None,
+	TeamZone,
+	Front,
+	Rear,
+	Flank,
+	Over,
+	Under
+};
+
 USTRUCT(BlueprintType)
 struct FCharacterClassData : public FTableRowBase
 {
