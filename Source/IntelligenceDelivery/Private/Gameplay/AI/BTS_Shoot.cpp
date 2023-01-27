@@ -96,7 +96,7 @@ void UBTS_Shoot::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemo
 							{
 								if (OwnerController->IsEnemy(PawnActor->GetInstigatorController()))
 								{
-									Analyst->AddThreatenedPawn(Cast<APawn>(PawnActor));
+									Analyst->AddThreatenedPawn(PawnActor->GetInstigator());
 								}
 							}
 						}

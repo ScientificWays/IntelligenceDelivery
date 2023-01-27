@@ -26,6 +26,7 @@
 #include "Misc/UObjectToken.h"
 #include "WheeledVehiclePawn.h"
 #include "Engine/LocalPlayer.h"
+#include "GameFramework/Info.h"
 #include "Engine/DamageEvents.h"
 #include "GameplayEffectTypes.h"
 #include "Engine/GameInstance.h"

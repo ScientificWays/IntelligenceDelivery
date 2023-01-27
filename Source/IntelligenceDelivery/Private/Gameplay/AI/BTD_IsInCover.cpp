@@ -21,23 +21,23 @@ bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerCom
 			{
 				if (OwnerController->CrowdManager)
 				{
-					if (const FAttackingGroup* OwnerAttackingGroup = OwnerController->CrowdManager->GetAttackingGroup(OwnerPawn))
+					if (const FAttackingTeam* OwnerAttackingTeam = OwnerController->CrowdManager->GetAttackingTeam(OwnerPawn))
 					{
-						const TArray<FAttackingGroup>& AllAttackingGroupArray = OwnerController->CrowdManager->GetAllAttackingGroupArray();
+						const TArray<FAttackingTeam>& AllAttackingTeamArray = OwnerController->CrowdManager->GetAllAttackingTeamArray();
 
-						if (AllAttackingGroupArray.Num() < 2) return false; 
+						if (AllAttackingTeamArray.Num() < 2) return false; 
 
 						UWorld* World = GetWorld();
 
 						FVector OwnerLocation = OwnerPawn->GetActorLocation() + FVector(0.f, 0.f, -30.f);
 
-						for (int32 GroupI = 0; GroupI < AllAttackingGroupArray.Num(); GroupI++)
+						for (int32 GroupI = 0; GroupI < AllAttackingTeamArray.Num(); GroupI++)
 						{
-							if (AllAttackingGroupArray[GroupI].TeamName != OwnerAttackingGroup->TeamName)
+							if (AllAttackingTeamArray[GroupI].TeamName != OwnerAttackingTeam->TeamName)
 							{
-								for (int32 PawnI = 0; PawnI < AllAttackingGroupArray[GroupI].AttackingPawnArray.Num(); PawnI++)
+								for (int32 PawnI = 0; PawnI < AllAttackingTeamArray[GroupI].AttackingPawnArray.Num(); PawnI++)
 								{
-									if (!World->LineTraceTestByChannel(OwnerLocation, AllAttackingGroupArray[GroupI].AttackingPawnArray[PawnI]->GetActorLocation(), ECC_OnlyCharacterIgnore))
+									if (!World->LineTraceTestByChannel(OwnerLocation, AllAttackingTeamArray[GroupI].AttackingPawnArray[PawnI]->GetActorLocation(), ECC_OnlyCharacterIgnore))
 									{
 										return false;
 									}

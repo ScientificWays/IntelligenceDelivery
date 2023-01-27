@@ -5,10 +5,13 @@
 #include "IntelligenceDelivery.h"
 #include "Navigation/CrowdManager.h"
 #include "Templates/SharedPointer.h"
+#include "Gameplay/AI/TacticSettingTypes.h"
 #include "IDCrowdManager.generated.h"
 
 struct FAIGridPoint;
 struct FPathFindingQuery;
+
+class AIDTacticMeta;
 
 USTRUCT(BlueprintType)
 struct FAIGridParams
@@ -65,34 +68,70 @@ struct FIDCrowdManagerConfig
 	UPROPERTY(Category = "AIGridPoint as cover update", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float CoverPointsUpdateDeltaTime = 1.f;
 
-	UPROPERTY(Category = "Attacking Group", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float TryClearAttackingGroupDeltaTime = 1.f;
+	UPROPERTY(Category = "Attacking Team", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float TryClearAttackingTeamDeltaTime = 1.f;
 
-	UPROPERTY(Category = "Attacking Group", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Attacking Team", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float OldPawnForgettingDeltaTime = 30.f;
 
-	UPROPERTY(Category = "Attacking Group", DisplayName = "Relevant AIGrid Points For Pawns Update Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Attacking Team", DisplayName = "Relevant AIGrid Points For Pawns Update Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float RelevantAIGridPointsForPawnsUpdateDeltaTime = 1.f;
+
+	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float TeamZoneRadiusCoefficient = 1.2f;
+
+	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float BattlefieldZonesUpdateDeltaTime = 1.0f;
 
 	UPROPERTY(DisplayName = "AIGrid Params", EditDefaultsOnly, BlueprintReadOnly)
 	FAIGridParams AIGridParams;
 };
 
 USTRUCT()
-struct FAttackingGroup
+struct FTacticTask
 {
 	GENERATED_BODY()
 
-	FAttackingGroup();
+	UPROPERTY()
+	bool bValid;
 
 	UPROPERTY()
+	APawn* Executor;
+
+	UPROPERTY()
+	EGroupTacticActionType GroupTacticActionType;
+
+	UPROPERTY()
+	EMoveToTargetType MoveToTargetType;
+
+	UPROPERTY()
+	FVector TargetLocationForMoving;
+
+	void operator << (const FGroupTacticAction& InGroupTacticAction);
+};
+
+USTRUCT(BlueprintType)
+struct FAttackingTeam
+{
+	GENERATED_BODY()
+
+	FAttackingTeam();
+
+	UPROPERTY(BlueprintReadOnly)
 	TArray<APawn*> AttackingPawnArray;
 
-	UPROPERTY()
+	// Stores ID of group for each pawn from AttackingPawnArray
+	UPROPERTY(BlueprintReadOnly)
+	TArray<int32> AttackingPawnGroupIndexArray;
+
+	UPROPERTY(BlueprintReadOnly)
 	FName TeamName;
 
-	UPROPERTY()
+	UPROPERTY(BlueprintReadOnly)
 	TArray<float> PawnUpdateTimeArray;
+
+	UPROPERTY(BlueprintReadOnly)
+	AIDTacticMeta* ActiveTactic;
 
 	TArray<FAIGridPoint*> RelevantToPawnCoveredAIGridPointArray;
 
@@ -101,8 +140,26 @@ struct FAttackingGroup
 	UPROPERTY()
 	FIDCrowdManagerConfig IDCrowdManagerConfig;
 
-	UPROPERTY()
+	UPROPERTY(BlueprintReadOnly)
 	TArray<bool> IsCoveredGridPointForGroupArray;
+
+	UPROPERTY(BlueprintReadOnly)
+	FVector TeamZoneCenter;
+
+	UPROPERTY(BlueprintReadOnly)
+	float TeamZoneRadius;
+
+	TArray<FAIGridPoint*> TeamBattlefieldZoneTypeAIGridPointArray;
+
+	TArray<FAIGridPoint*> RearBattlefieldZoneTypeAIGridPointArray;
+
+	UPROPERTY(BlueprintReadOnly)
+	int32 NextTacticActionComplexIndex;
+
+	TArray<FTacticTask*> TacticTaskForPawnArray;
+
+	UPROPERTY()
+	bool bCanTryGenerateNewTacticTasks;
 };
 
 USTRUCT()
@@ -126,7 +183,14 @@ struct FPawnCluster
 	FPawnCluster(APawn* InCenterPawn) : CenterPawn(InCenterPawn) {}
 };
 
-/** To manage covered and uncovered points for each AI pawn in game and that pawns itself, which actually in battle */
+// Main tool for manage crowd here is grid of AIGridPoints
+// It's permanetly has certain number of this points and certain number of layers defined by FAIGridParams
+// Grid stored in AllAIGridPointArray
+// Grid generates by grid of traces, which has multiple overlap through map from up to down on shapes
+// Grid locates in abstract volume with center in "meeting center", which calculated as center of gravity of all pawns in all attacking teams, which added when some AI or player seen it
+// 
+// In manager AIGridPoints defines is as covered or uncovered, defines BattlefieldZoneType (like front, rear, flank, ...)
+// ...
 UCLASS()
 class INTELLIGENCEDELIVERY_API UIDCrowdManager : public UCrowdManager
 {
@@ -136,15 +200,28 @@ public:
 
 	UIDCrowdManager();
 
-	const FAttackingGroup* TryAddAttackingPawn(APawn* InPawn);
+	const FAttackingTeam* TryAddAttackingPawn(APawn* InPawn);
 
-	const FAttackingGroup* GetAttackingGroup(APawn* InPawn);
+	const FAttackingTeam* GetAttackingTeam(APawn* InPawn);
 
 	const FAIGridPoint* TakeRelevantAIGridPointForPawn(APawn* InInquiringPawn, bool bCovered);
 
+	UFUNCTION(BlueprintCallable)
+	FVector GetMeetingCenterOfPawns(TArray<APawn*> InPawnArray);
+
+	// If according AIGridPoint == nullptr, location will be equal ZeroVector // Need for blueprint
+	UFUNCTION(BlueprintCallable)
+	void GetAllGridPointLocationArray(TArray<FVector>& OutAIGridPointLocationArray);
+
 	const TArray<FAIGridPoint*>& GetAllGridPointArray() { return AllAIGridPointArray; }
 
-	const TArray<FAttackingGroup>& GetAllAttackingGroupArray() { return AttackingGroupArray; }
+	UFUNCTION(BlueprintCallable)
+	const TArray<FAttackingTeam>& GetAllAttackingTeamArray() { return AttackingTeamArray; }
+
+	UFUNCTION(BlueprintCallable)
+	const TArray<EBattlefieldZoneType>& GetAIGridPointBattlefieldZoneTypeArray() { return AIGridPointBattlefieldZoneTypeArray; }
+
+	FTacticTask TakeTacticTask(APawn* InPawn);
 
 protected:
 
@@ -152,28 +229,31 @@ protected:
 
 	int32 GetAIGridPointIndex(FAIGridPoint* InAIGridPoint);
 
-	int32 GetAttackingPawnIndex(APawn* InAttackingPawn, FAttackingGroup* InAttackingGroup = nullptr);
+	int32 GetAttackingPawnIndex(APawn* InAttackingPawn, FAttackingTeam* InAttackingTeam = nullptr);
 
 	void AddAttackingPlayerPawn(APawn* InPlayerPawn);
 
-	FAttackingGroup* GetEditableAttackingGroup(APawn* InPawn);
+	FAttackingTeam* GetEditableAttackingTeam(APawn* InPawn);
 
 	// @return True, if cleared
-	bool RemoveAttackingGroupIfNeed();
+	bool RemoveAttackingTeamIfNeed();
 
-	void RemoveAttackingPawn(FAttackingGroup& InAttackingGroup, int32 InPawnIndex);
+	void RemoveAttackingPawn(FAttackingTeam& InAttackingTeam, int32 InPawnIndex);
 
-	// @param InAttackingGroup - optional
+	// @param InAttackingTeam - optional
 	// @return True, if cleared
-	bool RemoveAttackingPawnIfNeed(APawn* InPawn, FAttackingGroup* InAttackingGroup = nullptr);
+	bool RemoveAttackingPawnIfNeed(APawn* InPawn, FAttackingTeam* InAttackingTeam = nullptr);
 
 	FVector GetMeetingCenter();
 
 	FVector GetAliquotGridLocation();
 
-	void UpdateCoverageOfGridPointsFor(FAttackingGroup& InFAttackingGroup);
+	void UpdateCoverageOfGridPointsFor(FAttackingTeam& InAttackingTeam);
 
-	void TryClearAttackingGroups();
+	// Need for determine each AIGridPoint as unit of battlefield zone by EBattlefieldZoneType
+	void UpdateBattlefieldZoneTypeOfGridPointsForAllTeams();
+
+	void TryClearAttackingTeams();
 
 	// Updates all cover points from all attacking pawns
 	void TryUpdateCoverageOfAllGridPoints();
@@ -186,13 +266,26 @@ protected:
 
 	void OnAIGridRegenerationTrace(const FTraceHandle& Handle, FTraceDatum& InTraceDatum);
 
-	void OnPathCheckForRelevantAIGridPointsForPawn(uint32 InUniqueQueryID, ENavigationQueryResult::Type InNavigationQueryResult, FNavPathSharedPtr InNavPathSharedPtr);
+	void OnPathCheckForRelevantAIGridPointsForPawn(int32 InUniqueQueryID, ENavigationQueryResult::Type InNavigationQueryResult, FNavPathSharedPtr InNavPathSharedPtr);
 
-	TArray<FAttackingGroup> AttackingGroupArray;
+	// @return thue, if changed
+	bool TryChangeActiveTacticForAttackingTeam(FAttackingTeam& InAttackingTeam);
+
+	void RecomposeGroupsForNextTacticAction(FAttackingTeam& InAttackingTeam);
+
+	void TryGenerateTacticTasks(FAttackingTeam& InAttackingTeam);
+
+	void TryGenerateTacticTasksForAllAttackingTeams();
+
+	TArray<FAttackingTeam> AttackingTeamArray;
 
 	TArray<FAIGridPoint*> AllAIGridPointArray;
 
+	TArray<EBattlefieldZoneType> AIGridPointBattlefieldZoneTypeArray;
+
 	TArray<APawn*> HavingUpdatedRelevantAIGridPointsPawnArray;
+
+	TArray<AIDTacticMeta*> TacticMetaArray;
 
 	UPROPERTY()
 	float RelevantAIGridPointsForPawnsUpdateCooldown = 0;
@@ -217,6 +310,9 @@ protected:
 
 	UPROPERTY()
 	float LastAIGridRegenerationTime = FMath::RandRange(0.f, 10.f);
+
+	UPROPERTY()
+	float LastBattlefieldZonesUpdateTime = 0.0f;
 
 	UPROPERTY()
 	FIDCrowdManagerConfig MainParams;
