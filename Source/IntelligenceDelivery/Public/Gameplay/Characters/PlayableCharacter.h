@@ -285,7 +285,7 @@ protected:
 
 	UPROPERTY(Category = Fall, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
 	float FallDamageInitial;
-//~ End Fall
+//~ End Jump
 	
 //~ Begin GhostMode
 public:

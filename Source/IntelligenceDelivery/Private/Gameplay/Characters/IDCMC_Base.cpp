@@ -2,9 +2,9 @@
 
 #include "Gameplay/Characters/IDCMC_Base.h"
 
-#include "Gameplay/GameplayTypes.h"
+#include "Framework/IDGameState.h"
 
-#include "PhysicsEngine/BodyInstance.h"
+#include "Gameplay/GameplayTypes.h"
 
 UIDCMC_Base::UIDCMC_Base()
 {
@@ -12,10 +12,27 @@ UIDCMC_Base::UIDCMC_Base()
 	NavAgentProps.bCanCrouch = true;
 
 	SetWalkableFloorAngle(50.0f);
-
+	
+//~ Begin Repulsion
 	RepulsionCharacterScale = 0.1f;
+//~ End Repulsion
+	
+//~ Begin Impact
+	ImpactFXVelocityThreshold = 200.0f;
+//~ End Impact
 }
 
+//~ Begin Initialize
+void UIDCMC_Base::BeginPlay() // UActorComponent
+{
+	Super::BeginPlay();
+
+	IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+	check(IDGameState);
+}
+//~ End Initialize
+	
 //~ Begin Tick
 void UIDCMC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) // UActorComponent
 {
@@ -143,6 +160,57 @@ void UIDCMC_Base::ApplyRepulsionForce(float InDeltaTime) // UCharacterMovementCo
 	}
 }
 //~ End Repulsion
+
+//~ Begin Jump
+bool UIDCMC_Base::DoJump(bool bReplayingMoves) // UCharacterMovementComponent
+{
+	if (Super::DoJump(bReplayingMoves))
+	{
+		check(IDGameState);
+
+		IDGameState->TryPlayDefaultCharacterStepSound(CharacterOwner, FName("Foot0"), 1.0f);
+
+		return true;
+	}
+	return false;
+}
+
+void UIDCMC_Base::ProcessLanded(const FHitResult& InHitResult, float InRemainingTime, int32 InIterations) // UCharacterMovementComponent
+{
+	Super::ProcessLanded(InHitResult, InRemainingTime, InIterations);
+
+	check(IDGameState);
+
+	//UE_LOG(LogServer, Log, TEXT("Land VeloctyZ = %f"), LastUpdateVelocity.Z);
+
+	float FallVelocity = -LastUpdateVelocity.Z;
+
+	if (FallVelocity > 400.0f)
+	{
+		IDGameState->TryPlayDefaultCharacterStepSound(CharacterOwner, FName("Foot0"), (FallVelocity - 200.0f) / 1200.0f);
+	}
+}
+//~ End Jump
+	
+//~ Begin Impact
+void UIDCMC_Base::HandleImpact(const FHitResult& InHitResult, float InTimeSlice, const FVector& InMoveDelta) // UMovementComponent
+{
+	Super::HandleImpact(InHitResult, InTimeSlice, InMoveDelta);
+
+	check(IDGameState);
+
+	EPhysicalSurface ImpactSurface = UGameplayStatics::GetSurfaceType(InHitResult);
+
+	float ImpactVelocity = LastUpdateVelocity.Size();
+
+	//UE_LOG(LogServer, Log, TEXT("ImpactVelocity is %f"), ImpactVelocity);
+
+	if (ImpactVelocity > ImpactFXVelocityThreshold)
+	{
+		IDGameState->ClientCreatePhysicsImpactFX(InHitResult.ImpactPoint, InHitResult.ImpactNormal.ToOrientationRotator(), ImpactSurface, ImpactVelocity);
+	}
+}
+//~ End Impact
 
 bool UIDCMC_Base::IsActiveCustomMovementMode(uint8 InIDCustomMovementMode)
 {

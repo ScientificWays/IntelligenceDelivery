@@ -1211,3 +1211,33 @@ float UGameplayFunctionLibrary::GetPathNodeWeightedFraction(const UObject* InWor
 	return OutWeightedFraction;
 }
 //~ End Path
+
+//~ Begin Audio
+/*void UGameplayFunctionLibrary::PlaySoundAtLocation(const UObject* WorldContextObject, class USoundBase* InSound, FVector InLocation, FRotator InRotation, float InVolumeMultiplier, float InPitchMultiplier, float InStartTime, USoundAttenuation* InAttenuationSettings, USoundConcurrency* InConcurrencySettings, const AActor* InOwningActor, TArray<FAudioParameter> InParameterArray)
+{
+	if (!InSound || !GEngine || !GEngine->UseSound())
+	{
+		return;
+	}
+	UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull);
+
+	if (!World || !World->bAllowAudioPlayback || World->IsNetMode(NM_DedicatedServer))
+	{
+		return;
+	}
+	if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
+	{
+		TArray<FAudioParameter> Params;
+
+		if (InitialParams)
+		{
+			Params.Append(InitialParams->AudioParams);
+		}
+		const AActor* ActiveSoundOwner = InOwningActor ? InOwningActor : GameplayStatics::GetActorOwnerFromWorldContextObject(WorldContextObject);
+
+		UActorSoundParameterInterface::Fill(ActiveSoundOwner, Params);
+
+		AudioDevice->PlaySoundAtLocation(InSound, World, InVolumeMultiplier, InPitchMultiplier, InStartTime, InLocation, InRotation, InAttenuationSettings, InConcurrencySettings, &InParameterArray, InActiveSoundOwner);
+	}
+}*/
+//~ End Audio
