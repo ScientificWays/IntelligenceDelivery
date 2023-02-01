@@ -7,7 +7,7 @@
 
 AIDTacticMeta::AIDTacticMeta()
 {
-
+	
 }
 
 void AIDTacticMeta::BeginPlay()

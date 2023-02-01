@@ -131,7 +131,7 @@ struct FAttackingTeam
 	TArray<float> PawnUpdateTimeArray;
 
 	UPROPERTY(BlueprintReadOnly)
-	AIDTacticMeta* ActiveTactic;
+	AIDTacticMeta* ActiveTactic = nullptr;
 
 	TArray<FAIGridPoint*> RelevantToPawnCoveredAIGridPointArray;
 
@@ -154,7 +154,7 @@ struct FAttackingTeam
 	TArray<FAIGridPoint*> RearBattlefieldZoneTypeAIGridPointArray;
 
 	UPROPERTY(BlueprintReadOnly)
-	int32 NextTacticActionComplexIndex;
+	int32 NextTacticActionComplexIndex = 0;
 
 	TArray<FTacticTask*> TacticTaskForPawnArray;
 

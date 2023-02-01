@@ -388,8 +388,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = AI)
 	void SetAIDisabled(bool bDisabled);
 
-	//UFUNCTION(BlueprintCallable, Category = AI)
-
+	UFUNCTION(BlueprintCallable, Category = AI)
+	const TArray<TSubclassOf<class AIDTacticMeta>>& GetTacticMetaSubclassArray() { return TacticMetaSubclassArray; };
 
 protected:
 

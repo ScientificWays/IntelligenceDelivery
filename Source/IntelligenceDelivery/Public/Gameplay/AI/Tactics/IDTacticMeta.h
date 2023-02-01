@@ -7,7 +7,7 @@
 #include "IDTacticMeta.generated.h"
 
 // 
-UCLASS(Abstract, BlueprintType, Blueprintable)
+UCLASS(/*Abstract, */BlueprintType, Blueprintable)
 class INTELLIGENCEDELIVERY_API AIDTacticMeta : public AInfo
 {
 	GENERATED_BODY()
