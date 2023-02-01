@@ -152,7 +152,7 @@ public:
 	void CreateFlashImpactOnly(const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
 //~ End Events
 
-//~ Begin Footstep
+//~ Begin Footsteps
 public:
 	
 	UFUNCTION(Category = Footstep, BlueprintCallable, meta = (AutoCreateRefTerm = "InSocketName"))
@@ -164,8 +164,8 @@ public:
 	UFUNCTION(Category = Footstep, BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetSurfaceStepSound"))
 	USoundBase* K2_GetSurfaceStepSound(EPhysicalSurface InSurface) const;
 
-	void TryPlayDefaultCharacterStepSound(ACharacter* InCharacter, const FName& InSocketName, float InVolumeMultiplier = 1.0f);
-//~ End Footstep
+	void TryPlayDefaultCharacterStepSound(ACharacter* InCharacter, const FName& InSocketName, float InStepStrength = 0.5f);
+//~ End Footsteps
 
 //~ Begin Impact
 public:

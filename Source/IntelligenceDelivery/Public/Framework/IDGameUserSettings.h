@@ -92,6 +92,9 @@ public:
 	UFUNCTION(Category = Audio, BlueprintCallable, BlueprintPure)
 	float GetMediaVolume() { return MediaVolume; }
 	
+	UFUNCTION(Category = Audio, BlueprintCallable, BlueprintPure)
+	float GetVOIPVolume() { return VOIPVolume; }
+	
 	UFUNCTION(Category = Resolution, BlueprintCallable)
 	void SetMasterVolume(float InVolume);
 
@@ -106,6 +109,9 @@ public:
 
 	UFUNCTION(Category = Resolution, BlueprintCallable)
 	void SetMediaVolume(float InVolume);
+	
+	UFUNCTION(Category = Resolution, BlueprintCallable)
+	void SetVOIPVolume(float InVolume);
 
 protected:
 	
@@ -113,19 +119,22 @@ protected:
 	class USoundMix* MasterSoundMix;
 
 	UPROPERTY(Category = Audio, EditDefaultsOnly, BlueprintReadOnly)
-	class USoundClass* MasterSoundClass;
+	TObjectPtr<class USoundClass> MasterSoundClass;
 
 	UPROPERTY(Category = Audio, EditDefaultsOnly, BlueprintReadOnly)
-	class USoundClass* GameSoundClass;
+	TObjectPtr<class USoundClass> GameSoundClass;
 
 	UPROPERTY(Category = Audio, EditDefaultsOnly, BlueprintReadOnly)
-	class USoundClass* MusicSoundClass;
+	TObjectPtr<class USoundClass> MusicSoundClass;
 
 	UPROPERTY(Category = Audio, EditDefaultsOnly, BlueprintReadOnly)
-	class USoundClass* UISoundClass;
+	TObjectPtr<class USoundClass> UISoundClass;
 
 	UPROPERTY(Category = Audio, EditDefaultsOnly, BlueprintReadOnly)
-	class USoundClass* MediaSoundClass;
+	TObjectPtr<class USoundClass> MediaSoundClass;
+	
+	UPROPERTY(Category = Audio, EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<class USoundClass> VOIPSoundClass;
 
 	UPROPERTY(Config)
 	float MasterVolume;
@@ -141,5 +150,8 @@ protected:
 
 	UPROPERTY(Config)
 	float MediaVolume;
+
+	UPROPERTY(Config)
+	float VOIPVolume;
 //~ End Audio
 };
