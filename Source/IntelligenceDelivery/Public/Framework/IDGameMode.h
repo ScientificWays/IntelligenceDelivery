@@ -7,6 +7,7 @@
 #include "Framework/FrameworkTypes.h"
 
 #include "Gameplay/GameplayTypes.h"
+#include "Gameplay/AI/Tactics/IDTacticMeta.h"
 
 #include "IDGameMode.generated.h"
 
@@ -387,10 +388,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = AI)
 	void SetAIDisabled(bool bDisabled);
 
+	//UFUNCTION(BlueprintCallable, Category = AI)
+
+
 protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = AI)
 	bool bAIDisabled;
+
+	UPROPERTY(EditDefaultsOnly, Category = AI)
+	TArray<TSubclassOf<class AIDTacticMeta>> TacticMetaSubclassArray;
 //~ End AI
 	
 //~ Begin PopUp

@@ -223,6 +223,8 @@ public:
 
 	FTacticTask TakeTacticTask(APawn* InPawn);
 
+	void AddTactic(TSubclassOf<AIDTacticMeta>& InTacticClass);
+
 protected:
 
 	virtual void Tick(float InDeltaTime) override;
@@ -257,6 +259,8 @@ protected:
 
 	// Updates all cover points from all attacking pawns
 	void TryUpdateCoverageOfAllGridPoints();
+
+	void CorrectAIGridPointsLayerAffiliation();
 
 	void TryRegenerateAIGrid();
 

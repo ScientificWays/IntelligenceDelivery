@@ -13,6 +13,7 @@
 #include "Framework/FrameworkFunctionLibrary.h"
 
 #include "Gameplay/IDItem.h"
+#include "Gameplay/AI/IDCrowdManager.h"
 #include "Gameplay/AI/IDNavigationSystem.h"
 #include "Gameplay/Characters/PlayableCharacter.h"
 #include "Gameplay/Characters/NonPlayableCharacter.h"
@@ -181,6 +182,12 @@ bool AIDGameMode::TryStartGame()
 
 	TryRespawnAllPlayerCharacters();
 
+	class UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+
+	for (TSubclassOf<class AIDTacticMeta>& TacticMetaSubclass : TacticMetaSubclassArray)
+	{
+		CrowdManager->AddTactic(TacticMetaSubclass);
+	}
 	return true;
 }
 //~ End Initialize
