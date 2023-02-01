@@ -7,10 +7,7 @@
 
 AIDTacticMeta::AIDTacticMeta()
 {
-	if (TacticActionsDataTable)
-	{
-		TacticActionsDataTable->GetAllRows(TEXT(""), TacticActionComplexArray);
-	}
+
 }
 
 void AIDTacticMeta::BeginPlay()
@@ -18,4 +15,9 @@ void AIDTacticMeta::BeginPlay()
 	Super::BeginPlay();
 
 	CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+
+	if (TacticActionsDataTable)
+	{
+		TacticActionsDataTable->GetAllRows(TEXT(""), TacticActionComplexArray);
+	}
 }

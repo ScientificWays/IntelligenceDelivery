@@ -40,23 +40,6 @@ UIDCrowdManager::UIDCrowdManager()
 	{
 		OnPathCheckForRelevantAIGridPointsForPawn(InUniqueQueryID, InNavigationQueryResult, InNavPathSharedPtr);
 	});
-
-	// TacticMeta objects creation
-	TArray<UClass*> IDTacticMetaSubclassArray;
-
-	for (TObjectIterator<UClass> UnrealClass; UnrealClass; ++UnrealClass)
-	{
-		if (UnrealClass->IsChildOf(AIDTacticMeta::StaticClass()))
-		{
-			IDTacticMetaSubclassArray.Add(*UnrealClass);
-		}
-	}
-	for (const UClass* IDTacticMetaSubclass : IDTacticMetaSubclassArray)
-	{
-		UObject* NewIDTacticMeta = IDTacticMetaSubclass->GetDefaultObject(true);
-
-		TacticMetaArray.Add(Cast<AIDTacticMeta>(NewIDTacticMeta));
-	}
 }
 
 void FPawnCluster::TryAddPotentialPawns(TArray<APawn*>& PawnArrayToPotentialAdding)
@@ -167,6 +150,15 @@ const FAttackingTeam* UIDCrowdManager::TryAddAttackingPawn(APawn* InPawn)
 		}
 	}
 	return AttackingTeamPtr;
+}
+
+void UIDCrowdManager::AddTactic(TSubclassOf<AIDTacticMeta>& InTacticClass)
+{
+	AIDTacticMeta* NewTacticMeta = InTacticClass.GetDefaultObject();
+
+	if (!NewTacticMeta) return;
+
+	TacticMetaArray.Add(NewTacticMeta);
 }
 
 FAttackingTeam* UIDCrowdManager::GetEditableAttackingTeam(APawn* InPawn)
@@ -592,8 +584,12 @@ void UIDCrowdManager::UpdateBattlefieldZoneTypeOfGridPointsForAllTeams()
 
 		FVector GridCenter = NewGridCenter;
 
-		for (int32 i = 0; i < MainParams.AIGridParams.GridSizeSquared; i++)
+		int32 MainLayerIndex = -1;
+
+		for (int32 i = 0; i < AllAIGridPointArray.Num(); i++)
 		{
+			if (!AllAIGridPointArray[i]) continue;
+
 			CurrSquaredDistance = (AllAIGridPointArray[i]->Location - GridCenter).SizeSquared();
 
 			if (CurrSquaredDistance < MinSquaredDistance)
@@ -601,21 +597,8 @@ void UIDCrowdManager::UpdateBattlefieldZoneTypeOfGridPointsForAllTeams()
 				MinSquaredDistance = CurrSquaredDistance;
 
 				AIGridPointIndex = i;
-			}
-		}
-		int32 MainLayerIndex = -1;
 
-		MinSquaredDistance = MAX_FLT;
-
-		for (int32 i = 0; i < MainParams.AIGridParams.MaxLayersNum; i++)
-		{
-			CurrSquaredDistance = (AllAIGridPointArray[i * MainParams.AIGridParams.GridSizeSquared + AIGridPointIndex]->Location - GridCenter).SizeSquared();
-
-			if (CurrSquaredDistance < MinSquaredDistance)
-			{
-				MinSquaredDistance = CurrSquaredDistance;
-
-				MainLayerIndex = i;
+				MainLayerIndex = i / MainParams.AIGridParams.GridSizeSquared;
 			}
 		}
 		int32 FirstAIGridPointOnMainLayer = MainLayerIndex * MainParams.AIGridParams.GridSizeSquared;
@@ -808,6 +791,67 @@ void UIDCrowdManager::OnAIGridRegenerationTrace(const FTraceHandle& Handle, FTra
 	}
 }
 
+void UIDCrowdManager::CorrectAIGridPointsLayerAffiliation()
+{
+	float MaxAIGridPointZ = MIN_flt;
+
+	bool bIsAIGridPointForNextLayerNullptr = false;
+
+	FVector AIGridPointLocationForNextLayer = FVector::ZeroVector;
+
+	int32 NextLayerAIGridPointIndex = NULL;
+
+	for (int32 LayerIndex = 0; LayerIndex < AllAIGridPointArray.Num() / MainParams.AIGridParams.GridSizeSquared; LayerIndex++)
+	{
+		MaxAIGridPointZ = MIN_flt;
+
+		for (int32 AIGridPointIndex = LayerIndex * MainParams.AIGridParams.GridSizeSquared; AIGridPointIndex < (LayerIndex + 1) * MainParams.AIGridParams.GridSizeSquared; AIGridPointIndex++)
+		{
+			if (!AllAIGridPointArray[AIGridPointIndex]) continue;
+
+			if (AllAIGridPointArray[AIGridPointIndex]->Location.Z > MaxAIGridPointZ)
+			{
+				MaxAIGridPointZ = AllAIGridPointArray[AIGridPointIndex]->Location.Z;
+			}
+		}
+		for (int32 AIGridPointIndex = LayerIndex * MainParams.AIGridParams.GridSizeSquared; AIGridPointIndex < (LayerIndex + 1) * MainParams.AIGridParams.GridSizeSquared; AIGridPointIndex++)
+		{
+			if (!AllAIGridPointArray[AIGridPointIndex]) continue;
+
+			if (MaxAIGridPointZ - AllAIGridPointArray[AIGridPointIndex]->Location.Z > 0.7f * MainParams.AIGridParams.AverageSpaceBetweenLayers)
+			{
+				for (int32 OtherLayerIndex = LayerIndex + 1; OtherLayerIndex < (AllAIGridPointArray.Num() / MainParams.AIGridParams.GridSizeSquared) - 1; OtherLayerIndex++)
+				{
+					NextLayerAIGridPointIndex = OtherLayerIndex * MainParams.AIGridParams.GridSizeSquared;
+
+					if (AllAIGridPointArray[NextLayerAIGridPointIndex])
+					{
+						if (LayerIndex == 0)
+						{
+							AllAIGridPointArray[AIGridPointIndex] = nullptr;
+						}
+						else if (bIsAIGridPointForNextLayerNullptr)
+						{
+							AllAIGridPointArray[AIGridPointIndex] = nullptr;
+						}
+						else if (!bIsAIGridPointForNextLayerNullptr)
+						{
+							AllAIGridPointArray[AIGridPointIndex]->Location = AIGridPointLocationForNextLayer;
+						}
+						bIsAIGridPointForNextLayerNullptr = false;
+
+						AIGridPointLocationForNextLayer = AllAIGridPointArray[AIGridPointIndex]->Location;
+					}
+					else
+					{
+						bIsAIGridPointForNextLayerNullptr = true;
+					}
+				}
+			}
+		}
+	}
+}
+
 void UIDCrowdManager::TryRegenerateAIGrid()
 {
 	float TimeSeconds = GetWorld()->GetTimeSeconds();
@@ -847,6 +891,8 @@ void UIDCrowdManager::TryRegenerateAIGrid()
 			CurrTracesRow = 0;
 
 			OldGridCenter = NewGridCenter;
+
+			CorrectAIGridPointsLayerAffiliation();
 
 			if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, TEXT("AIGrid regenerated"));
 		}
@@ -903,13 +949,25 @@ bool UIDCrowdManager::TryChangeActiveTacticForAttackingTeam(FAttackingTeam& InAt
 {
 	bool bChanged = false;
 
+	if (!InAttackingTeam.ActiveTactic)
+	{
+		for (AIDTacticMeta* TacticMeta : TacticMetaArray)
+		{
+			if (!TacticMeta->IsTacticGoalAchieved(InAttackingTeam.TeamName) && TacticMeta->IsTacticRelevant(InAttackingTeam.TeamName))
+			{
+				InAttackingTeam.ActiveTactic = TacticMeta;
+
+				return true;
+			}
+		}
+	}
 	if (InAttackingTeam.ActiveTactic->IsTacticGoalAchieved(InAttackingTeam.TeamName) || !InAttackingTeam.ActiveTactic->IsTacticRelevant(InAttackingTeam.TeamName))
 	{
-		for (AIDTacticMeta* AIDTacticMeta : TacticMetaArray)
+		for (AIDTacticMeta* TacticMeta : TacticMetaArray)
 		{
-			if (!AIDTacticMeta->IsTacticGoalAchieved(InAttackingTeam.TeamName) && AIDTacticMeta->IsTacticRelevant(InAttackingTeam.TeamName))
+			if (!TacticMeta->IsTacticGoalAchieved(InAttackingTeam.TeamName) && TacticMeta->IsTacticRelevant(InAttackingTeam.TeamName))
 			{
-				InAttackingTeam.ActiveTactic = AIDTacticMeta;
+				InAttackingTeam.ActiveTactic = TacticMeta;
 
 				InAttackingTeam.NextTacticActionComplexIndex = 0;
 
