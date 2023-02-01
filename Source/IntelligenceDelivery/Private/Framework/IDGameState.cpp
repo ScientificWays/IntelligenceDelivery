@@ -713,7 +713,9 @@ void AIDGameState::OnCharacterStep(ACharacter* InCharacter, const FName& InSocke
 
 	if (bTryPlayDefaultStepSound)
 	{
-		TryPlayDefaultCharacterStepSound(InCharacter, InSocketName, FMath::Min(InCharacter->GetCharacterMovement()->Velocity.Size() / 800.0f, 1.5f));
+		UCharacterMovementComponent* CharacterMovementComponent = InCharacter->GetCharacterMovement();
+
+		TryPlayDefaultCharacterStepSound(InCharacter, InSocketName, FMath::Min(CharacterMovementComponent->Velocity.Size() / 800.0f, 1.0f));
 	}
 
 }
@@ -723,11 +725,17 @@ void AIDGameState::K2_OnCharacterStep_Implementation(ACharacter* InCharacter, co
 	bTryPlayDefaultStepSound = true;
 }
 
-void AIDGameState::TryPlayDefaultCharacterStepSound(ACharacter* InCharacter, const FName& InSocketName, float InVolumeMultiplier)
+void AIDGameState::TryPlayDefaultCharacterStepSound(ACharacter* InCharacter, const FName& InSocketName, float InStepStrength)
 {
+	UWorld* World = GetWorld();
+
+	check(World);
+
 	USkeletalMeshComponent* CharacterMesh = InCharacter->GetMesh();
 
 	FVector StepLocation = CharacterMesh->GetSocketLocation(InSocketName);
+
+	FRotator StepRotation = CharacterMesh->GetSocketRotation(InSocketName);
 
 	UCapsuleComponent* CharacterCapsuleComponent = InCharacter->GetCapsuleComponent();
 
@@ -743,7 +751,18 @@ void AIDGameState::TryPlayDefaultCharacterStepSound(ACharacter* InCharacter, con
 
 		if (USoundBase* StepSound = K2_GetSurfaceStepSound(StepSurface))
 		{
-			UGameplayStatics::PlaySoundAtLocation(this, StepSound, StepLocation, InCharacter->GetActorRotation(), InVolumeMultiplier);
+			//UGameplayStatics::PlaySoundAtLocation(this, StepSound, StepLocation, InCharacter->GetActorRotation(), InVolumeMultiplier);
+
+			if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
+			{
+				//float StepVolume = FMath::Max(InStepStrength * 0.5f, 0.1f);
+
+				//UE_LOG(LogServer, Log, TEXT("StepVolume %f"), StepVolume);
+
+				TArray<FAudioParameter> ParameterArray = { {"Strength", InStepStrength} };
+
+				AudioDevice->PlaySoundAtLocation(StepSound, World, 1.0f, 1.0f, 0.0f, StepLocation, StepRotation, nullptr, nullptr, &ParameterArray, nullptr);
+			}
 		}
 	}
 }

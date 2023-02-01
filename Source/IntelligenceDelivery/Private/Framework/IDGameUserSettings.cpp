@@ -60,6 +60,8 @@ void UIDGameUserSettings::SetToDefaults()
 	UIVolume = 1.0f;
 
 	MediaVolume = 1.0f;
+
+	VOIPVolume = 1.0f;
 //~ End Audio
 }
 
@@ -329,5 +331,10 @@ void UIDGameUserSettings::SetUIVolume(float InVolume)
 void UIDGameUserSettings::SetMediaVolume(float InVolume)
 {
 	MediaVolume = InVolume;
+}
+
+void UIDGameUserSettings::SetVOIPVolume(float InVolume)
+{
+	VOIPVolume = InVolume;
 }
 //~ End Audio
