@@ -144,7 +144,9 @@ const FAttackingTeam* UIDCrowdManager::TryAddAttackingPawn(APawn* InPawn)
 
 			AttackingTeamPtr->RelevantToPawnUncoveredAIGridPointArray.Add(nullptr);
 
-			AttackingTeamPtr->TacticTaskForPawnArray.Add(nullptr);
+			FTacticTask* NewTacticTask = new FTacticTask();
+
+			AttackingTeamPtr->TacticTaskForPawnArray.Add(NewTacticTask);
 
 			AttackingTeamArray.Add(*AttackingTeamPtr);
 		}
@@ -154,7 +156,13 @@ const FAttackingTeam* UIDCrowdManager::TryAddAttackingPawn(APawn* InPawn)
 
 void UIDCrowdManager::AddTactic(TSubclassOf<AIDTacticMeta>& InTacticClass)
 {
-	AIDTacticMeta* NewTacticMeta = InTacticClass.GetDefaultObject();
+	//AIDTacticMeta* NewTacticMeta = InTacticClass.GetDefaultObject();
+	
+	FActorSpawnParameters ActorSpawnParameters;
+
+	//ActorSpawnParameters.Template = NewTacticMeta;
+
+	AIDTacticMeta* NewTacticMeta = Cast<AIDTacticMeta>(GetWorld()->SpawnActor(InTacticClass));
 
 	if (!NewTacticMeta) return;
 
@@ -563,6 +571,8 @@ void UIDCrowdManager::UpdateBattlefieldZoneTypeOfGridPointsForAllTeams()
 
 	if (WorldTime - LastBattlefieldZonesUpdateTime < MainParams.BattlefieldZonesUpdateDeltaTime) return;
 
+	LastBattlefieldZonesUpdateTime = WorldTime;
+
 	AsyncThread([&]()
 	{
 		TArray<EBattlefieldZoneType> LocalAIGridPointBattlefieldZoneTypeArray;
@@ -601,6 +611,8 @@ void UIDCrowdManager::UpdateBattlefieldZoneTypeOfGridPointsForAllTeams()
 				MainLayerIndex = i / MainParams.AIGridParams.GridSizeSquared;
 			}
 		}
+		if (MainLayerIndex == -1) return;
+
 		int32 FirstAIGridPointOnMainLayer = MainLayerIndex * MainParams.AIGridParams.GridSizeSquared;
 
 		for (FAttackingTeam& CurrAttackingTeam : AttackingTeamArray)
@@ -957,11 +969,14 @@ bool UIDCrowdManager::TryChangeActiveTacticForAttackingTeam(FAttackingTeam& InAt
 			{
 				InAttackingTeam.ActiveTactic = TacticMeta;
 
+				InAttackingTeam.NextTacticActionComplexIndex = 0;
+
 				return true;
 			}
 		}
+		return false;
 	}
-	if (InAttackingTeam.ActiveTactic->IsTacticGoalAchieved(InAttackingTeam.TeamName) || !InAttackingTeam.ActiveTactic->IsTacticRelevant(InAttackingTeam.TeamName))
+	else if (InAttackingTeam.ActiveTactic->IsTacticGoalAchieved(InAttackingTeam.TeamName) || !InAttackingTeam.ActiveTactic->IsTacticRelevant(InAttackingTeam.TeamName))
 	{
 		for (AIDTacticMeta* TacticMeta : TacticMetaArray)
 		{
@@ -979,7 +994,7 @@ bool UIDCrowdManager::TryChangeActiveTacticForAttackingTeam(FAttackingTeam& InAt
 	{
 		return false;
 	}
-	if (!bChanged)
+	if (!bChanged && InAttackingTeam.ActiveTactic)
 	{
 		InAttackingTeam.ActiveTactic = nullptr;
 
@@ -990,9 +1005,9 @@ bool UIDCrowdManager::TryChangeActiveTacticForAttackingTeam(FAttackingTeam& InAt
 
 void UIDCrowdManager::RecomposeGroupsForNextTacticAction(FAttackingTeam& InAttackingTeam)
 {
-	TArray<struct FTacticActionComplex*> TacticActionComplexArray = InAttackingTeam.ActiveTactic->GetTacticActionComplexArray();
+	const TArray<struct FTacticActionComplex*>& TacticActionComplexArray = InAttackingTeam.ActiveTactic->GetTacticActionComplexArray();
 
-	TArray<FGroupTacticAction>& NextGroupTacticActionArray = TacticActionComplexArray[InAttackingTeam.NextTacticActionComplexIndex]->GroupTacticActionArray;
+	const TArray<FGroupTacticAction>& GroupTacticActionArray = TacticActionComplexArray[InAttackingTeam.NextTacticActionComplexIndex]->GroupTacticActionArray;
 
 	TArray<int32> NewAttackingPawnGroupIndexArray;
 
@@ -1008,9 +1023,9 @@ void UIDCrowdManager::RecomposeGroupsForNextTacticAction(FAttackingTeam& InAttac
 
 		case EGroupCompositionMode::ByPercentageOfTeam:
 		{
-			for (int32 i = 0; i < NextGroupTacticActionArray.Num(); i++)
+			for (int32 i = 0; i < GroupTacticActionArray.Num(); i++)
 			{
-				int32 NewPawnNum = NextGroupTacticActionArray[i].GroupPercentageOfTeam / (100.0f / InAttackingTeam.AttackingPawnArray.Num());
+				int32 NewPawnNum = GroupTacticActionArray[i].GroupPercentageOfTeam / (100.0f / InAttackingTeam.AttackingPawnArray.Num());
 
 				for (int32 j = 0; j < InAttackingTeam.AttackingPawnGroupIndexArray.Num(); j++)
 				{
@@ -1026,9 +1041,9 @@ void UIDCrowdManager::RecomposeGroupsForNextTacticAction(FAttackingTeam& InAttac
 
 		case EGroupCompositionMode::ByPercentageOfPreviousGroups:
 		{
-			for (int32 i = 0; i < NextGroupTacticActionArray.Num(); i++)
+			for (int32 i = 0; i < GroupTacticActionArray.Num(); i++)
 			{
-				for (const FPreviousGroupPercentage& PreviousGroupPercentage : NextGroupTacticActionArray[i].PreviousGroupPercentageArray)
+				for (const FPreviousGroupPercentage& PreviousGroupPercentage : GroupTacticActionArray[i].PreviousGroupPercentageArray)
 				{
 					int32 NewPawnNum = PreviousGroupPercentage.FromPreviousGroupPawnPercentage / (100.0f / InAttackingTeam.AttackingPawnGroupIndexArray.Find(PreviousGroupPercentage.PreviousGroupIndex));
 
@@ -1066,6 +1081,8 @@ void UIDCrowdManager::TryGenerateTacticTasks(FAttackingTeam& InAttackingTeam)
 
 	for (FTacticTask* TacticTask : InAttackingTeam.TacticTaskForPawnArray)
 	{
+		if (!TacticTask) continue;
+
 		TacticTask->bValid = false;
 
 		TacticTask->Executor = nullptr;
