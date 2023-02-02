@@ -40,9 +40,9 @@ protected:
 	void PostInitializeComponents() override;
 	//~ End AActor Interface
 
-	UPROPERTY(EditInstanceOnly, Category = MapActor, meta = (ClampMin = "0", EditCondition = "!bGameEnd"))
+	UPROPERTY(EditInstanceOnly, Category = "MapActor", meta = (ClampMin = "0", EditCondition = "!bGameEnd"))
 	int32 StartOfStageIndex;
 
-	UPROPERTY(EditInstanceOnly, Category = MapActor)
+	UPROPERTY(EditInstanceOnly, Category = "MapActor")
 	bool bGameEnd;
 };

@@ -50,7 +50,7 @@ protected:
 //~ Begin Input
 public:
 
-	UFUNCTION(Category = Input, BlueprintCallable)
+	UFUNCTION(Category = "Input", BlueprintCallable)
 	bool IsInputPressed() const;
 //~ End Input
 
@@ -87,7 +87,7 @@ protected:
 	UFUNCTION(BlueprintCallable)
 	void SetCurrentCooldownInfo(float InCooldownTimeLeft);
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = Info)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Info")
 	TObjectPtr<UTexture2D> AbilityIcon;
 
 	UPROPERTY()
@@ -98,13 +98,13 @@ protected:
 protected:
 	// SetCurrentActorInfo() is const for some reason so we use mutable
 	
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	mutable class APawn* OwnerPawn;
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	mutable class UIDASC_Base* OwnerASC;
 	
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	mutable class AIDPlayerController* OwnerPlayerController;
 //~ End Cached
 };

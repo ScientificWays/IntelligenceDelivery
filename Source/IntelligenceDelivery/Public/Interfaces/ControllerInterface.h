@@ -33,17 +33,17 @@ public:
 //~ Begin Info
 public:
 
-	UFUNCTION(Category = Info, BlueprintCallable)
+	UFUNCTION(Category = "Info", BlueprintCallable)
 	virtual bool IsAlive() const = 0;
 
-	UFUNCTION(Category = Info, BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Info", BlueprintCallable, meta = (GetByRef))
 	virtual const FTeamIdentity& GetControllerTeamIdentity() const = 0;
 //~ End Info
 	
 //~ Begin AI
 public:
 
-	UFUNCTION(Category = AI, BlueprintCallable)
+	UFUNCTION(Category = "AI", BlueprintCallable)
 	virtual class UIDAIPerceptionComponent* GetIDPerceptionComponent() const = 0;
 //~ End AI
 };

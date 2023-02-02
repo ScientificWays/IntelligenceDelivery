@@ -29,7 +29,7 @@ public:
 //~ Begin Interact
 public:
 
-	UPROPERTY(Category = Interact, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", EditDefaultsOnly, BlueprintReadOnly)
 	float InteractDuration;
 
 protected:

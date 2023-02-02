@@ -40,7 +40,7 @@ protected:
 	void BeginPlay() override; // AActor
 	void PostInitializeComponents() override; // AActor
 	
-	UFUNCTION(Category = Initialize, BlueprintCallable)
+	UFUNCTION(Category = "Initialize", BlueprintCallable)
 	void SpawnTemplate();
 //~ End Initialize
 
@@ -54,13 +54,13 @@ protected:
 //~ Begin MapActor
 protected:
 	
-	UPROPERTY(Category = MapActor, EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
 	TArray<FItemSpawnTemplateVariantData> TemplateVariantArray;
 	
-	UPROPERTY(Category = MapActor, EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
 	bool bSpawnOnBeginPlay;
 
-	UPROPERTY(Category = MapActor, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", EditDefaultsOnly, BlueprintReadOnly)
 	bool bRemoveTemplateAfterSpawn;
 //~ End MapActor
 };

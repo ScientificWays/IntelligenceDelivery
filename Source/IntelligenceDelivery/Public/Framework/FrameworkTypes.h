@@ -95,7 +95,7 @@ struct FLobbySettings
 	UPROPERTY(Category = GameMode, EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<class UGameModeDataAsset> GameModeDataAsset;
 
-	UPROPERTY(Category = Map, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Map", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<class UMapDataAsset> MapDataAsset;
 
 	UPROPERTY(Category = Config, EditDefaultsOnly, BlueprintReadOnly)
@@ -357,13 +357,13 @@ struct FTeamData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Info, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly)
 	FName TeamName;
 	
 	UPROPERTY(Category = UniqueSlots, BlueprintReadOnly)
 	TArray<FUniqueSlot> UniqueSlotArray;
 	
-	UPROPERTY(Category = Info, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly)
 	int32 MaxHumanPlayers;
 
 	FTeamData(const FName& InTeamName = FName(), int32 InUniqueSlotNum = 0, int32 InMaxHumanPlayers = INDEX_NONE) : TeamName(InTeamName), MaxHumanPlayers(InMaxHumanPlayers)
@@ -384,22 +384,22 @@ struct FTeamPlayerInfo
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = Info, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly)
 	bool bLocalPlayer;
 		
-	UPROPERTY(Category = Info, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly)
 	bool bUniqueSlot;
 		
-	UPROPERTY(Category = Info, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly)
 	bool bAlive;
 		
-	UPROPERTY(Category = Info, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly)
 	TSubclassOf<class APlayableCharacter> RelevantPlayerCharacterClass;
 		
-	UPROPERTY(Category = Info, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly)
 	class APlayableCharacter* PlayerCharacter;
 
-	UPROPERTY(Category = Info, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly)
 	class AIDPlayerState* PlayerState;
 };
 

@@ -50,15 +50,15 @@ public:
 	bool IsZeroHealth() const override; // ICharacterInterface
 	const FName& GetCharacterType() const override { return CharacterType; } // ICharacterInterface
 
-	UFUNCTION(Category = Info, BlueprintCallable)
+	UFUNCTION(Category = "Info", BlueprintCallable)
 	const FString& GetCharacterBotName() const { return CharacterBotName; }
 
 protected:
 	
-	UPROPERTY(Category = Info, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
 	FName CharacterType;
 	
-	UPROPERTY(Category = Info, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
 	FString CharacterBotName;
 //~ End Info
 
@@ -89,10 +89,10 @@ protected:
 	void UnPossessed() override; // APawn
 	void OnRep_PlayerState() override; // APawn
 	
-	//UPROPERTY(Category = Controller, Replicated, BlueprintReadOnly)
+	//UPROPERTY(Category = "Controller", Replicated, BlueprintReadOnly)
 	//float ReplicatedControlPitch;
 
-	//UPROPERTY(Category = Controller, Replicated, BlueprintReadOnly)
+	//UPROPERTY(Category = "Controller", Replicated, BlueprintReadOnly)
 	//float ReplicatedControlYaw;
 //~ End Controller
 
@@ -105,19 +105,98 @@ protected:
 	void BecomeViewTarget(APlayerController* InPlayerController) override; // AActor
 	void EndViewTarget(APlayerController* InPlayerController) override; // AActor
 
-	UPROPERTY(Category = View, BlueprintReadOnly)
+	UPROPERTY(Category = "View", BlueprintReadOnly)
 	class AIDPlayerController* LocalViewingPlayerController;
 //~ End View
+	
+//~ Begin Input
+public:
+
+	UFUNCTION(Category = "Input", BlueprintCallable)
+	void SetMouseInputScale(float InValue) override { MouseInputScale = InValue; } // ICharacterInterface
+
+protected:
+	void SetupPlayerInputComponent(UInputComponent* InInputComponent) override; // APawn
+	virtual void InputControllerPitchYaw(const FInputActionInstance& InActionInstance);
+	virtual void InputHorizontalMovement(const FInputActionInstance& InActionInstance);
+	virtual void InputUsePrimaryPressed();
+	virtual void InputUsePrimaryReleased();
+	virtual void InputUseSecondaryPressed();
+	virtual void InputUseSecondaryReleased();
+	virtual void InputJumpPressed();
+	virtual void InputJumpReleased();
+	virtual void InputCrouchPressed();
+	virtual void InputCrouchReleased();
+	virtual void InputInteractPressed();
+	virtual void InputInteractReleased();
+	virtual void InputReloadPressed();
+	virtual void InputReloadReleased();
+	virtual void InputSprintPressed();
+	virtual void InputSprintReleased();
+	virtual void InputWalkPressed();
+	virtual void InputWalkReleased();
+	virtual void InputShovePressed();
+	virtual void InputShoveReleased();
+	virtual void InputDropPressed();
+	virtual void InputDropReleased();
+	virtual void InputFlashlightPressed();
+	virtual void InputFlashlightReleased();
+
+	UPROPERTY(Category = "Input", BlueprintReadOnly)
+	float MouseInputScale;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputMappingContext> CharacterInputContext;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> ControllerPitchYawAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> HorizontalMovementAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> UsePrimaryAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> UseSecondaryAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> JumpAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> CrouchAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> InteractAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> ReloadAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> SprintAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> WalkAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> ShoveAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> DropAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> FlashlightAction;
+//~ End Input
 	
 //~ Begin AbilitySystem
 public:
 	UAbilitySystemComponent* GetAbilitySystemComponent() const override; // IAbilitySystemInterface
 	class UIDASC_Character* GetASC() const override { return AbilitySystemComponent; } // ICharacterInterface
 
-	UFUNCTION(Category = AbilitySystem, BlueprintCallable)
+	UFUNCTION(Category = "AbilitySystem", BlueprintCallable)
 	virtual void SetHealth(float InNewHealth);
 	
-	UPROPERTY(Category = AbilitySystem, BlueprintAssignable)
+	UPROPERTY(Category = "AbilitySystem", BlueprintAssignable)
 	FDefaultEventSignature OnDieDelegate;
 
 	FScriptDelegate OnShootScriptDelegate;
@@ -135,25 +214,25 @@ protected:
 	virtual void OnTraceShootEvade(float InEvadedDamage) override { K2_OnTraceShootEvade(InEvadedDamage); } // ICharacterInterface
 	virtual void OnDie() override; // ICharacterInterface
 
-	UFUNCTION(Category = Events, BlueprintImplementableEvent, meta = (DisplayName = "OnSwitchActiveItem"))
+	UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "OnSwitchActiveItem"))
 	void K2_OnSwitchActiveItem();
 
-	UFUNCTION(Category = Events, BlueprintImplementableEvent, meta = (DisplayName = "OnPickupItem"))
+	UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "OnPickupItem"))
 	void K2_OnPickupItem(const FInventoryItem& InItem);
 
-	UFUNCTION(Category = Events, BlueprintNativeEvent, meta = (DisplayName = "SpawnDropItem"))
+	UFUNCTION(Category = "Events", BlueprintNativeEvent, meta = (DisplayName = "SpawnDropItem"))
 	void K2_SpawnDropItem(const FInventoryItem& InItem);
 	
-	UFUNCTION(Category = Events, BlueprintImplementableEvent, meta = (DisplayName = "OnDropItem"))
+	UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "OnDropItem"))
 	void K2_OnTraceShootEvade(float InEvadedDamage);
 
 	UFUNCTION()
 	void OnShootCallback();
 	
-	UPROPERTY(Category = AbilitySystem, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UIDASC_Character> AbilitySystemComponent;
 
-	UPROPERTY(Category = AbilitySystem, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "AbilitySystem", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayEffect> SpawnEffectClass;
 
 	UPROPERTY()
@@ -165,20 +244,50 @@ protected:
 	UPROPERTY()
 	bool bCapturing;
 //~ End AbilitySystem
+	
+//~ Begin Jump
+protected:
+	void Jump() override; // ACharacter
+	void Landed(const FHitResult& InHitResult) override; // ACharacter
 
+	UPROPERTY(Category = "Fall", EditAnywhere, BlueprintReadWrite)
+	TSubclassOf<UCameraShakeBase> LandCameraShake;
+
+	UPROPERTY(Category = "Fall", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.01"))
+	float FallShakeMinVelocity;
+
+	UPROPERTY(Category = "Fall", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	float FallShakeStartScale;
+	
+	UPROPERTY(Category = "Fall", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.01"))
+	float FallShakeScaleMul;
+	
+	UPROPERTY(Category = "Fall", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	float FallShakeMinScale;
+	
+	UPROPERTY(Category = "Fall", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	float FallShakeMaxScale;
+
+	UPROPERTY(Category = "Fall", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	float FallDamageMinVelocity;
+
+	UPROPERTY(Category = "Fall", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	float FallDamageInitial;
+//~ End Jump
+	
 //~ Begin Collision
 protected:
 	
-	UPROPERTY(Category = Collision, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
 	FName DefaultCapsuleCollisionProfile;
 	
-	UPROPERTY(Category = Collision, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
 	FName GhostModeCapsuleCollisionProfile;
 	
-	UPROPERTY(Category = Collision, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
 	FName CapturingCapsuleCollisionProfile;
 	
-	UPROPERTY(Category = Collision, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
 	FName DriverCapsuleCollisionProfile;
 //~ End Collision
 	
@@ -206,26 +315,26 @@ public:
 	virtual UBehaviorTree* GetDefaultBehaviorTree() const override { return DefaultBehaviorTree; } // ICharacterInterface
 protected:
 	
-	UPROPERTY(Category = AI, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UNavigationInvokerComponent> NavigationInvokerComponent;
 	
-	UPROPERTY(Category = AI, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "AI", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UBehaviorTree> DefaultBehaviorTree;
 	
-	UPROPERTY(Category = AI, BlueprintReadOnly)
+	UPROPERTY(Category = "AI", BlueprintReadOnly)
 	TObjectPtr<class AIDAIController> BotController;
 	
-	UPROPERTY(Category = AI, BlueprintReadOnly)
+	UPROPERTY(Category = "AI", BlueprintReadOnly)
 	TObjectPtr<class UIDCrowdManager> CrowdManager;
 //~ End AI
 
 //~ Begin Mood
 public:
 	
-	UFUNCTION(Category = Mood, BlueprintCallable)
+	UFUNCTION(Category = "Mood", BlueprintCallable)
 	float GetMoodValue() const { return MoodValue; }
 	
-	UPROPERTY(Category = GhostMode, BlueprintAssignable)
+	UPROPERTY(Category = "GhostMode", BlueprintAssignable)
 	FDefaultEventSignature OnMoodValueChanged;
 
 protected:
@@ -240,87 +349,40 @@ protected:
 	FTimerHandle UpdateMoodHandle;
 //~ End Mood
 	
-//~ Begin Input
-public:
-
-	UFUNCTION(Category = Input, BlueprintCallable)
-	void SetMouseInputScale(float InValue) override { MouseInputScale = InValue; } // ICharacterInterface
-
-protected:
-	void SetupPlayerInputComponent(UInputComponent* InInputComponent) override; // APawn
-	void AddControllerPitchInput(float InValue) override; // APawn
-	void AddControllerYawInput(float InValue) override; // APawn
-	virtual void MoveForward(float InValue);
-	virtual void MoveRight(float InValue);
-
-	UPROPERTY(Category = Input, BlueprintReadOnly)
-	float MouseInputScale;
-//~ End Input
-	
-//~ Begin Jump
-protected:
-	void Jump() override; // ACharacter
-	void Landed(const FHitResult& InHitResult) override; // ACharacter
-
-	UPROPERTY(Category = Fall, EditAnywhere, BlueprintReadWrite)
-	TSubclassOf<UCameraShakeBase> LandCameraShake;
-
-	UPROPERTY(Category = Fall, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.01"))
-	float FallShakeMinVelocity;
-
-	UPROPERTY(Category = Fall, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
-	float FallShakeStartScale;
-	
-	UPROPERTY(Category = Fall, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.01"))
-	float FallShakeScaleMul;
-	
-	UPROPERTY(Category = Fall, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
-	float FallShakeMinScale;
-	
-	UPROPERTY(Category = Fall, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
-	float FallShakeMaxScale;
-
-	UPROPERTY(Category = Fall, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
-	float FallDamageMinVelocity;
-
-	UPROPERTY(Category = Fall, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
-	float FallDamageInitial;
-//~ End Jump
-	
 //~ Begin GhostMode
 public:
 	
-	UFUNCTION(Category = GhostMode, BlueprintCallable)
+	UFUNCTION(Category = "GhostMode", BlueprintCallable)
 	bool IsInGhostMode() const { return bGhostMode; }
 	
-	UFUNCTION(Category = GhostMode, BlueprintCallable)
+	UFUNCTION(Category = "GhostMode", BlueprintCallable)
 	bool CanLeaveGhostMode() const { return bCanLeaveGhostMode; }
 
-	UFUNCTION(Category = GhostMode, BlueprintCallable)
+	UFUNCTION(Category = "GhostMode", BlueprintCallable)
 	virtual void SetGhostMode(const bool InValue);
 
 	UFUNCTION()
 	virtual void UpdateGhostModeVisibility();
 	
-	UFUNCTION(Category = GhostMode, BlueprintCallable, BlueprintNativeEvent)
+	UFUNCTION(Category = "GhostMode", BlueprintCallable, BlueprintNativeEvent)
 	void UpdateCanLeaveGhostMode();
 
-	UPROPERTY(Category = GhostMode, BlueprintAssignable)
+	UPROPERTY(Category = "GhostMode", BlueprintAssignable)
 	FDefaultEventSignature OnGhostModeChanged;
 	
-	UPROPERTY(Category = GhostMode, BlueprintAssignable)
+	UPROPERTY(Category = "GhostMode", BlueprintAssignable)
 	FDefaultEventSignature OnCanLeaveGhostModeChanged;
 
 protected:
 	virtual void PostGhostModeChanged();
 	
-	UPROPERTY(Category = GhostMode, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "GhostMode", BlueprintReadOnly, EditDefaultsOnly)
 	bool bSpawnInGhostMode;
 	
-	UPROPERTY(Category = GhostMode, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "GhostMode", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UMaterialInterface> GhostModeMeshMaterial;
 
-	UPROPERTY(Category = GhostMode, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "GhostMode", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UMaterialInterface> GhostModePostProcessMaterial;
 	
 	UPROPERTY()
@@ -350,13 +412,13 @@ protected:
 	void RemoveForcedOutline(int32 InID);
 	void UpdateForcedOutline();
 
-	UPROPERTY(Category = Outline, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Outline", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UMaterialInterface> OcclusionOutlinePostProcessMaterial;
 
-	UPROPERTY(Category = Outline, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Outline", BlueprintReadOnly, EditDefaultsOnly)
 	bool bTeamBasedOcclusionOutline;
 
-	UPROPERTY(Category = Outline, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Outline", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UMaterialInterface> ForcedOutlinePostProcessMaterial;
 
 	TArray<int32> ForcedOutlineIDArray;
@@ -366,7 +428,7 @@ protected:
 //~ Begin Incap
 public:
 
-	UFUNCTION(Category = Incap, BlueprintCallable)
+	UFUNCTION(Category = "Incap", BlueprintCallable)
 	bool IsIncapped() const
 	{
 		return bIncapped;
@@ -375,34 +437,34 @@ public:
 	UFUNCTION()
 	virtual void OnIncapped();
 
-	UFUNCTION(Category = Incap, BlueprintImplementableEvent, meta = (DisplayName = "OnIncapped"))
+	UFUNCTION(Category = "Incap", BlueprintImplementableEvent, meta = (DisplayName = "OnIncapped"))
 	void K2_OnIncapped();
 
-	UFUNCTION(Category = Incap, BlueprintCallable)
+	UFUNCTION(Category = "Incap", BlueprintCallable)
 	void Revive() { OnRevived(); };
 
 	UFUNCTION()
 	virtual void OnRevived();
 
-	UFUNCTION(Category = Incap, BlueprintImplementableEvent, meta = (DisplayName = "OnRevived"))
+	UFUNCTION(Category = "Incap", BlueprintImplementableEvent, meta = (DisplayName = "OnRevived"))
 	void K2_OnRevived();
 
-	UPROPERTY(Category = Incap, BlueprintAssignable)
+	UPROPERTY(Category = "Incap", BlueprintAssignable)
 	FDefaultEventSignature OnIncappedDelegate;
 
-	UPROPERTY(Category = Incap, BlueprintAssignable)
+	UPROPERTY(Category = "Incap", BlueprintAssignable)
 	FDefaultEventSignature OnRevivedDelegate;
 
 protected:
 	void SetIncapCurrentNum(int32 InNum) override; // ICharacterInterface
 
-	UPROPERTY(Category = Incap, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Incap", EditDefaultsOnly, BlueprintReadOnly)
 	int32 IncapMaxNum;
 
-	UPROPERTY(Category = Incap, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Incap", EditDefaultsOnly, BlueprintReadOnly)
 	float ReviveTime;
 	
-	UPROPERTY(Category = Camera, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Incap", EditAnywhere, BlueprintReadWrite)
 	float IncappedEyeHeight;
 	
 	UPROPERTY(Replicated)
@@ -422,10 +484,10 @@ protected:
 //~ Begin Animation
 protected:
 
-	UPROPERTY(Category = Animation, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Animation", EditAnywhere, BlueprintReadOnly)
 	TSubclassOf<UAnimInstance> DefaultThirdPersonAnimClass;
 	
-	UPROPERTY(Category = Animation, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Animation", EditAnywhere, BlueprintReadOnly)
 	TSubclassOf<UAnimInstance> IncappedThirdPersonAnimClass;
 //~ End Animation
 
@@ -442,10 +504,10 @@ public:
 protected:
 	virtual void FlashlightRotateToViewTick(float InDeltaTime);
 
-	UPROPERTY(Category = Flashlight, VisibleAnywhere)
+	UPROPERTY(Category = "Flashlight", VisibleAnywhere)
 	TObjectPtr<USpotLightComponent> FlashlightComponent;
 
-	UPROPERTY(Category = Flashlight, BlueprintReadOnly)
+	UPROPERTY(Category = "Flashlight", BlueprintReadOnly)
 	bool bFlashlightRotateToView;
 //~ End Flashlight
 	
@@ -457,7 +519,7 @@ public:
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 protected:
 
-	UPROPERTY(Category = Interact, ReplicatedUsing = OnRep_ReplicatedInteractData, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", ReplicatedUsing = OnRep_ReplicatedInteractData, BlueprintReadOnly)
 	FInteractData ReplicatedInteractData;
 
 	UFUNCTION()
@@ -467,19 +529,19 @@ protected:
 //~ Begin Camera
 public:
 
-	UFUNCTION(Category = Camera, BlueprintCallable)
+	UFUNCTION(Category = "Camera", BlueprintCallable)
 	UCameraComponent* GetCameraComponent() const { return CameraComponent; }
 
 protected:
 
-	UPROPERTY(Category = Camera, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Camera", VisibleAnywhere, BlueprintReadOnly)
 	UCameraComponent* CameraComponent;
 //~ End Camera
 
 //~ Begin UI
 public:
 
-	UFUNCTION(Category = UI, BlueprintCallable)
+	UFUNCTION(Category = "UI", BlueprintCallable)
 	virtual FLinearColor GetHealthStateColor() const { return HealthStateColor; }
 
 protected:
@@ -491,16 +553,16 @@ protected:
 //~ Begin Cached
 protected:
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	TObjectPtr<class UIDCMC_Base> MovementComponent;
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	TObjectPtr<class AIDGameState> IDGameState;
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	TObjectPtr<class AIDGameMode> IDGameMode;
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	TScriptInterface<class IControllerInterface> ControllerInterface;
 //~ End Cached
 
@@ -508,7 +570,7 @@ protected:
 /*public:
 
 	// Only positive values will be applied
-	UFUNCTION(Category = Sway, BlueprintCallable)
+	UFUNCTION(Category = "Sway", BlueprintCallable)
 	void SetSwayData(float InSwaySpeed = -1.0f, float InSwayRollSpeedMul = -1.0f, float InSwaySpeedRotationMul = -1.0f, float InSwaySpeedRollClamp = -1.0f, float InSwaySpeedPitchDownMul = -1.0f);
 
 protected:
@@ -516,19 +578,19 @@ protected:
 	UFUNCTION()
 	void FirstPersonSwayTick(float InDeltaTime);
 
-	UPROPERTY(Category = Sway, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Sway", EditAnywhere, BlueprintReadOnly)
 	float SwaySpeed;
 
-	UPROPERTY(Category = Sway, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Sway", EditAnywhere, BlueprintReadOnly)
 	float SwayRollSpeedMul;
 
-	UPROPERTY(Category = Sway, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Sway", EditAnywhere, BlueprintReadOnly)
 	float SwaySpeedRotationMul;
 
-	UPROPERTY(Category = Sway, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Sway", EditAnywhere, BlueprintReadOnly)
 	float SwaySpeedRollClamp;
 
-	UPROPERTY(Category = Sway, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Sway", EditAnywhere, BlueprintReadOnly)
 	float SwaySpeedPitchDownMul;*/
 //~ End Sway
 
@@ -592,24 +654,24 @@ protected:
 	virtual void OnRep_ActiveLadder();
 //~ End Ladder
 
-//~ Begin Advanced movment
+//~ Begin AdvancedMovement
 protected:
 	virtual bool IsActiveCling() const override { return bActiveCling; } // ICharacterInterface
 	virtual void SetActiveCling(bool bActive) override { bActiveCling = bActive; } // ICharacterInterface
 
-	UFUNCTION(Category = "Advanced movment", BlueprintCallable)
+	UFUNCTION(Category = "AdvancedMovement", BlueprintCallable)
 	void OnEndCling();
 
-	UFUNCTION(Category = "Advanced movment", BlueprintImplementableEvent)
+	UFUNCTION(Category = "AdvancedMovement", BlueprintImplementableEvent)
 	void EndCling();
 
 	UPROPERTY(ReplicatedUsing = OnRep_ActiveLadder)
 	bool bActiveCling;
 
-	UPROPERTY(Category = "Advanced movment", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "AdvancedMovement", EditDefaultsOnly, BlueprintReadOnly)
 	float ClingedMovementHorizontalSpeed; // Units/sec
 
-	UPROPERTY(Category = "Advanced movment", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "AdvancedMovement", EditDefaultsOnly, BlueprintReadOnly)
 	float WallJumpOffForceScale;
 
 	UFUNCTION()
@@ -620,20 +682,20 @@ protected:
 
 	//UFUNCTION(BlueprintImplementableEvent)
 	//void TryCling();
-//~ End Advanced movment
+//~ End AdvancedMovement
 
 //~ Start Skin
 public:
 
-	UFUNCTION(Category = Skin, BlueprintCallable)
+	UFUNCTION(Category = "Skin", BlueprintCallable)
 	virtual void SetSkinType(ECharacterSkinType InType);
 
 protected:
 	
-	UFUNCTION(Category = Skin, BlueprintCallable)
+	UFUNCTION(Category = "Skin", BlueprintCallable)
 	virtual void UpdateSkinTypeFromLevelScriptActor();
 
-	UPROPERTY(Category = Skin, EditDefaultsOnly)
+	UPROPERTY(Category = "Skin", EditDefaultsOnly)
 	TMap<ECharacterSkinType, FPrimitiveMaterialData> SkinMaterialDataMap;
 
 	UPROPERTY(ReplicatedUsing = OnRep_SkinType)

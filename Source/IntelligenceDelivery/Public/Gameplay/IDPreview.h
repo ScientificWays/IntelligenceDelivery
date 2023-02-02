@@ -140,7 +140,7 @@ protected:
 //~ Begin Cached
 public:
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	AController* OwnerController;
 //~ End Cached
 };

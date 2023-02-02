@@ -131,7 +131,7 @@ public:
 	virtual void SetFlashlightRotateToView(const bool bNewState) override {} // ICharacterInterface
 protected:
 	
-	UFUNCTION(Category = Flashlight, BlueprintImplementableEvent, meta = (DisplayName = "GetFlashlightComponent"))
+	UFUNCTION(Category = "Flashlight", BlueprintImplementableEvent, meta = (DisplayName = "GetFlashlightComponent"))
 	USpotLightComponent* K2_GetFlashlightComponent() const;
 //~ Begin Flashlight
 	
@@ -155,10 +155,10 @@ public:
 protected:
 	float TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) override; // AActor
 
-	UPROPERTY(Category = AbilitySystem, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	class UIDASC_Character* AbilitySystemComponent;
 	
-	UPROPERTY(Category = AbilitySystem, VisibleDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "AbilitySystem", VisibleDefaultsOnly, BlueprintReadOnly)
 	USkeletalMeshComponent* ItemMesh;
 
 	UPROPERTY()
@@ -175,42 +175,42 @@ protected:
 //~ Begin Cached
 protected:
 	
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	TObjectPtr<class UIDCMC_Base> MovementComponent;
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	class AIDGameMode* IDGameMode;
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	class AIDGameState* IDGameState;
 //~ End Cached
 	
 //~ Begin AI
 protected:
 	
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = AI)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
 	UNavigationInvokerComponent* NavigationInvokerComponent;
 
-	UPROPERTY(EditDefaultsOnly, Category = AI)
+	UPROPERTY(EditDefaultsOnly, Category = "AI")
 	UBehaviorTree* DefaultBehaviorTree;
 //~ End AI
 
 //~ Begin Controller
 protected:
 
-	//UPROPERTY(Replicated, BlueprintReadOnly, Category = Controller)
+	//UPROPERTY(Replicated, BlueprintReadOnly, Category = "Controller")
 	//float ReplicatedControlPitch;
 
-	//UPROPERTY(Replicated, BlueprintReadOnly, Category = Controller)
+	//UPROPERTY(Replicated, BlueprintReadOnly, Category = "Controller")
 	//float ReplicatedControlYaw;
 //~ End Controller
 
-//~ Begin Animations
+//~ Begin Animation
 public:
 
-	UFUNCTION(Category = Animations, BlueprintCallable)
+	UFUNCTION(Category = "Animation", BlueprintCallable)
 	void InitAnimationData();
-//~ End Animations
+//~ End Animation
 
 //~ Begin Vehicle
 protected:

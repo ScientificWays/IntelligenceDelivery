@@ -45,20 +45,20 @@ public:
 
 protected:
 	
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ClampMax = "100.0"))
 	float PercentageMin;
 	
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ClampMax = "100.0"))
 	float PercentageMax;
 	
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
 	float DefenceDesiredRadius;
 	
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
 	float DefenceRequiredRadius;
 
 	// Recommended: (DefenceDesiredRadius / 130.0) or less
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0"))
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0"))
 	int32 MaxDefenderPawnNum;
 //~ End Settings
 
@@ -91,10 +91,10 @@ public:
 
 protected:
 
-	UPROPERTY(BlueprintReadWrite, Category = NPCs)
+	UPROPERTY(BlueprintReadWrite, Category = "NPCs")
 	float DefendersClearTimer = 1.f;
 
-	UPROPERTY(BlueprintReadWrite, Category = NPCs)
+	UPROPERTY(BlueprintReadWrite, Category = "NPCs")
 	float DefendersClearTimeLeft = 0.f;
 
 	UPROPERTY()

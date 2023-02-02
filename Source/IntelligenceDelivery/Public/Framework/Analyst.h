@@ -70,58 +70,58 @@ public:
 	int32 GetNPCDiedRecently() const { return NPCDiedRecently; }
 	float GetNPCCounterResetTimeLeft() const { return NPCCounterResetTimeLeft; }
 	
-	UFUNCTION(Category = NPCs, BlueprintCallable)
+	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void OnNPCSpawn(class ANonPlayableCharacter* InCharacter);
 
-	UFUNCTION(Category = NPCs, BlueprintCallable)
+	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void OnNPCDie(class ANonPlayableCharacter* InCharacter);
 
-	UFUNCTION(Category = NPCs, BlueprintCallable)
+	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void GetRelevantDefenceHints(TArray<ASquadHint_Defence*>& OutDefenceTargetArray);
 
-	UFUNCTION(Category = NPCs, BlueprintCallable)
+	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	ASquadHint_Defence* TakeRelevantDefenceTarget(APawn* InInquiringPawn);
 
-	UFUNCTION(Category = NPCs, BlueprintCallable)
+	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void FreeDefenceTarget(APawn* InInquiringPawn);
 	
-	UPROPERTY(Category = NPCs, EditDefaultsOnly, BlueprintReadWrite)
+	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite)
 	bool bAnalyseNPC;
 
 protected:
 
-	UFUNCTION(Category = NPCs, BlueprintCallable)
+	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void AnalyseNPCTick(float InDeltaTime);
 
-	UFUNCTION(Category = NPCs, BlueprintCallable)
+	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void AnalyseDefenceTargetsTick(float InDeltaTime);
 	
-	UPROPERTY(Category = NPCs, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
 	float NPCCounterResetTime;
 	
-	UPROPERTY(Category = NPCs, BlueprintReadOnly)
+	UPROPERTY(Category = "NPCs", BlueprintReadOnly)
 	int32 NPCSpawnedRecently;
 
-	UPROPERTY(Category = NPCs, BlueprintReadOnly)
+	UPROPERTY(Category = "NPCs", BlueprintReadOnly)
 	int32 NPCDiedRecently;
 
-	UPROPERTY(Category = NPCs, BlueprintReadWrite)
+	UPROPERTY(Category = "NPCs", BlueprintReadWrite)
 	float NPCCounterResetTimeLeft;
 
-	UPROPERTY(Category = NPCs, BlueprintReadOnly)
+	UPROPERTY(Category = "NPCs", BlueprintReadOnly)
 	FTimerHandle NPCCounterResetHandle;
 
-	UPROPERTY(Category = NPCs, BlueprintReadWrite)
+	UPROPERTY(Category = "NPCs", BlueprintReadWrite)
 	float DefenceTargetsUpdateTimer = 3.0f;
 
-	UPROPERTY(Category = NPCs, BlueprintReadWrite)
+	UPROPERTY(Category = "NPCs", BlueprintReadWrite)
 	float DefenceTargetsUpdateTimeLeft = 0.0f;
 //~ End NPCs
 	
 //~ Begin Mood
 public:
 	
-	UFUNCTION(Category = Mood, BlueprintCallable)
+	UFUNCTION(Category = "Mood", BlueprintCallable)
 	float GetPlayerMoodValuePreAdjust(class APlayableCharacter* InPlayerCharacter) const;
 //~ End Mood
 
@@ -168,40 +168,40 @@ protected:
 //~ Begin Items
 public:
 
-	UFUNCTION(Category = Items, BlueprintCallable)
+	UFUNCTION(Category = "Items", BlueprintCallable)
 	float GetCurrentItemSpawnBonus() const;
 //~ End Items
 	
 //~ Begin Cached
 protected:
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	class AIDGameMode* IDGameMode;
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	class AIDGameState* IDGameState;
 //~ End Cached
 
 //~ Begin Path
 public:
 	
-	UFUNCTION(Category = Path, BlueprintCallable)
+	UFUNCTION(Category = "Path", BlueprintCallable)
 	float GetCurrentPathPercentage() const { return CurrentPathPercentage; }
 
-	UFUNCTION(Category = Path, BlueprintCallable)
+	UFUNCTION(Category = "Path", BlueprintCallable)
 	void SetCurrentPathPercentage(float InPercentage);
 
-	UFUNCTION(Category = Path, BlueprintCallable)
+	UFUNCTION(Category = "Path", BlueprintCallable)
 	void SetAnalysisPathData(TArray<class APathNode*> InUnsortedPathNodeArray);
 	
-	UFUNCTION(Category = Path, BlueprintCallable)
+	UFUNCTION(Category = "Path", BlueprintCallable)
 	void GetAnalysisPathFraction(const TArray<AActor*>& InCheckActorArray, TArray<float>& OutPathFractionArray);
 
 	// OutArray: [0] - Most early and possible location, further descending
-	UFUNCTION(Category = Path, BlueprintCallable)
+	UFUNCTION(Category = "Path", BlueprintCallable)
 	void GetNextPossibleGroupLocationArray(const TArray<APlayableCharacter*>& InGroupActorArray, float InDisplacementLength, TArray<FVector>& OutLocationArray);
 	
-	UFUNCTION(Category = Path, BlueprintCallable)
+	UFUNCTION(Category = "Path", BlueprintCallable)
 	FVector GetGroupCenter(const TArray<APlayableCharacter*>& InGroupActorArray);
 
 	UFUNCTION(BlueprintCallable)

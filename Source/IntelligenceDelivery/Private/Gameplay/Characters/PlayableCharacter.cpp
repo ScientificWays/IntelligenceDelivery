@@ -495,6 +495,8 @@ void APlayableCharacter::BecomeViewTarget(APlayerController* InPlayerController)
 	if (InPlayerController->IsLocalController())
 	{
 		LocalViewingPlayerController = Cast<AIDPlayerController>(InPlayerController);
+
+		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(InPlayerController, CharacterInputContext, 0);
 	}
 	check(AbilitySystemComponent);
 
@@ -507,6 +509,8 @@ void APlayableCharacter::EndViewTarget(APlayerController* InPlayerController) //
 
 	if (InPlayerController == LocalViewingPlayerController)
 	{
+		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(InPlayerController, CharacterInputContext);
+
 		LocalViewingPlayerController = nullptr;
 	}
 	AbilitySystemComponent->NotifyEndViewTarget(InPlayerController);
@@ -514,6 +518,540 @@ void APlayableCharacter::EndViewTarget(APlayerController* InPlayerController) //
 	Super::EndViewTarget(InPlayerController);
 }
 //~ End View
+
+//~ Begin Input
+void APlayableCharacter::SetupPlayerInputComponent(UInputComponent* InInputComponent) // APawn
+{
+	UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(InInputComponent);
+
+	check(EnhancedInputComponent);
+
+	if (ControllerPitchYawAction)
+	{
+		EnhancedInputComponent->BindAction(ControllerPitchYawAction, ETriggerEvent::Triggered, this, &APlayableCharacter::InputControllerPitchYaw);
+	}
+	if (HorizontalMovementAction)
+	{
+		EnhancedInputComponent->BindAction(HorizontalMovementAction, ETriggerEvent::Triggered, this, &APlayableCharacter::InputHorizontalMovement);
+	}
+	if (UsePrimaryAction)
+	{
+		EnhancedInputComponent->BindAction(UsePrimaryAction, ETriggerEvent::Started, this, &APlayableCharacter::InputUsePrimaryPressed);
+		EnhancedInputComponent->BindAction(UsePrimaryAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputUsePrimaryReleased);
+	}
+	if (UseSecondaryAction)
+	{
+		EnhancedInputComponent->BindAction(UseSecondaryAction, ETriggerEvent::Started, this, &APlayableCharacter::InputUseSecondaryPressed);
+		EnhancedInputComponent->BindAction(UseSecondaryAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputUseSecondaryReleased);
+	}
+	if (JumpAction)
+	{
+		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &APlayableCharacter::InputJumpPressed);
+		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputJumpReleased);
+	}
+	if (CrouchAction)
+	{
+		EnhancedInputComponent->BindAction(CrouchAction, ETriggerEvent::Started, this, &APlayableCharacter::InputCrouchPressed);
+		EnhancedInputComponent->BindAction(CrouchAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputCrouchReleased);
+	}
+	if (InteractAction)
+	{
+		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &APlayableCharacter::InputInteractPressed);
+		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputInteractReleased);
+	}
+	if (ReloadAction)
+	{
+		EnhancedInputComponent->BindAction(ReloadAction, ETriggerEvent::Started, this, &APlayableCharacter::InputReloadPressed);
+		EnhancedInputComponent->BindAction(ReloadAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputReloadReleased);
+	}
+	if (SprintAction)
+	{
+		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &APlayableCharacter::InputSprintPressed);
+		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputSprintReleased);
+	}
+	if (WalkAction)
+	{
+		EnhancedInputComponent->BindAction(WalkAction, ETriggerEvent::Started, this, &APlayableCharacter::InputWalkPressed);
+		EnhancedInputComponent->BindAction(WalkAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputWalkReleased);
+	}
+	if (ShoveAction)
+	{
+		EnhancedInputComponent->BindAction(ShoveAction, ETriggerEvent::Started, this, &APlayableCharacter::InputShovePressed);
+		EnhancedInputComponent->BindAction(ShoveAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputShoveReleased);
+	}
+	if (DropAction)
+	{
+		EnhancedInputComponent->BindAction(DropAction, ETriggerEvent::Started, this, &APlayableCharacter::InputDropPressed);
+		EnhancedInputComponent->BindAction(DropAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputDropReleased);
+	}
+	if (FlashlightAction)
+	{
+		EnhancedInputComponent->BindAction(FlashlightAction, ETriggerEvent::Started, this, &APlayableCharacter::InputFlashlightPressed);
+		EnhancedInputComponent->BindAction(FlashlightAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputFlashlightReleased);
+	}
+	//InInputComponent->BindAxis("Turn", this, &APlayableCharacter::AddControllerYawInput);
+
+	//InInputComponent->BindAxis("LookUp", this, &APlayableCharacter::AddControllerPitchInput);
+
+	//InInputComponent->BindAxis("MoveForward", this, &APlayableCharacter::MoveForward);
+
+	//InInputComponent->BindAxis("MoveRight", this, &APlayableCharacter::MoveRight);
+
+	//FTopLevelAssetPath AbilityEnumAssetPath = FTopLevelAssetPath(FName("/Script/IntelligenceDelivery"), FName("EIDAbilityInputID"));
+
+	//AbilitySystemComponent->BindAbilityActivationToInputComponent(InInputComponent, FGameplayAbilityInputBinds(FString("UsePrimary"), FString("UseSecondary"), AbilityEnumAssetPath));
+}
+
+void APlayableCharacter::InputControllerPitchYaw(const FInputActionInstance& InActionInstance)
+{
+	FVector2D InputValue = InActionInstance.GetValue().Get<FVector2D>();
+
+	Super::AddControllerPitchInput(InputValue.Y * MouseInputScale);
+	Super::AddControllerYawInput(InputValue.X * MouseInputScale);
+}
+
+void APlayableCharacter::InputHorizontalMovement(const FInputActionInstance& InActionInstance)
+{
+	FVector2D InputValue = InActionInstance.GetValue().Get<FVector2D>();
+
+	float MoveForwardValue = InputValue.Y;
+	float MoveRightValue = InputValue.X;
+
+	if (ActiveVehicle && ActiveVehicle->GetVehicleMovement())
+	{
+		ActiveVehicle->GetVehicleMovement()->SetTargetGear(MoveForwardValue, true);
+
+		ActiveVehicle->GetVehicleMovement()->SetThrottleInput(FMath::Abs(MoveForwardValue));
+
+		ActiveVehicle->GetVehicleMovement()->SetSteeringInput(MoveRightValue);
+
+		//ActiveVehicle->GetMesh()->WakeAllRigidBodies();
+	}
+	else if (ActiveLadder || MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::OnLadder)))
+	{
+		if (MoveForwardValue < 0.0f)
+		{
+			FVector CapsuleBottomLocation = FVector(0.0f, 0.0f, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()) + GetActorLocation();
+
+			if (GetWorld()->LineTraceTestByChannel(CapsuleBottomLocation, CapsuleBottomLocation + FVector(0.0f, 0.0f, -10.f), ECC_OnlyCharacterIgnore))
+			{
+				OnLeaveLadder();
+
+				return;
+			}
+		}
+		SetActorLocation(GetActorLocation() + FVector(0.0f, 0.0f, MoveForwardValue * LadderMovementVerticalSpeed / 60.0f) + GetCapsuleComponent()->GetRightVector() * MoveRightValue * LadderMovementHorizontalSpeed / 60.0f);
+	}
+	else if (bActiveCling || MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::Clinged)))
+	{
+		if (MoveForwardValue > 0.0f)
+		{
+			// Maybe swing
+		}
+		else if (MoveForwardValue < 0.0f)
+		{
+			UWorld* World = GetWorld();
+
+			check(World);
+
+			FVector CapsuleForwardVector = GetCapsuleComponent()->GetForwardVector();
+
+			EndCling();
+
+			if (World->LineTraceTestByChannel(GetActorLocation(), CapsuleForwardVector * 100.0f + GetActorLocation(), ECC_OnlyCharacterIgnore))
+			{
+				GetCapsuleComponent()->AddForce(CapsuleForwardVector * -1 * WallJumpOffForceScale);
+			}
+		}
+		if (MoveRightValue != 0.0f)
+		{
+			UWorld* World = GetWorld();
+
+			check(World);
+
+			FVector OwnerLocation = GetActorLocation();
+
+			UCapsuleComponent* Capsule = GetCapsuleComponent();
+
+			FVector CapsuleForwardVector = Capsule->GetForwardVector();
+
+			FVector CapsuleRightVector = Capsule->GetRightVector();
+
+			float CapsuleRadius = Capsule->GetScaledCapsuleRadius();
+
+			FHitResult HitResult;
+
+			TArray<AActor*> ActorsToIgnore;
+
+			FVector Start = OwnerLocation;
+
+			FVector End = CapsuleForwardVector * (CapsuleRadius + 1.0f) + Start;
+
+			FVector ClingedClawsLocation;
+
+			bool bIsWallAhead = World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
+
+			Start = End;
+
+			End = Start + FVector(0.0f, 0.0f, 500.0f);
+
+			if (!bIsWallAhead)
+			{
+				World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
+			}
+			ActorsToIgnore.Add(HitResult.GetActor());
+
+		AnotherOne:
+
+			if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, TraceTypeQuery_OnlyCharacterIgnore, false, ActorsToIgnore, EDrawDebugTrace::None, HitResult, true))
+			{
+				if (World->LineTraceTestByChannel(HitResult.ImpactPoint, HitResult.ImpactPoint + FVector(0.0f, 0.0f, -10.0f), ECC_OnlyCharacterIgnore))
+				{
+					ActorsToIgnore.Add(HitResult.GetActor());
+
+					goto AnotherOne;
+				}
+				else End = HitResult.ImpactPoint;
+			}
+			if (World->LineTraceSingleByChannel(HitResult, End, Start, ECC_OnlyCharacterIgnore))
+			{
+				ClingedClawsLocation = HitResult.ImpactPoint;
+			}
+			else
+			{
+				check(!HitResult.bBlockingHit); // Character clinged on air or some other bad
+
+				return;
+			}
+			FVector NextOwnerLocation;
+
+			FRotator NextCapsuleRotation = Capsule->GetComponentRotation();
+
+			Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 1.0f);
+
+			End = MoveRightValue * CapsuleRightVector * (CapsuleRadius + 10.0f) + Start;
+
+			TArray<AActor*> EmptyArray;
+
+			if (!UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius - 5.0f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
+			{
+				Start = MoveRightValue * CapsuleRightVector * (CapsuleRadius + 1.0f) + ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
+
+				End = Start + FVector(0.0f, 0.0f, -5.0f);
+
+				if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+				{
+					NextOwnerLocation = GetActorLocation() + CapsuleRightVector * MoveRightValue * ClingedMovementHorizontalSpeed / 60.0f;
+				}
+				else
+				{
+					End = ClingedClawsLocation + FVector(0.0f, 0.0f, -1.0f);
+
+					Start = MoveRightValue * CapsuleRightVector * (CapsuleRadius * 2.5f) + End;
+
+					if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius * 0.5f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
+					{
+						HitResult.ImpactNormal.Z = 0.0f;
+
+						HitResult.ImpactNormal.Normalize();
+
+						NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
+
+						NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
+
+						FVector ParallelToNextLedgeVector = FRotator(0.0f, (-MoveRightValue * 90.0f), 0.0f).RotateVector(HitResult.ImpactNormal);
+
+						NextOwnerLocation += ParallelToNextLedgeVector * CapsuleRadius;
+
+						if (!World->LineTraceTestByChannel(NextOwnerLocation, -HitResult.ImpactNormal * (CapsuleRadius + 5.0f) + NextOwnerLocation, ECC_OnlyCharacterIgnore))
+						{
+							NextOwnerLocation += ParallelToNextLedgeVector * -CapsuleRadius;
+						}
+						NextOwnerLocation.Z = OwnerLocation.Z;
+					}
+				}
+			}
+			else
+			{
+				HitResult.ImpactNormal.Z = 0.0f;
+
+				HitResult.ImpactNormal.Normalize();
+
+				NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
+
+				NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
+
+				NextOwnerLocation.Z = OwnerLocation.Z;
+			}
+			SetActorLocation(NextOwnerLocation);
+
+			Capsule->SetWorldRotation(NextCapsuleRotation);
+		}
+	}
+	else
+	{
+		AddMovementInput(GetActorForwardVector(), MoveForwardValue);
+
+		AddMovementInput(GetActorRightVector(), MoveRightValue);
+	}
+}
+
+/*void APlayableCharacter::InputMoveRight(const FInputActionInstance& InActionInstance)
+{
+	float MoveRightValue = InActionInstance.GetValue().Get<float>();
+
+	if (ActiveVehicle && ActiveVehicle->GetVehicleMovement())
+	{
+		ActiveVehicle->GetVehicleMovement()->SetSteeringInput(MoveRightValue);
+
+		//ActiveVehicle->GetMesh()->WakeAllRigidBodies();
+	}
+	else if (bActiveCling && MoveRightValue != 0.0f && MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::Clinged)))
+	{
+		UWorld* World = GetWorld();
+
+		FVector OwnerLocation = GetActorLocation();
+
+		UCapsuleComponent* Capsule = GetCapsuleComponent();
+
+		FVector CapsuleForwardVector = Capsule->GetForwardVector();
+
+		FVector CapsuleRightVector = Capsule->GetRightVector();
+
+		float CapsuleRadius = Capsule->GetScaledCapsuleRadius();
+
+		FHitResult HitResult;
+
+		TArray<AActor*> ActorsToIgnore;
+
+		FVector Start = OwnerLocation;
+
+		FVector End = CapsuleForwardVector * (CapsuleRadius + 1.0f) + Start;
+
+		FVector ClingedClawsLocation;
+
+		bool bIsWallAhead = World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
+
+		Start = End;
+
+		End = Start + FVector(0.0f, 0.0f, 500.0f);
+
+		if (!bIsWallAhead)
+		{
+			World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
+		}
+		ActorsToIgnore.Add(HitResult.GetActor());
+
+	AnotherOne:
+
+		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, TraceTypeQuery_OnlyCharacterIgnore, false, ActorsToIgnore, EDrawDebugTrace::None, HitResult, true))
+		{
+			if (World->LineTraceTestByChannel(HitResult.ImpactPoint, HitResult.ImpactPoint + FVector(0.0f, 0.0f, -10.0f), ECC_OnlyCharacterIgnore))
+			{
+				ActorsToIgnore.Add(HitResult.GetActor());
+
+				goto AnotherOne;
+			}
+			else End = HitResult.ImpactPoint;
+		}
+		if (World->LineTraceSingleByChannel(HitResult, End, Start, ECC_OnlyCharacterIgnore))
+		{
+			ClingedClawsLocation = HitResult.ImpactPoint;
+		}
+		else
+		{
+			check(!HitResult.bBlockingHit); // Character clinged on air or some other bad
+
+			return;
+		}
+		FVector NextOwnerLocation;
+
+		FRotator NextCapsuleRotation = Capsule->GetComponentRotation();
+
+		Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 1.0f);
+
+		End = MoveRightValue * CapsuleRightVector * (CapsuleRadius + 10.0f) + Start;
+
+		TArray<AActor*> EmptyArray;
+
+		if (!UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius - 5.0f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
+		{
+			Start = MoveRightValue * CapsuleRightVector * (CapsuleRadius + 1.0f) + ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
+
+			End = Start + FVector(0.0f, 0.0f, -5.0f);
+
+			if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
+			{
+				NextOwnerLocation = GetActorLocation() + CapsuleRightVector * MoveRightValue * ClingedMovementHorizontalSpeed / 60.0f;
+			}
+			else
+			{
+				End = ClingedClawsLocation + FVector(0.0f, 0.0f, -1.0f);
+
+				Start = MoveRightValue * CapsuleRightVector * (CapsuleRadius * 2.5f) + End;
+
+				if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius * 0.5f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
+				{
+					HitResult.ImpactNormal.Z = 0.0f;
+
+					HitResult.ImpactNormal.Normalize();
+
+					NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
+
+					NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
+
+					FVector ParallelToNextLedgeVector = FRotator(0.0f, (-MoveRightValue * 90.0f), 0.0f).RotateVector(HitResult.ImpactNormal);
+
+					NextOwnerLocation += ParallelToNextLedgeVector * CapsuleRadius;
+
+					if (!World->LineTraceTestByChannel(NextOwnerLocation, -HitResult.ImpactNormal * (CapsuleRadius + 5.0f) + NextOwnerLocation, ECC_OnlyCharacterIgnore))
+					{
+						NextOwnerLocation += ParallelToNextLedgeVector * -CapsuleRadius;
+					}
+					NextOwnerLocation.Z = OwnerLocation.Z;
+				}
+			}
+		}
+		else
+		{
+			HitResult.ImpactNormal.Z = 0.0f;
+
+			HitResult.ImpactNormal.Normalize();
+
+			NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
+
+			NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
+
+			NextOwnerLocation.Z = OwnerLocation.Z;
+		}
+		SetActorLocation(NextOwnerLocation);
+
+		Capsule->SetWorldRotation(NextCapsuleRotation);
+	}
+	else if (ActiveLadder)
+	{
+		SetActorLocation(GetActorLocation() + GetCapsuleComponent()->GetRightVector() * MoveRightValue * LadderMovementHorizontalSpeed / 60.0f);
+	}
+	else
+	{
+		AddMovementInput(GetActorRightVector(), MoveRightValue);
+	}
+}*/
+
+void APlayableCharacter::InputUsePrimaryPressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+
+	AbilitySystemComponent->LocalInputConfirm();
+}
+
+void APlayableCharacter::InputUsePrimaryReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+
+	AbilitySystemComponent->LocalInputCancel();
+}
+
+void APlayableCharacter::InputUseSecondaryPressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::UseSecondary));
+}
+
+void APlayableCharacter::InputUseSecondaryReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UseSecondary));
+}
+
+void APlayableCharacter::InputJumpPressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Jump));
+}
+
+void APlayableCharacter::InputJumpReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Jump));
+}
+
+void APlayableCharacter::InputCrouchPressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Crouch));
+}
+
+void APlayableCharacter::InputCrouchReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Crouch));
+}
+
+void APlayableCharacter::InputInteractPressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Interact));
+}
+
+void APlayableCharacter::InputInteractReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Interact));
+}
+
+void APlayableCharacter::InputReloadPressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Reload));
+}
+
+void APlayableCharacter::InputReloadReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Reload));
+}
+
+void APlayableCharacter::InputSprintPressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Sprint));
+}
+
+void APlayableCharacter::InputSprintReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Sprint));
+}
+
+void APlayableCharacter::InputWalkPressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Walk));
+}
+
+void APlayableCharacter::InputWalkReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Walk));
+}
+
+void APlayableCharacter::InputShovePressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Shove));
+}
+
+void APlayableCharacter::InputShoveReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Shove));
+}
+
+void APlayableCharacter::InputDropPressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Drop));
+}
+
+void APlayableCharacter::InputDropReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Drop));
+}
+
+void APlayableCharacter::InputFlashlightPressed()
+{
+	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Flashlight));
+}
+
+void APlayableCharacter::InputFlashlightReleased()
+{
+	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Flashlight));
+}
+//~ End Input
 
 //~ Begin AbilitySystem
 UAbilitySystemComponent* APlayableCharacter::GetAbilitySystemComponent() const
@@ -734,256 +1272,12 @@ void APlayableCharacter::OnShootCallback()
 }
 //~ End AbilitySystem
 
-//~ Begin AI
-//~ End AI
-
-//~ Begin Mood
-void APlayableCharacter::UpdateMoodValue()
-{
-	check(HasAuthority());
-
-	float OldMoodValue = MoodValue;
-
-	check(IDGameMode);
-
-	MoodValue = IDGameMode->GetPlayerMoodValue(this);
-
-	if (OldMoodValue != MoodValue)
-	{
-		OnMoodValueChanged.Broadcast();
-	}
-}
-
-void APlayableCharacter::OnRep_MoodValue()
-{
-	OnMoodValueChanged.Broadcast();
-}
-//~ End Mood
-
-//~ Begin Input
-void APlayableCharacter::SetupPlayerInputComponent(UInputComponent* InInputComponent) // APawn
-{
-	check(InInputComponent);
-
-	InInputComponent->BindAxis("Turn", this, &APlayableCharacter::AddControllerYawInput);
-
-	InInputComponent->BindAxis("LookUp", this, &APlayableCharacter::AddControllerPitchInput);
-
-	InInputComponent->BindAxis("MoveForward", this, &APlayableCharacter::MoveForward);
-
-	InInputComponent->BindAxis("MoveRight", this, &APlayableCharacter::MoveRight);
-
-	FTopLevelAssetPath AbilityEnumAssetPath = FTopLevelAssetPath(FName("/Script/IntelligenceDelivery"), FName("EIDAbilityInputID"));
-
-	AbilitySystemComponent->BindAbilityActivationToInputComponent(InInputComponent, FGameplayAbilityInputBinds(FString("UsePrimary"), FString("UseSecondary"), AbilityEnumAssetPath));
-}
-
-void APlayableCharacter::AddControllerPitchInput(float InValue) // APawn
-{
-	Super::AddControllerPitchInput(InValue * MouseInputScale);
-}
-
-void APlayableCharacter::AddControllerYawInput(float InValue) // APawn
-{
-	Super::AddControllerYawInput(InValue * MouseInputScale);
-}
-
-void APlayableCharacter::MoveForward(float InValue)
-{
-	if (ActiveVehicle && ActiveVehicle->GetVehicleMovement())
-	{
-		ActiveVehicle->GetVehicleMovement()->SetTargetGear(InValue, true);
-
-		ActiveVehicle->GetVehicleMovement()->SetThrottleInput(abs(InValue));
-
-		//ActiveVehicle->GetMesh()->WakeAllRigidBodies();
-	}
-	else if (ActiveLadder || MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::OnLadder)))
-	{
-		if (InValue < 0)
-		{
-			FVector CapsuleBottomLocation = FVector(0.0f, 0.0f, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()) + GetActorLocation();
-
-			if (GetWorld()->LineTraceTestByChannel(CapsuleBottomLocation, CapsuleBottomLocation + FVector(0.0f, 0.0f, -10.f), ECC_OnlyCharacterIgnore))
-			{
-				OnLeaveLadder();
-
-				return;
-			}
-		}
-		SetActorLocation(GetActorLocation() + FVector(0.0f, 0.0f, InValue * LadderMovementVerticalSpeed / 60.0f));
-	}
-	else if (bActiveCling || MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::Clinged)))
-	{
-		if (InValue > 0)
-		{
-			// Maybe swing
-		}
-		else if (InValue < 0)
-		{
-			FVector CapsuleForwardVector = GetCapsuleComponent()->GetForwardVector();
-
-			EndCling();
-
-			if (GetWorld()->LineTraceTestByChannel(GetActorLocation(), CapsuleForwardVector * 100.0f + GetActorLocation(), ECC_OnlyCharacterIgnore))
-			{
-				GetCapsuleComponent()->AddForce(CapsuleForwardVector * -1 * WallJumpOffForceScale);
-			}
-		}
-	}
-	else
-	{
-		AddMovementInput(GetActorForwardVector(), InValue);
-	}
-}
-
-void APlayableCharacter::MoveRight(float InValue)
-{
-	if (ActiveVehicle && ActiveVehicle->GetVehicleMovement())
-	{
-		ActiveVehicle->GetVehicleMovement()->SetSteeringInput(InValue);
-
-		//ActiveVehicle->GetMesh()->WakeAllRigidBodies();
-	}
-	else if (bActiveCling && InValue != 0 && MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::Clinged)))
-	{
-		UWorld* World = GetWorld();
-
-		FVector OwnerLocation = GetActorLocation();
-
-		UCapsuleComponent* Capsule = GetCapsuleComponent();
-
-		FVector CapsuleForwardVector = Capsule->GetForwardVector();
-
-		FVector CapsuleRightVector = Capsule->GetRightVector();
-
-		float CapsuleRadius = Capsule->GetScaledCapsuleRadius();
-
-		FHitResult HitResult;
-
-		TArray<AActor*> ActorsToIgnore;
-
-		FVector Start = OwnerLocation;
-
-		FVector End = CapsuleForwardVector * (CapsuleRadius + 1.0f) + Start;
-
-		FVector ClingedClawsLocation;
-
-		bool bIsWallAhead = World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
-
-		Start = End;
-
-		End = Start + FVector(0.0f, 0.0f, 500.0f);
-
-		if (!bIsWallAhead)
-		{
-			World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
-		}
-		ActorsToIgnore.Add(HitResult.GetActor());
-
-		AnotherOne:
-
-		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, TraceTypeQuery_OnlyCharacterIgnore, false, ActorsToIgnore, EDrawDebugTrace::None, HitResult, true))
-		{
-			if (World->LineTraceTestByChannel(HitResult.ImpactPoint, HitResult.ImpactPoint + FVector(0.0f, 0.0f, -10.0f), ECC_OnlyCharacterIgnore))
-			{
-				ActorsToIgnore.Add(HitResult.GetActor());
-
-				goto AnotherOne;
-			}
-			else End = HitResult.ImpactPoint;
-		}
-		if (World->LineTraceSingleByChannel(HitResult, End, Start, ECC_OnlyCharacterIgnore))
-		{
-			ClingedClawsLocation = HitResult.ImpactPoint;
-		}
-		else
-		{
-			check(!HitResult.bBlockingHit); // Character clinged on air or some other bad
-
-			return;
-		}
-		FVector NextOwnerLocation;
-
-		FRotator NextCapsuleRotation = Capsule->GetComponentRotation();
-
-		Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 1.0f);
-
-		End = InValue * CapsuleRightVector * (CapsuleRadius + 10.0f) + Start;
-
-		TArray<AActor*> EmptyArray;
-
-		if (!UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius - 5.0f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
-		{
-			Start = InValue * CapsuleRightVector * (CapsuleRadius + 1.0f) + ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
-
-			End = Start + FVector(0.0f, 0.0f, -5.0f);
-
-			if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
-			{
-				NextOwnerLocation = GetActorLocation() + CapsuleRightVector * InValue * ClingedMovementHorizontalSpeed / 60.0f;
-			}
-			else
-			{
-				End = ClingedClawsLocation + FVector(0.0f, 0.0f, -1.0f);
-
-				Start = InValue * CapsuleRightVector * (CapsuleRadius * 2.5f) + End;
-
-				if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius * 0.5f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
-				{
-					HitResult.ImpactNormal.Z = 0.0f;
-
-					HitResult.ImpactNormal.Normalize();
-
-					NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
-
-					NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
-
-					FVector ParallelToNextLedgeVector = FRotator(0.0f, (-InValue * 90.0f), 0.0f).RotateVector(HitResult.ImpactNormal);
-
-					NextOwnerLocation += ParallelToNextLedgeVector * CapsuleRadius;
-
-					if (!World->LineTraceTestByChannel(NextOwnerLocation, -HitResult.ImpactNormal * (CapsuleRadius + 5.0f) + NextOwnerLocation, ECC_OnlyCharacterIgnore))
-					{
-						NextOwnerLocation += ParallelToNextLedgeVector * -CapsuleRadius;
-					}
-					NextOwnerLocation.Z = OwnerLocation.Z;
-				}
-			}
-		}
-		else
-		{
-			HitResult.ImpactNormal.Z = 0.0f;
-
-			HitResult.ImpactNormal.Normalize();
-
-			NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
-
-			NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
-
-			NextOwnerLocation.Z = OwnerLocation.Z;
-		}
-		SetActorLocation(NextOwnerLocation);
-
-		Capsule->SetWorldRotation(NextCapsuleRotation);
-	}
-	else if (ActiveLadder)
-	{
-		SetActorLocation(GetActorLocation() + GetCapsuleComponent()->GetRightVector() * InValue * LadderMovementHorizontalSpeed / 60.0f);
-	}
-	else
-	{
-		AddMovementInput(GetActorRightVector(), InValue);
-	}
-}
-//~ End Input
-
 //~ Begin Jump
 void APlayableCharacter::Jump() // ACharacter
 {
 	Super::Jump();
 
-	
+
 }
 
 void APlayableCharacter::Landed(const FHitResult& InHitResult) // ACharacter
@@ -1026,6 +1320,32 @@ void APlayableCharacter::Landed(const FHitResult& InHitResult) // ACharacter
 	}
 }
 //~ End Jump
+
+//~ Begin AI
+//~ End AI
+
+//~ Begin Mood
+void APlayableCharacter::UpdateMoodValue()
+{
+	check(HasAuthority());
+
+	float OldMoodValue = MoodValue;
+
+	check(IDGameMode);
+
+	MoodValue = IDGameMode->GetPlayerMoodValue(this);
+
+	if (OldMoodValue != MoodValue)
+	{
+		OnMoodValueChanged.Broadcast();
+	}
+}
+
+void APlayableCharacter::OnRep_MoodValue()
+{
+	OnMoodValueChanged.Broadcast();
+}
+//~ End Mood
 
 //~ Begin GhostMode
 void APlayableCharacter::SetGhostMode(const bool InValue)

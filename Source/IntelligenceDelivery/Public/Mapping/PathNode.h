@@ -34,18 +34,18 @@ protected:
 //~ Begin MapActor
 public:
 
-	UFUNCTION(Category = MapActor, BlueprintCallable)
+	UFUNCTION(Category = "MapActor", BlueprintCallable)
 	float GetPathPercentage() const { return PathPercentage; }
 	
-	UFUNCTION(Category = MapActor, BlueprintCallable)
+	UFUNCTION(Category = "MapActor", BlueprintCallable)
 	float GetPathFraction() const { return PathFraction; }
 
 protected:
 	
-	UPROPERTY(Category = MapActor, EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "100.0", UIMin = "0.0", UIMax = "100.0"))
+	UPROPERTY(Category = "MapActor", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "100.0", UIMin = "0.0", UIMax = "100.0"))
 	float PathPercentage;
 	
-	UPROPERTY(Category = MapActor, EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	UPROPERTY(Category = "MapActor", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
 	float PathFraction;
 //~ End MapActor
 };

@@ -34,29 +34,29 @@ protected:
 //~ Begin Interact
 public:
 	
-	UFUNCTION(Category = Interact, BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanInteract"))
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanInteract"))
 	bool K2_CanInteract(const TScriptInterface<ICharacterInterface>& InSourceCharacterInterface) const;
 	
-	UFUNCTION(Category = Interact, BlueprintCallable)
+	UFUNCTION(Category = "Interact", BlueprintCallable)
 	bool TryFinishInteractSubTask(const TScriptInterface<ICharacterInterface>& InSourceCharacterInterface);
 	
-	UPROPERTY(Category = MapActor, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", EditAnywhere, BlueprintReadOnly)
 	int32 InteractSubTaskNum;
 	
-	UPROPERTY(Category = MapActor, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", EditAnywhere, BlueprintReadOnly)
 	float InteractSubTaskDuration;
 	
-	UPROPERTY(Category = Interact, BlueprintAssignable, meta = (DisplayName = "On Stage Finish"))
+	UPROPERTY(Category = "Interact", BlueprintAssignable, meta = (DisplayName = "On Stage Finish"))
 	FDefaultEventSignature OnStageFinishDelegate;
 	
-	UPROPERTY(Category = Interact, BlueprintAssignable, meta = (DisplayName = "On All Stages Finish"))
+	UPROPERTY(Category = "Interact", BlueprintAssignable, meta = (DisplayName = "On All Stages Finish"))
 	FDefaultEventSignature OnAllStagesFinishDelegate;
 	
 protected:
 	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 
-	UPROPERTY(Category = Interact, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", BlueprintReadOnly)
 	int32 InteractCurrentStage;
 //~ End Interact
 

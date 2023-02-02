@@ -27,21 +27,21 @@ protected:
 //~ Begin Area
 public:
 
-	UFUNCTION(Category = MapActorBase, BlueprintCallable)
+	UFUNCTION(Category = "Base", BlueprintCallable)
 	virtual bool IsActorInside(AActor* InActor) const;
 //~ End Area
 
 //~ Begin Base
 public:
 
-	UFUNCTION(Category = MapActorBase, BlueprintCallable)
+	UFUNCTION(Category = "Base", BlueprintCallable)
 	bool IsEnabled() const { return bEnabled; }
 
 protected:
 	virtual void OnEnable() { bEnabled = true; }
 	virtual void OnDisable() { bEnabled = false; }
 
-	UPROPERTY(Category = MapActorBase, EditInstanceOnly)
+	UPROPERTY(Category = "Base", EditInstanceOnly)
 	bool bEnabled;
 //~ End Base
 };

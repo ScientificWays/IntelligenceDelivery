@@ -29,27 +29,27 @@ public:
 //~ Begin Static
 public:
 
-	UFUNCTION(Category = Static, BlueprintCallable)
+	UFUNCTION(Category = "Static", BlueprintCallable)
 	void SetStaticAnimationData(const FItemStaticAnimationData& InStaticAnimationData) { CurrentStaticAnimationData = InStaticAnimationData; }
 
-	UFUNCTION(Category = Static, BlueprintCallable)
+	UFUNCTION(Category = "Static", BlueprintCallable)
 	void ResetToDefaultStaticAnimationData() { CurrentStaticAnimationData = DefaultStaticAnimationData; }
 	
-	UFUNCTION(Category = AnimationData, BlueprintCallable)
+	UFUNCTION(Category = "Static", BlueprintCallable)
 	void SetUseAlternativeBasePose(const bool bUseAlternative, const float InBlendTime) { bUseAlternativeBasePose = bUseAlternative; CurrentAlternativeBasePoseBlendTime = InBlendTime; }
 
 protected:
 
-	UPROPERTY(Category = Static, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly)
 	FItemStaticAnimationData CurrentStaticAnimationData;
 
-	UPROPERTY(Category = Static, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
 	FItemStaticAnimationData DefaultStaticAnimationData;
 
-	UPROPERTY(Category = Static, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly)
 	bool bUseAlternativeBasePose;
 
-	UPROPERTY(Category = Static, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly)
 	float CurrentAlternativeBasePoseBlendTime;
 //~ End Static
 };

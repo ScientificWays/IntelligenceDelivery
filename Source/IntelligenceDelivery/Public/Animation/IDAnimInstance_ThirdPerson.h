@@ -23,18 +23,18 @@ public:
 //~ Begin Static
 public:
 
-	UFUNCTION(Category = Static, BlueprintCallable)
+	UFUNCTION(Category = "Static", BlueprintCallable)
 	void SetStaticAnimationData(const FThirdPersonStaticAnimationData& InStaticAnimationData) { CurrentStaticAnimationData = InStaticAnimationData; }
 
-	UFUNCTION(Category = Static, BlueprintCallable)
+	UFUNCTION(Category = "Static", BlueprintCallable)
 	void ResetToDefaultStaticAnimationData() { CurrentStaticAnimationData = DefaultStaticAnimationData; }
 
 protected:
 
-	UPROPERTY(Category = Static, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly)
 	FThirdPersonStaticAnimationData CurrentStaticAnimationData;
 
-	UPROPERTY(Category = Static, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
 	FThirdPersonStaticAnimationData DefaultStaticAnimationData;
 //~ End Static
 	

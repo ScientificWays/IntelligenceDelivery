@@ -194,7 +194,7 @@ protected:
 //~ Begin Cached
 protected:
 	
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	TObjectPtr<class UIDGameInstance> IDGameInstance;
 //~ End Cached
 };

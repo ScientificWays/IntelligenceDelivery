@@ -37,24 +37,24 @@ protected:
 //~ Begin Info
 public:
 	
-	UFUNCTION(Category = Info, BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Info", BlueprintCallable, meta = (GetByRef))
 	const FName& GetInterceptorClassName() const { return InterceptorClassName; }
 	
-	UFUNCTION(Category = Info, BlueprintCallable)
+	UFUNCTION(Category = "Info", BlueprintCallable)
 	bool IsSupportInterceptor() const { return bBossInterceptor; }
 	
-	UFUNCTION(Category = Info, BlueprintCallable)
+	UFUNCTION(Category = "Info", BlueprintCallable)
 	bool IsBossInterceptor() const { return bBossInterceptor; }
 
 protected:
 	
-	UPROPERTY(Category = Info, EditDefaultsOnly)
+	UPROPERTY(Category = "Info", EditDefaultsOnly)
 	FName InterceptorClassName;
 
-	UPROPERTY(Category = Info, EditDefaultsOnly)
+	UPROPERTY(Category = "Info", EditDefaultsOnly)
 	bool bSupportInterceptor;
 
-	UPROPERTY(Category = Info, EditDefaultsOnly)
+	UPROPERTY(Category = "Info", EditDefaultsOnly)
 	bool bBossInterceptor;
 //~ End Info
 	

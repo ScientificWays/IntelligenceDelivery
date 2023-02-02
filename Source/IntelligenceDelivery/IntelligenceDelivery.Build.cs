@@ -20,6 +20,7 @@ public class IntelligenceDelivery : ModuleRules
 				"InputCore",
 				"Slate",
 				"UMG",
+				"EnhancedInput",
 				"GameplayAbilities",
 				"GameplayTags",
 				"GameplayTasks",

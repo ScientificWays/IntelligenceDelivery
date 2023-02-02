@@ -51,7 +51,7 @@ protected:
 //~ Begin Cached
 public:
 
-	//UPROPERTY(Category = Cached, Transient, BlueprintReadOnly)
+	//UPROPERTY(Category = "Cached", Transient, BlueprintReadOnly)
 	//class UIDGameInstance* IDGameInstance;
 //~ End Cached
 };

@@ -68,7 +68,7 @@ protected:
 //~ Begin Cached
 protected:
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	APlayerController* LocalPlayerController;
 //~ End Cached
 };

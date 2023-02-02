@@ -19,7 +19,7 @@ class INTELLIGENCEDELIVERY_API UItemHintWidget : public UUserWidget
 //~ Begin Initialize
 public:
 
-	UFUNCTION(Category = Initialize, BlueprintImplementableEvent)
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent)
 	void SetItem(const FInventoryItem& InItem);
 //~ End Initialize
 };

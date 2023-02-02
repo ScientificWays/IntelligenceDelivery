@@ -28,13 +28,13 @@ protected:
 //~ Begin Cached
 protected:
 	// SetCurrentActorInfo() is const for some reason so we use mutable
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	mutable class UIDASC_Character* OwnerCharacterASC;
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	mutable ACharacter* OwnerCharacter;
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	mutable TScriptInterface<class ICharacterInterface> OwnerCharacterInterface;
 //~ End Cached
 };
