@@ -42,7 +42,7 @@ protected:
 	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface // IInteractInterface
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 	
-	UPROPERTY(Category = Interact, EditInstanceOnly)
+	UPROPERTY(Category = "Interact", EditInstanceOnly)
 	float InteractDuration;
 //~ End Interact
 

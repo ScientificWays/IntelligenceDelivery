@@ -60,7 +60,7 @@ public:
 	UIDAIPerceptionComponent* GetIDPerceptionComponent() const { return IDAIPerceptionComponent; }
 protected:
 
-	UPROPERTY(Category = AI, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
 	class UIDAIPerceptionComponent* IDAIPerceptionComponent;
 //~ End AI
 

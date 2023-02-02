@@ -273,7 +273,7 @@ void ANonPlayableCharacter::OnHealthChanged(float InNewHealth)
 }
 //~ End AbilitySystem
 
-//~ Begin Animations
+//~ Begin Animation
 void ANonPlayableCharacter::InitAnimationData()
 {
 	check(NPCTypeData);
@@ -289,4 +289,4 @@ void ANonPlayableCharacter::InitAnimationData()
 		ThirdPersonAnimInstance->SetStaticAnimationData(NPCTypeData->ThirdPersonStaticAnimationData);
 	}
 }
-//~ End Animations
+//~ End Animation

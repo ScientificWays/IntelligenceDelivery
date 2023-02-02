@@ -29,18 +29,18 @@ public:
 //~ Begin Static
 public:
 
-	UFUNCTION(Category = Static, BlueprintCallable)
+	UFUNCTION(Category = "Static", BlueprintCallable)
 	void SetStaticAnimationData(const FBuildingStaticAnimationData& InStaticAnimationData) { CurrentStaticAnimationData = InStaticAnimationData; }
 
-	UFUNCTION(Category = Static, BlueprintCallable)
+	UFUNCTION(Category = "Static", BlueprintCallable)
 	void ResetToDefaultStaticAnimationData() { CurrentStaticAnimationData = DefaultStaticAnimationData; }
 	
 protected:
 
-	UPROPERTY(Category = Static, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly)
 	FBuildingStaticAnimationData CurrentStaticAnimationData;
 
-	UPROPERTY(Category = Static, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
 	FBuildingStaticAnimationData DefaultStaticAnimationData;
 //~ End Static
 };

@@ -704,7 +704,7 @@ void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float 
 }
 //~ End Events
 
-//~ Begin Footstep
+//~ Begin Footsteps
 void AIDGameState::OnCharacterStep(ACharacter* InCharacter, const FName& InSocketName)
 {
 	bool bTryPlayDefaultStepSound = false;
@@ -766,7 +766,7 @@ void AIDGameState::TryPlayDefaultCharacterStepSound(ACharacter* InCharacter, con
 		}
 	}
 }
-//~ End Footstep
+//~ End Footsteps
 
 //~ Begin Impact
 void AIDGameState::ClientCreateShootTracerImpactFX(const FHitResult& InHitResult, const FFirearmData& InFirearmData, const FRotator& InTracerRotation)

@@ -12,12 +12,13 @@ enum class EIDAbilityInputID : uint8
 	None,
 	UsePrimary,
 	UseSecondary,
-	Shove,
-	Reload,
-	Interact,
 	Jump,
 	Crouch,
+	Interact,
+	Reload,
 	Sprint,
+	Walk,
+	Shove,
 	Drop,
 	Flashlight
 };
@@ -59,13 +60,13 @@ struct FOutlineData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Outline, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Outline", EditDefaultsOnly, BlueprintReadOnly)
 	EOutlineType OutlineType;
 
-	UPROPERTY(Category = Outline, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Outline", EditDefaultsOnly, BlueprintReadOnly)
 	FLinearColor OutlineColor;
 
-	UPROPERTY(Category = Outline, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Outline", EditDefaultsOnly, BlueprintReadOnly)
 	float OutlineWidth;
 };
 
@@ -79,10 +80,10 @@ struct FItemStaticAnimationData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Static, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimSequence> BasePose;
 
-	UPROPERTY(Category = Static, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimSequence> AlternativeBasePose;
 };
 
@@ -91,10 +92,10 @@ struct FFirstPersonStaticAnimationData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Static, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimSequence> BasePose;
 
-	UPROPERTY(Category = Static, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimSequence> AlternativeBasePose;
 };
 
@@ -103,10 +104,10 @@ struct FThirdPersonStaticAnimationData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Static, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimSequence> IdleSequence;
 
-	UPROPERTY(Category = Static, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAimOffsetBlendSpace1D> AimOffset;
 };
 
@@ -115,7 +116,7 @@ struct FBuildingStaticAnimationData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Static, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimSequence> BasePose;
 };
 
@@ -136,7 +137,7 @@ struct FCharacterMontageData
 	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UAnimMontage> ThirdPersonActiveItemMontage;
 	
-	UPROPERTY(Category = Shake, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Shake", EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<UCameraShakeBase> FirstPersonCameraShake;
 };
 
@@ -250,22 +251,22 @@ struct FFirearmData : public FTableRowBase
 	UPROPERTY(Category = Reload, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001", EditCondition = "bCanReload"))
 	float ReloadTime = 0.001f;
 	
-	UPROPERTY(Category = Aim, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly)
 	bool bCanAim = false;
 	
-	UPROPERTY(Category = Aim, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanAim"))
+	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanAim"))
 	float AimToggleTime = 0.4f;
 	
-	UPROPERTY(Category = Aim, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "80.0", EditCondition = "bCanAim"))
+	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "80.0", EditCondition = "bCanAim"))
 	float AimZoomMagnification = 20.0f;
 	
-	UPROPERTY(Category = Aim, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "-180.0", ClampMax = "180.0", EditCondition = "bCanAim"))
+	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "-180.0", ClampMax = "180.0", EditCondition = "bCanAim"))
 	float AimZoomRoll = 0.0f;
 	
-	UPROPERTY(Category = Scope, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Scope", EditDefaultsOnly, BlueprintReadOnly)
 	bool bUseScopeMaterial = false;
 	
-	UPROPERTY(Category = Scope, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bUseScopeMaterial", ClampMin = "0.001", ClampMax = "90.0", UIMin = "5.0", UIMax = "90.0", ForceUnits = "Degrees"))
+	UPROPERTY(Category = "Scope", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bUseScopeMaterial", ClampMin = "0.001", ClampMax = "90.0", UIMin = "5.0", UIMax = "90.0", ForceUnits = "Degrees"))
 	float ScopeFOV = 60.0f;
 };
 
@@ -509,7 +510,7 @@ struct FItemData : public FTableRowBase
 	UPROPERTY(Category = Appearance, EditDefaultsOnly, BlueprintReadOnly)
 	FName ThirdPersonInactiveAttachmentSocket;
 	
-	UPROPERTY(Category = Flashlight, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Flashlight", EditDefaultsOnly, BlueprintReadOnly)
 	bool bAttachFlashlight;
 	
 	UPROPERTY(Category = Appearance, EditDefaultsOnly, BlueprintReadOnly)
@@ -518,10 +519,10 @@ struct FItemData : public FTableRowBase
 	UPROPERTY(Category = Appearance, EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<class UItemHintWidget> HintWidgetClass;
 
-	UPROPERTY(Category = Abilities, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayAbility> AbilityPrimary;
 	
-	UPROPERTY(Category = Abilities, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayAbility> AbilitySecondary;
 
 	UPROPERTY(Category = Shove, EditDefaultsOnly, BlueprintReadOnly)
@@ -626,11 +627,11 @@ struct FNPCTypeData : public FTableRowBase
 	UPROPERTY(Category = Type, EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayEffect> SpawnEffectClass;
 	
-	UPROPERTY(Category = Inventory, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Inventory", EditDefaultsOnly, BlueprintReadOnly)
 	bool bInventoryBased;
 
 	// Array index is used as slot
-	UPROPERTY(Category = Inventory, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bInventoryBased"))
+	UPROPERTY(Category = "Inventory", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bInventoryBased"))
 	TArray<FName> ItemArray;
 };
 

@@ -23,19 +23,19 @@ public:
 //~ Begin Info
 public:
 	
-	UPROPERTY(Category = Info, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
 	EConfigType Type;
 	
-	UPROPERTY(Category = Info, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
 	FText DisplayName;
 	
-	UPROPERTY(Category = Info, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
 	FString UniqueName;
 	
-	UPROPERTY(Category = Info, EditDefaultsOnly, BlueprintReadOnly, meta = (AssetBundles = "Menu"))
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly, meta = (AssetBundles = "Menu"))
 	TSoftObjectPtr<UTexture2D> Icon;
 
-	UPROPERTY(Category = Info, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "Type == EConfigType::GameMode"))
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "Type == EConfigType::GameMode"))
 	TSet<FString> SupportedGameModes;
 //~ End Info
 

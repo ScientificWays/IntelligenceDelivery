@@ -19,7 +19,7 @@ class INTELLIGENCEDELIVERY_API UFrameworkFunctionLibrary : public UBlueprintFunc
 public:
 
 //~ Begin Initialize
-	UFUNCTION(Category = Initialize, BlueprintCallable)
+	UFUNCTION(Category = "Initialize", BlueprintCallable)
 	static void Reset();
 //~ End Initialize
 
@@ -40,24 +40,24 @@ public:
 //~ Begin Arrays
 
 //~ Begin Mapping
-	UFUNCTION(Category = Mapping, BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	UFUNCTION(Category = "Mapping", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
 	static void InitMappingActors(const UObject* InWorldContextObject);
 //~ End Mapping
 
 //~ Begin Input
-	UFUNCTION(Category = Input, BlueprintCallable)
+	UFUNCTION(Category = "Input", BlueprintCallable)
 	static void ReloadInputConfig();
 
-	UFUNCTION(Category = Input, BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InActionName"))
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InActionName"))
 	static FInputActionKeyMapping InputChordToInputAction(const FName& InActionName, const FInputChord& InInputChord);
 
-	UFUNCTION(Category = Input, BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InActionName"))
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InActionName"))
 	static FInputChord InputActionToInputChord(const FInputActionKeyMapping& InInputAction);
 
-	UFUNCTION(Category = Input, BlueprintCallable, meta = (AutoCreateRefTerm = "InActionName"))
+	UFUNCTION(Category = "Input", BlueprintCallable, meta = (AutoCreateRefTerm = "InActionName"))
 	static void SetActionInputChord(const FName& InActionName, const FInputChord& InInputChord);
 	
-	UFUNCTION(Category = Input, BlueprintCallable, meta = (AutoCreateRefTerm = "InAxisName"))
+	UFUNCTION(Category = "Input", BlueprintCallable, meta = (AutoCreateRefTerm = "InAxisName"))
 	static void SetAxisInputKey(const FName& InAxisName, FKey InKey, float InScale);
 //~ End Input
 

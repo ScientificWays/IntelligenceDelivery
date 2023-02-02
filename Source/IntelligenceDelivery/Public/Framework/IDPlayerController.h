@@ -83,7 +83,7 @@ protected:
 //~ Begin Camera
 public:
 
-	UFUNCTION(Category = Camera, BlueprintCallable)
+	UFUNCTION(Category = "Camera", BlueprintCallable)
 	class AIDPlayerCameraManager* GetIDPlayerCameraManager() const { return IDPlayerCameraManager; }
 
 protected:
@@ -97,7 +97,7 @@ protected:
 protected:
 	void InteractFocusUpdate();
 
-	UPROPERTY(Category = Interact, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", BlueprintReadOnly)
 	TScriptInterface<IInteractInterface> InteractLocalFocusTarget;
 
 	FTimerHandle InteractFocusUpdateHandle;
@@ -129,34 +129,34 @@ protected:
 //~ Begin Events
 public:
 
-	UPROPERTY(Category = Events, BlueprintAssignable)
+	UPROPERTY(Category = "Events", BlueprintAssignable)
 	FOnPlayerCharacterChangedSignature OnPlayerCharacterChanged;
 
-	UPROPERTY(Category = Events, BlueprintAssignable)
+	UPROPERTY(Category = "Events", BlueprintAssignable)
 	FOnInventoryWidgetChangedSignature OnInventoryWidgetChanged;
 
-	UPROPERTY(Category = Events, BlueprintAssignable)
+	UPROPERTY(Category = "Events", BlueprintAssignable)
 	FOnTeamHUDInfoChangedSignature OnTeamHUDInfoChanged;
 
-	UPROPERTY(Category = Events, BlueprintAssignable)
+	UPROPERTY(Category = "Events", BlueprintAssignable)
 	FOnInteractDataChangedSignature OnInteractDataChanged;
 //~ End Events
 
 //~ Begin UI
 public:
 	
-	UFUNCTION(Category = UI, BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
 	void AddUIOnlyInputWidget(UUserWidget* InWidget);
 	
-	UFUNCTION(Category = UI, BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
 	void RemoveUIOnlyInputWidget(UUserWidget* InWidget);
 	
 protected:
 	
-	UFUNCTION(Category = UI, BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
 	void OnUIOnlyInputWidgetNumUpdate();
 	
-	UPROPERTY(Category = UI, Transient, BlueprintReadOnly)
+	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
 	TSet<UUserWidget*> UIOnlyInputWidgetSet;
 //~ End UI
 	
@@ -165,20 +165,20 @@ public:
 	UIDAIPerceptionComponent* GetIDPerceptionComponent() const override { return IDAIPerceptionComponent; } // IControllerInterface
 protected:
 
-	UPROPERTY(Category = AI, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
 	class UIDAIPerceptionComponent* IDAIPerceptionComponent;
 //~ End AI
 
 //~ Begin Cached
 public:
 
-	UPROPERTY(Category = Cached, Transient, VisibleAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Cached", Transient, VisibleAnywhere, BlueprintReadWrite)
 	TObjectPtr<class UAISenseConfig_Sight> SightConfig;
 	
-	//UPROPERTY(Category = Cached, Transient, BlueprintReadOnly)
+	//UPROPERTY(Category = "Cached", Transient, BlueprintReadOnly)
 	//class UIDGameInstance* IDGameInstance;
 	
-	UPROPERTY(Category = Cached, Transient, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", Transient, BlueprintReadOnly)
 	TObjectPtr<class APlayableCharacter> PlayerCharacter;
 //~ End Cached
 

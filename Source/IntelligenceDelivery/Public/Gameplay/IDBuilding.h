@@ -44,7 +44,7 @@ protected:
 protected:
 	void PossessedBy(AController* InController) override; // APawn
 	
-	UPROPERTY(Category = Controller, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Controller", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UBehaviorTree> ControllerBehaviorTree;
 //~ End Controller
 
@@ -54,17 +54,17 @@ public:
 	
 protected:
 
-	UPROPERTY(Category = AbilitySystem, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	class UIDASC_Building* AbilitySystemComponent;
 
-	UPROPERTY(Category = AbilitySystem, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "AbilitySystem", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<class UIDAttributeSet_Base> AttributeSetClass;
 //~ End AbilitySystem
 	
 //~ Begin Animation
 public:
 
-	UFUNCTION(Category = Animation, BlueprintCallable)
+	UFUNCTION(Category = "Animation", BlueprintCallable)
 	class UIDAnimInstance_Building* GetBuildingAnimInstance() const;
 //~ End Animation
 

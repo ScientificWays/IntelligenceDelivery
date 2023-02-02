@@ -37,32 +37,32 @@ public:
 //~ Begin Interact
 public:
 	
-	UFUNCTION(Category = Interact, BlueprintCallable)
+	UFUNCTION(Category = "Interact", BlueprintCallable)
 	bool CanReceiveInteract() const { return bCanReceiveInteract; }
 	
-	UFUNCTION(Category = Interact, BlueprintCallable)
+	UFUNCTION(Category = "Interact", BlueprintCallable)
 	float GetEnterDelay() const { return EnterDelay; }
 	
-	UFUNCTION(Category = Interact, BlueprintCallable)
+	UFUNCTION(Category = "Interact", BlueprintCallable)
 	float GetLeaveDelay() const { return LeaveDelay; }
 
-	UFUNCTION(Category = Interact, BlueprintCallable)
+	UFUNCTION(Category = "Interact", BlueprintCallable)
 	void SetEnterDelay(float InDelay) { EnterDelay = InDelay; }
 
-	UFUNCTION(Category = Interact, BlueprintCallable)
+	UFUNCTION(Category = "Interact", BlueprintCallable)
 	void SetLeaveDelay(float InDelay) { LeaveDelay = InDelay; }
 
 protected:
 	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 
-	UPROPERTY(Category = Interact, EditAnywhere)
+	UPROPERTY(Category = "Interact", EditAnywhere)
 	bool bCanReceiveInteract;
 
-	UPROPERTY(Category = Interact, EditAnywhere)
+	UPROPERTY(Category = "Interact", EditAnywhere)
 	float EnterDelay;
 	
-	UPROPERTY(Category = Interact, EditAnywhere)
+	UPROPERTY(Category = "Interact", EditAnywhere)
 	float LeaveDelay;
 //~ End Interact
 

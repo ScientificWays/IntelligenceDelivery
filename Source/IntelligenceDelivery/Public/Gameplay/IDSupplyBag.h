@@ -92,7 +92,7 @@ protected:
 	void OnReceiveLocalFocus() override; // IInteractInterface
 	void OnLostLocalFocus() override; // IInteractInterface
 	
-	UPROPERTY(Category = Interact, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", EditDefaultsOnly, BlueprintReadOnly)
 	float InteractDelay;
 //~ End Interact
 };

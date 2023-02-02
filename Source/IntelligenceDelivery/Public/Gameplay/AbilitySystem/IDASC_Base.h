@@ -46,12 +46,12 @@ public:
 	template<class T>
 	const T* GetAttributeSet() { return Cast<const T>(InitializedAttributeSet); }
 
-	UFUNCTION(Category = Attributes, BlueprintCallable)
+	UFUNCTION(Category = "Attributes", BlueprintCallable)
 	void SetHealthAttribute(float InNewHealth);
 
 protected:
 
-	UPROPERTY(Category = AbilitySystem, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "AbilitySystem", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<class UIDAttributeSet_Base> AttributeSetClass;
 
 	virtual void OnHealthChanged(const FOnAttributeChangeData& InData);
@@ -71,35 +71,35 @@ public:
 //~ Begin Info
 public:
 
-	UPROPERTY(Category = Info, BlueprintAssignable)
+	UPROPERTY(Category = "Info", BlueprintAssignable)
 	FOnCooldownInfoChangedSignature OnCooldownInfoChanged;
 //~ End Info
 
 //~ Begin Firearm
 public:
 	
-	UFUNCTION(Category = Inventory, BlueprintCallable)
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	float GetLastFirearmShootTime() const { return LastFirearmShootTime; }
 	
-	UFUNCTION(Category = Firearm, BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
 	virtual void GetShootLocationAndRotation(FVector& OutLocation, FRotator& OutRotation);
 	
-	UFUNCTION(Category = Firearm, BlueprintCallable)
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual const FFirearmData& GetRelevantFirearmData() const { return FDefaultFirearmData::Empty; }
 	
-	UFUNCTION(Category = Firearm, BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
 	virtual void GetRelevantFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) {}
 
-	UFUNCTION(Category = Firearm, BlueprintCallable)
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual void SetRelevantFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) {}
 
-	UFUNCTION(Category = Firearm, BlueprintCallable)
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual float GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const;
 	
-	UFUNCTION(Category = Firearm, BlueprintCallable)
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual void OnShoot();
 	
-	UPROPERTY(Category = Firearm, BlueprintAssignable)
+	UPROPERTY(Category = "Firearm", BlueprintAssignable)
 	FDefaultEventSignature OnShootDelegate;
 
 protected:
@@ -111,10 +111,10 @@ protected:
 //~ Begin Tracers
 public:
 
-	UFUNCTION(Category = Tracers, BlueprintCallable)
+	UFUNCTION(Category = "Tracers", BlueprintCallable)
 	virtual FVector GetTracerShootMuzzleFlashLocation() const;
 
-	UFUNCTION(Category = Tracers, BlueprintCallable)
+	UFUNCTION(Category = "Tracers", BlueprintCallable)
 	void TryCreateTracerShootFX(const TArray<FVector>& InImpactPoints);
 
 protected:
@@ -126,16 +126,16 @@ protected:
 //~ Begin Abilities
 public:
 	
-	UFUNCTION(Category = Abilities, BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Abilities", BlueprintCallable, BlueprintAuthorityOnly)
 	void InitStaticAbilities(TSubclassOf<UGameplayAbility> InAbilityPrimaryClass, TSubclassOf<UGameplayAbility> InAbilitySecondaryClass, TSubclassOf<UGameplayAbility> InAbilityReloadClass);
 
-	UFUNCTION(Category = Abilities, BlueprintCallable)
+	UFUNCTION(Category = "Abilities", BlueprintCallable)
 	void SetInputAbilities(const EIDAbilityInputID InInputID, TArray<TSubclassOf<UGameplayAbility>> InAbilityArray);
 
-	UFUNCTION(Category = Abilities, BlueprintCallable)
+	UFUNCTION(Category = "Abilities", BlueprintCallable)
 	FGameplayAbilitySpecHandle AddInputAbility(const EIDAbilityInputID InInputID, TSubclassOf<UGameplayAbility> InAbilityClass);
 
-	UFUNCTION(Category = Abilities, BlueprintCallable)
+	UFUNCTION(Category = "Abilities", BlueprintCallable)
 	bool TryRemoveAbility(const FGameplayAbilitySpecHandle& InHandle);
 
 protected:
@@ -155,25 +155,25 @@ public:
 	
 	class AIDPreview* GetPreviewActor() const { return PreviewActor; }
 	
-	UFUNCTION(Category = Preview, BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
 	bool SetPreviewActor(TSubclassOf<class AIDPreview> InPreviewActorClass, float InInitialYawOffset);
 	
-	UFUNCTION(Category = Preview, BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
 	bool ResetPreviewActor();
 	
 protected:
 
-	UPROPERTY(Category = Preview, Replicated, BlueprintReadOnly)
+	UPROPERTY(Category = "Preview", Replicated, BlueprintReadOnly)
 	class AIDPreview* PreviewActor;
 //~ End Preview
 
 //~ Begin Cached
 public:
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	AController* OwnerController;
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	class AIDPlayerController* OwnerPlayerController;
 //~ End Cached
 

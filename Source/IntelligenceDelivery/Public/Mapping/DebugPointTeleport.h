@@ -27,6 +27,6 @@ public:
 	}
 protected:
 
-	UPROPERTY(Category = MapActor, EditInstanceOnly)
+	UPROPERTY(Category = "MapActor", EditInstanceOnly)
 	FName TeleportDebugLabel;
 };

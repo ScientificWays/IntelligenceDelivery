@@ -40,7 +40,7 @@ public:
 //~ Begin Cached
 protected:
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	class AIDGameState_Menu* IDGameState_Menu;
 //~ Begin Cached
 };

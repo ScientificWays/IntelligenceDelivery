@@ -17,10 +17,10 @@ struct FBuildingMontageData_Replicated
 	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
 	FBuildingMontageData MontageData;
 
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
 	float TimeMul = 1.0f;
 
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
 	float StartTime = 0.0f;
 };
 
@@ -59,10 +59,10 @@ public:
 //~ Begin Animation
 public:
 
-	UFUNCTION(Category = Animation, BlueprintCallable)
+	UFUNCTION(Category = "Animation", BlueprintCallable)
 	void TryPlayAnimation(const FBuildingMontageData_Replicated& InReplicatedData);
 
-	UFUNCTION(Category = Animation, BlueprintCallable)
+	UFUNCTION(Category = "Animation", BlueprintCallable)
 	void TryStopAnimation(const FBuildingMontageData_Replicated& InReplicatedData, float InBlendOutTime = 0.25f);
 	
 protected:
@@ -82,7 +82,7 @@ public:
 	void SetRelevantFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) override; // UIDASC_Base
 protected:
 
-	UPROPERTY(Category = Firearm, EditDefaultsOnly)
+	UPROPERTY(Category = "Firearm", EditDefaultsOnly)
 	FFirearmData FirearmData;
 	
 	UPROPERTY()
@@ -97,7 +97,7 @@ public:
 //~ Begin Cached
 public:
 
-	UPROPERTY(Category = Cached, BlueprintReadOnly)
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
 	class AIDBuilding* OwnerBuilding;
 //~ End Cached
 };

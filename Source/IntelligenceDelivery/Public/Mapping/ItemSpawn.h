@@ -36,7 +36,7 @@ protected:
 //~ Begin Initialize
 public:
 
-	UFUNCTION(Category = Initialize, BlueprintCallable)
+	UFUNCTION(Category = "Initialize", BlueprintCallable)
 	void SpawnItem();
 
 protected:
@@ -47,19 +47,19 @@ protected:
 //~ Begin MapActor
 protected:
 
-	UPROPERTY(Category = MapActor, EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
 	FName ItemName;
 
-	UPROPERTY(Category = MapActor, EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
 	bool bSpawnOnBeginPlay;
 	
-	UPROPERTY(Category = MapActor, EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
 	bool bSimulatePhysics;
 
-	UPROPERTY(Category = MapActor, EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
 	bool bUnlimitedPickup;
 
-	UPROPERTY(Category = MapActor, EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
 	bool bRemoveSpawnerAfterSpawn;
 //~ End MapActor
 };

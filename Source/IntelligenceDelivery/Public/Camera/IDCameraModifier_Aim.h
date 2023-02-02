@@ -37,18 +37,18 @@ protected:
 //~ Begin Aim
 public:
 
-	UFUNCTION(Category = Aim, BlueprintCallable)
+	UFUNCTION(Category = "Aim", BlueprintCallable)
 	void SetAimZoomMagnification(float InDistance) { AimZoomMagnification = InDistance; }
 
-	UFUNCTION(Category = Aim, BlueprintCallable)
+	UFUNCTION(Category = "Aim", BlueprintCallable)
 	void SetAimZoomRoll(float InRoll) { AimZoomRoll = InRoll; }
 
 protected:
 
-	UPROPERTY(Category = Aim, BlueprintReadOnly)
+	UPROPERTY(Category = "Aim", BlueprintReadOnly)
 	float AimZoomMagnification;
 
-	UPROPERTY(Category = Aim, BlueprintReadOnly)
+	UPROPERTY(Category = "Aim", BlueprintReadOnly)
 	float AimZoomRoll;
 
 	float CachedAimFOV;

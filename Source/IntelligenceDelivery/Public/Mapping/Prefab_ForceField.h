@@ -30,37 +30,37 @@ protected:
 //~ Begin Settings
 protected:
 
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	float FieldWidth;
 	
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	float FieldHeight;
 	
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	float TouchDistance;
 	
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	FVector LeftBaseMeshOffset;
 	
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	FVector RightBaseMeshOffset;
 	
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	FVector FieldMeshOffset;
 	
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USoundBase> LoopSound;
 
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USoundBase> TouchSound;
 	
 	UPROPERTY(Category = Toggle, EditInstanceOnly, ReplicatedUsing = OnRep_Activated)
 	bool bActivated;
 
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USoundBase> ActivateSound;
 
-	UPROPERTY(Category = Settings, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USoundBase> DeactivateSound;
 //~ End Settings
 
@@ -114,7 +114,7 @@ protected:
 	UFUNCTION()
 	void OnEndTouch(UPrimitiveComponent* InOverlappedComponent, AActor* InOtherActor, UPrimitiveComponent* InOtherComponent, int32 InOtherBodyIndex);
 	
-	UPROPERTY(Category = MapActor, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UBoxComponent> TouchAreaComponent;
 	
 	UPROPERTY(Category = Mesh, EditAnywhere, BlueprintReadOnly)

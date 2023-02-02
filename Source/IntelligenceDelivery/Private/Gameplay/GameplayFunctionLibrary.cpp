@@ -676,7 +676,7 @@ TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTar
 }
 //~ End Interact
 
-//~ Begin Shooting
+//~ Begin Firearm
 void UGameplayFunctionLibrary::TryApplyHitImpulse(const FHitResult& InHitResult, const FFirearmData& InFirearmData)
 {
 	if (UPrimitiveComponent* HitComponent = InHitResult.GetComponent())
@@ -796,7 +796,7 @@ float UGameplayFunctionLibrary::GetCharacterFirearmLastTimeShootSpreadAdditive(c
 	}
 	return 0.0f;
 }
-//~ End Shooting
+//~ End Firearm
 
 //~ Begin Animation
 void UGameplayFunctionLibrary::AddControllerViewRotation(AController* InController, const FRotator& InDeltaRotation)
@@ -1241,3 +1241,35 @@ float UGameplayFunctionLibrary::GetPathNodeWeightedFraction(const UObject* InWor
 	}
 }*/
 //~ End Audio
+
+//~ Begin Input
+void UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(APlayerController* InPlayerController, const UInputMappingContext* InMappingContext, int32 InPriority, const FModifyContextOptions& InOptions)
+{
+	if (InPlayerController == nullptr)
+	{
+		return;
+	}
+	if (ULocalPlayer* LocalPlayer = InPlayerController->GetLocalPlayer())
+	{
+		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+		{
+			Subsystem->AddMappingContext(InMappingContext, InPriority, InOptions);
+		}
+	}
+}
+
+void UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(APlayerController* InPlayerController, const UInputMappingContext* InMappingContext, const FModifyContextOptions& InOptions)
+{
+	if (InPlayerController == nullptr)
+	{
+		return;
+	}
+	if (ULocalPlayer* LocalPlayer = InPlayerController->GetLocalPlayer())
+	{
+		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+		{
+			Subsystem->RemoveMappingContext(InMappingContext, InOptions);
+		}
+	}
+}
+//~ End Input

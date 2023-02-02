@@ -11,16 +11,16 @@ struct FInteractData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Interact, Transient, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", Transient, BlueprintReadOnly)
 	AActor* SourceActor;
 
-	UPROPERTY(Category = Interact, Transient, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", Transient, BlueprintReadOnly)
 	AActor* TargetActor;
 
-	UPROPERTY(Category = Interact, Transient, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", Transient, BlueprintReadOnly)
 	float StartTime;
 
-	UPROPERTY(Category = Interact, Transient, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", Transient, BlueprintReadOnly)
 	float FinishTime;
 };
 
@@ -46,13 +46,13 @@ class INTELLIGENCEDELIVERY_API IInteractInterface
 //~ Begin Interact
 public:
 
-	UFUNCTION(Category = Interact, BlueprintCallable)
+	UFUNCTION(Category = "Interact", BlueprintCallable)
 	virtual const bool IsInteractTarget() const { return GetInteractData().SourceActor != nullptr; }
 
-	UFUNCTION(Category = Interact, BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Interact", BlueprintCallable, meta = (GetByRef))
 	virtual const FInteractData& GetInteractData() const { return NativeInteractData; }
 
-	UFUNCTION(Category = Interact, BlueprintCallable)
+	UFUNCTION(Category = "Interact", BlueprintCallable)
 	virtual void SetInteractData(const FInteractData& InInteractData) { NativeInteractData = InInteractData; }
 
 	UFUNCTION()

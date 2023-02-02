@@ -23,13 +23,13 @@ public:
 //~ Begin Menu
 public:
 	
-	UPROPERTY(Category = Menu, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Menu", EditDefaultsOnly, BlueprintReadOnly)
 	FText DisplayName;
 	
-	UPROPERTY(Category = Menu, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Menu", EditDefaultsOnly, BlueprintReadOnly)
 	EAddonType Type;
 
-	UPROPERTY(Category = Menu, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Menu", EditDefaultsOnly, BlueprintReadOnly)
 	TSoftObjectPtr<UTexture2D> Icon;
 //~ End Menu
 };

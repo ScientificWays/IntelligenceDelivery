@@ -96,7 +96,7 @@ protected:
 //~ Begin Hint
 public:
 
-	UFUNCTION(Category = Outline, BlueprintCallable)
+	UFUNCTION(Category = "Outline", BlueprintCallable)
 	void SetHintWidgetClass(const TSubclassOf<class UItemHintWidget>& InHintWidgetClass);
 
 protected:
@@ -108,10 +108,10 @@ protected:
 //~ Begin Outline
 public:
 
-	UFUNCTION(Category = Outline, BlueprintCallable)
+	UFUNCTION(Category = "Outline", BlueprintCallable)
 	const FOutlineData& GetOutlineData() const;
 	
-	UFUNCTION(Category = Outline, BlueprintCallable)
+	UFUNCTION(Category = "Outline", BlueprintCallable)
 	void SetOutlineData(const FOutlineData& InOutlineData);
 
 protected:

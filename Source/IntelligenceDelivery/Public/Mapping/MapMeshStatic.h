@@ -38,12 +38,12 @@ protected:
 	UFUNCTION()
 	virtual void OnSetMaterialIndex(const FString& InInputValue);
 
-	UPROPERTY(Category = MapActor, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "MapActor", VisibleAnywhere, BlueprintReadOnly)
 	UStaticMeshComponent* StaticMeshComponent;
 
-	UPROPERTY(Category = MapActor, EditInstanceOnly, meta = (ArrayClamp = "MaterialArray"))
+	UPROPERTY(Category = "MapActor", EditInstanceOnly, meta = (ArrayClamp = "MaterialArray"))
 	int32 MaterialIndex;
 
-	UPROPERTY(Category = MapActor, EditInstanceOnly)
+	UPROPERTY(Category = "MapActor", EditInstanceOnly)
 	TArray<UMaterialInterface*> MaterialArray;
 };
