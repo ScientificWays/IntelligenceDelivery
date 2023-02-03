@@ -64,20 +64,41 @@ protected:
 protected:
 	void SetupInputComponent() override; // APlayerController
 	
-	UFUNCTION(BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
 	void OpenMenuWidget();
 	
-	UFUNCTION(BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
 	void CloseMenuWidget();
 	
-	UFUNCTION(BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
 	void OpenGameInfo();
 
-	UFUNCTION(BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
 	void CloseGameInfo();
 
-	UFUNCTION(BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
 	void OpenChangeTeam();
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputMappingContext> GameInputContext;
+	
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> OpenMenuAction;
+	
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> ToggleGameInfoAction;
+	
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> OpenChangeTeamAction;
+	
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> PopUpAcceptAction;
+	
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> PopUpDenyAction;
+	
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> PopUpSkipAction;
 //~ End Input
 
 //~ Begin Camera

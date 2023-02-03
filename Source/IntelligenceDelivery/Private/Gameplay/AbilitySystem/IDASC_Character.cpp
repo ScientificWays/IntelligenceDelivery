@@ -526,65 +526,6 @@ void UIDASC_Character::TryUpdateInventoryWidget(int32 InTargetSlotIndex)
 	}
 }
 
-bool UIDASC_Character::TrySwitchToValidItem()
-{
-	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
-	{
-		if (!InventoryData.SlotArray[SampleIndex].Item.ItemName.IsNone())
-		{
-			return HolsterActiveItemAndRequestSwitch(SampleIndex);
-		}
-	}
-	return false;
-}
-
-bool UIDASC_Character::TrySwitchToItemBySlotIndex(int32 InSlotIndex)
-{
-	return HolsterActiveItemAndRequestSwitch(InSlotIndex);
-}
-
-bool UIDASC_Character::TrySwitchToItemBySlotType(ESlotType InSlotType)
-{
-	return TrySwitchToItemBySlotIndex(static_cast<int32>(InSlotType));
-}
-
-bool UIDASC_Character::TrySwitchToItemByItemType(EItemType InItemType)
-{
-	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
-	{
-		if (InventoryData.SlotArray[SampleIndex].ItemCache.ItemData->ItemType == InItemType)
-		{
-			return HolsterActiveItemAndRequestSwitch(SampleIndex);
-		}
-	}
-	return false;
-}
-
-bool UIDASC_Character::TrySwitchToItemScroll(const bool bScrollUp)
-{
-	int32 NewSlotIndex = InventoryData.ActiveSlotIndex;
-
-	if (bScrollUp)
-	{
-		++NewSlotIndex;
-
-		if (NewSlotIndex >= InventoryData.SlotArray.Num())
-		{
-			NewSlotIndex = 0;
-		}
-	}
-	else
-	{
-		--NewSlotIndex;
-
-		if (NewSlotIndex < 0)
-		{
-			NewSlotIndex = InventoryData.SlotArray.Num() - 1;
-		}
-	}
-	return TrySwitchToItemBySlotIndex(NewSlotIndex);
-}
-
 void UIDASC_Character::CreateFirstPersonActiveItemMeshComponent(TObjectPtr<UFirstPersonMeshComponent>& InMeshComponent)
 {
 	InMeshComponent = NewObject<UFirstPersonMeshComponent>(this);
@@ -634,160 +575,6 @@ void UIDASC_Character::CreateIncativeItemMeshComponent(TObjectPtr<UStaticMeshCom
 	InMeshComponent->SetCollisionProfileName(TEXT("CharacterMesh"));
 
 	InMeshComponent->RegisterComponent();
-}
-
-bool UIDASC_Character::HolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
-{
-	// Do not do anything when trying to select active slot or items are blocked
-	if (InventoryData.ActiveSlotIndex == InSlotIndex || GetGameplayTagCount(BlockItemTag) > 0)
-	{
-		return false;
-	}
-	if (const FItemData* ActiveItemData = GetInventoryItemCache(ESlotType::Active).ItemData)
-	{
-		TryPlayAnimation(0, {ActiveItemData->HolsterMontageData, ActiveItemData->HolsterDuration, 0.0f});
-	}
-	ServerHolsterAndSwitchActiveItem(InSlotIndex);
-
-	return true;
-}
-
-void UIDASC_Character::ServerHolsterAndSwitchActiveItem_Implementation(int32 InSlotIndex)
-{
-	check(GetOwnerRole() == ENetRole::ROLE_Authority);
-
-	// Do not do anything when trying to select active slot or items are blocked
-	if (InventoryData.ActiveSlotIndex == InSlotIndex || GetGameplayTagCount(BlockItemTag) > 0)
-	{
-		return;
-	}
-	if (const FItemData* ActiveItemData = GetInventoryItemCache(ESlotType::Active).ItemData)
-	{
-		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
-
-		check(AttributeSet);
-
-		TryPlayAnimation(0, {ActiveItemData->HolsterMontageData, ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul(), 0.0f});
-
-		UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul());
-
-		FTimerManager& TimerManager = GetWorld()->GetTimerManager();
-
-		check(!TimerManager.TimerExists(HolsterDelayHandle));
-
-		TimerManager.SetTimer(HolsterDelayHandle, FTimerDelegate::CreateLambda([this, InSlotIndex]
-		{
-			ServerSwitchActiveItem(InSlotIndex);
-		}), ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul(), false);
-	}
-	else
-	{
-		ServerSwitchActiveItem(InSlotIndex);
-	}
-}
-
-void UIDASC_Character::ServerSwitchActiveItem(int32 InSlotIndex)
-{
-	check(GetOwnerRole() == ENetRole::ROLE_Authority);
-
-	if (bInventoryLock)
-	{
-		return;
-	}
-	int32 OldActiveSlotIndex = InventoryData.ActiveSlotIndex;
-
-	check(InventoryData.ActiveSlotIndex != InSlotIndex);
-	
-	InventoryData.ActiveSlotIndex = InSlotIndex;
-	
-	UpdateLocalInventoryData();
-
-	OnSwitchActiveItem(InventoryData.ActiveSlotIndex, OldActiveSlotIndex);
-}
-
-void UIDASC_Character::OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex)
-{
-	CancelAbilities(&FGameplayTag::RequestGameplayTag(FName("Ability.Item")).GetSingleTagContainer());
-
-	const FItemData* ActiveItemData = GetInventoryItemCache(static_cast<ESlotType>(ToSlotIndex)).ItemData;
-
-	if (UIDAnimInstance_FirstPerson* FistPersonAnimInstance = CharacterInterface->GetFirstPersonAnimInstance())
-	{
-		FistPersonAnimInstance->StopAllMontages(0.0f);
-
-		if (ActiveItemData)
-		{
-			FistPersonAnimInstance->SetStaticAnimationData(ActiveItemData->FirstPersonArmsStaticAnimationData);
-		}
-		else
-		{
-			FistPersonAnimInstance->ResetToDefaultStaticAnimationData();
-		}
-	}
-	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = CharacterInterface->GetThirdPersonAnimInstance())
-	{
-		ThirdPersonAnimInstance->StopAllMontages(0.0f);
-
-		if (ActiveItemData)
-		{
-			ThirdPersonAnimInstance->SetStaticAnimationData(ActiveItemData->ThirdPersonArmsStaticAnimationData);
-		}
-		else
-		{
-			ThirdPersonAnimInstance->ResetToDefaultStaticAnimationData();
-		}
-	}
-	if (UIDAnimInstance_Item* FirstPersonItemAnimInstance = GetFirstPersonActiveItemAnimInstance())
-	{
-		//FirstPersonItemAnimInstance->StopAllMontages(0.0f);
-
-		if (ActiveItemData)
-		{
-			FirstPersonItemAnimInstance->SetStaticAnimationData(ActiveItemData->FirstPersonItemStaticAnimationData);
-		}
-		else
-		{
-			FirstPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
-		}
-	}
-	if (UIDAnimInstance_Item* ThirdPersonItemAnimInstance = GetThirdPersonActiveItemAnimInstance())
-	{
-		//ThirdPersonItemAnimInstance->StopAllMontages(0.0f);
-
-		if (ActiveItemData)
-		{
-			ThirdPersonItemAnimInstance->SetStaticAnimationData(ActiveItemData->ThirdPersonItemStaticAnimationData);
-		}
-		else
-		{
-			ThirdPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
-		}
-	}
-	if (GetOwnerRole() == ENetRole::ROLE_Authority)
-	{
-		TryRemoveAbility(UsePrimaryAbilityHandle);
-
-		TryRemoveAbility(UseSecondaryAbilityHandle);
-
-		if (ActiveItemData)
-		{
-			UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, ActiveItemData->AbilityPrimary);
-
-			UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, ActiveItemData->AbilitySecondary);
-		}
-	}
-	if (ActiveItemData)
-	{
-		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
-
-		check(AttributeSet);
-
-		float EquipDuration = ActiveItemData->EquipDuration / AttributeSet->GetItemSwitchSpeedMul();
-
-		TryPlayAnimation(0, { ActiveItemData->EquipMontageData, EquipDuration, 0.0f });
-
-		UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, EquipDuration * 0.75f);
-	}
 }
 
 void UIDASC_Character::UpdateLocalInventoryData()
@@ -995,6 +782,235 @@ void UIDASC_Character::OnRep_InventoryData()
 	UpdateLocalInventoryData();
 }
 //~ End Inventory
+
+//~ Begin ItemSwitch
+bool UIDASC_Character::TrySwitchToValidItem()
+{
+	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
+	{
+		if (!InventoryData.SlotArray[SampleIndex].Item.ItemName.IsNone())
+		{
+			return HolsterActiveItemAndRequestSwitch(SampleIndex);
+		}
+	}
+	return false;
+}
+
+bool UIDASC_Character::TrySwitchToItemBySlotIndex(int32 InSlotIndex)
+{
+	return HolsterActiveItemAndRequestSwitch(InSlotIndex);
+}
+
+bool UIDASC_Character::TrySwitchToItemBySlotType(ESlotType InSlotType)
+{
+	return TrySwitchToItemBySlotIndex(static_cast<int32>(InSlotType));
+}
+
+bool UIDASC_Character::TrySwitchToItemByItemType(EItemType InItemType)
+{
+	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
+	{
+		if (InventoryData.SlotArray[SampleIndex].ItemCache.ItemData->ItemType == InItemType)
+		{
+			return HolsterActiveItemAndRequestSwitch(SampleIndex);
+		}
+	}
+	return false;
+}
+
+bool UIDASC_Character::TrySwitchItemScroll(const bool bScrollUp)
+{
+	int32 NewSlotIndex = InventoryData.ActiveSlotIndex;
+
+	if (bScrollUp)
+	{
+		++NewSlotIndex;
+
+		if (NewSlotIndex >= InventoryData.SlotArray.Num())
+		{
+			NewSlotIndex = 0;
+		}
+	}
+	else
+	{
+		--NewSlotIndex;
+
+		if (NewSlotIndex < 0)
+		{
+			NewSlotIndex = InventoryData.SlotArray.Num() - 1;
+		}
+	}
+	return TrySwitchToItemBySlotIndex(NewSlotIndex);
+}
+
+void UIDASC_Character::InputItemSwitchScroll(const FInputActionInstance& InActionInstance)
+{
+	float InputValue = InActionInstance.GetValue().Get<float>();
+
+	TrySwitchItemScroll(InputValue > 0.0f);
+}
+
+void UIDASC_Character::InputItemSwitchDirect(const FInputActionInstance& InActionInstance)
+{
+	float InputValue = InActionInstance.GetValue().Get<float>();
+
+	TrySwitchToItemBySlotIndex((int32)InputValue - 1);
+}
+
+bool UIDASC_Character::HolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
+{
+	// Do not do anything when index is invalid, trying to select active slot or items are blocked
+	if (!InventoryData.SlotArray.IsValidIndex(InSlotIndex) || InventoryData.ActiveSlotIndex == InSlotIndex || GetGameplayTagCount(BlockItemTag) > 0)
+	{
+		return false;
+	}
+	if (const FItemData* ActiveItemData = GetInventoryItemCache(ESlotType::Active).ItemData)
+	{
+		TryPlayAnimation(0, { ActiveItemData->HolsterMontageData, ActiveItemData->HolsterDuration, 0.0f });
+	}
+	ServerHolsterAndSwitchActiveItem(InSlotIndex);
+
+	return true;
+}
+
+void UIDASC_Character::ServerHolsterAndSwitchActiveItem_Implementation(int32 InSlotIndex)
+{
+	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+
+	// Do not do anything when index is invalid, trying to select active slot or items are blocked
+	if (!InventoryData.SlotArray.IsValidIndex(InSlotIndex) || InventoryData.ActiveSlotIndex == InSlotIndex || GetGameplayTagCount(BlockItemTag) > 0)
+	{
+		return;
+	}
+	if (const FItemData* ActiveItemData = GetInventoryItemCache(ESlotType::Active).ItemData)
+	{
+		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
+
+		check(AttributeSet);
+
+		TryPlayAnimation(0, { ActiveItemData->HolsterMontageData, ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul(), 0.0f });
+
+		UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul());
+
+		FTimerManager& TimerManager = GetWorld()->GetTimerManager();
+
+		check(!TimerManager.TimerExists(HolsterDelayHandle));
+
+		TimerManager.SetTimer(HolsterDelayHandle, FTimerDelegate::CreateLambda([this, InSlotIndex]
+		{
+			ServerSwitchActiveItem(InSlotIndex);
+		}), ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul(), false);
+	}
+	else
+	{
+		ServerSwitchActiveItem(InSlotIndex);
+	}
+}
+
+void UIDASC_Character::ServerSwitchActiveItem(int32 InSlotIndex)
+{
+	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+
+	if (bInventoryLock)
+	{
+		return;
+	}
+	int32 OldActiveSlotIndex = InventoryData.ActiveSlotIndex;
+
+	check(InventoryData.ActiveSlotIndex != InSlotIndex);
+
+	InventoryData.ActiveSlotIndex = InSlotIndex;
+
+	UpdateLocalInventoryData();
+
+	OnSwitchActiveItem(InventoryData.ActiveSlotIndex, OldActiveSlotIndex);
+}
+
+void UIDASC_Character::OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex)
+{
+	CancelAbilities(&FGameplayTag::RequestGameplayTag(FName("Ability.Item")).GetSingleTagContainer());
+
+	const FItemData* ActiveItemData = GetInventoryItemCache(static_cast<ESlotType>(ToSlotIndex)).ItemData;
+
+	if (UIDAnimInstance_FirstPerson* FistPersonAnimInstance = CharacterInterface->GetFirstPersonAnimInstance())
+	{
+		FistPersonAnimInstance->StopAllMontages(0.0f);
+
+		if (ActiveItemData)
+		{
+			FistPersonAnimInstance->SetStaticAnimationData(ActiveItemData->FirstPersonArmsStaticAnimationData);
+		}
+		else
+		{
+			FistPersonAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
+	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = CharacterInterface->GetThirdPersonAnimInstance())
+	{
+		ThirdPersonAnimInstance->StopAllMontages(0.0f);
+
+		if (ActiveItemData)
+		{
+			ThirdPersonAnimInstance->SetStaticAnimationData(ActiveItemData->ThirdPersonArmsStaticAnimationData);
+		}
+		else
+		{
+			ThirdPersonAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
+	if (UIDAnimInstance_Item* FirstPersonItemAnimInstance = GetFirstPersonActiveItemAnimInstance())
+	{
+		//FirstPersonItemAnimInstance->StopAllMontages(0.0f);
+
+		if (ActiveItemData)
+		{
+			FirstPersonItemAnimInstance->SetStaticAnimationData(ActiveItemData->FirstPersonItemStaticAnimationData);
+		}
+		else
+		{
+			FirstPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
+	if (UIDAnimInstance_Item* ThirdPersonItemAnimInstance = GetThirdPersonActiveItemAnimInstance())
+	{
+		//ThirdPersonItemAnimInstance->StopAllMontages(0.0f);
+
+		if (ActiveItemData)
+		{
+			ThirdPersonItemAnimInstance->SetStaticAnimationData(ActiveItemData->ThirdPersonItemStaticAnimationData);
+		}
+		else
+		{
+			ThirdPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
+	if (GetOwnerRole() == ENetRole::ROLE_Authority)
+	{
+		TryRemoveAbility(UsePrimaryAbilityHandle);
+
+		TryRemoveAbility(UseSecondaryAbilityHandle);
+
+		if (ActiveItemData)
+		{
+			UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, ActiveItemData->AbilityPrimary);
+
+			UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, ActiveItemData->AbilitySecondary);
+		}
+	}
+	if (ActiveItemData)
+	{
+		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
+
+		check(AttributeSet);
+
+		float EquipDuration = ActiveItemData->EquipDuration / AttributeSet->GetItemSwitchSpeedMul();
+
+		TryPlayAnimation(0, { ActiveItemData->EquipMontageData, EquipDuration, 0.0f });
+
+		UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, EquipDuration * 0.75f);
+	}
+}
+//~ End ItemSwitch
 
 //~ Begin Aim
 void UIDASC_Character::EnableCameraAimModifierIfLocal()

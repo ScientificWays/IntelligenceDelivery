@@ -216,37 +216,10 @@ public:
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
 	void TryUpdateInventoryWidget(int32 InTargetSlotIndex = -1);
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	bool TrySwitchToValidItem();
-	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	bool TrySwitchToItemBySlotIndex(int32 InSlotIndex);
-	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	bool TrySwitchToItemBySlotType(ESlotType InSlotType);
-	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	bool TrySwitchToItemByItemType(EItemType InItemType);
-	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	bool TrySwitchToItemScroll(const bool bScrollUp);
-	
 protected:
 	void CreateFirstPersonActiveItemMeshComponent(TObjectPtr<class UFirstPersonMeshComponent>& InMeshComponent);
 	void CreateThirdPersonActiveItemMeshComponent(TObjectPtr<USkeletalMeshComponent>& InMeshComponent);
 	void CreateIncativeItemMeshComponent(TObjectPtr<UStaticMeshComponent>& InMeshComponent);
-	
-	UFUNCTION()
-	bool HolsterActiveItemAndRequestSwitch(int32 InSlotIndex);
-	
-	UFUNCTION(Server, Unreliable)
-	void ServerHolsterAndSwitchActiveItem(int32 InSlotIndex);
-
-	UFUNCTION()
-	void ServerSwitchActiveItem(int32 InSlotIndex);
-	
-	UFUNCTION(/*Category = "Inventory", BlueprintCallable*/)
-	void OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex);
 
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
 	void UpdateLocalInventoryData();
@@ -274,6 +247,41 @@ protected:
 	UFUNCTION()
 	virtual void OnRep_InventoryData();
 //~ End Inventory
+
+//~ Begin ItemSwitch
+public:
+	
+	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
+	bool TrySwitchToValidItem();
+	
+	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
+	bool TrySwitchToItemBySlotIndex(int32 InSlotIndex);
+	
+	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
+	bool TrySwitchToItemBySlotType(ESlotType InSlotType);
+	
+	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
+	bool TrySwitchToItemByItemType(EItemType InItemType);
+	
+	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
+	bool TrySwitchItemScroll(const bool bScrollUp);
+
+	virtual void InputItemSwitchScroll(const FInputActionInstance& InActionInstance);
+	virtual void InputItemSwitchDirect(const FInputActionInstance& InActionInstance);
+protected:
+	
+	UFUNCTION()
+	bool HolsterActiveItemAndRequestSwitch(int32 InSlotIndex);
+	
+	UFUNCTION(Server, Unreliable)
+	void ServerHolsterAndSwitchActiveItem(int32 InSlotIndex);
+
+	UFUNCTION()
+	void ServerSwitchActiveItem(int32 InSlotIndex);
+	
+	UFUNCTION(/*Category = "Inventory", BlueprintCallable*/)
+	void OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex);
+//~ End ItemSwitch
 
 //~ Begin Aim
 protected:
@@ -407,13 +415,13 @@ protected:
 	bool bFlashlightOn;
 //~ End Flashlight
 
-//~Begin Advanced Movement
+//~ Begin AdvancedMovement
 public:
 
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(Category = "AdvancedMovement", BlueprintCallable)
 	bool CanCling(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, FAheadObstacleData& OutAheadObstacleData);
 
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(Category = "AdvancedMovement", BlueprintCallable)
 	bool CanClimb(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, bool& bNeedCrouchAfterClimb, FAheadObstacleData& OutAheadObstacleData);
 
 	//UFUNCTION(BlueprintCallable)
@@ -425,5 +433,5 @@ protected:
 	// @return false, if haven't obstacle close ahead
 	UFUNCTION()
 	bool GetAheadObstacleData(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData);
-	//~ End Advanced Movement
+//~ End AdvancedMovement
 };

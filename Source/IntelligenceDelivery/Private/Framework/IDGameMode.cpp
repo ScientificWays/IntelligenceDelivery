@@ -1202,6 +1202,53 @@ void AIDGameMode::ResetPopUpState()
 }
 //~ End PopUp
 
+//~ Begin Reset
+void AIDGameMode::CustomResetLevel(const bool bResetControllers, const bool bResetPawns, const bool bResetOtherActors, const bool bResetGameMode, const bool bCallLevelReset)
+{
+	if (bResetControllers)
+	{
+		for (TActorIterator<AController> SampleController(GetWorld()); SampleController; ++SampleController)
+		{
+			if (APlayerController* SamplePlayerController = Cast<APlayerController>(*SampleController))
+			{
+				SamplePlayerController->ClientReset();
+			}
+			SampleController->Reset();
+		}
+	}
+	if (bResetPawns)
+	{
+		for (TActorIterator<APawn> SamplePawn(GetWorld()); SamplePawn; ++SamplePawn)
+		{
+			SamplePawn->Reset();
+		}
+	}
+	if (bResetOtherActors)
+	{
+		for (FActorIterator ActorIterator(GetWorld()); ActorIterator; ++ActorIterator)
+		{
+			AActor* SampleActor = *ActorIterator;
+
+			if (IsValid(SampleActor) && SampleActor != this && !SampleActor->IsA<AController>() && !SampleActor->IsA<APawn>() && ShouldReset(SampleActor))
+			{
+				SampleActor->Reset();
+			}
+		}
+	}
+	if (bResetGameMode)
+	{
+		Reset();
+	}
+	if (bCallLevelReset)
+	{
+		if (IDLevelScriptActor)
+		{
+			IDLevelScriptActor->LevelReset();
+		}
+	}
+}
+//~ End Reset
+
 //~ Begin Miscellaneous
 void AIDGameMode::ReturnToLobby()
 {
