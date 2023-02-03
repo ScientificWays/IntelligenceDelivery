@@ -85,6 +85,8 @@ void AIDPlayerController::BeginPlay() // AActor
 		FTimerManager& TimerManager = GetWorldTimerManager();
 
 		TimerManager.SetTimer(InteractFocusUpdateHandle, this, &AIDPlayerController::InteractFocusUpdate, 0.228f * 2.0f, true);
+
+		OnUIOnlyInputWidgetNumUpdate();
 	}
 }
 //~ End Initialize
@@ -134,6 +136,10 @@ void AIDPlayerController::SetPawn(APawn* InPawn) // AController
 {
 	Super::SetPawn(InPawn);
 
+	if (GetWorld()->bIsTearingDown)
+	{
+		return;
+	}
 	PlayerCharacter = Cast<APlayableCharacter>(InPawn);
 
 	OnPlayerCharacterChanged.Broadcast(PlayerCharacter);
@@ -195,13 +201,42 @@ void AIDPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
 
-	InputComponent->BindAction("Menu", IE_Pressed, this, &AIDPlayerController::OpenMenuWidget);
-	InputComponent->BindAction("GameInfo", IE_Pressed, this, &AIDPlayerController::OpenGameInfo);
-	InputComponent->BindAction("GameInfo", IE_Released, this, &AIDPlayerController::CloseGameInfo);
-	InputComponent->BindAction("ChangeTeam", IE_Pressed, this, &AIDPlayerController::OpenChangeTeam);
-	InputComponent->BindAction("Accept", IE_Pressed, this, &AIDPlayerController::PopUpAccept);
-	InputComponent->BindAction("Deny", IE_Pressed, this, &AIDPlayerController::PopUpDeny);
-	InputComponent->BindAction("Skip", IE_Pressed, this, &AIDPlayerController::PopUpSkip);
+	UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(InputComponent);
+
+	check(EnhancedInputComponent);
+
+	if (OpenMenuAction)
+	{
+		EnhancedInputComponent->BindAction(OpenMenuAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenMenuWidget);
+	}
+	if (ToggleGameInfoAction)
+	{
+		EnhancedInputComponent->BindAction(ToggleGameInfoAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenGameInfo);
+		EnhancedInputComponent->BindAction(ToggleGameInfoAction, ETriggerEvent::Completed, this, &AIDPlayerController::CloseGameInfo);
+	}
+	if (OpenChangeTeamAction)
+	{
+		EnhancedInputComponent->BindAction(OpenChangeTeamAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenChangeTeam);
+	}
+	if (PopUpAcceptAction)
+	{
+		EnhancedInputComponent->BindAction(PopUpAcceptAction, ETriggerEvent::Started, this, &AIDPlayerController::PopUpAccept);
+	}
+	if (PopUpDenyAction)
+	{
+		EnhancedInputComponent->BindAction(PopUpDenyAction, ETriggerEvent::Started, this, &AIDPlayerController::PopUpDeny);
+	}
+	if (PopUpSkipAction)
+	{
+		EnhancedInputComponent->BindAction(PopUpSkipAction, ETriggerEvent::Started, this, &AIDPlayerController::PopUpSkip);
+	}
+	//InputComponent->BindAction("Menu", IE_Pressed, this, &AIDPlayerController::OpenMenuWidget);
+	//InputComponent->BindAction("GameInfo", IE_Pressed, this, &AIDPlayerController::OpenGameInfo);
+	//InputComponent->BindAction("GameInfo", IE_Released, this, &AIDPlayerController::CloseGameInfo);
+	//InputComponent->BindAction("ChangeTeam", IE_Pressed, this, &AIDPlayerController::OpenChangeTeam);
+	//InputComponent->BindAction("Accept", IE_Pressed, this, &AIDPlayerController::PopUpAccept);
+	//InputComponent->BindAction("Deny", IE_Pressed, this, &AIDPlayerController::PopUpDeny);
+	//InputComponent->BindAction("Skip", IE_Pressed, this, &AIDPlayerController::PopUpSkip);
 }
 
 void AIDPlayerController::OpenMenuWidget()
@@ -414,6 +449,8 @@ void AIDPlayerController::OnUIOnlyInputWidgetNumUpdate()
 		SetInputMode(InputMode);
 
 		SetShowMouseCursor(false);
+
+		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, GameInputContext, 0);
 	}
 	else
 	{
@@ -422,6 +459,8 @@ void AIDPlayerController::OnUIOnlyInputWidgetNumUpdate()
 		SetInputMode(InputMode);
 
 		SetShowMouseCursor(true);
+
+		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, GameInputContext);
 	}
 }
 //~ End UI

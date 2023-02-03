@@ -420,18 +420,25 @@ protected:
 	FTimerHandle PopUpCloseHandle;
 //~ End PopUp
 
+//~ Begin Reset
+public:
+
+	UFUNCTION(Category = "Reset", BlueprintCallable)
+	void CustomResetLevel(const bool bResetControllers = true, const bool bResetPawns = true, const bool bResetOtherActors = true, const bool bResetGameMode = true, const bool bCallLevelReset = true);
+//~ End Reset
+
 //~ Begin Miscellaneous
 public:
 
-	UFUNCTION(BlueprintCallable, Category = Miscellaneous)
+	UFUNCTION(Category = "Miscellaneous", BlueprintCallable)
 	void ReturnToLobby();
 
 protected:
 
-	UPROPERTY(EditDefaultsOnly, Category = Miscellaneous)
+	UPROPERTY(Category = "Miscellaneous", EditDefaultsOnly, BlueprintReadOnly)
 	FIntelligenceData IntelligenceData;
 
-	UPROPERTY(EditDefaultsOnly, Category = Miscellaneous)
+	UPROPERTY(Category = "Miscellaneous", EditDefaultsOnly)
 	FProceduralData ProceduralData;
 //~ Begin Miscellaneous
 

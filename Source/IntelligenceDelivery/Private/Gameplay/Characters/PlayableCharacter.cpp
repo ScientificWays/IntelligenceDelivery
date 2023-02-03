@@ -470,9 +470,13 @@ void APlayableCharacter::UnPossessed()
 
 	Super::UnPossessed();
 
+	if (GetWorld()->bIsTearingDown)
+	{
+		return;
+	}
 	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this, OldController]
 	{
-		if (Controller == nullptr && OldController != BotController)
+		if (IsValid(this) && Controller == nullptr && OldController != BotController)
 		{
 			BotController->Possess(this);
 		}
@@ -588,6 +592,14 @@ void APlayableCharacter::SetupPlayerInputComponent(UInputComponent* InInputCompo
 	{
 		EnhancedInputComponent->BindAction(FlashlightAction, ETriggerEvent::Started, this, &APlayableCharacter::InputFlashlightPressed);
 		EnhancedInputComponent->BindAction(FlashlightAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputFlashlightReleased);
+	}
+	if (ItemSwitchScrollAction && AbilitySystemComponent)
+	{
+		EnhancedInputComponent->BindAction<UIDASC_Character>(ItemSwitchScrollAction, ETriggerEvent::Triggered, AbilitySystemComponent, &UIDASC_Character::InputItemSwitchScroll);
+	}
+	if (ItemSwitchDirectAction && AbilitySystemComponent)
+	{
+		EnhancedInputComponent->BindAction<UIDASC_Character>(ItemSwitchDirectAction, ETriggerEvent::Started, AbilitySystemComponent, &UIDASC_Character::InputItemSwitchDirect);
 	}
 	//InInputComponent->BindAxis("Turn", this, &APlayableCharacter::AddControllerYawInput);
 

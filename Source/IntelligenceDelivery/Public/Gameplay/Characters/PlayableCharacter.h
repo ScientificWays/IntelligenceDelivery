@@ -186,6 +186,12 @@ protected:
 
 	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UInputAction> FlashlightAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> ItemSwitchScrollAction;
+
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputAction> ItemSwitchDirectAction;
 //~ End Input
 	
 //~ Begin AbilitySystem

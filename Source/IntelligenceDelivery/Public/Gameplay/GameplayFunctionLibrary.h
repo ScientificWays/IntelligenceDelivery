@@ -235,10 +235,10 @@ public:
 //~ Begin Input
 public:
 
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (AutoCreateRefTerm = "InOptions"))
 	static void AddEnhancedInputMappingContextTo(APlayerController* InPlayerController, const UInputMappingContext* InMappingContext, int32 InPriority, const FModifyContextOptions& InOptions = FModifyContextOptions());
 
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (AutoCreateRefTerm = "InOptions"))
 	static void RemoveEnhancedInputMappingContextFrom(APlayerController* InPlayerController, const UInputMappingContext* InMappingContext, const FModifyContextOptions& InOptions = FModifyContextOptions());
 //~ End Input
 };
