@@ -35,21 +35,21 @@ protected:
 //~ Begin Mesh
 public:
 	
-	UFUNCTION(Category = Mesh, BlueprintCallable)
+	UFUNCTION(Category = "Mesh", BlueprintCallable)
 	const TArray<UStaticMeshComponent*>& GetContentsComponentArray() const { return ContentsComponentArray; }
 
-	UFUNCTION(Category = Mesh, BlueprintCallable)
+	UFUNCTION(Category = "Mesh", BlueprintCallable)
 	void SetContentsMeshArray(const TArray<UStaticMesh*>& InArray);
 
 protected:
 	
-	UPROPERTY(Category = Mesh, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> BagMeshComponent;
 
-	UPROPERTY(Category = Mesh, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", BlueprintReadOnly)
 	TArray<TObjectPtr<UStaticMeshComponent>> ContentsComponentArray;
 
-	UPROPERTY(Category = Mesh, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", EditDefaultsOnly, BlueprintReadOnly)
 	TArray<TObjectPtr<UStaticMesh>> ContentsMeshArray;
 //~ End Mesh
 

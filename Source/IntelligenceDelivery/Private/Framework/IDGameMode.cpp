@@ -19,10 +19,10 @@
 #include "Gameplay/Characters/NonPlayableCharacter.h"
 #include "Gameplay/Characters/InterceptorCharacter.h"
 
-#include "Mapping/MapAreaSafe.h"
 #include "Mapping/MapSettings.h"
 #include "Mapping/MapPointSpawn.h"
 #include "Mapping/MappingFunctionLibrary.h"
+#include "Mapping/Volumes/SafeAreaVolume.h"
 
 #include "Assets/IDAssetManager.h"
 #include "Assets/GameModeDataAsset.h"
@@ -888,12 +888,17 @@ bool AIDGameMode::K2_CanCharacterUseSupplyBag_Implementation(const TScriptInterf
 }
 //~ End Items
 
-//~ Begin Buttons
-bool AIDGameMode::K2_CanCharacterPressButton_Implementation(const TScriptInterface<ICharacterInterface>& InCharacterInterface, AMeshButton* InMeshButton) const
+//~ Begin Mapping
+bool AIDGameMode::K2_CanCharacterUseButton_Implementation(const TScriptInterface<ICharacterInterface>& InCharacterInterface, AMeshButton* InButton) const
 {
 	return true;
 }
-//~ End Buttons
+
+bool AIDGameMode::K2_CanCharacterUseMovableMesh_Implementation(const TScriptInterface<ICharacterInterface>& InCharacterInterface, AMeshMovable_Base* InMovableMesh) const
+{
+	return true;
+}
+//~ End Mapping
 
 //~ Begin NPCs
 bool AIDGameMode::SpawnNPC(const FName& InNPCType, const FVector& InLocation, const FRotator& InRotation)
@@ -942,7 +947,7 @@ void AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize,
 	}
 	TArray<AIDLevelActor*> EnabledSpawnActorArray;
 
-	UMappingFunctionLibrary::GetMapActorsOfClass(this, EnabledSpawnActorArray, AMapPointSpawn::StaticClass(), true);
+	UMappingFunctionLibrary::GetLevelActorsOfClass(this, EnabledSpawnActorArray, AMapPointSpawn::StaticClass(), true);
 
 	if (EnabledSpawnActorArray.Num() <= 0)
 	{

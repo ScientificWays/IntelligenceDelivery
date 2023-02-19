@@ -40,10 +40,10 @@ protected:
 //~ Begin Mesh
 protected:
 
-	UPROPERTY(Category = Mesh, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<USkeletalMeshComponent> AcceptorMeshComponent;
 
-	UPROPERTY(Category = Mesh, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", EditDefaultsOnly, BlueprintReadOnly)
 	FName ItemAttachmentSocket;
 //~ End Mesh
 

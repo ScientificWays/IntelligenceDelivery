@@ -41,7 +41,7 @@
 /** Structure of built-in placement categories. Defined as functions to enable external use without linkage */
 struct FRedaktorPlacementCategories
 {
-	static FName MapActors() { static FName Name("MapActors"); return Name; }
+	static FName Mapping() { static FName Name("Mapping"); return Name; }
 };
 
 /**
@@ -53,7 +53,7 @@ class FRedaktorModule : public IModuleInterface
 
 public:
 
-	static FName MapActorsCategory;
+	static FName MappingCategory;
 
 	//~ Begin IModuleInterface Interface
 	virtual void StartupModule() override = 0;

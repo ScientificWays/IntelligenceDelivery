@@ -54,7 +54,7 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USoundBase> TouchSound;
 	
-	UPROPERTY(Category = Toggle, EditInstanceOnly, ReplicatedUsing = OnRep_Activated)
+	UPROPERTY(Category = "Toggle", EditInstanceOnly, ReplicatedUsing = OnRep_Activated)
 	bool bActivated;
 
 	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
@@ -67,35 +67,35 @@ protected:
 //~ Begin Mesh
 protected:
 	
-	UPROPERTY(Category = Mesh, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> LeftBaseMeshComponent;
 	
-	UPROPERTY(Category = Mesh, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> RightBaseMeshComponent;
 	
-	UPROPERTY(Category = Mesh, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> FieldMeshComponent;
 //~ End Mesh
 
 //~ Begin Toggle
 public:
 	
-	UFUNCTION(Category = Button, BlueprintCallable)
+	UFUNCTION(Category = "Toggle", BlueprintCallable)
 	bool IsActivated() const { return bActivated; }
 	
-	UFUNCTION(Category = Toggle, BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
 	bool TryActivate();
 	
-	UFUNCTION(Category = Toggle, BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
 	bool TryDeactivate();
 	
-	UFUNCTION(Category = Toggle, BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
 	void Toggle();
 	
-	UPROPERTY(Category = Toggle, BlueprintAssignable, meta = (DisplayName = "On Activate"))
+	UPROPERTY(Category = "Toggle", BlueprintAssignable, meta = (DisplayName = "On Activate"))
 	FDefaultEventSignature OnActivateDelegate;
 	
-	UPROPERTY(Category = Toggle, BlueprintAssignable, meta = (DisplayName = "On Deactivate"))
+	UPROPERTY(Category = "Toggle", BlueprintAssignable, meta = (DisplayName = "On Deactivate"))
 	FDefaultEventSignature OnDeactivateDelegate;
 	
 protected:
@@ -114,10 +114,10 @@ protected:
 	UFUNCTION()
 	void OnEndTouch(UPrimitiveComponent* InOverlappedComponent, AActor* InOtherActor, UPrimitiveComponent* InOtherComponent, int32 InOtherBodyIndex);
 	
-	UPROPERTY(Category = "MapActor", VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UBoxComponent> TouchAreaComponent;
 	
-	UPROPERTY(Category = Mesh, EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere, BlueprintReadOnly)
 	FVector TouchAreaOffset;
 //~ End Touch
 };

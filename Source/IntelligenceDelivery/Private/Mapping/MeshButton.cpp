@@ -8,6 +8,8 @@
 
 AMeshButton::AMeshButton()
 {
+	SetHidden(false);
+
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
 	RootComponent->Mobility = EComponentMobility::Movable;
 
@@ -40,6 +42,18 @@ void AMeshButton::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
 //~ End Toggle
 }
 
+void AMeshButton::OnConstruction(const FTransform& InTransform) // AActor
+{
+	
+}
+void AMeshButton::BeginPlay() // AActor
+{
+	Super::BeginPlay();
+
+	
+}
+//~ End Initialize
+
 //~ Begin Interact
 bool AMeshButton::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
@@ -49,7 +63,7 @@ bool AMeshButton::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> In
 
 		check(IDGameMode);
 
-		if (IDGameMode->K2_CanCharacterPressButton(SourceCharacterInterface, this))
+		if (IDGameMode->K2_CanCharacterUseButton(SourceCharacterInterface, this))
 		{
 			OutInteractDuration = InteractDuration;
 
@@ -79,18 +93,6 @@ bool AMeshButton::TryFinishReceiveInteract(const bool bWasCancelled)
 	return false;
 }
 //~ End Interact
-
-void AMeshButton::OnConstruction(const FTransform& InTransform) // AActor
-{
-	
-}
-void AMeshButton::BeginPlay() // AActor
-{
-	Super::BeginPlay();
-
-	
-}
-//~ End Initialize
 
 //~ Begin Toggle
 bool AMeshButton::TryPress()

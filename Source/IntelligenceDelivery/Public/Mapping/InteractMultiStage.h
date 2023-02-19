@@ -40,10 +40,10 @@ public:
 	UFUNCTION(Category = "Interact", BlueprintCallable)
 	bool TryFinishInteractSubTask(const TScriptInterface<ICharacterInterface>& InSourceCharacterInterface);
 	
-	UPROPERTY(Category = "MapActor", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties|Interact", EditAnywhere, BlueprintReadOnly)
 	int32 InteractSubTaskNum;
 	
-	UPROPERTY(Category = "MapActor", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties|Interact", EditAnywhere, BlueprintReadOnly)
 	float InteractSubTaskDuration;
 	
 	UPROPERTY(Category = "Interact", BlueprintAssignable, meta = (DisplayName = "On Stage Finish"))
@@ -63,11 +63,10 @@ protected:
 //~ Begin Mesh
 public:
 	
-	UPROPERTY(Category = Mesh, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> StaticMeshComponent;
 //~ End Mesh
 
 //~ Begin Interact
-
 //~ End Interact
 };

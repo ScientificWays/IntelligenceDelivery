@@ -24,19 +24,22 @@ public:
 //~ End Initialize
 
 //~ Begin State
-	UFUNCTION(Category = State, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	UFUNCTION(Category = "State", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
 	static bool IsClient(const UObject* InWorldContextObject);
 
-	UFUNCTION(Category = State, BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	UFUNCTION(Category = "State", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
 	static bool IsListenServer(const UObject* InWorldContextObject);
 //~ End State
 
 //~ Begin Arrays
-	UFUNCTION(Category = Arrays, BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Arrays", BlueprintCallable, BlueprintPure)
 	static int32 GetRandomIndexFromWeightArray(const TArray<float>& InArray);
 	
-	UFUNCTION(Category = Arrays, BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Arrays", BlueprintCallable, BlueprintPure)
 	static void GetUniqueRandomElementsFromArray(const TArray<FName>& InArray, int32 InNum, TArray<FName>& OutArray);
+
+	UFUNCTION(Category = "Arrays", BlueprintCallable)
+	static float RoundFloatBySortedFloatArray(const TArray<float>& InArray, float InValue, const bool bRoundUp = true);
 //~ Begin Arrays
 
 //~ Begin Mapping
@@ -83,6 +86,6 @@ public:
 
 	static TArray<class AMapPointSpawn*> SpawnActorArray;
 
-	static TArray<class AMapAreaSafe*> SafeAreaActorArray;
+	static TArray<class ASafeAreaVolume*> SafeAreaActorArray;
 //~ End Cached
 };

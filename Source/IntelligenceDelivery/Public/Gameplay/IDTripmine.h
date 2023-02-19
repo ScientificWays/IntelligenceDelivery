@@ -33,7 +33,7 @@ protected:
 //~ Begin Mesh
 protected:
 
-	UPROPERTY(Category = Mesh, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> TripmineMesh;
 //~ End Mesh
 

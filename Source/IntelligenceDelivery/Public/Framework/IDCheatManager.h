@@ -34,6 +34,6 @@ class INTELLIGENCEDELIVERY_API UIDCheatManager : public UCheatManager
 	UFUNCTION(exec, BlueprintCallable, Category = Game)
 	virtual void SpawnNPCSquad(FString InTypeString, FString InSizeString, FString InSpawnPointTagString, FString InMaxSpawnPointsString);
 	
-	UFUNCTION(exec, BlueprintCallable, Category = "MapActor")
+	UFUNCTION(exec, BlueprintCallable, Category = "Properties")
 	virtual void DebugTeleport(FString InLabelString, FString InOptionsString);
 };

@@ -1,8 +1,8 @@
 // Scientific Ways
 
-#include "Mapping/GeometryMesh_Spline.h"
+#include "Mapping/Construction/GeometryMesh_Spline.h"
 
-#include "Mapping/GeometryMeshComponent_Spline.h"
+#include "Mapping/Construction/GeometryMeshComponent_Spline.h"
 
 AGeometryMesh_Spline::AGeometryMesh_Spline(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.SetDefaultSubobjectClass<UGeometryMeshComponent_Spline>(TEXT("SplineMeshComponent0")))

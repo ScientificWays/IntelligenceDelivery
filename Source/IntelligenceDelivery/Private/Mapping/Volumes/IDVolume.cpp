@@ -1,6 +1,6 @@
 // Scientific Ways
 
-#include "Mapping/IDVolume.h"
+#include "Mapping/Volumes/IDVolume.h"
 
 AIDVolume::AIDVolume()
 {

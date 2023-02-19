@@ -1,6 +1,6 @@
 // Scientific Ways
 
-#include "Mapping/MeshGenerator_Spline.h"
+#include "Mapping/Construction/MeshGenerator_Spline.h"
 
 #include "Mapping/IDSplineComponent.h"
 

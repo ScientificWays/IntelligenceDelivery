@@ -32,6 +32,6 @@ protected:
 	void PostInitializeComponents() override;
 	//~ End AActor Interface
 
-	UPROPERTY(EditInstanceOnly, Category = "MapActor")
+	UPROPERTY(EditInstanceOnly, Category = "Properties")
 	TMap<FName, FString> Settings;
 };

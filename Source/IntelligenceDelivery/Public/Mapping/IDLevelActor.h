@@ -7,7 +7,8 @@
 #include "IDLevelActor.generated.h"
 
 /**
-* 
+*	Base class for level actors
+*	Allows integration with common mapping actor features such as searching, filtering
 */
 UCLASS(Abstract)
 class INTELLIGENCEDELIVERY_API AIDLevelActor : public AActor
@@ -26,16 +27,16 @@ protected:
 //~ Begin Base
 public:
 
-	UFUNCTION(Category = "Base", BlueprintCallable)
+	UFUNCTION(Category = "Common", BlueprintCallable)
 	bool IsEnabled() const { return bEnabled; }
 	
-	UFUNCTION(Category = "Base", BlueprintCallable)
+	UFUNCTION(Category = "Common", BlueprintCallable)
 	const TSet<FName>& GetMapTagSet() const { return MapTagSet; }
 	
-	UFUNCTION(Category = "Base", BlueprintCallable, meta = (AutoCreateRefTerm = InMapTag))
+	UFUNCTION(Category = "Common", BlueprintCallable, meta = (AutoCreateRefTerm = InMapTag))
 	bool HasMapTag(const FName& InMapTag) const { return MapTagSet.Contains(InMapTag); }
 	
-	UFUNCTION(Category = "Base", BlueprintCallable, meta = (AutoCreateRefTerm = InMapTag))
+	UFUNCTION(Category = "Common", BlueprintCallable, meta = (AutoCreateRefTerm = InMapTag))
 	bool HasMapTagSet(const TSet<FName>& InMapTagSet) const { return MapTagSet.Includes(InMapTagSet); }
 
 protected:
@@ -43,17 +44,17 @@ protected:
 	virtual void OnDisable() { bEnabled = false; }
 
 #if WITH_EDITORONLY_DATA
-	UPROPERTY(Category = "Base", VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Common", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UBillboardComponent> BillboardComponent;
 
-	UPROPERTY(Category = "Base", VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Common", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UArrowComponent> ArrowComponent;
 #endif // WITH_EDITORONLY_DATA
 
-	UPROPERTY(Category = "Base", EditInstanceOnly)
+	UPROPERTY(Category = "Common", EditInstanceOnly)
 	bool bEnabled;
 
-	UPROPERTY(Category = "Base", EditInstanceOnly)
+	UPROPERTY(Category = "Common", EditInstanceOnly)
 	TSet<FName> MapTagSet;
 //~ End Base
 };

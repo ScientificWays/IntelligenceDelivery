@@ -930,18 +930,20 @@ bool UGameplayFunctionLibrary::TryGetPlaceableData(const FItemCache& InItemCache
 	}
 }
 
-const FCharacterClassData& UGameplayFunctionLibrary::GetCharacterClassData(const UObject* InWorldContextObject, const FName& InClassSelect)
+const FCharacterClassData& UGameplayFunctionLibrary::GetCharacterClassData(const UObject* InWorldContextObject, const FName& InClassName)
 {
 	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
 	{
 		if (const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable)
 		{
-			if (const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InClassSelect, FString()))
+			if (const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InClassName, FString()))
 			{
 				return *ClassData;
 			}
 		}
 	}
+	UE_LOG(LogGameplay, Error, TEXT("GetCharacterClassData() invalid or unknown class %s!"), *InClassName.ToString());
+
 	return FDefaultCharacterClassData::Invalid;
 }
 //~ End DataTable
@@ -1073,6 +1075,15 @@ void UGameplayFunctionLibrary::SetActorAllMaterials(AActor* InActor, UMaterialIn
 			SamplePrimitiveComponent->SetMaterial(SampleIndex, InMaterial);
 		}
 	}
+}
+
+bool UGameplayFunctionLibrary::CheckActorFacingSameDirection(AActor* InFirstActor, AActor* InSecondActor, const float InMaxAngleCos)
+{
+	const FVector& FirstDirection = InFirstActor->GetActorForwardVector();
+
+	const FVector& SecondDirection = InSecondActor->GetActorForwardVector();
+
+	return FVector::DotProduct(FirstDirection, SecondDirection) > InMaxAngleCos;
 }
 //~ End Utility
 

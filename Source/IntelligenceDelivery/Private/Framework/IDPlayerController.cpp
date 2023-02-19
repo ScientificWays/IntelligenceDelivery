@@ -501,27 +501,22 @@ void AIDPlayerController::TryRespawnAsClass(const FName& InClassName)
 {
 	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
 	{
-		if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
+		const FCharacterClassData& ClassData = UGameplayFunctionLibrary::GetCharacterClassData(this, InClassName);
+
+		if (ClassData.PlayerCharacterClass)
 		{
-			const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable;
+			SetSelectedCharacterClass_RespawnOverride(ClassData.PlayerCharacterClass);
 
-			check(DataTable);
-
-			if (const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InClassName, FString()))
+			if (IDGameMode->TryRespawnPlayer(this))
 			{
-				SetSelectedCharacterClass_RespawnOverride(ClassData->PlayerCharacterClass);
+				SetSelectedCharacterClass_RespawnOverride(nullptr);
 
-				if (IDGameMode->TryRespawnPlayer(this))
-				{
-					SetSelectedCharacterClass_RespawnOverride(nullptr);
-
-					SetClassSelectArray(TArray<FName>());
-				}
+				SetClassSelectArray(TArray<FName>());
 			}
-			else
-			{
-				UE_LOG(LogServer, Error, TEXT("TryRespawnAsClass() unknown class %s!"), *InClassName.ToString());
-			}
+		}
+		else
+		{
+			UE_LOG(LogGameplay, Error, TEXT("TryRespawnAsClass() invalid or unknown class %s!"), *InClassName.ToString());
 		}
 	}
 }

@@ -75,18 +75,18 @@ protected:
 //~ Begin Mesh
 public:
 	
-	UFUNCTION(Category = Mesh, BlueprintCallable)
+	UFUNCTION(Category = "Mesh", BlueprintCallable)
 	UStaticMeshComponent* GetItemMeshComponent() const { return ItemMeshComponent; }
 
-	UFUNCTION(Category = Mesh, BlueprintCallable)
+	UFUNCTION(Category = "Mesh", BlueprintCallable)
 	void SetStaticMesh(UStaticMesh* InStaticMesh);
 
 protected:
 
-	UPROPERTY(Category = Mesh, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> ItemMeshComponent;
 
-	UPROPERTY(Category = Mesh, BlueprintReadOnly, ReplicatedUsing = OnRep_StaticMesh)
+	UPROPERTY(Category = "Mesh", BlueprintReadOnly, ReplicatedUsing = OnRep_StaticMesh)
 	TObjectPtr<UStaticMesh> StaticMesh;
 
 	UFUNCTION()

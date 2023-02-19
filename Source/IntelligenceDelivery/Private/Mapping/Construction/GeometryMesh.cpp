@@ -1,8 +1,8 @@
 // Scientific Ways
 
-#include "Mapping/GeometryMesh.h"
+#include "Mapping/Construction/GeometryMesh.h"
 
-#include "Mapping/GeometryMeshComponent.h"
+#include "Mapping/Construction/GeometryMeshComponent.h"
 
 #define LOCTEXT_NAMESPACE "StaticMeshActor"
 

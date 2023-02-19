@@ -13,10 +13,10 @@ struct FGeneratorMeshType
 {
 	GENERATED_BODY()
 	
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	TObjectPtr<UStaticMesh> StaticMesh;
 	
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	float OriginOffset = 0.5f;
 };
 
@@ -49,31 +49,31 @@ public:
 #if WITH_EDITORONLY_DATA
 public:
 	
-	UPROPERTY(Category = Mesh, VisibleAnywhere)
+	UPROPERTY(Category = "Mesh", VisibleAnywhere)
 	TObjectPtr<class UIDSplineComponent> SplineComponent;
 
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	TArray<FGeneratorMeshType> MeshTypeArray;
 	
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	float MeshDistanceOffset;
 	
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	float MeshHeightOffset;
 	
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	FRotator MeshRotationOffset;
 	
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	TEnumAsByte<ESplineMeshAxis::Type> MeshForwardAxis;
 	
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	FVector MeshScale;
 	
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	int32 RandomSeed;
 	
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	float RandomYawAdditiveMax;
 #endif // WITH_EDITORONLY_DATA
 //~ End Mesh

@@ -2,7 +2,7 @@
 
 #include "GeometryMeshDetails.h"
 
-#define LOCTEXT_NAMESPACE "MapActorDetails"
+#define LOCTEXT_NAMESPACE "MappingDetails"
 
 TSharedRef<IDetailCustomization> FGeometryMeshDetails::MakeInstance()
 {

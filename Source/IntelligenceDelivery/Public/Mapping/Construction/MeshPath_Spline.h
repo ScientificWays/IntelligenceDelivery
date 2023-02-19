@@ -45,15 +45,15 @@ public:
 #if WITH_EDITORONLY_DATA
 public:
 	
-	UPROPERTY(Category = Mesh, VisibleAnywhere)
+	UPROPERTY(Category = "Mesh", VisibleAnywhere)
 	TObjectPtr<class UIDSplineComponent> SplineComponent;
 
-	UPROPERTY(Category = Mesh, EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	TObjectPtr<UStaticMesh> StaticMesh;
 
 protected:
 
-	UPROPERTY(Category = Mesh, EditInstanceOnly, EditFixedSize)
+	UPROPERTY(Category = "Mesh", EditInstanceOnly, EditFixedSize)
 	TArray<FSplinePointData> SplinePointDataArray;
 #endif // WITH_EDITORONLY_DATA
 //~ End Mesh

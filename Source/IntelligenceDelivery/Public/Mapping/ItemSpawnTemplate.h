@@ -51,16 +51,16 @@ protected:
 #endif // WITH_EDITOR
 //~ End Editor
 
-//~ Begin MapActor
+//~ Begin Properties
 protected:
 	
-	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
 	TArray<FItemSpawnTemplateVariantData> TemplateVariantArray;
 	
-	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
 	bool bSpawnOnBeginPlay;
 
-	UPROPERTY(Category = "MapActor", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties", EditDefaultsOnly, BlueprintReadOnly)
 	bool bRemoveTemplateAfterSpawn;
-//~ End MapActor
+//~ End Properties
 };
