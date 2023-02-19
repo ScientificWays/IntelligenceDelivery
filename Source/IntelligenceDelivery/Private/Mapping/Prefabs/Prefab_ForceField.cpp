@@ -1,6 +1,6 @@
 // Scientific Ways
 
-#include "Mapping/Prefab_ForceField.h"
+#include "Mapping/Prefabs/Prefab_ForceField.h"
 
 APrefab_ForceField::APrefab_ForceField()
 {

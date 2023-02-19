@@ -6,7 +6,7 @@
 
 #include "IDSplineComponent.generated.h"
 
-/**
+/** Extended spline component with update callback
  * 
  */
 UCLASS()

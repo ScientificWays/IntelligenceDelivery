@@ -24,7 +24,7 @@ public:
 protected:
 #if WITH_EDITORONLY_DATA
 	
-	UPROPERTY(Category = Editor, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Editor", VisibleAnywhere, BlueprintReadOnly)
 	UStaticMeshComponent* PreviewMeshComponent;
 #endif WITH_EDITORONLY_DATA // WITH_EDITORONLY_DATA
 
@@ -44,22 +44,22 @@ protected:
 	void PostInitializeComponents() override; // AActor
 //~ End Initialize
 
-//~ Begin MapActor
+//~ Begin Properties
 protected:
 
-	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
 	FName ItemName;
 
-	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
 	bool bSpawnOnBeginPlay;
 	
-	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
 	bool bSimulatePhysics;
 
-	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
 	bool bUnlimitedPickup;
 
-	UPROPERTY(Category = "MapActor", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
 	bool bRemoveSpawnerAfterSpawn;
-//~ End MapActor
+//~ End Properties
 };

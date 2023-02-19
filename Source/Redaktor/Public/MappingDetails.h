@@ -4,7 +4,7 @@
 
 #include "RedaktorModule.h"
 
-class FMapActorDetails : public IDetailCustomization
+class FMappingDetails : public IDetailCustomization
 {
 
 public:
@@ -19,7 +19,7 @@ private:
 
 	void AddStaticMeshCategory(IDetailLayoutBuilder& InDetailBuilder);
 
-	void AddMapActorBaseCategory(IDetailLayoutBuilder& InDetailBuilder);
+	void AddMappingBaseCategory(IDetailLayoutBuilder& InDetailBuilder);
 
-	void AddMapActorCategory(IDetailLayoutBuilder& InDetailBuilder);
+	void AddMappingCategory(IDetailLayoutBuilder& InDetailBuilder);
 };

@@ -31,21 +31,21 @@ protected:
 #endif // WITH_EDITOR	
 //~ End Editor
 
-//~ Begin MapActor
+//~ Begin Properties
 public:
 
-	UFUNCTION(Category = "MapActor", BlueprintCallable)
+	UFUNCTION(Category = "Properties", BlueprintCallable)
 	float GetPathPercentage() const { return PathPercentage; }
 	
-	UFUNCTION(Category = "MapActor", BlueprintCallable)
+	UFUNCTION(Category = "Properties", BlueprintCallable)
 	float GetPathFraction() const { return PathFraction; }
 
 protected:
 	
-	UPROPERTY(Category = "MapActor", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "100.0", UIMin = "0.0", UIMax = "100.0"))
+	UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "100.0", UIMin = "0.0", UIMax = "100.0"))
 	float PathPercentage;
 	
-	UPROPERTY(Category = "MapActor", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
 	float PathFraction;
-//~ End MapActor
+//~ End Properties
 };

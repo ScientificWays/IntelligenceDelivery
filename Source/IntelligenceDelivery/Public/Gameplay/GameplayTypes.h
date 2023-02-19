@@ -391,10 +391,10 @@ struct FPlaceableData : public FTableRowBase
 	UPROPERTY(Category = Placeable, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1"))
 	int32 PlaceMaxCharges;
 
-	UPROPERTY(Category = Consume, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = Placeable, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float PlaceDelay;
 
-	UPROPERTY(Category = Consume, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = Placeable, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float PostPlaceCooldown;
 };
 
@@ -576,7 +576,7 @@ struct FInventorySlot
 	UPROPERTY(Category = Cache, NotReplicated, BlueprintReadOnly)
 	FItemCache ItemCache;
 
-	UPROPERTY(Category = Mesh, NotReplicated, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", NotReplicated, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> InactiveItemMesh;
 };
 
@@ -585,10 +585,10 @@ struct FInventoryData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Mesh, NotReplicated, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", NotReplicated, BlueprintReadOnly)
 	TObjectPtr<class UFirstPersonMeshComponent> FirstPersonActiveItemMesh;
 	
-	UPROPERTY(Category = Mesh, NotReplicated, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", NotReplicated, BlueprintReadOnly)
 	TObjectPtr<USkeletalMeshComponent> ThirdPersonActiveItemMesh;
 
 	UPROPERTY(Category = Slots, BlueprintReadOnly)

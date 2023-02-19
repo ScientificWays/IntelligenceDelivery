@@ -45,7 +45,7 @@ public:
 	void K2_RegisterSpawnActor(class AMapPointSpawn* InPointSpawnActor);
 
 	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, Category = "Initialize", meta = (DisplayName = "RegisterSafeArea"))
-	void K2_RegisterSafeArea(class AMapAreaSafe* InSafeAreaActor);
+	void K2_RegisterSafeArea(class ASafeAreaVolume* InSafeAreaActor);
 
 protected:
 	void PostSeamlessTravel() override; // AGameModeBase
@@ -250,12 +250,15 @@ public:
 	bool K2_OnItemDestroyed(class AIDItem* InItem);
 //~ End Items
 	
-//~ Begin Buttons
+//~ Begin Mapping
 public:
 
-	UFUNCTION(Category = "Buttons", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterPressButton"))
-	bool K2_CanCharacterPressButton(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AMeshButton* InMeshButton) const;
-//~ End Buttons
+	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseButton"))
+	bool K2_CanCharacterUseButton(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AMeshButton* InButton) const;
+
+	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseMeshMovable"))
+	bool K2_CanCharacterUseMovableMesh(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AMeshMovable_Base* InMovableMesh) const;
+//~ End Mapping
 	
 //~ Begin NPCs
 public:

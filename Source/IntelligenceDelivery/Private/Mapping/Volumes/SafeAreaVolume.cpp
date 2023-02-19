@@ -1,15 +1,15 @@
 // Scientific Ways
 
-#include "Mapping/MapAreaSafe.h"
+#include "Mapping/Volumes/SafeAreaVolume.h"
 
 #include "Framework/FrameworkFunctionLibrary.h"
 
-AMapAreaSafe::AMapAreaSafe()
+ASafeAreaVolume::ASafeAreaVolume()
 {
 	
 }
 
-void AMapAreaSafe::PostInitializeComponents()
+void ASafeAreaVolume::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 

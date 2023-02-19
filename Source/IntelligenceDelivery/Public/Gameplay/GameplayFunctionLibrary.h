@@ -210,6 +210,9 @@ public:
 	
 	UFUNCTION(Category = "Utility", BlueprintCallable)
 	static void SetActorAllMaterials(AActor* InActor, UMaterialInterface* InMaterial);
+
+	UFUNCTION(Category = "Utility", BlueprintCallable)
+	static bool CheckActorFacingSameDirection(AActor* InFirstActor, AActor* InSecondActor, const float InMaxAngleCos = 0.0f);
 //~ End Utility
 	
 //~ Begin Path

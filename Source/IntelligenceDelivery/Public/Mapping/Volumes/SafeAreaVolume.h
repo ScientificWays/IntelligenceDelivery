@@ -4,9 +4,9 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Mapping/IDVolume.h"
+#include "Mapping/Volumes/IDVolume.h"
 
-#include "MapAreaSafe.generated.h"
+#include "SafeAreaVolume.generated.h"
 
 //DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE_OneParam(FAreaSafeSignature, AActor, OnBeginCursorOver, AActor*, TouchedActor);
 
@@ -14,13 +14,13 @@
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AMapAreaSafe : public AIDVolume
+class INTELLIGENCEDELIVERY_API ASafeAreaVolume : public AIDVolume
 {
 	GENERATED_BODY()
 
 public:
 
-	AMapAreaSafe();
+	ASafeAreaVolume();
 
 	UFUNCTION(BlueprintCallable)
 	int32 GetStartOfStageIndex() const
@@ -40,9 +40,9 @@ protected:
 	void PostInitializeComponents() override;
 	//~ End AActor Interface
 
-	UPROPERTY(EditInstanceOnly, Category = "MapActor", meta = (ClampMin = "0", EditCondition = "!bGameEnd"))
+	UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0", EditCondition = "!bGameEnd"))
 	int32 StartOfStageIndex;
 
-	UPROPERTY(EditInstanceOnly, Category = "MapActor")
+	UPROPERTY(Category = "Properties", EditInstanceOnly)
 	bool bGameEnd;
 };

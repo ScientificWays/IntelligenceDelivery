@@ -412,7 +412,7 @@ struct FStageData
 	//TArray<class AMapPointSpawn*> SpawnActorArray;
 
 	UPROPERTY(BlueprintReadWrite)
-	class AMapAreaSafe* SafeAreaActor;
+	class ASafeAreaVolume* SafeAreaActor;
 };
 
 USTRUCT(BlueprintType)

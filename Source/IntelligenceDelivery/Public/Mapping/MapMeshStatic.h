@@ -20,30 +20,37 @@ public:
 
 	AMapMeshStatic();
 
+//~ Begin AActor Interface
 protected:
-
-	//~ Begin AActor Interface
 	void BeginPlay() override;
 	void PostInitializeComponents() override;
-	//~ End AActor Interface
+//~ End AActor Interface
 
-	//~ Begin UObject Interface
+//~ Begin UObject Interface
+protected:
 #if WITH_EDITOR
 	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override;
 #endif // WITH_EDITOR	
-	//~ End UObject Interface
+//~ End UObject Interface
 
+//~ Begin Mesh
+protected:
+
+	UPROPERTY(Category = "Properties|Mesh", VisibleAnywhere, BlueprintReadOnly)
+	UStaticMeshComponent* StaticMeshComponent;
+//~ End Mesh
+
+//~ Begin Material
+protected:
 	void UpdateMaterial();
 
 	UFUNCTION()
 	virtual void OnSetMaterialIndex(const FString& InInputValue);
 
-	UPROPERTY(Category = "MapActor", VisibleAnywhere, BlueprintReadOnly)
-	UStaticMeshComponent* StaticMeshComponent;
-
-	UPROPERTY(Category = "MapActor", EditInstanceOnly, meta = (ArrayClamp = "MaterialArray"))
+	UPROPERTY(Category = "Properties|Material", EditInstanceOnly, meta = (ArrayClamp = "MaterialArray"))
 	int32 MaterialIndex;
 
-	UPROPERTY(Category = "MapActor", EditInstanceOnly)
+	UPROPERTY(Category = "Properties|Material", EditInstanceOnly)
 	TArray<UMaterialInterface*> MaterialArray;
+//~ End Material
 };

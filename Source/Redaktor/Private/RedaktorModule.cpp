@@ -8,12 +8,12 @@
 
 #include "GameplayDebugger.h"
 
-#include "MapActorDetails.h"
+#include "MappingDetails.h"
 #include "GeometryMeshDetails.h"
 #include "GameplayDebuggerCategory_Delivery.h"
 
-#include "Mapping/IDVolume.h"
 #include "Mapping/IDLevelActor.h"
+#include "Mapping/Volumes/IDVolume.h"
 
 #define LOCTEXT_NAMESPACE "RedaktorModule"
 
@@ -35,25 +35,25 @@ public:
 
 		// IDLevelActor
 		{
-			PropertyModule.RegisterCustomClassLayout("IDLevelActor", FOnGetDetailCustomizationInstance::CreateStatic(&FMapActorDetails::MakeInstance));
+			PropertyModule.RegisterCustomClassLayout("IDLevelActor", FOnGetDetailCustomizationInstance::CreateStatic(&FMappingDetails::MakeInstance));
 			
-			TSharedRef<FPropertySection> PropertySection = PropertyModule.FindOrCreateSection("IDLevelActor", "MapActor", LOCTEXT("MapActor", "Map Actor"));
-			
-			PropertySection->AddCategory("Map Actor Base");
+			TSharedRef<FPropertySection> MappingSection = PropertyModule.FindOrCreateSection("IDLevelActor", "Mapping", LOCTEXT("Mapping", "Mapping"));
 
-			PropertySection->AddCategory("Map Actor");
+			MappingSection->AddCategory("Common");
 
-			PropertySection->AddCategory("Static Mesh");
+			MappingSection->AddCategory("Properties");
+
+			MappingSection->AddCategory("Static Mesh");
 		}
 		// IDVolume
 		{
-			PropertyModule.RegisterCustomClassLayout("IDVolume", FOnGetDetailCustomizationInstance::CreateStatic(&FMapActorDetails::MakeInstance));
+			PropertyModule.RegisterCustomClassLayout("IDVolume", FOnGetDetailCustomizationInstance::CreateStatic(&FMappingDetails::MakeInstance));
 
-			TSharedRef<FPropertySection> PropertySection = PropertyModule.FindOrCreateSection("IDVolume", "MapActor", LOCTEXT("MapActor", "Map Actor"));
+			TSharedRef<FPropertySection> MappingSection = PropertyModule.FindOrCreateSection("IDVolume", "Mapping", LOCTEXT("Mapping", "Mapping"));
 
-			PropertySection->AddCategory("Map Actor Base");
+			MappingSection->AddCategory("Common");
 
-			PropertySection->AddCategory("Map Actor");
+			MappingSection->AddCategory("Properties");
 		}
 		// GeometryMesh
 		{
@@ -99,7 +99,7 @@ public:
 	// we call this function before unloading the module.
 	virtual void ShutdownModule() override
 	{
-		FGlobalTabmanager::Get()->UnregisterNomadTabSpawner("MapActorEditor");
+		FGlobalTabmanager::Get()->UnregisterNomadTabSpawner("MappingEditor");
 
 		FPropertyEditorModule& PropertyModule = FModuleManager::GetModuleChecked<FPropertyEditorModule>(TEXT("PropertyEditor"));
 
@@ -113,7 +113,7 @@ public:
 
 		if (IPlacementModeModule* PlacementModeModulePtr = FModuleManager::GetModulePtr<IPlacementModeModule>(TEXT("PlacementMode")))
 		{
-			PlacementModeModulePtr->UnregisterPlacementCategory(FRedaktorPlacementCategories::MapActors());
+			PlacementModeModulePtr->UnregisterPlacementCategory(FRedaktorPlacementCategories::Mapping());
 
 			PlacementModeModulePtr->OnPlacementModeCategoryRefreshed().Remove(PlacementModeCategoryRefreshHandle);
 		}
@@ -133,7 +133,7 @@ public:
 	{
 		IPlacementModeModule& PlacementModeModule = FModuleManager::GetModuleChecked<IPlacementModeModule>(TEXT("PlacementMode"));
 
-		// MapActor placement category
+		// Mapping placement category
 		{
 			int32 SortOrder = 0;
 
@@ -141,10 +141,10 @@ public:
 			(
 				FPlacementCategoryInfo
 				(
-					NSLOCTEXT("PlacementMode", "MapActors", "Map Actors"),
-					FSlateIcon(FAppStyle::GetAppStyleSetName(), "PlacementBrowser.Icons.MapActors"),
-					FRedaktorPlacementCategories::MapActors(),
-					TEXT("PMMapActors"),
+					NSLOCTEXT("PlacementMode", "Mapping", "Mapping"),
+					FSlateIcon(FAppStyle::GetAppStyleSetName(), "PlacementBrowser.Icons.Mapping"),
+					FRedaktorPlacementCategories::Mapping(),
+					TEXT("PMMapping"),
 					0
 				)
 			);
@@ -155,21 +155,21 @@ private:
 
 	void RegenerateItemsForCategory(FName InCategory)
 	{
-		if (InCategory == FRedaktorPlacementCategories::MapActors())
+		if (InCategory == FRedaktorPlacementCategories::Mapping())
 		{
-			RefreshMapActorsCategory();
+			RefreshMappingCategory();
 		}
 	}
 
-	void RefreshMapActorsCategory()
+	void RefreshMappingCategory()
 	{
 		IPlacementModeModule& PlacementModeModule = FModuleManager::GetModuleChecked<IPlacementModeModule>(TEXT("PlacementMode"));
 
-		for (const FPlacementModeID& SampleItemID : MapActorsCategoryItemIDs)
+		for (const FPlacementModeID& SampleItemID : MappingCategoryItemIDs)
 		{
 			PlacementModeModule.UnregisterPlaceableItem(SampleItemID);
 		}
-		MapActorsCategoryItemIDs.Empty();
+		MappingCategoryItemIDs.Empty();
 
 		// Add loaded classes
 		for (TObjectIterator<UClass> ClassIterator; ClassIterator; ++ClassIterator)
@@ -185,17 +185,17 @@ private:
 
 				TOptional<FPlacementModeID> RegisteredItemID = PlacementModeModule.RegisterPlaceableItem
 				(
-					FRedaktorPlacementCategories::MapActors(),
+					FRedaktorPlacementCategories::Mapping(),
 					MakeShareable(new FPlaceableItem(Factory, FAssetData(SampleClass)))
 				);
 				if (RegisteredItemID.IsSet())
 				{
-					MapActorsCategoryItemIDs.Add(RegisteredItemID.GetValue());
+					MappingCategoryItemIDs.Add(RegisteredItemID.GetValue());
 				}
 			}
 		}
 	}
-	TArray<FPlacementModeID> MapActorsCategoryItemIDs;
+	TArray<FPlacementModeID> MappingCategoryItemIDs;
 
 	FDelegateHandle PlacementModeCategoryRefreshHandle;
 };

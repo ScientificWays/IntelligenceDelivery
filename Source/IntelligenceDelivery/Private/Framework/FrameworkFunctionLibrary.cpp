@@ -5,22 +5,22 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
-#include "Gameplay/AI/IDAIController.h"
 #include "Framework/IDPlayerController.h"
 
+#include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/Characters/PlayableCharacter.h"
 
-#include "Mapping/MapAreaSafe.h"
 #include "Mapping/MapSettings.h"
 #include "Mapping/MapPointSpawn.h"
 #include "Mapping/MappingFunctionLibrary.h"
+#include "Mapping/Volumes/SafeAreaVolume.h"
 
 #include "Assets/IDAssetManager.h"
 
 //~ Begin Cached
 AMapSettings* UFrameworkFunctionLibrary::MapSettingsActor = nullptr;
 TArray<AMapPointSpawn*> UFrameworkFunctionLibrary::SpawnActorArray = TArray<AMapPointSpawn*>();
-TArray<AMapAreaSafe*> UFrameworkFunctionLibrary::SafeAreaActorArray = TArray<AMapAreaSafe*>();
+TArray<ASafeAreaVolume*> UFrameworkFunctionLibrary::SafeAreaActorArray = TArray<ASafeAreaVolume*>();
 //~ End Cached
 
 //~ Begin Initialize
@@ -91,6 +91,35 @@ void UFrameworkFunctionLibrary::GetUniqueRandomElementsFromArray(const TArray<FN
 		}
 	}
 }
+
+float UFrameworkFunctionLibrary::RoundFloatBySortedFloatArray(const TArray<float>& InArray, float InValue, const bool bRoundUp)
+{
+	if (bRoundUp)
+	{
+		for (int32 SampleIndex = 0; SampleIndex < InArray.Num(); ++SampleIndex)
+		{
+			const float& SampleFloat = InArray[SampleIndex];
+
+			if (SampleFloat > InValue)
+			{
+				return SampleFloat;
+			}
+		}
+	}
+	else
+	{
+		for (int32 SampleIndex = InArray.Num() - 1; SampleIndex >= 0; --SampleIndex)
+		{
+			const float& SampleFloat = InArray[SampleIndex];
+
+			if (SampleFloat < InValue)
+			{
+				return SampleFloat;
+			}
+		}
+	}
+	return -1.0f;
+}
 //~ End Arrays
 
 //~ Begin Mapping
@@ -111,7 +140,7 @@ void UFrameworkFunctionLibrary::InitMappingActors(const UObject* InWorldContextO
 	{
 		IDGameMode->K2_RegisterSpawnActor(SampleSpawnActor);
 	}
-	for (AMapAreaSafe* SampleSafeArea : SafeAreaActorArray)
+	for (ASafeAreaVolume* SampleSafeArea : SafeAreaActorArray)
 	{
 		IDGameMode->K2_RegisterSafeArea(SampleSafeArea);
 	}

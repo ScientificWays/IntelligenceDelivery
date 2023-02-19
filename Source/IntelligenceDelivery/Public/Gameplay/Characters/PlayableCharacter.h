@@ -302,10 +302,10 @@ protected:
 	class UFirstPersonMeshComponent* GetFirstPersonArms() const override { return FirstPersonArms; }
 	USkeletalMeshComponent* GetCharacterMesh() const override { return GetMesh(); }
 
-	UPROPERTY(Category = Meshes, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Meshes", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UFirstPersonSpringArmComponent> FirstPersonSpringArm;
 
-	UPROPERTY(Category = Meshes, VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Meshes", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UFirstPersonMeshComponent> FirstPersonArms;
 //~ End Meshes
 

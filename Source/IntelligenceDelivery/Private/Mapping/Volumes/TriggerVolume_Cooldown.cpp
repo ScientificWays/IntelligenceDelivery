@@ -1,6 +1,6 @@
 // Scientific Ways
 
-#include "Mapping/TriggerVolume_Cooldown.h"
+#include "Mapping/Volumes/TriggerVolume_Cooldown.h"
 
 #include "Mapping/MappingFunctionLibrary.h"
 
