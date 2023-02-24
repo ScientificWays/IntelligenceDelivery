@@ -207,7 +207,7 @@ struct FFirearmData : public FTableRowBase
 	float ShootImpactImpulseScale = 1.0f;
 	
 	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly)
-	UCurveFloat* ShootDamageFalloffCurve;
+	TObjectPtr<UCurveFloat> ShootDamageFalloffCurve;
 	
 	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
 	float ShootMaxRange = 0.001f;

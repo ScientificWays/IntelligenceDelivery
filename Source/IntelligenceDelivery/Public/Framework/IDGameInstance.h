@@ -85,26 +85,26 @@ public:
 //~ Begin GameMode
 public:
 
-	UFUNCTION(Category = GameMode, BlueprintCallable)
+	UFUNCTION(Category = "GameMode", BlueprintCallable)
 	virtual void ReturnToMainMenu() override; // UGameInstance
 
-	UPROPERTY(Category = GameMode, BlueprintAssignable)
+	UPROPERTY(Category = "GameMode", BlueprintAssignable)
 	FDefaultEventSignature OnLoadMenu;
 
-	UPROPERTY(Category = GameMode, BlueprintAssignable)
+	UPROPERTY(Category = "GameMode", BlueprintAssignable)
 	FDefaultEventSignature OnLoadGame;
 //~ End GameMode
 
 //~ Begin Lobby
 public:
 	
-	UFUNCTION(Category = Lobby, BlueprintCallable)
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
 	bool IsInLobby() const;
 	
-	UFUNCTION(Category = Lobby, BlueprintCallable)
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
 	void UpdateRelevantTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray);
 	
-	UPROPERTY(Category = Lobby, BlueprintAssignable)
+	UPROPERTY(Category = "Lobby", BlueprintAssignable)
 	FOnCurrentLobbyTypeChangedSignature OnCurrentLobbyTypeChanged;
 	
 	UPROPERTY()
@@ -114,10 +114,10 @@ public:
 //~ Begin Addons
 public:
 
-	UFUNCTION(Category = Addons, BlueprintCallable)
+	UFUNCTION(Category = "Addons", BlueprintCallable)
 	bool GetShouldReloadAddons() const { return bShouldReloadAddons; }
 	
-	UFUNCTION(Category = Addons, BlueprintCallable)
+	UFUNCTION(Category = "Addons", BlueprintCallable)
 	void SetShouldReloadAddons(bool InValue) { bShouldReloadAddons = InValue; }
 
 protected:
@@ -129,7 +129,7 @@ protected:
 //~ Begun Log
 public:
 
-	UPROPERTY(Category = Log, BlueprintCallable, BlueprintAssignable)
+	UPROPERTY(Category = "Log", BlueprintCallable, BlueprintAssignable)
 	FOnReceiveLogMessageSignature OnReceiveLogMessage;
 //~ End Log
 };

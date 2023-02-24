@@ -140,10 +140,10 @@ public:
 	void OnCharacterDie(AController* InDiedController, ACharacter* InDiedCharacter, ACharacter* InInstigatorCharacter);
 	
 	UFUNCTION(Category = "Events", NetMulticast, Unreliable, BlueprintCallable, BlueprintCosmetic)
-	void ShowCharacterDieMessage(AController* InDiedController, AController* InInstigatorController);
+	void MulticastShowCharacterDieMessage(AController* InDiedController, AController* InInstigatorController);
 	
 	UFUNCTION(Category = "Events", NetMulticast, Unreliable, BlueprintCosmetic)
-	void CreateWorldFX(const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
+	void MulticastCreateWorldFX(const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
 	
 	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
 	void CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TArray<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypes, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
@@ -354,15 +354,19 @@ protected:
 	FGameplayTag DurationTag;
 //~ End Tags
 
-//~ Begin DataAssets
+//~ Begin LobbySettings
 public:
 
 	// Default variable used in editor preview mode
-	UPROPERTY(Category = "DataAssets", Replicated, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "LobbySettings", Replicated, EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<class UGameModeDataAsset> GameModeDataAsset;
 
 	// Default variable used in editor preview mode
-	UPROPERTY(Category = "DataAssets", Replicated, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "LobbySettings", Replicated, EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<class UConfigDataAsset> ConfigDataAsset;
-//~ End DataAssets
+
+	// Default variable used in editor preview mode
+	UPROPERTY(Category = "LobbySettings", Replicated, EditDefaultsOnly, BlueprintReadOnly)
+	bool bMarathon;
+//~ End LobbySettings
 };

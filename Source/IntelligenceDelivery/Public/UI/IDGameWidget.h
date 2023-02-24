@@ -13,9 +13,11 @@ UCLASS()
 class INTELLIGENCEDELIVERY_API UIDGameWidget : public UUserWidget
 {
 	GENERATED_BODY()
-
+		
+//~ Begin Extra
 public:
 
-	UFUNCTION(BlueprintImplementableEvent, BlueprintCallable)
+	UFUNCTION(Category = "Extra", BlueprintImplementableEvent, BlueprintCallable)
 	void SetExtraWidget(EExtraWidgetType InType);
+//~ End Extra
 };

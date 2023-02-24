@@ -181,6 +181,8 @@ void UIDLocalPlayer::CreateHUDWidget()
 
 		check(HUDWidget);
 
+		IDPlayerController->TryUpdateHUDWidgetVisibility();
+
 		HUDWidget->AddToPlayerScreen(ZOrder_HUD);
 	}
 }

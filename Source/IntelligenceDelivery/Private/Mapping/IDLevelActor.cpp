@@ -62,9 +62,11 @@ AIDLevelActor::AIDLevelActor(const FObjectInitializer& InObjectInitializer)
 	bEnabled = true;
 }
 
+//~ Begin Initialize
 void AIDLevelActor::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
 	
 }
+//~ End Initialize

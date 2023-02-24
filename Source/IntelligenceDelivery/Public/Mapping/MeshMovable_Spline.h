@@ -28,9 +28,11 @@ protected:
 
 //~ Begin Move
 public:
-	virtual void SetMeshPositionFraction(float InFraction, const bool bSweep, FHitResult* OutSweepHitResult) override; // AMeshMovable_Base
 	
 	UPROPERTY(Category = "Move", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<USplineComponent> SplineComponent;
+
+protected:
+	virtual void UpdateMeshTransform(const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr) override; // AMeshMovable_Base
 //~ End Move
 };

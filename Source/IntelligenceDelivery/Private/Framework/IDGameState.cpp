@@ -58,6 +58,7 @@ void AIDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 //~ Begin DataAssets
 	DOREPLIFETIME(AIDGameState, GameModeDataAsset);
 	DOREPLIFETIME(AIDGameState, ConfigDataAsset);
+	DOREPLIFETIME(AIDGameState, bMarathon);
 //~ End DataAssets
 }
 
@@ -82,13 +83,13 @@ void AIDGameState::PostInitializeComponents() // AActor
 	}
 	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
 
-	if (IDAssetManager.RelevantLobbySettings.GameModeDataAsset)
+	if (IDAssetManager.RelevantLobbySettings.GameModeDataAsset && IDAssetManager.RelevantLobbySettings.ConfigDataAsset)
 	{
 		GameModeDataAsset = IDAssetManager.RelevantLobbySettings.GameModeDataAsset;
-	}
-	if (IDAssetManager.RelevantLobbySettings.ConfigDataAsset)
-	{
+
 		ConfigDataAsset = IDAssetManager.RelevantLobbySettings.ConfigDataAsset;
+
+		bMarathon = IDAssetManager.RelevantLobbySettings.bMarathon;
 	}
 	if (UIDPhysicsCollisionHandler* IDPhysicsCollisionHandler = Cast<UIDPhysicsCollisionHandler>(World->PhysicsCollisionHandler))
 	{
@@ -615,17 +616,17 @@ void AIDGameState::OnCharacterDie(AController* InDiedController, ACharacter* InD
 			InstigatorPlayerState->AddStatValue(FName(DiedCharacterInterface->GetCharacterType().ToString() + KillType), 1.0f);
 		}
 	}
-	ShowCharacterDieMessage(InDiedController, InInstigatorCharacter ? InInstigatorCharacter->GetController() : nullptr);
+	MulticastShowCharacterDieMessage(InDiedController, InInstigatorCharacter ? InInstigatorCharacter->GetController() : nullptr);
 }
 
-void AIDGameState::ShowCharacterDieMessage_Implementation(AController* InDiedController, AController* InInstigatorController)
+void AIDGameState::MulticastShowCharacterDieMessage_Implementation(AController* InDiedController, AController* InInstigatorController)
 {
 	check(!IsNetMode(ENetMode::NM_DedicatedServer));
 
 
 }
 
-void AIDGameState::CreateWorldFX_Implementation(const FVector& InLocation, UNiagaraSystem* InExplosionFX)
+void AIDGameState::MulticastCreateWorldFX_Implementation(const FVector& InLocation, UNiagaraSystem* InExplosionFX)
 {
 	check(!IsNetMode(ENetMode::NM_DedicatedServer));
 

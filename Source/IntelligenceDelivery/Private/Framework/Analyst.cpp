@@ -229,7 +229,7 @@ float AAnalyst::GetPlayerMoodValuePreAdjust(APlayableCharacter* InPlayerCharacte
 //~ End Mood
 
 //~ Begin Loudness
-void AAnalyst::OnLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier)
+void AAnalyst::HandleLoundEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier)
 {
 	if (!bAnalyseLoudness || K2_ShouldSupressLoudEvent(InLoudEventType, InLoudLocation, InMultiplier))
 	{
@@ -239,15 +239,23 @@ void AAnalyst::OnLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoud
 
 	float EventDefaultValue = LoudEventDefaultValues.FindRef(InLoudEventType);
 
-	CurrentLoudnessValue += EventDefaultValue * InMultiplier;
+	AddLoudnessDirect(EventDefaultValue * InMultiplier, InLoudEventType, InLoudLocation);
+
+	LastLoudLocation = InLoudLocation;
+
+	//UE_LOG(LogAnalyst, Log, TEXT("HandleLoundEvent() current loudness value %f"), CurrentLoudnessValue);
+}
+
+void AAnalyst::AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType, const FVector& InLoudLocation)
+{
+	CurrentLoudnessValue += InValue;
+
+	CurrentLoudnessValue = FMath::Max(0.0f, CurrentLoudnessValue);
 
 	if (CurrentLoudnessValue >= LoudnessValueExcess)
 	{
 		OnLoudnessExcess.Broadcast(InLoudEventType, InLoudLocation);
 	}
-	LastLoudLocation = InLoudLocation;
-
-	//UE_LOG(LogAnalyst, Log, TEXT("OnLoudEvent() current loudness value %f"), CurrentLoudnessValue);
 }
 
 void AAnalyst::AnalyseLoudnessTick(float InDeltaTime)

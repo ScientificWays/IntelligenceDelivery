@@ -92,14 +92,17 @@ struct FLobbySettings
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = GameMode, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "GameMode", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<class UGameModeDataAsset> GameModeDataAsset;
 
 	UPROPERTY(Category = "Map", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<class UMapDataAsset> MapDataAsset;
 
-	UPROPERTY(Category = Config, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Config", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<class UConfigDataAsset> ConfigDataAsset;
+
+	UPROPERTY(Category = "Modificator", EditDefaultsOnly, BlueprintReadOnly)
+	bool bMarathon;
 };
 
 USTRUCT(BlueprintType)
@@ -193,19 +196,19 @@ struct FLobbyTeamData
 	UPROPERTY(Category = Team, EditDefaultsOnly, BlueprintReadOnly)
 	FName TeamName;
 
-	UPROPERTY(Category = Lobby, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly)
 	FText DisplayName;
 	
-	UPROPERTY(Category = Lobby, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UTexture2D> Icon;
 
-	UPROPERTY(Category = Lobby, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
+	UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
 	int32 UniqueSlotNum;
 
-	UPROPERTY(Category = Lobby, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly)
 	TArray<TSubclassOf<class APlayableCharacter>> UniqueSlotAllowedClassArray;
 
-	UPROPERTY(Category = Lobby, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
+	UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
 	int32 MaxHumanPlayers;
 };
 

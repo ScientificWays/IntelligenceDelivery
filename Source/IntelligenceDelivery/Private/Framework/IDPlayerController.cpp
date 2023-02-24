@@ -43,6 +43,8 @@ AIDPlayerController::AIDPlayerController()
 
 	IDAIPerceptionComponent->SetDominantSense(*SightConfig->GetSenseImplementation());
 	IDAIPerceptionComponent->ConfigureSense(*SightConfig);
+
+	bHUDVisible = true;
 }
 
 //~ Begin Initialize
@@ -52,6 +54,7 @@ void AIDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 	
 //~ Begin Initialize
 	DOREPLIFETIME(AIDPlayerController, ClassSelectArray);
+	DOREPLIFETIME(AIDPlayerController, bHUDVisible);
 //~ End Initialize
 }
 
@@ -86,7 +89,9 @@ void AIDPlayerController::BeginPlay() // AActor
 
 		TimerManager.SetTimer(InteractFocusUpdateHandle, this, &AIDPlayerController::InteractFocusUpdate, 0.228f * 2.0f, true);
 
-		OnUIOnlyInputWidgetNumUpdate();
+		OnCursorShowWidgetNumUpdate();
+		OnGameCommonInputBlockWidgetNumUpdate();
+		OnCharacterInputBlockWidgetNumUpdate();
 	}
 }
 //~ End Initialize
@@ -212,7 +217,7 @@ void AIDPlayerController::SetupInputComponent()
 	if (ToggleGameInfoAction)
 	{
 		EnhancedInputComponent->BindAction(ToggleGameInfoAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenGameInfo);
-		EnhancedInputComponent->BindAction(ToggleGameInfoAction, ETriggerEvent::Completed, this, &AIDPlayerController::CloseGameInfo);
+		EnhancedInputComponent->BindAction(ToggleGameInfoAction, ETriggerEvent::Completed, this, &AIDPlayerController::CloseGameExtraWidget);
 	}
 	if (OpenChangeTeamAction)
 	{
@@ -232,7 +237,7 @@ void AIDPlayerController::SetupInputComponent()
 	}
 	//InputComponent->BindAction("Menu", IE_Pressed, this, &AIDPlayerController::OpenMenuWidget);
 	//InputComponent->BindAction("GameInfo", IE_Pressed, this, &AIDPlayerController::OpenGameInfo);
-	//InputComponent->BindAction("GameInfo", IE_Released, this, &AIDPlayerController::CloseGameInfo);
+	//InputComponent->BindAction("GameInfo", IE_Released, this, &AIDPlayerController::CloseGameExtraWidget);
 	//InputComponent->BindAction("ChangeTeam", IE_Pressed, this, &AIDPlayerController::OpenChangeTeam);
 	//InputComponent->BindAction("Accept", IE_Pressed, this, &AIDPlayerController::PopUpAccept);
 	//InputComponent->BindAction("Deny", IE_Pressed, this, &AIDPlayerController::PopUpDeny);
@@ -241,33 +246,46 @@ void AIDPlayerController::SetupInputComponent()
 
 void AIDPlayerController::OpenMenuWidget()
 {
-	IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::None);
+	if (UIDMenuWidget* IDMenuWidget = IDLocalPlayer->GetMenuWidget())
+	{
+		CloseGameExtraWidget();
 
-	AddUIOnlyInputWidget(IDLocalPlayer->GetMenuWidget());
+		AddCursorShowWidget(IDMenuWidget);
+		AddGameCommonInputBlockWidget(IDMenuWidget);
+		AddCharacterInputBlockWidget(IDMenuWidget);
 
-	IDLocalPlayer->OnMenuWidgetOpen.Broadcast();
+		IDLocalPlayer->OnMenuWidgetOpen.Broadcast();
+	}
 }
 
 void AIDPlayerController::CloseMenuWidget()
 {
-	IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::None);
+	if (UIDMenuWidget* IDMenuWidget = IDLocalPlayer->GetMenuWidget())
+	{
+		CloseGameExtraWidget();
 
-	RemoveUIOnlyInputWidget(IDLocalPlayer->GetMenuWidget());
+		RemoveCursorShowWidget(IDMenuWidget);
+		RemoveGameCommonInputBlockWidget(IDMenuWidget);
+		RemoveCharacterInputBlockWidget(IDMenuWidget);
 
-	IDLocalPlayer->OnMenuWidgetClose.Broadcast();
+		IDLocalPlayer->OnMenuWidgetClose.Broadcast();
+	}
 }
 
 void AIDPlayerController::OpenGameInfo()
 {
-	//if (!GameWidget->IsInGameMenu())
+	if (UIDGameWidget* IDGameWidget = IDLocalPlayer->GetGameWidget())
 	{
-		IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::GameInfo);
+		IDGameWidget->SetExtraWidget(EExtraWidgetType::GameInfo);
 	}
 }
 
-void AIDPlayerController::CloseGameInfo()
+void AIDPlayerController::CloseGameExtraWidget()
 {
-	IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::None);
+	if (UIDGameWidget* IDGameWidget = IDLocalPlayer->GetGameWidget())
+	{
+		IDGameWidget->SetExtraWidget(EExtraWidgetType::None);
+	}
 }
 
 void AIDPlayerController::OpenChangeTeam()
@@ -277,7 +295,131 @@ void AIDPlayerController::OpenChangeTeam()
 		IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::ChangeTeam);
 	}
 }
+
+void AIDPlayerController::AddCursorShowWidget(UUserWidget* InWidget)
+{
+	if (InWidget == nullptr)
+	{
+		return;
+	}
+	CursorShowWidgetSet.Add(InWidget);
+
+	OnCursorShowWidgetNumUpdate();
+}
+
+void AIDPlayerController::RemoveCursorShowWidget(UUserWidget* InWidget)
+{
+	if (InWidget == nullptr)
+	{
+		return;
+	}
+	CursorShowWidgetSet.Remove(InWidget);
+
+	OnCursorShowWidgetNumUpdate();
+}
+
+void AIDPlayerController::AddGameCommonInputBlockWidget(UUserWidget* InWidget)
+{
+	if (InWidget == nullptr)
+	{
+		return;
+	}
+	GameCommonInputBlockWidgetSet.Add(InWidget);
+
+	OnGameCommonInputBlockWidgetNumUpdate();
+}
+
+void AIDPlayerController::RemoveGameCommonInputBlockWidget(UUserWidget* InWidget)
+{
+	if (InWidget == nullptr)
+	{
+		return;
+	}
+	GameCommonInputBlockWidgetSet.Remove(InWidget);
+
+	OnGameCommonInputBlockWidgetNumUpdate();
+}
+
+void AIDPlayerController::AddCharacterInputBlockWidget(UUserWidget* InWidget)
+{
+	if (InWidget == nullptr)
+	{
+		return;
+	}
+	CharacterInputBlockWidgetSet.Add(InWidget);
+
+	OnCharacterInputBlockWidgetNumUpdate();
+}
+
+void AIDPlayerController::RemoveCharacterInputBlockWidget(UUserWidget* InWidget)
+{
+	if (InWidget == nullptr)
+	{
+		return;
+	}
+	CharacterInputBlockWidgetSet.Remove(InWidget);
+
+	OnCharacterInputBlockWidgetNumUpdate();
+}
+
+void AIDPlayerController::OnCursorShowWidgetNumUpdate()
+{
+	if (CursorShowWidgetSet.IsEmpty())
+	{
+		SetShowMouseCursor(false);
+	}
+	else
+	{
+		SetShowMouseCursor(true);
+	}
+}
+
+void AIDPlayerController::OnGameCommonInputBlockWidgetNumUpdate()
+{
+	if (GameCommonInputBlockWidgetSet.IsEmpty())
+	{
+		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, GameCommonInputContext, 0);
+	}
+	else
+	{
+		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, GameCommonInputContext);
+	}
+}
+
+void AIDPlayerController::OnCharacterInputBlockWidgetNumUpdate()
+{
+	if (CharacterInputBlockWidgetSet.IsEmpty())
+	{
+		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, CharacterInputContext, 0);
+	}
+	else
+	{
+		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, CharacterInputContext);
+	}
+}
 //~ End Input
+
+//~ Begin UI
+void AIDPlayerController::SetHUDWidgetVisibility(const bool bVisible)
+{
+	bHUDVisible = bVisible;
+
+	TryUpdateHUDWidgetVisibility();
+}
+
+void AIDPlayerController::TryUpdateHUDWidgetVisibility()
+{
+	if (UIDHUDWidget* HUDWidget = IDLocalPlayer->GetHUDWidget())
+	{
+		HUDWidget->SetHUDVisibility(bHUDVisible);
+	}
+}
+
+void AIDPlayerController::OnRep_HUDVisible()
+{
+	TryUpdateHUDWidgetVisibility();
+}
+//~ End UI
 
 //~ Begin Camera
 void AIDPlayerController::SpawnPlayerCameraManager()
@@ -416,54 +558,6 @@ void AIDPlayerController::ServerTryJoinTeam_Implementation(const FTeamIdentity& 
 
 //~ Begin Events
 //~ End Events
-
-//~ Begin UI
-void AIDPlayerController::AddUIOnlyInputWidget(UUserWidget* InWidget)
-{
-	if (InWidget == nullptr)
-	{
-		return;
-	}
-	UIOnlyInputWidgetSet.Add(InWidget);
-
-	OnUIOnlyInputWidgetNumUpdate();
-}
-
-void AIDPlayerController::RemoveUIOnlyInputWidget(UUserWidget* InWidget)
-{
-	if (InWidget == nullptr)
-	{
-		return;
-	}
-	UIOnlyInputWidgetSet.Remove(InWidget);
-
-	OnUIOnlyInputWidgetNumUpdate();
-}
-
-void AIDPlayerController::OnUIOnlyInputWidgetNumUpdate()
-{
-	if (UIOnlyInputWidgetSet.IsEmpty())
-	{
-		FInputModeGameOnly InputMode;
-
-		SetInputMode(InputMode);
-
-		SetShowMouseCursor(false);
-
-		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, GameInputContext, 0);
-	}
-	else
-	{
-		FInputModeUIOnly InputMode;
-
-		SetInputMode(InputMode);
-
-		SetShowMouseCursor(true);
-
-		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, GameInputContext);
-	}
-}
-//~ End UI
 
 //~ Begin Restart
 bool AIDPlayerController::CanRestartPlayer()
