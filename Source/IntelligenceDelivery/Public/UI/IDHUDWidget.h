@@ -16,6 +16,10 @@ class INTELLIGENCEDELIVERY_API UIDHUDWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
+//~ Begin Visibility
 public:
 
+	UFUNCTION(Category = "Visibility", BlueprintImplementableEvent, BlueprintCallable)
+	void SetHUDVisibility(const bool bVisible);
+//~ End Visibility
 };

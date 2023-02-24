@@ -129,36 +129,39 @@ public:
 public:
 	float GetCurrentLoudnessValue() const { return CurrentLoudnessValue; }
 
-	UFUNCTION(Category = Loudness, BlueprintCallable)
+	UFUNCTION(Category = "Loudness", BlueprintCallable)
 	const FVector& GetLastLoudLocation() const { return LastLoudLocation; }
 
-	UFUNCTION(Category = Loudness, BlueprintCallable)
-	void OnLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier = 1.0f);
+	UFUNCTION(Category = "Loudness", BlueprintCallable)
+	void HandleLoundEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier = 1.0f);
+	
+	UFUNCTION(Category = "Loudness", BlueprintCallable, meta = (AutoCreateRefTerm = "InLoudLocation"))
+	void AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType = ELoudEventType::None, const FVector& InLoudLocation = FVector::ZeroVector);
 
-	UPROPERTY(Category = Loudness, BlueprintAssignable)
+	UPROPERTY(Category = "Loudness", BlueprintAssignable)
 	FAnalystOnLoudnessExcessSignature OnLoudnessExcess;
 	
-	UPROPERTY(Category = Loudness, EditDefaultsOnly, BlueprintReadWrite)
+	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite)
 	bool bAnalyseLoudness;
 
 protected:
 	
-	UFUNCTION(Category = Loudness, BlueprintCallable)
+	UFUNCTION(Category = "Loudness", BlueprintCallable)
 	void AnalyseLoudnessTick(float InDeltaTime);
 	
-	UFUNCTION(Category = Loudness, BlueprintImplementableEvent, meta = (DisplayName = ShouldSupressLoudEvents))
+	UFUNCTION(Category = "Loudness", BlueprintImplementableEvent, meta = (DisplayName = "ShouldSupressLoudEvents"))
 	bool K2_ShouldSupressLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier) const;
 
-	UPROPERTY(Category = Loudness, EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.0"))
 	float LoudnessValueResetSpeed;
 
-	UPROPERTY(Category = Loudness, EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
 	float LoudnessValueExcess;
 
-	UPROPERTY(Category = Loudness, EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
 	float MaxLoudnessValue;
 
-	UPROPERTY(Category = Loudness, BlueprintReadOnly)
+	UPROPERTY(Category = "Loudness", BlueprintReadOnly)
 	float CurrentLoudnessValue;
 
 	UPROPERTY()
@@ -204,7 +207,7 @@ public:
 	UFUNCTION(Category = "Path", BlueprintCallable)
 	FVector GetGroupCenter(const TArray<APlayableCharacter*>& InGroupActorArray);
 
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(Category = "Path", BlueprintCallable)
 	FVector GetCurrentGroupMovingDirection(const TArray<APlayableCharacter*>& InGroupActorArray);
 
 protected:
@@ -227,7 +230,7 @@ public:
 
 	const FPawnMovementData* TryAddPawnToSpeedAnalysis(APawn* InPawn);
 
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(Category = "Speed", BlueprintCallable)
 	float GetPawnAverageSpeed(APawn* InPawn); // Units per second
 
 protected:

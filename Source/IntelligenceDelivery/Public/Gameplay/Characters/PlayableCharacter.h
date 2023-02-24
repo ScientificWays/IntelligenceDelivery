@@ -146,9 +146,6 @@ protected:
 	float MouseInputScale;
 
 	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UInputMappingContext> CharacterInputContext;
-
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UInputAction> ControllerPitchYawAction;
 
 	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
@@ -671,7 +668,7 @@ protected:
 	UFUNCTION(Category = "AdvancedMovement", BlueprintImplementableEvent)
 	void EndCling();
 
-	UPROPERTY(ReplicatedUsing = OnRep_ActiveLadder)
+	UPROPERTY(ReplicatedUsing = "OnRep_ActiveLadder")
 	bool bActiveCling;
 
 	UPROPERTY(Category = "AdvancedMovement", EditDefaultsOnly, BlueprintReadOnly)

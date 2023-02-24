@@ -28,10 +28,8 @@ void AMeshMovable_Spline::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Move
-void AMeshMovable_Spline::SetMeshPositionFraction(float InFraction, const bool bSweep, FHitResult* OutSweepHitResult) // AMeshMovable_Base
+void AMeshMovable_Spline::UpdateMeshTransform(const bool bSweep, FHitResult* OutSweepHitResult) // AMeshMovable_Base
 {
-	CurrentFraction = InFraction;
-
 	FVector SampleLocation = SplineComponent->GetLocationAtTime(CurrentFraction, ESplineCoordinateSpace::Local);
 
 	FRotator SampleRotation = SplineComponent->GetRotationAtTime(CurrentFraction, ESplineCoordinateSpace::Local);

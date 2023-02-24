@@ -384,37 +384,44 @@ protected:
 //~ Begin AI
 public:
 
-	UFUNCTION(BlueprintCallable, Category = "AI")
+	UFUNCTION(Category = "AI", BlueprintCallable)
 	const bool IsAIDisabled() const
 	{
 		return bAIDisabled;
 	}
 
-	UFUNCTION(BlueprintCallable, Category = "AI")
+	UFUNCTION(Exec, Category = "AI", BlueprintCallable)
 	void SetAIDisabled(bool bDisabled);
 
-	UFUNCTION(BlueprintCallable, Category = "AI")
+	UFUNCTION(Category = "AI", BlueprintCallable)
 	const TArray<TSubclassOf<class AIDTacticMeta>>& GetTacticMetaSubclassArray() { return TacticMetaSubclassArray; };
 
 protected:
 
-	UPROPERTY(EditDefaultsOnly, Category = "AI")
+	UPROPERTY(Category = "AI", EditDefaultsOnly)
 	bool bAIDisabled;
 
-	UPROPERTY(EditDefaultsOnly, Category = "AI")
+	UPROPERTY(Category = "AI", EditDefaultsOnly)
 	TArray<TSubclassOf<class AIDTacticMeta>> TacticMetaSubclassArray;
 //~ End AI
-	
+
+//~ Begin UI
+public:
+
+	UFUNCTION(Category = "UI", BlueprintCallable)
+	void SetAllPlayersHUDVisibility(const bool bVisible);
+//~ End UI
+
 //~ Begin PopUp
 public:
 
-	UFUNCTION(Category = PopUp, BlueprintCallable, meta = (AutoCreateRefTerm = "InPopUpType"))
+	UFUNCTION(Category = "PopUp", BlueprintCallable, meta = (AutoCreateRefTerm = "InPopUpType"))
 	void ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& InPopUpType, TArray<FName> InAffectedTeamArray, const float InMaxTime);
 
-	UFUNCTION(Category = PopUp, BlueprintCallable)
+	UFUNCTION(Category = "PopUp", BlueprintCallable)
 	void TryClosePopUp(const bool bForceClose);
 	
-	UFUNCTION(Category = PopUp, BlueprintCallable)
+	UFUNCTION(Category = "PopUp", BlueprintCallable)
 	void ResetPopUpState();
 
 protected:

@@ -490,7 +490,7 @@ void UGameplayFunctionLibrary::CreateWorldFX(const UObject* InWorldContextObject
 	}
 	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
 	{
-		IDGameState->CreateWorldFX(InLocation, InNiagaraFX);
+		IDGameState->MulticastCreateWorldFX(InLocation, InNiagaraFX);
 	}
 }
 

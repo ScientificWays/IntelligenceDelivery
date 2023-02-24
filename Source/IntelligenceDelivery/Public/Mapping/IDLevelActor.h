@@ -24,7 +24,7 @@ protected:
 	void PostInitializeComponents() override; // AActor
 //~ End Initialize
 	
-//~ Begin Base
+//~ Begin Common
 public:
 
 	UFUNCTION(Category = "Common", BlueprintCallable)
@@ -56,5 +56,5 @@ protected:
 
 	UPROPERTY(Category = "Common", EditInstanceOnly)
 	TSet<FName> MapTagSet;
-//~ End Base
+//~ End Common
 };

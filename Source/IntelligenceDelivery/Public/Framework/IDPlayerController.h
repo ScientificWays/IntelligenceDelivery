@@ -74,14 +74,35 @@ protected:
 	void OpenGameInfo();
 
 	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
-	void CloseGameInfo();
+	void CloseGameExtraWidget();
 
 	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
 	void OpenChangeTeam();
-
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UInputMappingContext> GameInputContext;
 	
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void AddCursorShowWidget(UUserWidget* InWidget);
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void RemoveCursorShowWidget(UUserWidget* InWidget);
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void AddGameCommonInputBlockWidget(UUserWidget* InWidget);
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void RemoveGameCommonInputBlockWidget(UUserWidget* InWidget);
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void AddCharacterInputBlockWidget(UUserWidget* InWidget); 
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void RemoveCharacterInputBlockWidget(UUserWidget* InWidget); 
+	
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputMappingContext> GameCommonInputContext;
+	
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UInputMappingContext> CharacterInputContext;
+
 	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UInputAction> OpenMenuAction;
 	
@@ -99,7 +120,46 @@ protected:
 	
 	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UInputAction> PopUpSkipAction;
+	
+protected:
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
+	void OnCursorShowWidgetNumUpdate();
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
+	void OnGameCommonInputBlockWidgetNumUpdate();
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
+	void OnCharacterInputBlockWidgetNumUpdate();
+	
+	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
+	TSet<UUserWidget*> CursorShowWidgetSet;
+	
+	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
+	TSet<UUserWidget*> GameCommonInputBlockWidgetSet;
+	
+	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
+	TSet<UUserWidget*> CharacterInputBlockWidgetSet;
 //~ End Input
+
+//~ Begin UI
+public:
+	
+	UFUNCTION(Category = "UI", BlueprintCallable)
+	bool GetHUDWidgetVisibility() const { return bHUDVisible; }
+
+	UFUNCTION(Category = "UI", BlueprintCallable)
+	void SetHUDWidgetVisibility(const bool bVisible);
+
+	void TryUpdateHUDWidgetVisibility();
+protected:
+	
+	UPROPERTY(ReplicatedUsing = "OnRep_HUDVisible")
+	bool bHUDVisible;
+
+	UFUNCTION()
+	virtual void OnRep_HUDVisible();
+//~ End UI
 
 //~ Begin Camera
 public:
@@ -162,24 +222,6 @@ public:
 	UPROPERTY(Category = "Events", BlueprintAssignable)
 	FOnInteractDataChangedSignature OnInteractDataChanged;
 //~ End Events
-
-//~ Begin UI
-public:
-	
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void AddUIOnlyInputWidget(UUserWidget* InWidget);
-	
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void RemoveUIOnlyInputWidget(UUserWidget* InWidget);
-	
-protected:
-	
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
-	void OnUIOnlyInputWidgetNumUpdate();
-	
-	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
-	TSet<UUserWidget*> UIOnlyInputWidgetSet;
-//~ End UI
 	
 //~ Begin AI
 public:
@@ -237,7 +279,7 @@ protected:
 	UFUNCTION(Server, Unreliable)
 	void ServerSelectClass(int32 InIndex);
 
-	UPROPERTY(ReplicatedUsing = OnRep_ClassSelectArray, Transient)
+	UPROPERTY(ReplicatedUsing = "OnRep_ClassSelectArray", Transient)
 	TArray<FName> ClassSelectArray;
 
 	UPROPERTY(Transient)

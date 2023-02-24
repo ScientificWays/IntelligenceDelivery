@@ -28,8 +28,7 @@ protected:
 
 //~ Begin Move
 public:
-	virtual void SetMeshPositionFraction(float InFraction, const bool bSweep, FHitResult* OutSweepHitResult) override; // AMeshMovable_Base
-	
+
 	UFUNCTION(Category = "Move", BlueprintCallable)
 	void SetDeltaRotation(const FRotator& InRotation);
 	
@@ -37,12 +36,13 @@ public:
 	TObjectPtr<USceneComponent> PivotComponent;
 
 protected:
-	virtual EMoveDirection GetInteractStartMoveDirection() override;
+	virtual EMoveDirection GetInteractStartMoveDirection() override; // AMeshMovable_Base
+	virtual void UpdateMeshTransform(const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr) override; // AMeshMovable_Base
 
-	UPROPERTY(Category = "Properties|Move", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadOnly)
 	FRotator DeltaRotation;
 
-	FQuat InitialQuat;
-	FQuat DeltaQuat;
+	//FQuat InitialQuat;
+	//FQuat DeltaQuat;
 //~ End Move
 };

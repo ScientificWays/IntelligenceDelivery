@@ -500,7 +500,7 @@ void APlayableCharacter::BecomeViewTarget(APlayerController* InPlayerController)
 	{
 		LocalViewingPlayerController = Cast<AIDPlayerController>(InPlayerController);
 
-		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(InPlayerController, CharacterInputContext, 0);
+		//UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(InPlayerController, CharacterInputContext, 0);
 	}
 	check(AbilitySystemComponent);
 
@@ -513,7 +513,7 @@ void APlayableCharacter::EndViewTarget(APlayerController* InPlayerController) //
 
 	if (InPlayerController == LocalViewingPlayerController)
 	{
-		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(InPlayerController, CharacterInputContext);
+		//UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(InPlayerController, CharacterInputContext);
 
 		LocalViewingPlayerController = nullptr;
 	}

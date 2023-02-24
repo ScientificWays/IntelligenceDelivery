@@ -1099,6 +1099,16 @@ void AIDGameMode::SetAIDisabled(bool bDisabled)
 }
 //~ End AI
 
+//~ Begin UI
+void AIDGameMode::SetAllPlayersHUDVisibility(const bool bVisible)
+{
+	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	{
+		SamplePlayerController->SetHUDWidgetVisibility(bVisible);
+	}
+}
+//~ End UI
+
 //~ Start PopUp
 void AIDGameMode::ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& InPopUpType, TArray<FName> InAffectedTeamArray, const float InMaxTime)
 {

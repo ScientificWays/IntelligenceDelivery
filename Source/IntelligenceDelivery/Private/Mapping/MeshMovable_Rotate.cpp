@@ -16,7 +16,7 @@ AMeshMovable_Rotate::AMeshMovable_Rotate()
 //~ Begin Initialize
 void AMeshMovable_Rotate::OnConstruction(const FTransform& InTransform) // AActor
 {
-	InitialQuat = GetActorQuat();
+	//InitialQuat = GetActorQuat();
 
 	SetDeltaRotation(DeltaRotation);
 
@@ -27,27 +27,18 @@ void AMeshMovable_Rotate::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	InitialQuat = GetActorQuat();
+	//InitialQuat = GetActorQuat();
 
 	SetDeltaRotation(DeltaRotation);
 }
 //~ End Initialize
 
 //~ Begin Move
-void AMeshMovable_Rotate::SetMeshPositionFraction(float InFraction, const bool bSweep, FHitResult* OutSweepHitResult) // AMeshMovable_Base
-{
-	CurrentFraction = InFraction;
-	
-	FRotator SampleRotation = DeltaRotation * InFraction;
-
-	PivotComponent->SetRelativeRotation(SampleRotation, bSweep, OutSweepHitResult);
-}
-
 void AMeshMovable_Rotate::SetDeltaRotation(const FRotator& InRotation)
 {
 	DeltaRotation = InRotation;
 
-	DeltaQuat = FQuat(DeltaRotation);
+	UpdateMeshTransform();
 }
 
 EMoveDirection AMeshMovable_Rotate::GetInteractStartMoveDirection()
@@ -72,5 +63,12 @@ EMoveDirection AMeshMovable_Rotate::GetInteractStartMoveDirection()
 			? EMoveDirection::Forward
 			: EMoveDirection::Backward;
 	}
+}
+
+void AMeshMovable_Rotate::UpdateMeshTransform(const bool bSweep, FHitResult* OutSweepHitResult) // AMeshMovable_Base
+{
+	FRotator SampleRotation = DeltaRotation * CurrentFraction;
+
+	PivotComponent->SetRelativeRotation(SampleRotation, bSweep, OutSweepHitResult);
 }
 //~ End Move

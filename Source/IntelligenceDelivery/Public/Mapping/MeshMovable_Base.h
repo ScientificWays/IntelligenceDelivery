@@ -54,10 +54,10 @@ protected:
 	virtual void OnReceiveLocalFocus() override; // IInteractInterface
 	virtual void OnLostLocalFocus() override; // IInteractInterface
 	
-	UPROPERTY(Category = "Properties|Interact", EditInstanceOnly, BlueprintReadWrite)
+	UPROPERTY(Category = "Properties|Interact", EditAnywhere, BlueprintReadWrite)
 	bool bInteractable;
 
-	UPROPERTY(Category = "Properties|Interact", EditInstanceOnly, meta = (EditCondition = "bInteractable"))
+	UPROPERTY(Category = "Properties|Interact", EditAnywhere, meta = (EditCondition = "bInteractable"))
 	float InteractDuration;
 //~ End Interact
 
@@ -96,43 +96,43 @@ public:
 	FDefaultEventSignature OnStopDelegate;
 	
 	UFUNCTION(Category = "Move", BlueprintCallable)
-	float GetPositionFraction() const { return CurrentFraction; }
+	float GetCurrentFraction() const { return CurrentFraction; }
 
-	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "SetMeshPositionFraction", AdvancedDisplay = "bSweep, SweepHitResult, bTeleport"))
-	void K2_SetMeshPositionFraction(float InFraction, const bool bSweep, FHitResult& OutSweepHitResult);
-	
-	virtual void SetMeshPositionFraction(float InFraction, const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr);
+	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "SetCurrentFraction_Linear", AdvancedDisplay = "bSweep, OutSweepHitResult"))
+	void K2_SetCurrentFraction_Linear(float InFraction, const bool bSweep, FHitResult& OutSweepHitResult);
 	
 	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly)
 	void SetAllowedMoveDirection(EMoveDirection InAllowedMoveDirection, const bool bUpdateMove = false);
 	
-	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Move", BlueprintCallable)
 	void SetStopFractionSet(const TSet<float>& InSet) { StopFractionSet = InSet; }
 	
 protected:
 	virtual EMoveDirection GetInteractStartMoveDirection();
+	virtual void UpdateMeshTransform(const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr) {};
+	void SetCurrentFraction(float InFraction, const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr);
 	void MoveTick();
 	void SetIsMoving(const bool bNewIsMoving);
 	
-	UPROPERTY(Category = "Properties|Move", EditInstanceOnly, BlueprintReadWrite)
+	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadWrite)
 	bool bStopIfBlocked;
 	
-	UPROPERTY(Category = "Properties|Move", EditInstanceOnly, BlueprintReadWrite)
+	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadWrite)
 	EMoveDirection AllowedMoveDirection;
 
-	UPROPERTY(Category = "Properties|Move", EditInstanceOnly, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
 	float MoveTime;
 	
-	UPROPERTY(Category = "Properties|Move", EditInstanceOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "1.0"))
-	float StartFraction;
-	
-	UPROPERTY(Category = "Properties|Move", EditInstanceOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	TSet<float> StopFractionSet;
 	
-	UPROPERTY(ReplicatedUsing = OnRep_CurrentFraction)
+	UPROPERTY(Category = "Properties|Move", ReplicatedUsing = "OnRep_CurrentFraction", EditAnywhere, meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float CurrentFraction;
+
+	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<UCurveFloat> FractionRemapCurve;
 	
-	UPROPERTY(ReplicatedUsing = OnRep_CurrentFraction)
+	UPROPERTY(ReplicatedUsing = "OnRep_IsMoving")
 	bool bIsMoving;
 
 	UFUNCTION()
@@ -142,8 +142,40 @@ protected:
 	virtual void OnRep_IsMoving();
 
 	bool bMoveForward;
+	float CurrentFraction_Linear;
 	float LastTickTime;
 	float TargetFraction;
 	FTimerHandle MoveTickTimerHandle;
 //~ End Move
+
+//~ Begin Lock
+public:
+
+	UFUNCTION(Category = "Lock", BlueprintCallable, BlueprintAuthorityOnly)
+	void Lock();
+	
+	UFUNCTION(Category = "Lock", BlueprintCallable, BlueprintAuthorityOnly)
+	void Unlock();
+
+protected:
+	void SetIsLocked(const bool bNewIsLocked);
+	
+	UFUNCTION(Category = "Lock", NetMulticast, Unreliable, BlueprintCallable, BlueprintCosmetic)
+	void MulticastOnStartLocked();
+	
+	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Lock"))
+	FDefaultEventSignature OnLockDelegate;
+	
+	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Unlock"))
+	FDefaultEventSignature OnUnlockDelegate;
+	
+	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Start Locked"))
+	FDefaultEventSignature OnStartLocked;
+	
+	UPROPERTY(Category = "Properties|Lock", EditAnywhere, BlueprintReadOnly, ReplicatedUsing = "OnRep_IsLocked")
+	bool bIsLocked;
+	
+	UFUNCTION()
+	virtual void OnRep_IsLocked();
+//~ End Lock
 };
