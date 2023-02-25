@@ -33,6 +33,11 @@ void UIDASC_Base::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarAct
 	//check(OwnerController);
 }
 
+void UIDASC_Base::PostSpawnInitialize()
+{
+
+}
+
 void UIDASC_Base::OnRegister() // UActorComponent
 {
 	Super::OnRegister();

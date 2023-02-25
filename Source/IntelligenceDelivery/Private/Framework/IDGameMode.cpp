@@ -354,7 +354,7 @@ APlayableCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlay
 	SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
 	APlayableCharacter* NewCharacter = GetWorld()->SpawnActor<APlayableCharacter>(InPlayerCharacterClass, FVector(0.0f, 0.0f, 10000.0f), FRotator::ZeroRotator, SpawnParameters);
-
+	
 	check(NewCharacter);
 
 	AIDAIController* BotController = NewCharacter->GetController<AIDAIController>();
@@ -404,6 +404,10 @@ APlayableCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlay
 
 	NewCharacter->SetActorLocationAndRotation(StartLocation, StartRotation, false, nullptr, ETeleportType::ResetPhysics);
 
+	if (UIDASC_Character* NewCharacterASC = NewCharacter->GetASC())
+	{
+		NewCharacterASC->PostSpawnInitialize();
+	}
 	if (IDLevelScriptActor)
 	{
 		IDLevelScriptActor->K2_OnPlayerCharacterSpawn(NewCharacter);
@@ -925,6 +929,10 @@ bool AIDGameMode::SpawnNPC(const FName& InNPCType, const FVector& InLocation, co
 
 		NPCSet.Add(NPCCharacter);
 
+		if (UIDASC_Character* NPCASC = NPCCharacter->GetASC())
+		{
+			NPCASC->PostSpawnInitialize();
+		}
 		if (Analyst)
 		{
 			Analyst->OnNPCSpawn(NPCCharacter);

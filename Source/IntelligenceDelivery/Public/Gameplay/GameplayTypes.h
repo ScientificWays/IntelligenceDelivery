@@ -222,7 +222,7 @@ struct FFirearmData : public FTableRowBase
 	bool bResetFirstDelay = false;
 	
 	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> DuringShootOwnerEffect;
+	TSubclassOf<UGameplayEffect> ShootOwnerEffect;
 
 	UPROPERTY(Category = FX, EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UNiagaraSystem> TracerFX;
@@ -297,30 +297,57 @@ struct FMeleePatternData
 };
 
 USTRUCT(BlueprintType)
+struct FMeleeBlockData
+{
+	GENERATED_BODY()
+		
+	UPROPERTY(Category = "Parry", EditDefaultsOnly, BlueprintReadOnly)
+	FCharacterMontageData ParryMontageData;
+	
+	UPROPERTY(Category = "Parry", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float ParryDelay;
+	
+	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float RiposteDuration;
+	
+	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float RiposteDamageMultiplier;
+	
+	UPROPERTY(Category = "Deflect", EditDefaultsOnly, BlueprintReadOnly)
+	FCharacterMontageData DeflectMontageData;
+	
+	UPROPERTY(Category = "Deflect", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayEffect> DeflectOwnerEffect;
+	
+	UPROPERTY(Category = "Deflect", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayEffect> DeflectTargetEffect;
+};
+
+USTRUCT(BlueprintType)
 struct FMeleeData : public FTableRowBase
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Swing, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly)
 	float SwingDamage;
 
-	UPROPERTY(Category = Swing, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
 	float SwingRange;
 
-	UPROPERTY(Category = Swing, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float PreSwingDelay;
 
-	UPROPERTY(Category = Swing, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float SwingDuration;
 
-	UPROPERTY(Category = Swing, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float PostSwingDelay;
 	
-	UPROPERTY(Category = Block, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float BlockDelay;
-
-	UPROPERTY(Category = Patterns, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Patterns", EditDefaultsOnly, BlueprintReadOnly)
 	TArray<FMeleePatternData> TracePatternArray;
+	
+	UPROPERTY(Category = "Block", EditDefaultsOnly, BlueprintReadOnly)
+	FMeleeBlockData BlockData;
 };
 
 USTRUCT(BlueprintType)

@@ -26,7 +26,8 @@ public:
 	
 //~ Begin Initialize
 public:
-	void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
+	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
+	virtual void PostSpawnInitialize();
 protected:
 	void OnRegister() override; // UActorComponent
 //~ End Initialize
@@ -62,6 +63,12 @@ private:
 	const UAttributeSet* InitializedAttributeSet;
 //~ End Attributes
 	
+//~ Begin Damage
+protected:
+	//virtual bool ShouldTakeDamage();
+	//virtual bool TakeDamage(float& InOutDamageAmount, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
+//~ End Damage
+
 //~ Begin ViewTarget
 public:
 	virtual void NotifyBecomeViewTarget(APlayerController* InPlayerController) {}
