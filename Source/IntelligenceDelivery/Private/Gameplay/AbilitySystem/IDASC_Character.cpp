@@ -65,6 +65,15 @@ void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvat
 	InitScopeSceneCaptureComponent();
 }
 
+void UIDASC_Character::PostSpawnInitialize()
+{
+	Super::PostSpawnInitialize();
+
+	check(OwnerCharacter);
+
+
+}
+
 void UIDASC_Character::OnRegister()
 {
 	Super::OnRegister();

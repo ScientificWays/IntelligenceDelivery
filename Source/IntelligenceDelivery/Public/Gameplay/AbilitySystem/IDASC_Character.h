@@ -92,7 +92,8 @@ protected:
 
 //~ Begin Initialize
 public:
-	void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
+	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
+	virtual void PostSpawnInitialize();
 protected:
 	void OnRegister() override; // UActorComponent
 //~ End Initialize
@@ -140,6 +141,11 @@ protected:
 	FDelegateHandle GravityScaleChangedDelegateHandle;
 	FDelegateHandle AirControlChangedDelegateHandle;
 //~ End Attributes
+
+//~ Begin Damage
+protected:
+	//virtual bool TakeDamage(float& InOutDamageAmount, );
+//~ End Damage
 
 //~ Begin ViewTarget
 public:
