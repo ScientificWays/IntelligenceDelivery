@@ -93,6 +93,17 @@ UAbilitySystemComponent* AIDBuilding::GetAbilitySystemComponent() const // IAbil
 {
 	return AbilitySystemComponent;
 }
+
+float AIDBuilding::TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) // AActor
+{
+	check(HasAuthority());
+
+	float AdjustedDamage = Super::TakeDamage(InDamageAmount, InDamageEvent, InEventInstigator, InDamageCauser);
+
+	AbilitySystemComponent->TakeDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
+
+	return AdjustedDamage;
+}
 //~ End AbilitySystem
 
 //~ Begin Animation

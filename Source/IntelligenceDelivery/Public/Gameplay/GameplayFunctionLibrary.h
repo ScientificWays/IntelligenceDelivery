@@ -82,14 +82,14 @@ public:
 	static FGameplayEffectSpecHandle& SetGameplayEffectPeriod(UPARAM(ref) FGameplayEffectSpecHandle& InEffectHandle, float InNewPeriod);
 
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	static void TryApplyTraceShootDamage(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData);
+	static void TryApplyBulletDamage(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData);
 	
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	static void TryApplyShove(ACharacter* InShovingCharacter, const FHitResult& InHitResult, const FShoveData& InShoveData);
+	static void TryApplyMeleeDamage(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData);
+	
+	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
+	static void TryApplyShove(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData);
 
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	static void TryApplyMeleeDamage(ACharacter* InSwingingCharacter, const FHitResult& InHitResult, const FMeleeData& InMeleeData);
-	
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
 	static void CreateWorldFX(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
 	
@@ -154,8 +154,11 @@ public:
 		return InMontage ? InMontage->GetSectionLength(InIndex) : 0.0f;
 	}
 
-	UFUNCTION(Category = "Animation", BlueprintCallable, meta = (AutoCreateRefTerm = "InDeltaRotation"))
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InDeltaRotation"))
 	static void AddControllerViewRotation(AController* InController, const FRotator& InDeltaRotation);
+
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InTargetLocation"))
+	static void TurnControllerViewRotationToLocation(AController* InController, const FVector& InTargetLocation, float InAlpha = 1.0f);
 //~ End Animation
 
 //~ Begin DataTable

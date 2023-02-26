@@ -244,19 +244,7 @@ float ANonPlayableCharacter::TakeDamage(float InDamageAmount, FDamageEvent const
 
 	float AdjustedDamage = Super::TakeDamage(InDamageAmount, InDamageEvent, InEventInstigator, InDamageCauser);
 
-	IDGameState->OnCharacterReceivedDamage(GetController(), this, Cast<ACharacter>(InDamageCauser), AdjustedDamage);
-
-	FGameplayEffectContextHandle DamageEffectContext = AbilitySystemComponent->MakeEffectContext();
-
-	DamageEffectContext.AddSourceObject(this);
-
-	DamageEffectContext.AddInstigator(InEventInstigator, InDamageCauser);
-
-	FGameplayEffectSpecHandle DamageEffectHandle = AbilitySystemComponent->MakeOutgoingSpec(IDGameState->GetClassData().DamageEffectClass, 1.0f, DamageEffectContext);
-
-	DamageEffectHandle.Data->SetSetByCallerMagnitude(FGameplayTag::RequestGameplayTag(FName("Data.Damage")), -AdjustedDamage);
-
-	FActiveGameplayEffectHandle ActiveEffectHandle = AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
+	AbilitySystemComponent->TakeDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
 
 	return AdjustedDamage;
 }

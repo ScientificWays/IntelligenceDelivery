@@ -8,7 +8,7 @@
 
 UIDGA_Base::UIDGA_Base()
 {
-	TArray<FGameplayTag> BlockTags = { FGameplayTag::RequestGameplayTag(FName("Effect.BlockAll")), FGameplayTag::RequestGameplayTag(FName("State.Ghost")), FGameplayTag::RequestGameplayTag(FName("State.Stumbled")), FGameplayTag::RequestGameplayTag(FName("State.Captured")) };
+	TArray<FGameplayTag> BlockTags = { FGameplayTag::RequestGameplayTag(FName("Effect.BlockActivation.All")), FGameplayTag::RequestGameplayTag(FName("State.Ghost")), FGameplayTag::RequestGameplayTag(FName("State.Stumbled")), FGameplayTag::RequestGameplayTag(FName("State.Captured")) };
 
 	ActivationBlockedTags.AppendTags(FGameplayTagContainer::CreateFromArray(BlockTags));
 

@@ -31,7 +31,7 @@ protected:
 //~ Begin Attributes
 public:
 
-	UPROPERTY(ReplicatedUsing = OnRep_RestorableHealth, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_RestorableHealth", BlueprintReadOnly)
 	FGameplayAttributeData RestorableHealth;
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, RestorableHealth)
 
@@ -47,19 +47,19 @@ public:
 	FGameplayAttributeData RestoreCooldown;
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, RestoreCooldown)
 
-	UPROPERTY(ReplicatedUsing = OnRep_MaxWalkSpeed, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_MaxWalkSpeed", BlueprintReadOnly)
 	FGameplayAttributeData MaxWalkSpeed;
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, MaxWalkSpeed)
 		
-	UPROPERTY(ReplicatedUsing = OnRep_MaxWalkSpeedCrouched, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_MaxWalkSpeedCrouched", BlueprintReadOnly)
 	FGameplayAttributeData MaxWalkSpeedCrouched;
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, MaxWalkSpeedCrouched)
 
-	UPROPERTY(ReplicatedUsing = OnRep_MaxAcceleration, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_MaxAcceleration", BlueprintReadOnly)
 	FGameplayAttributeData MaxAcceleration;
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, MaxAcceleration)
 		
-	UPROPERTY(ReplicatedUsing = OnRep_BrakingDecelerationWalking, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_BrakingDecelerationWalking", BlueprintReadOnly)
 	FGameplayAttributeData BrakingDecelerationWalking;
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, BrakingDecelerationWalking)
 		
@@ -77,25 +77,29 @@ public:
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, MoveSpeedCrouchedBase)
 	//~
 
-	//UPROPERTY(ReplicatedUsing = OnRep_SprintEnergy, BlueprintReadOnly)
+	//UPROPERTY(ReplicatedUsing = "OnRep_SprintEnergy", BlueprintReadOnly)
 	//FGameplayAttributeData SprintEnergy;
 	//ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, SprintEnergy)
 
-	UPROPERTY(ReplicatedUsing = OnRep_GravityScale, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_GravityScale", BlueprintReadOnly)
 	FGameplayAttributeData GravityScale;
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, GravityScale)
 
-	UPROPERTY(ReplicatedUsing = OnRep_AirControl, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_AirControl", BlueprintReadOnly)
 	FGameplayAttributeData AirControl;
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, AirControl)
 
-	UPROPERTY(ReplicatedUsing = OnRep_InteractSpeedMul, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_InteractSpeedMul", BlueprintReadOnly)
 	FGameplayAttributeData InteractSpeedMul;
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, InteractSpeedMul)
 
-	UPROPERTY(ReplicatedUsing = OnRep_ItemSwitchSpeedMul, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_ItemSwitchSpeedMul", BlueprintReadOnly)
 	FGameplayAttributeData ItemSwitchSpeedMul;
 	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, ItemSwitchSpeedMul)
+
+	UPROPERTY(ReplicatedUsing = "OnRep_MeleeDamageMul", BlueprintReadOnly)
+	FGameplayAttributeData MeleeDamageMul;
+	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Character, MeleeDamageMul)
 //~ End Attributes
 
 //~ Begin Replication
@@ -130,5 +134,8 @@ protected:
 
 	UFUNCTION()
 	virtual void OnRep_ItemSwitchSpeedMul(const FGameplayAttributeData& InOldItemSwitchSpeedMul);
+
+	UFUNCTION()
+	virtual void OnRep_MeleeDamageMul(const FGameplayAttributeData& InOldMeleeDamageMul);
 //~ End Replication
 };

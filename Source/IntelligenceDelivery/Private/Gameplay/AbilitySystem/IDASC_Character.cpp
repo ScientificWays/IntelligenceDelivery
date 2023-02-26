@@ -27,9 +27,10 @@ UIDASC_Character::UIDASC_Character()
 	MaxRelevantItemNum = 5;
 
 	AbilityItemTag = FGameplayTag::RequestGameplayTag("Ability.Item");
-	BlockItemTag = FGameplayTag::RequestGameplayTag("Effect.BlockItem");
+	BlockActivationItemTag = FGameplayTag::RequestGameplayTag("Effect.BlockActivation.Item");
 	AimingTag = FGameplayTag::RequestGameplayTag("State.Aiming");
 	ReloadingTag = FGameplayTag::RequestGameplayTag("State.Reloading");
+	FlashlightOnTag = FGameplayTag::RequestGameplayTag("State.FlashlightOn");
 
 	InventoryType = EInventoryType::Array;
 }
@@ -94,7 +95,7 @@ void UIDASC_Character::OnRegister()
 
 	AirControlChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetAirControlAttribute()).AddUObject(this, &UIDASC_Character::OnAirControlChanged);
 
-	RegisterGameplayTagEvent(FGameplayTag::RequestGameplayTag(FName("State.FlashlightOn")), EGameplayTagEventType::NewOrRemoved).AddUObject(this, &UIDASC_Character::OnFlashlightOnTagChanged);
+	RegisterGameplayTagEvent(FlashlightOnTag, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &UIDASC_Character::OnFlashlightOnTagChanged);
 }
 //~ End Initialize
 
@@ -203,6 +204,26 @@ void UIDASC_Character::OnAirControlChanged(const FOnAttributeChangeData& InData)
 }
 //~ End Attributes
 
+//~ Begin Damage
+void UIDASC_Character::PostTakeDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) // UIDASC_Base
+{
+	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+
+	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+	check(IDGameState);
+
+	if (bBlocked)
+	{
+		IDGameState->OnCharacterBlockedDamage(OwnerController, OwnerCharacter, InDamage);
+	}
+	else
+	{
+		IDGameState->OnCharacterReceivedDamage(OwnerController, OwnerCharacter, Cast<ACharacter>(InSource), InDamage);
+	}
+}
+//~ End Damage
+
 //~ Begin ViewTarget
 void UIDASC_Character::NotifyBecomeViewTarget(APlayerController* InPlayerController) // UIDASC_Base
 {
@@ -274,7 +295,7 @@ void UIDASC_Character::SetInventoryDisable(const bool bNewState)
 
 	if (bInventoryLock)
 	{
-		SetLooseGameplayTagCount(BlockItemTag, 1);
+		SetLooseGameplayTagCount(BlockActivationItemTag, 1);
 
 		if (UFirstPersonMeshComponent* FirstPersonArms = CharacterInterface->GetFirstPersonArms())
 		{
@@ -288,7 +309,7 @@ void UIDASC_Character::SetInventoryDisable(const bool bNewState)
 	}
 	else
 	{
-		SetLooseGameplayTagCount(BlockItemTag, 0);
+		SetLooseGameplayTagCount(BlockActivationItemTag, 0);
 
 		OnSwitchActiveItem(InventoryData.ActiveSlotIndex, InventoryData.ActiveSlotIndex);
 	}
@@ -869,7 +890,7 @@ void UIDASC_Character::InputItemSwitchDirect(const FInputActionInstance& InActio
 bool UIDASC_Character::HolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
 {
 	// Do not do anything when index is invalid, trying to select active slot or items are blocked
-	if (!InventoryData.SlotArray.IsValidIndex(InSlotIndex) || InventoryData.ActiveSlotIndex == InSlotIndex || GetGameplayTagCount(BlockItemTag) > 0)
+	if (!InventoryData.SlotArray.IsValidIndex(InSlotIndex) || InventoryData.ActiveSlotIndex == InSlotIndex || GetGameplayTagCount(BlockActivationItemTag) > 0)
 	{
 		return false;
 	}
@@ -887,7 +908,7 @@ void UIDASC_Character::ServerHolsterAndSwitchActiveItem_Implementation(int32 InS
 	check(GetOwnerRole() == ENetRole::ROLE_Authority);
 
 	// Do not do anything when index is invalid, trying to select active slot or items are blocked
-	if (!InventoryData.SlotArray.IsValidIndex(InSlotIndex) || InventoryData.ActiveSlotIndex == InSlotIndex || GetGameplayTagCount(BlockItemTag) > 0)
+	if (!InventoryData.SlotArray.IsValidIndex(InSlotIndex) || InventoryData.ActiveSlotIndex == InSlotIndex || GetGameplayTagCount(BlockActivationItemTag) > 0)
 	{
 		return;
 	}

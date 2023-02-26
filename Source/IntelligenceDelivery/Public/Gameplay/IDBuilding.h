@@ -53,6 +53,7 @@ public:
 	UAbilitySystemComponent* GetAbilitySystemComponent() const override; // IAbilitySystemInterface
 	
 protected:
+	virtual float TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) override; // AActor
 
 	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	class UIDASC_Building* AbilitySystemComponent;

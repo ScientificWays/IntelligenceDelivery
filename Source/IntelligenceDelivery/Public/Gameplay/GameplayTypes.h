@@ -304,23 +304,17 @@ struct FMeleeBlockData
 	UPROPERTY(Category = "Parry", EditDefaultsOnly, BlueprintReadOnly)
 	FCharacterMontageData ParryMontageData;
 	
-	UPROPERTY(Category = "Parry", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float ParryDelay;
+	UPROPERTY(Category = "Parry", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayEffect> ParryOwnerEffect;
+	
+	UPROPERTY(Category = "Parry", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayEffect> ParryTargetEffect;
 	
 	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float RiposteDuration;
+	float RiposteActivationMaxDelay;
 	
-	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float RiposteDamageMultiplier;
-	
-	UPROPERTY(Category = "Deflect", EditDefaultsOnly, BlueprintReadOnly)
-	FCharacterMontageData DeflectMontageData;
-	
-	UPROPERTY(Category = "Deflect", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> DeflectOwnerEffect;
-	
-	UPROPERTY(Category = "Deflect", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> DeflectTargetEffect;
+	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayEffect> RiposteOwnerEffect;
 };
 
 USTRUCT(BlueprintType)
@@ -430,23 +424,23 @@ struct FShoveData
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = Shove, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Shove", EditDefaultsOnly, BlueprintReadOnly)
 	FCharacterMontageData ShoveMontageData;
-	
-	UPROPERTY(Category = Shove, EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> ShoveStumbleEffect;
 
-	UPROPERTY(Category = Shove, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Shove", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float ShoveDelay;
 
-	UPROPERTY(Category = Shove, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "Shove", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
 	float ShoveRange;
 
-	UPROPERTY(Category = Shove, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float ShoveStumbleDuration;
-
-	UPROPERTY(Category = Shove, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Shove", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float PostShoveCooldown;
+
+	UPROPERTY(Category = "Stumble", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float StumbleDuration;
+	
+	UPROPERTY(Category = "Stumble", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayEffect> StumbleEffect;
 };
 
 UENUM(BlueprintType)
