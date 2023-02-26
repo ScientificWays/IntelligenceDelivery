@@ -141,10 +141,10 @@ protected:
 	FDelegateHandle GravityScaleChangedDelegateHandle;
 	FDelegateHandle AirControlChangedDelegateHandle;
 //~ End Attributes
-
+	
 //~ Begin Damage
 protected:
-	//virtual bool TakeDamage(float& InOutDamageAmount, );
+	virtual void PostTakeDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) override; // UIDASC_Base
 //~ End Damage
 
 //~ Begin ViewTarget
@@ -383,24 +383,6 @@ protected:
 	FGameplayAbilitySpecHandle ShoveAbilityHandle;
 //~ End Abilities
 	
-//~ Begin Cached
-public:
-
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	ACharacter* OwnerCharacter;
-
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	TScriptInterface<class ICharacterInterface> CharacterInterface;
-//~ End Cached
-
-//~ Begin Tags
-public:
-	FGameplayTag AbilityItemTag;
-	FGameplayTag BlockItemTag;
-	FGameplayTag AimingTag;
-	FGameplayTag ReloadingTag;
-//~ End Tags
-
 //~ Begin Flashlight
 public:
 
@@ -440,4 +422,23 @@ protected:
 	UFUNCTION()
 	bool GetAheadObstacleData(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData);
 //~ End AdvancedMovement
+	
+//~ Begin Cached
+public:
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	ACharacter* OwnerCharacter;
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TScriptInterface<class ICharacterInterface> CharacterInterface;
+//~ End Cached
+
+//~ Begin Tags
+public:
+	FGameplayTag AbilityItemTag;
+	FGameplayTag BlockActivationItemTag;
+	FGameplayTag AimingTag;
+	FGameplayTag ReloadingTag;
+	FGameplayTag FlashlightOnTag;
+//~ End Tags
 };

@@ -589,6 +589,23 @@ void AIDGameState::OnCharacterReceivedDamage(AController* InTargetController, AC
 	}
 }
 
+void AIDGameState::OnCharacterBlockedDamage(AController* InTargetController, ACharacter* InTargetCharacter, float InBlockedDamage)
+{
+	check(HasAuthority() && InTargetCharacter);
+
+	TScriptInterface<ICharacterInterface> TargetCharacterInterface = InTargetCharacter;
+
+	check(TargetCharacterInterface);
+
+	if (InTargetController)
+	{
+		if (AIDPlayerState* TargetPlayerState = Cast<AIDPlayerState>(InTargetController->PlayerState))
+		{
+			TargetPlayerState->AddStatValue(FName(TEXT("BlockedDamage")), InBlockedDamage);
+		}
+	}
+}
+
 void AIDGameState::OnCharacterDie(AController* InDiedController, ACharacter* InDiedCharacter, ACharacter* InInstigatorCharacter)
 {
 	check(HasAuthority());

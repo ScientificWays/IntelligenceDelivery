@@ -133,10 +133,13 @@ public:
 //~ Begin Events
 public:
 	
-	UFUNCTION(Category = "Events", BlueprintCallable)
+	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnCharacterReceivedDamage(AController* InTargetController, ACharacter* InTargetCharacter, ACharacter* InInstigatorCharacter, float InReceivedDamage);
+	
+	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
+	void OnCharacterBlockedDamage(AController* InTargetController, ACharacter* InTargetCharacter, float InBlockedDamage);
 
-	UFUNCTION(Category = "Events", BlueprintCallable)
+	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnCharacterDie(AController* InDiedController, ACharacter* InDiedCharacter, ACharacter* InInstigatorCharacter);
 	
 	UFUNCTION(Category = "Events", NetMulticast, Unreliable, BlueprintCallable, BlueprintCosmetic)

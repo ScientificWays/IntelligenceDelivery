@@ -6,14 +6,16 @@
 #include "Framework/IDGameState.h"
 
 #include "Gameplay/IDItem.h"
+#include "Gameplay/IDPreview.h"
 #include "Gameplay/IDBuilding.h"
 #include "Gameplay/IDSupplyBag.h"
-#include "Gameplay/IDPreview.h"
+#include "Gameplay/DamageType_Melee.h"
+#include "Gameplay/DamageType_Bullet.h"
 #include "Gameplay/AbilitySystem/IDGA_Base.h"
 #include "Gameplay/Characters/PlayableCharacter.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 #include "Gameplay/Characters/NonPlayableCharacter.h"
-#include "Gameplay/AbilitySystem/IDAttributeSet_Base.h"
+#include "Gameplay/AbilitySystem/IDAttributeSet_Character.h"
 
 #include "Camera/IDPlayerCameraManager.h"
 
@@ -402,7 +404,7 @@ FGameplayEffectSpecHandle& UGameplayFunctionLibrary::SetGameplayEffectPeriod(FGa
 	return InEffectHandle;
 }
 
-void UGameplayFunctionLibrary::TryApplyTraceShootDamage(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData)
+void UGameplayFunctionLibrary::TryApplyBulletDamage(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData)
 {
 	if (InShootingASC == nullptr)
 	{
@@ -445,38 +447,39 @@ void UGameplayFunctionLibrary::TryApplyTraceShootDamage(UIDASC_Base* InShootingA
 
 		DirectionVector.Normalize();
 
-		UGameplayFunctionLibrary::ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, DirectionVector, InHitResult, ShootingController, UDamageType::StaticClass());
+		UGameplayFunctionLibrary::ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, DirectionVector, InHitResult, ShootingController, UDamageType_Bullet::StaticClass());
 	}
 }
 
-void UGameplayFunctionLibrary::TryApplyShove(ACharacter* InShovingCharacter, const FHitResult& InHitResult, const FShoveData& InShoveData)
-{
-	AActor* HitActor = InHitResult.GetActor();
-
-	if (UAbilitySystemComponent* TargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(HitActor))
-	{
-		if (UAbilitySystemComponent* ShoverASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(InShovingCharacter))
-		{
-			FGameplayEffectSpecHandle TargetEffectHandle = TargetASC->MakeOutgoingSpec(InShoveData.ShoveStumbleEffect, 1.0f, TargetASC->MakeEffectContext());
-
-			TargetEffectHandle.Data->SetSetByCallerMagnitude(FGameplayTag::RequestGameplayTag(FName("Data.Duration")), InShoveData.ShoveStumbleDuration);
-
-			TargetASC->ApplyGameplayEffectSpecToSelf(*TargetEffectHandle.Data, ShoverASC->GetPredictionKeyForNewAction());
-		}
-	}
-}
-
-void UGameplayFunctionLibrary::TryApplyMeleeDamage(ACharacter* InSwingingCharacter, const FHitResult& InHitResult, const FMeleeData& InMeleeData)
+void UGameplayFunctionLibrary::TryApplyMeleeDamage(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData)
 {
 	AActor* HitActor = InHitResult.GetActor();
 
 	if (HitActor && HitActor->CanBeDamaged())
 	{
-		FVector DirectionVector = InSwingingCharacter->GetActorLocation() - HitActor->GetActorLocation();
+		const UIDAttributeSet_Character* AttributeSet = InSwingingASC->GetAttributeSet<UIDAttributeSet_Character>();
+
+		check(AttributeSet);
+
+		float FinalDamage = InMeleeData.SwingDamage * AttributeSet->GetMeleeDamageMul();
+
+		ACharacter* SwingingCharacter = InSwingingASC->OwnerCharacter;
+
+		FVector DirectionVector = SwingingCharacter->GetActorLocation() - HitActor->GetActorLocation();
 
 		DirectionVector.Normalize();
 
-		UGameplayFunctionLibrary::ApplyPointDamage(InSwingingCharacter, HitActor, InMeleeData.SwingDamage, DirectionVector, InHitResult, InSwingingCharacter->GetController(), UDamageType::StaticClass());
+		UGameplayFunctionLibrary::ApplyPointDamage(SwingingCharacter, HitActor, FinalDamage, DirectionVector, InHitResult, SwingingCharacter->GetController(), UDamageType_Melee::StaticClass());
+	}
+}
+
+void UGameplayFunctionLibrary::TryApplyShove(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData)
+{
+	AActor* HitActor = InHitResult.GetActor();
+
+	if (UIDASC_Base* TargetASC = Cast<UIDASC_Base>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(HitActor)))
+	{
+		TargetASC->TakeShove(InShoveData.StumbleDuration, InShoveData.StumbleEffect, InShovingASC);
 	}
 }
 
@@ -818,6 +821,17 @@ void UGameplayFunctionLibrary::AddControllerViewRotation(AController* InControll
 	//PlayerCameraManager->LimitViewRotation(NewRotation);
 
 	InController->SetControlRotation(OldRotation + InDeltaRotation);
+}
+
+void UGameplayFunctionLibrary::TurnControllerViewRotationToLocation(AController* InController, const FVector& InTargetLocation, float InAlpha)
+{
+	FVector CurrentLocation; FRotator CurrentRotation;
+
+	InController->GetActorEyesViewPoint(CurrentLocation, CurrentRotation);
+
+	FQuat NewQuat = FQuat::Slerp(FQuat(CurrentRotation), (InTargetLocation - CurrentLocation).ToOrientationQuat(), InAlpha);
+
+	InController->SetControlRotation(FRotator(NewQuat));
 }
 //~ End Animation
 

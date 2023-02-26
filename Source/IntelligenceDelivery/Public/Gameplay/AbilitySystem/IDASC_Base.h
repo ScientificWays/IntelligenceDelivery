@@ -11,6 +11,8 @@
 #include "IDASC_Base.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCooldownInfoChangedSignature, class UIDGA_Base*, InAbility);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOnDamageEventSignature, float, InDamage, TSubclassOf<UDamageType>, InDamageTypeClass, AController*, InInstigator, AActor*, InSource);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnShoveEventSignature, float, InDuration, TSubclassOf<UGameplayEffect>, InStumbleEffect, class UIDASC_Character*, InShovingASC);
 
 /**
  * 
@@ -64,10 +66,34 @@ private:
 //~ End Attributes
 	
 //~ Begin Damage
+public:
+	
+	UPROPERTY(Category = "Damage", BlueprintAssignable)
+	FOnDamageEventSignature OnDamageTaken;
+
+	UPROPERTY(Category = "Damage", BlueprintAssignable)
+	FOnDamageEventSignature OnDamageBlocked;
+
+	void TakeDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
 protected:
-	//virtual bool ShouldTakeDamage();
-	//virtual bool TakeDamage(float& InOutDamageAmount, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
+	virtual bool TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
+	virtual void PostTakeDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) {};
 //~ End Damage
+
+//~ Begin Shove
+public:
+	
+	UPROPERTY(Category = "Shove", BlueprintAssignable)
+	FOnShoveEventSignature OnShoveTaken;
+
+	UPROPERTY(Category = "Shove", BlueprintAssignable)
+	FOnShoveEventSignature OnShoveBlocked;
+
+	void TakeShove(float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC);
+protected:
+	virtual bool TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC);
+	virtual void PostTakeShove(const bool bBlocked, float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC) {};
+//~ End Shove
 
 //~ Begin ViewTarget
 public:
@@ -186,6 +212,9 @@ public:
 
 //~ Begin Tags
 protected:
+	FGameplayTag BlockAttackBulletTag;
+	FGameplayTag BlockAttackMeleeTag;
+	FGameplayTag BlockAttackShoveTag;
 	FGameplayTag DurationTag;
 	FGameplayTag InputReloadCancelTag;
 //~ End Tags

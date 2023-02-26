@@ -2,17 +2,24 @@
 
 #include "Gameplay/AbilitySystem/IDASC_Base.h"
 
+#include "Framework/IDGameState.h"
 #include "Framework/IDPlayerController.h"
 
-#include "Gameplay/IDBuilding.h"
 #include "Gameplay/IDPreview.h"
+#include "Gameplay/IDBuilding.h"
+#include "Gameplay/DamageType_Melee.h"
+#include "Gameplay/DamageType_Bullet.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/AbilitySystem/IDASC_Character.h"
 #include "Gameplay/AbilitySystem/IDAttributeSet_Base.h"
 
 UIDASC_Base::UIDASC_Base()
 {
 	AttributeSetClass = UIDAttributeSet_Base::StaticClass();
 
+	BlockAttackBulletTag = FGameplayTag::RequestGameplayTag("Effect.BlockAttack.Bullet");
+	BlockAttackMeleeTag = FGameplayTag::RequestGameplayTag("Effect.BlockAttack.Melee");
+	BlockAttackShoveTag = FGameplayTag::RequestGameplayTag("Effect.BlockAttack.Shove");
 	DurationTag = FGameplayTag::RequestGameplayTag("Data.Duration");
 	InputReloadCancelTag = FGameplayTag::RequestGameplayTag("Ability.InputReloadCancel");
 }
@@ -80,6 +87,91 @@ void UIDASC_Base::SetHealthAttribute(float InNewHealth)
 	SetNumericAttributeBase(AttributeSet->GetHealthAttribute(), InNewHealth);
 }
 //~ End Attributes
+
+//~ Begin Damage
+void UIDASC_Base::TakeDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
+{
+	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+
+	const bool bBlocked = TryBlockDamage(InDamage, InDamageTypeClass, InInstigator, InSource);
+
+	if (bBlocked)
+	{
+		OnDamageBlocked.Broadcast(InDamage, InDamageTypeClass, InInstigator, InSource);
+	}
+	else
+	{
+		FGameplayEffectContextHandle DamageEffectContext = MakeEffectContext();
+
+		DamageEffectContext.AddSourceObject(this);
+
+		DamageEffectContext.AddInstigator(InInstigator, InSource);
+
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+
+		check(IDGameState);
+
+		FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(IDGameState->GetClassData().DamageEffectClass, 1.0f, DamageEffectContext);
+
+		DamageEffectHandle.Data->SetSetByCallerMagnitude(FGameplayTag::RequestGameplayTag(FName("Data.Damage")), -InDamage);
+
+		ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
+
+		OnDamageTaken.Broadcast(InDamage, InDamageTypeClass, InInstigator, InSource);
+	}
+	PostTakeDamage(bBlocked, InDamage, InDamageTypeClass, InInstigator, InSource);
+}
+
+bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
+{
+	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+
+	if (HasMatchingGameplayTag(BlockAttackBulletTag) && InDamageTypeClass == UDamageType_Bullet::StaticClass())
+	{
+		return true;
+	}
+	else if (HasMatchingGameplayTag(BlockAttackMeleeTag) && InDamageTypeClass == UDamageType_Melee::StaticClass())
+	{
+		return true;
+	}
+	return false;
+}
+//~ End Damage
+
+//~ Begin Shove
+void UIDASC_Base::TakeShove(float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, UIDASC_Character* InShovingASC)
+{
+	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+
+	const bool bBlocked = TryBlockShove(InStumbleDuration, InStumbleEffect, InShovingASC);
+
+	if (bBlocked)
+	{
+		OnShoveBlocked.Broadcast(InStumbleDuration, InStumbleEffect, InShovingASC);
+	}
+	else
+	{
+		FGameplayEffectSpecHandle StumbleEffectHandle = MakeOutgoingSpec(InStumbleEffect, 1.0f, MakeEffectContext());
+
+		StumbleEffectHandle.Data->SetSetByCallerMagnitude(DurationTag, InStumbleDuration);
+
+		ApplyGameplayEffectSpecToSelf(*StumbleEffectHandle.Data, InShovingASC->GetPredictionKeyForNewAction());
+
+		OnShoveTaken.Broadcast(InStumbleDuration, InStumbleEffect, InShovingASC);
+	}
+}
+
+bool UIDASC_Base::TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, UIDASC_Character* InShovingASC)
+{
+	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+
+	if (HasMatchingGameplayTag(BlockAttackShoveTag))
+	{
+		return true;
+	}
+	return false;
+}
+//~ End Shove
 
 //~ Begin Animations
 //~ End Animations
