@@ -310,11 +310,17 @@ struct FMeleeBlockData
 	UPROPERTY(Category = "Parry", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayEffect> ParryTargetEffect;
 	
+	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly)
+	TArray<FMeleePatternData> RipostePatternArray;
+	
 	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float RiposteActivationMaxDelay;
 	
 	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayEffect> RiposteOwnerEffect;
+	
+	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayEffect> RiposteTargetEffect;
 };
 
 USTRUCT(BlueprintType)
@@ -338,7 +344,7 @@ struct FMeleeData : public FTableRowBase
 	float PostSwingDelay;
 	
 	UPROPERTY(Category = "Patterns", EditDefaultsOnly, BlueprintReadOnly)
-	TArray<FMeleePatternData> TracePatternArray;
+	TArray<FMeleePatternData> PatternArray;
 	
 	UPROPERTY(Category = "Block", EditDefaultsOnly, BlueprintReadOnly)
 	FMeleeBlockData BlockData;
