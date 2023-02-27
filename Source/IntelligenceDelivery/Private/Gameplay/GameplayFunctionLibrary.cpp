@@ -457,6 +457,18 @@ void UGameplayFunctionLibrary::TryApplyMeleeDamage(UIDASC_Character* InSwingingA
 
 	if (HitActor && HitActor->CanBeDamaged())
 	{
+		if (InSwingingASC->HasMatchingGameplayTag(FGameplayTag::RequestGameplayTag("State.Riposting")))
+		{
+			if (InMeleeData.BlockData.RiposteTargetEffect)
+			{
+				if (UAbilitySystemComponent* TargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(HitActor))
+				{
+					FGameplayEffectSpecHandle RiposteTargetEffectHandle = TargetASC->MakeOutgoingSpec(InMeleeData.BlockData.RiposteTargetEffect, 1.0f, TargetASC->MakeEffectContext());
+
+					TargetASC->ApplyGameplayEffectSpecToSelf(*RiposteTargetEffectHandle.Data);
+				}
+			}
+		}
 		const UIDAttributeSet_Character* AttributeSet = InSwingingASC->GetAttributeSet<UIDAttributeSet_Character>();
 
 		check(AttributeSet);

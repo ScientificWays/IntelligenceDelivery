@@ -16,24 +16,28 @@ class INTELLIGENCEDELIVERY_API UIDCheatManager : public UCheatManager
 {
 	GENERATED_BODY()
 
-	UFUNCTION(exec, BlueprintCallable, Category = Game)
+//~ Begin Game
+public:
+
+	UFUNCTION(Exec, BlueprintCallable, Category = "Game")
 	virtual void Give(FString InItemNameString);
 
-	UFUNCTION(exec, BlueprintCallable, Category = Game)
+	UFUNCTION(Exec, BlueprintCallable, Category = "Game")
 	virtual void Spawn(FString InTypeString, FString InNameString, FString InTeamString);
 	
-	UFUNCTION(exec, BlueprintCallable, Category = Game)
+	UFUNCTION(Exec, BlueprintCallable, Category = "Game")
 	virtual void RespawnAsClass(FString InClassString);
 	
-	UFUNCTION(exec, BlueprintCallable, Category = Game)
+	UFUNCTION(Exec, BlueprintCallable, Category = "Game")
 	virtual void RespawnTeam(FString InTeamString);
 	
-	UFUNCTION(exec, BlueprintCallable, Category = Game)
+	UFUNCTION(Exec, BlueprintCallable, Category = "Game")
 	virtual void UnGhostAllPlayerCharacters();
 
-	UFUNCTION(exec, BlueprintCallable, Category = Game)
+	UFUNCTION(Exec, BlueprintCallable, Category = "Game")
 	virtual void SpawnNPCSquad(FString InTypeString, FString InSizeString, FString InSpawnPointTagString, FString InMaxSpawnPointsString);
 	
-	UFUNCTION(exec, BlueprintCallable, Category = "Properties")
+	UFUNCTION(Exec, BlueprintCallable, Category = "Game")
 	virtual void DebugTeleport(FString InLabelString, FString InOptionsString);
+//~ End Game
 };
