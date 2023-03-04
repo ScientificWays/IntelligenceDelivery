@@ -15,7 +15,6 @@
 
 class UCrowdFollowingComponent;
 class UCrowdManager;
-struct FAIGridPoint;
 
 /**
  * 
@@ -92,7 +91,7 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
 	class UAISenseConfig_Hearing* HearingConfig;
 
-	FAIGridPoint* StoredAIGridPoint;
+	FVector StoredAIGridPoint;
 
 	class ASquadHint_Defence* StoredDefenceTarget;
 

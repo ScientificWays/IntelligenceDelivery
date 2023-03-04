@@ -229,6 +229,10 @@ void ANonPlayableCharacter::OnDie()
 
 	AController* DiedController = GetController();
 
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(DiedController))
+	{
+		IDAIController->CrowdManager->RemoveCrowdPawn(this);
+	}
 	IDGameState->OnCharacterDie(DiedController, this, LastHitBy ? LastHitBy->GetPawn<ACharacter>() : nullptr);
 	
 	OnDieDelegate.Broadcast();

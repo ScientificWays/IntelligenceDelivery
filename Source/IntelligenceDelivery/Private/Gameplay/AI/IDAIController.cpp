@@ -64,6 +64,8 @@ void AIDAIController::BeginPlay() // AActor
 	UpdateAIDisabled();
 
 	CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+
+	check(CrowdManager);
 }
 
 void AIDAIController::Tick(float InDeltaTime) // AActor

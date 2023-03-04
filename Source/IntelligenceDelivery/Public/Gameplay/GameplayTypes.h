@@ -662,20 +662,6 @@ struct FNPCTypeData : public FTableRowBase
 	TArray<FName> ItemArray;
 };
 
-USTRUCT(BlueprintType)
-struct FAIGridPoint
-{
-	GENERATED_BODY()
-	
-	UPROPERTY(BlueprintReadWrite)
-	FVector Location;
-	
-	UPROPERTY(BlueprintReadWrite)
-	TObjectPtr<APawn> HolderPawn;
-
-	FAIGridPoint(FVector InLocation = FVector::ZeroVector) : Location(InLocation), HolderPawn(nullptr) {}
-};
-
 UENUM(BlueprintType)
 enum class EBattlefieldZoneType : uint8
 {
@@ -683,9 +669,29 @@ enum class EBattlefieldZoneType : uint8
 	TeamZone,
 	Front,
 	Rear,
-	Flank,
-	Over,
-	Under
+	Flank
+};
+
+template<typename VertexType>
+struct FVertexData
+{
+	FVertexData() {}
+
+	FVertexData(VertexType& InVertex) : Vertex(InVertex) {}
+
+	VertexType Vertex;
+};
+
+template<typename FirstVertexType, typename SecondVertexType>
+struct FLinkData
+{
+	FLinkData() {}
+
+	FLinkData(FirstVertexType& InFirstVertex, SecondVertexType& InSecondVertex) : FirstVertex(InFirstVertex), SecondVertex(InSecondVertex) {}
+
+	FirstVertexType FirstVertex;
+
+	SecondVertexType SecondVertex;
 };
 
 USTRUCT(BlueprintType)

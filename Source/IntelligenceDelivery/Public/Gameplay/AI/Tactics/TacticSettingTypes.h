@@ -71,9 +71,6 @@ struct FDistanceFilter
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "ContextType == EContextType::OtherGroup"))
 	int32 OtherGroupIndex;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "ContextType == EContextType::EnemyTeam"))
-	FName EnemyTeamName;
-
 	//UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "ContextType == EContextType::Custom"))
 	//Custom contecst subclass
 
@@ -101,6 +98,9 @@ struct FGroupTacticAction
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	EGroupTacticActionType GroupTacticActionType;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::DefaultBehaviour || GroupTacticActionType == EGroupTacticActionType::Shoot"))
+	float MinExecutionTime;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
 	EMoveToTargetType MoveToTargetType;
 
@@ -124,7 +124,7 @@ struct FGroupTacticAction
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
 	TArray<FDistanceFilter> DistanceFilterArray;
 
-	UPROPERTY(Category = "Acceptable directions", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
+	/*UPROPERTY(Category = "Acceptable directions", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
 	bool bForward = true;
 
 	UPROPERTY(Category = "Acceptable directions", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
@@ -134,7 +134,7 @@ struct FGroupTacticAction
 	bool bLeftward = true;
 
 	UPROPERTY(Category = "Acceptable directions", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	bool bRightward = true;
+	bool bRightward = true;*/
 };
 
 // Each row is complex of actions for separate groups

@@ -1,0 +1,129 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+#include "Engine/DeveloperSettings.h"
+#include "IDCrowdManagerSettings.generated.h"
+
+USTRUCT(BlueprintType)
+struct FAIGridParams
+{
+	GENERATED_BODY()
+
+	FAIGridParams() : GridSize((HalfSize * 2) / SpaceBetween), GridSizeSquared(GridSize * GridSize) {}
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float HalfSize = 3500.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float SpaceBetween = 200.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float AverageSpaceBetweenLayers = 1500.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float MinSpaceBetweenLayers = 200.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1", ClampMax = "100"))
+	int32 MaxLayersNum = 4;
+
+	UPROPERTY()
+	int32 GridSize;
+
+	UPROPERTY()
+	int32 GridSizeSquared;
+};
+
+UENUM(BlueprintType)
+enum class EAIGridGebugType : uint8
+{
+	DoNotShow,
+	JustShowGrid,
+	ShowCoverage,
+	ShowBattlefieldZones
+};
+
+UENUM(BlueprintType)
+enum class ECoverageRelationType : uint8
+{
+	ForContextPawn,
+	FromContextPawn
+};
+
+USTRUCT(BlueprintType)
+struct FAIGridDebugSettings
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "AIGrid Gebug Type", EditDefaultsOnly, BlueprintReadOnly)
+	EAIGridGebugType AIGridGebugType;
+
+	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Draw Debug Life Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5", EditCondition = "AIGridGebugType != EAIGridGebugType::DoNotShow"))
+	float DrawDebugLifeTime = 1.0f;
+
+	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Just Show Grid Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::JustShowGrid"))
+	FColor JustShowGridColor = FColor::Green;
+
+	UPROPERTY(Category = "AIGrid | Debug", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
+	ECoverageRelationType CoverageRelationType;
+
+	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Covered AIGridPoint Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
+	FColor CoveredAIGridPointColor = FColor::Red;
+
+	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Uncovered AIGridPoint Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
+	FColor UncoveredAIGridPointColor = FColor::Green;
+};
+
+UCLASS(DisplayName = "ID Crowd Manager", Config = Game)
+class INTELLIGENCEDELIVERY_API UIDCrowdManagerSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+
+	UIDCrowdManagerSettings() {}
+	
+	UPROPERTY(DisplayName = "AIGrid", EditDefaultsOnly, BlueprintReadOnly)
+	FAIGridDebugSettings AIGridDebugSettings;
+
+	UPROPERTY(DisplayName = "AIGrid", EditDefaultsOnly, BlueprintReadOnly)
+	FAIGridParams AIGridParams;
+
+	UPROPERTY(Category = "AIGrid | Regeneration", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float NewAIGridCenterUpdateDeltaTime = 0.5f;
+
+	// Center here is center of gravity of all attaking pawns with same mass, is like center of the battle
+	UPROPERTY(Category = "AIGrid | Regeneration", DisplayName = "Min Center Displacement To AIGrid Regeneration", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float MinCenterDisplacementToAIGridRegeneration = 700.f;
+
+	UPROPERTY(Category = "AIGrid | Regeneration", DisplayName = "AIGrid Regeneration Min Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "2.0"))
+	float AIGridRegenerationMinDeltaTime = 3.f;
+
+	UPROPERTY(Category = "AIGrid | PathFinding", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
+	float CrowdPawnAndAIGridPointLinkPathFindingResultsUpdateDeltaTime = 1.0f;
+
+	UPROPERTY(Category = "AIGrid | Coverage", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
+	float AIGridPointFromCrowdPawnsCoverageUpdateDeltaTime = 1.0f;
+
+	UPROPERTY(Category = "AIGrid | Coverage", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
+	float AIGridPointForCrowdPawnsCoverageUpdateDeltaTime = 1.0f;
+
+	UPROPERTY(Category = "AIGrid | BattlefieldZoneTypes", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
+	float AIGridPointBattlefieldZoneTypeUpdateDeltaTime = 1.0f;
+
+	UPROPERTY(Category = "CrowdPawns | Validation", DisplayName = "Max Radius For Process Crowd Pawns", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float MaxRadiusForProcessCrowdPawns = 6000.0f;
+
+	UPROPERTY(Category = "CrowdPawns | Validation", DisplayName = "Max Radius For Process Crowd Pawns", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float CrowdPawnsValidationDeltaTime = 5.0f;
+
+	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float TeamZoneRadiusCoefficient = 1.2f;
+
+	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
+	float TryChangeActiveTacticsForCrowdTeamsDeltaTime = 3.0f;
+
+	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
+	float GenerateTacticTaskTryDeltaTime = 0.5;
+};

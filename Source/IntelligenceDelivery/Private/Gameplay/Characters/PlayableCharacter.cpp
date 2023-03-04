@@ -256,6 +256,8 @@ void APlayableCharacter::BeginPlay() // AActor
 	{
 		CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
 
+		check(CrowdManager);
+
 		IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 
 		const FGameStateClassData& GameStateClassData = IDGameState->GetClassData();
@@ -1220,6 +1222,8 @@ void APlayableCharacter::OnDie()
 	IDGameState->OnCharacterDie(GetController(), this, LastHitBy ? LastHitBy->GetPawn<ACharacter>() : nullptr);
 	
 	OnDieDelegate.Broadcast();
+
+	CrowdManager->RemoveCrowdPawn(this);
 
 	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
 	{
