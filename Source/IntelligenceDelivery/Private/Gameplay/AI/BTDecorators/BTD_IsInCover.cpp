@@ -15,37 +15,30 @@ bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerCom
 {
 	if (AIDAIController* OwnerController = Cast<AIDAIController>(OwnerComp.GetAIOwner()))
 	{
-		if (FAIGridPoint* StoredGridPoint = OwnerController->StoredAIGridPoint)
+		if (APawn* OwnerPawn = OwnerController->GetPawn())
 		{
-			if (APawn* OwnerPawn = OwnerController->GetPawn())
+			if (UIDCrowdManager* IDCrowdManager = OwnerController->CrowdManager)
 			{
-				if (OwnerController->CrowdManager)
+				if (TScriptInterface<ITeamInterface> OwnerTeamInterface = OwnerPawn)
 				{
-					if (const FAttackingTeam* OwnerAttackingTeam = OwnerController->CrowdManager->GetAttackingTeam(OwnerPawn))
+					UWorld* World = GetWorld();
+
+					FName OwnerTeamName = OwnerTeamInterface->GetTeamIdentity().TeamName;
+
+					FVector OwnerLocation = OwnerPawn->GetActorLocation();
+
+					TMap<APawn*, FCrowdPawnData>& CrowdPawnDataMap = IDCrowdManager->GetCrowdPawnDataMap();
+
+					for (const TPair<APawn*, FCrowdPawnData>& CrowdPawnDataPair : CrowdPawnDataMap)
 					{
-						const TArray<FAttackingTeam>& AllAttackingTeamArray = OwnerController->CrowdManager->GetAllAttackingTeamArray();
+						if (CrowdPawnDataPair.Value.TeamName == OwnerTeamName) continue;
 
-						if (AllAttackingTeamArray.Num() < 2) return false; 
-
-						UWorld* World = GetWorld();
-
-						FVector OwnerLocation = OwnerPawn->GetActorLocation() + FVector(0.f, 0.f, -30.f);
-
-						for (int32 GroupI = 0; GroupI < AllAttackingTeamArray.Num(); GroupI++)
+						if (!World->LineTraceTestByChannel(CrowdPawnDataPair.Key->GetActorLocation(), OwnerLocation, ECC_OnlyCharacterIgnore))
 						{
-							if (AllAttackingTeamArray[GroupI].TeamName != OwnerAttackingTeam->TeamName)
-							{
-								for (int32 PawnI = 0; PawnI < AllAttackingTeamArray[GroupI].AttackingPawnArray.Num(); PawnI++)
-								{
-									if (!World->LineTraceTestByChannel(OwnerLocation, AllAttackingTeamArray[GroupI].AttackingPawnArray[PawnI]->GetActorLocation(), ECC_OnlyCharacterIgnore))
-									{
-										return false;
-									}
-								}
-							}
+							return false;
 						}
-						return true;
 					}
+					return true;
 				}
 			}
 		}

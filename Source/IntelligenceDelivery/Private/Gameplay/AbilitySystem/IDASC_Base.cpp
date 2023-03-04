@@ -6,6 +6,7 @@
 #include "Framework/IDPlayerController.h"
 
 #include "Gameplay/IDPreview.h"
+#include "Gameplay/AI/IDCrowdManager.h"
 #include "Gameplay/IDBuilding.h"
 #include "Gameplay/DamageType_Melee.h"
 #include "Gameplay/DamageType_Bullet.h"
@@ -42,7 +43,11 @@ void UIDASC_Base::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarAct
 
 void UIDASC_Base::PostSpawnInitialize()
 {
+	UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
 
+	check(CrowdManager);
+
+	CrowdManager->TryAddCrowdPawn(OwnerController->GetPawn());
 }
 
 void UIDASC_Base::OnRegister() // UActorComponent

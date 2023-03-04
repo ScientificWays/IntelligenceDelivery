@@ -13,7 +13,7 @@ UBTS_TakeRelevantAIGridPoint::UBTS_TakeRelevantAIGridPoint()
 
 void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	/*if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
 	{
 		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
 		{
@@ -23,22 +23,22 @@ void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerComp,
 				{
 					APawn* EnemyActor = Cast<APawn>(OwnerBlackboardComponent->GetValueAsObject(LastSeenEnemyActorKey.SelectedKeyName));
 
-					OwnerController->CrowdManager->TryAddAttackingPawn(EnemyActor);
+					FVector RelevantAIGridPoint = OwnerController->CrowdManager->TakeRelevantAIGridPoint(OwnerPawn, bCovered);
 
-					if (const FAIGridPoint* RelevantAIGridPoint = OwnerController->CrowdManager->TakeRelevantAIGridPointForPawn(OwnerPawn, bCovered))
+					if (RelevantAIGridPoint != FVector::ZeroVector)
 					{
 						if (bDrawDebug)
 						{
-							DrawDebugBox(GetWorld(), RelevantAIGridPoint->Location, FVector(25, 25, 10), bCovered ? FColor::Red : FColor::Orange, false, InDeltaSeconds, 1, 10);
+							DrawDebugBox(GetWorld(), RelevantAIGridPoint, FVector(25, 25, 10), bCovered ? FColor::Red : FColor::Orange, false, InDeltaSeconds, 1, 10);
 
-							DrawDebugLine(GetWorld(), RelevantAIGridPoint->Location, OwnerPawn->GetActorLocation(), bCovered ? FColor::Red : FColor::Orange, false, InDeltaSeconds, 0, 5);
+							DrawDebugLine(GetWorld(), RelevantAIGridPoint, OwnerPawn->GetActorLocation(), bCovered ? FColor::Red : FColor::Orange, false, InDeltaSeconds, 0, 5);
 						}
-						OwnerBlackboardComponent->SetValueAsVector(OutAIGridPointKey.SelectedKeyName, RelevantAIGridPoint->Location);
+						OwnerBlackboardComponent->SetValueAsVector(OutAIGridPointKey.SelectedKeyName, RelevantAIGridPoint);
 					}
 				}
 				
 			}
 		}
-	}
+	}*/
 	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
 }
