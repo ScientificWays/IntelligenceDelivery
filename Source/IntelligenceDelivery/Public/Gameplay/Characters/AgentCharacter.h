@@ -44,11 +44,10 @@ protected:
 	void BeginPlay() override; // AActor
 //~ End Initialize
 
-//~ Begin AbilitySystem
+//~ Begin Health
 protected:
-	void UpdateHealthBasedState() override; // APlayableCharacter
-	//~ End APlayableCharacterInterface Interface
-//~ End AbilitySystem
+	virtual void UpdateHealthBasedState() override; // AIDCharacter_Base
+//~ End Health
 
 //~ Begin Movement
 	UPROPERTY(Category = Movement, EditDefaultsOnly, BlueprintReadOnly)

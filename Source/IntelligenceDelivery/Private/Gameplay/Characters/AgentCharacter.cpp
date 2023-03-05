@@ -9,32 +9,17 @@
 #include "Gameplay/AbilitySystem/IDAttributeSet_Character.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 
-#include "Interfaces/ControllerInterface.h"
-
-#include "NavModifierVolume.h"
-
 AAgentCharacter::AAgentCharacter()
 {
 	DefaultCapsuleCollisionProfile = TEXT("PawnA");
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 
-	struct FItemMeshData
-	{
-		USkeletalMeshComponent*& Mesh;
-
-		FName MeshName;
-	};
-
-	/*NavModifierVolume = CreateDefaultSubobject<ANavModifierVolume>(TEXT("NavModifierVolume"));
-	NavModifierVolume->SetupAttachment(RootComponent, TEXT("NavModifierVolume"));*/
+	CharacterType = TEXT("Agent");
 
 	AverageSpeedHealthThreshold = 40.0f;
-
 	SlowSpeedHealthThreshold = 20.0f;
 
 	IncapMaxNum = 3;
-
-	CharacterType = TEXT("Agent");
 }
 
 //~ Begin Initialize
@@ -57,21 +42,21 @@ void AAgentCharacter::BeginPlay() // AActor
 
 	if (HasAuthority())
 	{
-		AbilitySystemComponent->InitInventoryData(5);
+		CharacterASC->InitInventoryData(5);
 
-		AbilitySystemComponent->AddInputAbility(EIDAbilityInputID::Sprint, ScooterAbilityClass);
+		CharacterASC->AddInputAbility(EIDAbilityInputID::Sprint, ScooterAbilityClass);
 	}
 }
 //~ End Initialize
 
-//~ Begin AbilitySystem
-void AAgentCharacter::UpdateHealthBasedState()
+//~ Begin Health
+void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
 {
 	if (!IDGameState)
 	{
 		return;
 	}
-	const UIDAttributeSet_Character* AttributeSet = AbilitySystemComponent->GetAttributeSet<UIDAttributeSet_Character>();
+	const UIDAttributeSet_Character* AttributeSet = CharacterASC->GetAttributeSet<UIDAttributeSet_Character>();
 
 	check(AttributeSet);
 
@@ -85,7 +70,7 @@ void AAgentCharacter::UpdateHealthBasedState()
 	}
 	float NewMoveSpeedMul = 1.0f;
 
-	//UCharacterMovementComponent* MovementComponent = GetCharacterMovement();
+	//UCharacterMovementComponent* BaseCMC = GetCharacterMovement();
 
 	if (CurrentHealth < AverageSpeedHealthThreshold)
 	{
@@ -110,7 +95,7 @@ void AAgentCharacter::UpdateHealthBasedState()
 	}
 	if (HasAuthority() && NewMoveSpeedMul != AttributeSet->GetMoveSpeedMul())
 	{
-		AbilitySystemComponent->SetNumericAttributeBase(AttributeSet->GetMoveSpeedMulAttribute(), NewMoveSpeedMul);
+		CharacterASC->SetNumericAttributeBase(AttributeSet->GetMoveSpeedMulAttribute(), NewMoveSpeedMul);
 	}
 }
-//~ End AbilitySystem
+//~ End Health

@@ -6,7 +6,6 @@
 #include "Framework/Architect.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
-#include "Gameplay/AI/IDAIController.h"
 #include "Framework/IDGameInstance.h"
 #include "Framework/IDLevelScriptActor.h"
 #include "Framework/IDPlayerController.h"
@@ -14,15 +13,16 @@
 
 #include "Gameplay/IDItem.h"
 #include "Gameplay/AI/IDCrowdManager.h"
+#include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/AI/IDNavigationSystem.h"
 #include "Gameplay/Characters/PlayableCharacter.h"
 #include "Gameplay/Characters/NonPlayableCharacter.h"
 #include "Gameplay/Characters/InterceptorCharacter.h"
 
-#include "Mapping/MapSettings.h"
+//#include "Mapping/MapSettings.h"
 #include "Mapping/MapPointSpawn.h"
 #include "Mapping/MappingFunctionLibrary.h"
-#include "Mapping/Volumes/SafeAreaVolume.h"
+//#include "Mapping/Volumes/SafeAreaVolume.h"
 
 #include "Assets/IDAssetManager.h"
 #include "Assets/GameModeDataAsset.h"
@@ -216,25 +216,6 @@ AArchitect* AIDGameMode::SpawnArchitect_Implementation()
 //~ End Procedural
 
 //~ Begin Phases
-const FName& AIDGameMode::GetCurrentPhase() const
-{
-	return IDGameState->CurrentPhase;
-}
-
-void AIDGameMode::SetCurrentPhase(const FName& ToPhase)
-{
-	FName FromPhase = IDGameState->CurrentPhase;
-
-	IDGameState->CurrentPhase = ToPhase;
-
-	IDGameState->OnRep_CurrentPhase();
-
-	if (IDLevelScriptActor)
-	{
-		IDLevelScriptActor->K2_OnPhaseChanged(FromPhase, ToPhase);
-	}
-	OnPhaseChangedDelegate.Broadcast(FromPhase, ToPhase);
-}
 //~ End Phases
 
 //~ Begin Spawning
@@ -404,10 +385,6 @@ APlayableCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlay
 
 	NewCharacter->SetActorLocationAndRotation(StartLocation, StartRotation, false, nullptr, ETeleportType::ResetPhysics);
 
-	if (UIDASC_Character* NewCharacterASC = NewCharacter->GetASC())
-	{
-		NewCharacterASC->PostSpawnInitialize();
-	}
 	if (IDLevelScriptActor)
 	{
 		IDLevelScriptActor->K2_OnPlayerCharacterSpawn(NewCharacter);
@@ -792,7 +769,7 @@ void AIDGameMode::RegisterTeams()
 //~ End Teams
 
 //~ Begin Characters
-float AIDGameMode::K2_AdjustFallDamage_Implementation(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const
+float AIDGameMode::K2_AdjustFallDamage_Implementation(AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const
 {
 	return InDamage;
 }
@@ -881,24 +858,24 @@ bool AIDGameMode::K2_ShouldSpawnItemDrop_Implementation(const FVector& InLocatio
 	return true;
 }
 
-bool AIDGameMode::K2_CanCharacterPickupItem_Implementation(const TScriptInterface<ICharacterInterface>& InCharacterInterface, AIDItem* InItem) const
+bool AIDGameMode::K2_CanCharacterPickupItem_Implementation(AIDCharacter_Base* InCharacter, AIDItem* InItem) const
 {
 	return true;
 }
 
-bool AIDGameMode::K2_CanCharacterUseSupplyBag_Implementation(const TScriptInterface<ICharacterInterface>& InCharacterInterface, AIDSupplyBag* InSupplyBag) const
+bool AIDGameMode::K2_CanCharacterUseSupplyBag_Implementation(AIDCharacter_Base* InCharacter, AIDSupplyBag* InSupplyBag) const
 {
 	return true;
 }
 //~ End Items
 
 //~ Begin Mapping
-bool AIDGameMode::K2_CanCharacterUseButton_Implementation(const TScriptInterface<ICharacterInterface>& InCharacterInterface, AMeshButton* InButton) const
+bool AIDGameMode::K2_CanCharacterUseButton_Implementation(AIDCharacter_Base* InCharacter, AMeshButton* InButton) const
 {
 	return true;
 }
 
-bool AIDGameMode::K2_CanCharacterUseMovableMesh_Implementation(const TScriptInterface<ICharacterInterface>& InCharacterInterface, AMeshMovable_Base* InMovableMesh) const
+bool AIDGameMode::K2_CanCharacterUseMovableMesh_Implementation(AIDCharacter_Base* InCharacter, AMeshMovable_Base* InMovableMesh) const
 {
 	return true;
 }
@@ -929,10 +906,6 @@ bool AIDGameMode::SpawnNPC(const FName& InNPCType, const FVector& InLocation, co
 
 		NPCSet.Add(NPCCharacter);
 
-		if (UIDASC_Character* NPCASC = NPCCharacter->GetASC())
-		{
-			NPCASC->PostSpawnInitialize();
-		}
 		if (Analyst)
 		{
 			Analyst->OnNPCSpawn(NPCCharacter);
@@ -1071,12 +1044,12 @@ float AIDGameMode::K2_AdjustPlayerMoodValue_Implementation(APlayableCharacter* I
 //~ End Mood
 
 //~ Begin Vehicles
-bool AIDGameMode::K2_CanCharacterEnterVehicle_Implementation(const TScriptInterface<ICharacterInterface>& InCharacterInterface, AIDVehicle* InVehicle) const
+bool AIDGameMode::K2_CanCharacterEnterVehicle_Implementation(AIDCharacter_Base* InCharacter, AIDVehicle* InVehicle) const
 {
 	return true;
 }
 
-bool AIDGameMode::K2_CanCharacterLeaveVehicle_Implementation(const TScriptInterface<ICharacterInterface>& InCharacterInterface, AIDVehicle* InVehicle) const
+bool AIDGameMode::K2_CanCharacterLeaveVehicle_Implementation(AIDCharacter_Base* InCharacter, AIDVehicle* InVehicle) const
 {
 	return true;
 }

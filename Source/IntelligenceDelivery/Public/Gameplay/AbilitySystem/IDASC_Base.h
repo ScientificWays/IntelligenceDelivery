@@ -29,9 +29,9 @@ public:
 //~ Begin Initialize
 public:
 	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
-	virtual void PostSpawnInitialize();
 protected:
-	void OnRegister() override; // UActorComponent
+	virtual void OnRegister() override; // UActorComponent
+	virtual void BeginPlay() override; // UActorComponent
 //~ End Initialize
 	
 //~ Begin Team
@@ -54,7 +54,7 @@ public:
 
 protected:
 
-	UPROPERTY(Category = "AbilitySystem", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Attributes", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<class UIDAttributeSet_Base> AttributeSetClass;
 
 	virtual void OnHealthChanged(const FOnAttributeChangeData& InData);
@@ -62,7 +62,9 @@ protected:
 	FDelegateHandle HealthChangedDelegateHandle;
 
 private:
-	const UAttributeSet* InitializedAttributeSet;
+
+	UPROPERTY()
+	TObjectPtr<const UAttributeSet> InitializedAttributeSet;
 //~ End Attributes
 	
 //~ Begin Damage
@@ -203,11 +205,22 @@ protected:
 //~ Begin Cached
 public:
 
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	AController* OwnerController;
+	UFUNCTION(Category = "Cached", BlueprintCallable)
+	AController* GetOwnerController() const { return OwnerController; }
+	
+	UFUNCTION(Category = "Cached", BlueprintCallable)
+	class AIDPlayerController* GetOwnerPlayerController() const { return OwnerPlayerController; }
 
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	class AIDPlayerController* OwnerPlayerController;
+protected:
+	
+	UPROPERTY()
+	TObjectPtr<class AIDGameState> IDGameState;
+
+	UPROPERTY()
+	TObjectPtr<AController> OwnerController;
+
+	UPROPERTY()
+	TObjectPtr<class AIDPlayerController> OwnerPlayerController;
 //~ End Cached
 
 //~ Begin Tags
@@ -216,6 +229,6 @@ protected:
 	FGameplayTag BlockAttackMeleeTag;
 	FGameplayTag BlockAttackShoveTag;
 	FGameplayTag DurationTag;
-	FGameplayTag InputReloadCancelTag;
+	FGameplayTag CancelReloadInputPressTag;
 //~ End Tags
 };

@@ -31,7 +31,7 @@ void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutAct
 	{
 		if (APlayableCharacter* LikePlayableCharacter = Cast<APlayableCharacter>(AllPerceivedActorArray[i]))
 		{
-			UIDASC_Character* PerceivedCharacterASC = LikePlayableCharacter->GetASC();
+			UIDASC_Character* PerceivedCharacterASC = LikePlayableCharacter->GetCharacterASC();
 
 			bool HasExeptingTag = false;
 

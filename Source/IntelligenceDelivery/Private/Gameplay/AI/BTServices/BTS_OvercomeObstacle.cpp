@@ -2,11 +2,7 @@
 
 #include "Gameplay/AI/BTServices/BTS_OvercomeObstacle.h"
 
-#include "Interfaces/CharacterInterface.h"
-
-#include "Gameplay/AbilitySystem/IDASC_Character.h"
-
-#include "NavigationPath.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
 
 UBTS_OvercomeObstacle::UBTS_OvercomeObstacle()
 {
@@ -23,7 +19,7 @@ void UBTS_OvercomeObstacle::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* N
 
 	check(OwnerController);
 
-	ACharacter* OwnerCharacter = Cast<ACharacter>(OwnerController->GetCharacter());
+	AIDCharacter_Base* OwnerCharacter = OwnerController->GetPawn<AIDCharacter_Base>();
 
 	check(OwnerCharacter);
 
@@ -43,10 +39,6 @@ void UBTS_OvercomeObstacle::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* N
 	}
 	UCharacterMovementComponent* OwnerMovementComponent = OwnerCharacter->GetCharacterMovement();
 	
-	TScriptInterface<ICharacterInterface> OwnerCharacterInterface = OwnerCharacter;
-
-	UIDASC_Character* ASC = OwnerCharacterInterface->GetASC();
-
 	check(NavigationSystem);
 
 	FVector OwnerDirection = OwnerCharacter->GetActorForwardVector();
@@ -95,7 +87,7 @@ void UBTS_OvercomeObstacle::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* N
 				{
 					FRotator CurrOwnerRotation = OwnerCharacter->GetActorRotation();
 
-					OwnerController->K2_SetFocalPoint(DirectionTowardObstacle * 1000.f + OwnerCharacterInterface->GetViewLocation());
+					OwnerController->K2_SetFocalPoint(DirectionTowardObstacle * 1000.f + OwnerCharacter->GetViewLocation());
 
 					//OwnerMovementComponent->StopMovementKeepPathing();
 

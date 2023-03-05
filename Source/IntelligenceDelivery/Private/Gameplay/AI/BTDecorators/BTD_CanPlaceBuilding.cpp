@@ -2,10 +2,9 @@
 
 #include "Gameplay/AI/BTDecorators/BTD_CanPlaceBuilding.h"
 
-#include "Gameplay/AbilitySystem/IDASC_Character.h"
 #include "Gameplay/IDPreview.h"
-
-#include "Interfaces/CharacterInterface.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
+#include "Gameplay/AbilitySystem/IDASC_Character.h"
 
 UBTD_CanPlaceBuilding::UBTD_CanPlaceBuilding()
 {
@@ -18,11 +17,11 @@ bool UBTD_CanPlaceBuilding::CalculateRawConditionValue(UBehaviorTreeComponent& O
 	{
 		if (UBlackboardComponent* OwnerBlackboardComponent = OwnerComp.GetBlackboardComponent())
 		{
-			if (TScriptInterface<ICharacterInterface> OwnerCharacterInterface = OwnerController->GetPawn())
+			if (AIDCharacter_Base* OwnerCharacter = OwnerController->GetPawn<AIDCharacter_Base>())
 			{
-				UIDASC_Character* ASC = OwnerCharacterInterface->GetASC();
+				UIDASC_Character* OwnerCharacterASC = OwnerCharacter->GetCharacterASC();
 
-				AIDPreview* PreviewActor = ASC->GetPreviewActor();
+				AIDPreview* PreviewActor = OwnerCharacterASC->GetPreviewActor();
 
 				return (PreviewActor && PreviewActor->CanBePlaced());
 			}

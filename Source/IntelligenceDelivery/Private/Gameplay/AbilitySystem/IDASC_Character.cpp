@@ -18,8 +18,6 @@
 
 #include "Camera/IDPlayerCameraManager.h"
 
-#include "Interfaces/CharacterInterface.h"
-
 UIDASC_Character::UIDASC_Character()
 {
 	AttributeSetClass = UIDAttributeSet_Character::StaticClass();
@@ -45,7 +43,7 @@ void UIDASC_Character::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 //~ End Replication
 
 //~ Begin Initialize
-void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor)
+void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) // UAbilitySystemComponent
 {
 	Super::InitAbilityActorInfo(InOwnerActor, InAvatarActor);
 
@@ -53,58 +51,60 @@ void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvat
 	{
 		return;
 	}
-	OwnerCharacter = Cast<ACharacter>(InAvatarActor);
+	OwnerCharacter = Cast<AIDCharacter_Base>(InAvatarActor);
 
 	check(OwnerCharacter);
-
-	CharacterInterface = InAvatarActor;
-
-	check(CharacterInterface);
 
 	UpdateLocalInventoryData();
 
 	InitScopeSceneCaptureComponent();
 }
 
-void UIDASC_Character::PostSpawnInitialize()
-{
-	Super::PostSpawnInitialize();
-
-	check(OwnerCharacter);
-
-
-}
-
-void UIDASC_Character::OnRegister()
+void UIDASC_Character::OnRegister() // UActorComponent
 {
 	Super::OnRegister();
 
-	const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
+	if (GetWorld() && GetWorld()->IsGameWorld())
+	{
+		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
 
-	check(AttributeSet);
+		check(AttributeSet);
 
-	MaxWalkSpeedChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxWalkSpeedAttribute()).AddUObject(this, &UIDASC_Character::OnMaxWalkSpeedChanged);
+		MaxWalkSpeedChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxWalkSpeedAttribute()).AddUObject(this, &UIDASC_Character::OnMaxWalkSpeedChanged);
+		MaxWalkSpeedCrouchedChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxWalkSpeedCrouchedAttribute()).AddUObject(this, &UIDASC_Character::OnMaxWalkSpeedCrouchedChanged);
+		MaxAccelerationChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxAccelerationAttribute()).AddUObject(this, &UIDASC_Character::OnMaxAccelerationChanged);
+		BrakingDecelerationWalkingChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetBrakingDecelerationWalkingAttribute()).AddUObject(this, &UIDASC_Character::OnBrakingDecelerationWalkingChanged);
+		GravityScaleChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetGravityScaleAttribute()).AddUObject(this, &UIDASC_Character::OnGravityScaleChanged);
+		AirControlChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetAirControlAttribute()).AddUObject(this, &UIDASC_Character::OnAirControlChanged);
 
-	MaxWalkSpeedCrouchedChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxWalkSpeedCrouchedAttribute()).AddUObject(this, &UIDASC_Character::OnMaxWalkSpeedCrouchedChanged);
+		RegisterGameplayTagEvent(FlashlightOnTag, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &UIDASC_Character::OnFlashlightOnTagChanged);
+	}
+}
 
-	MaxAccelerationChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxAccelerationAttribute()).AddUObject(this, &UIDASC_Character::OnMaxAccelerationChanged);
+void UIDASC_Character::BeginPlay() // UActorComponent
+{
+	Super::BeginPlay();
 
-	BrakingDecelerationWalkingChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetBrakingDecelerationWalkingAttribute()).AddUObject(this, &UIDASC_Character::OnBrakingDecelerationWalkingChanged);
+	if (GetOwnerRole() == ENetRole::ROLE_Authority)
+	{
+		const FGameStateClassData& GameStateClassData = IDGameState->GetClassData();
 
-	GravityScaleChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetGravityScaleAttribute()).AddUObject(this, &UIDASC_Character::OnGravityScaleChanged);
-
-	AirControlChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetAirControlAttribute()).AddUObject(this, &UIDASC_Character::OnAirControlChanged);
-
-	RegisterGameplayTagEvent(FlashlightOnTag, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &UIDASC_Character::OnFlashlightOnTagChanged);
+		SetInputAbilities(EIDAbilityInputID::Interact, { GameStateClassData.InteractAbilityClass });
+		SetInputAbilities(EIDAbilityInputID::Sprint, { GameStateClassData.SprintAbilityClass });
+		SetInputAbilities(EIDAbilityInputID::Jump, { GameStateClassData.JumpAbilityClass });
+		SetInputAbilities(EIDAbilityInputID::Crouch, { GameStateClassData.CrouchAbilityClass });
+		SetInputAbilities(EIDAbilityInputID::Drop, { GameStateClassData.DropAbilityClass });
+		SetInputAbilities(EIDAbilityInputID::Flashlight, { GameStateClassData.FlashlightAbilityClass });
+	}
 }
 //~ End Initialize
 
 //~ Begin Team
 const FTeamIdentity& UIDASC_Character::GetTeamIdentity() const
 {
-	check(CharacterInterface);
+	check(OwnerCharacter);
 
-	return CharacterInterface->GetCharacterTeamIdentity();
+	return OwnerCharacter->GetTeamIdentity();
 }
 //~ End Team
 	
@@ -158,49 +158,49 @@ void UIDASC_Character::OnHealthChanged(const FOnAttributeChangeData& InData) // 
 {
 	Super::OnHealthChanged(InData);
 
-	CharacterInterface->OnHealthChanged(InData.NewValue);
+	OwnerCharacter->OnHealthChanged(InData.NewValue);
 }
 
 void UIDASC_Character::OnMaxWalkSpeedChanged(const FOnAttributeChangeData& InData)
 {
-	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+	UCharacterMovementComponent* BaseCMC = OwnerCharacter->GetCharacterMovement();
 
-	MovementComponent->MaxWalkSpeed = InData.NewValue;
+	BaseCMC->MaxWalkSpeed = InData.NewValue;
 }
 
 void UIDASC_Character::OnMaxWalkSpeedCrouchedChanged(const FOnAttributeChangeData& InData)
 {
-	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+	UCharacterMovementComponent* BaseCMC = OwnerCharacter->GetCharacterMovement();
 
-	MovementComponent->MaxWalkSpeedCrouched = InData.NewValue;
+	BaseCMC->MaxWalkSpeedCrouched = InData.NewValue;
 }
 
 void UIDASC_Character::OnMaxAccelerationChanged(const FOnAttributeChangeData& InData)
 {
-	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+	UCharacterMovementComponent* BaseCMC = OwnerCharacter->GetCharacterMovement();
 
-	MovementComponent->MaxAcceleration = InData.NewValue;
+	BaseCMC->MaxAcceleration = InData.NewValue;
 }
 
 void UIDASC_Character::OnBrakingDecelerationWalkingChanged(const FOnAttributeChangeData& InData)
 {
-	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+	UCharacterMovementComponent* BaseCMC = OwnerCharacter->GetCharacterMovement();
 
-	MovementComponent->BrakingDecelerationWalking = InData.NewValue;
+	BaseCMC->BrakingDecelerationWalking = InData.NewValue;
 }
 
 void UIDASC_Character::OnGravityScaleChanged(const FOnAttributeChangeData& InData)
 {
-	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+	UCharacterMovementComponent* BaseCMC = OwnerCharacter->GetCharacterMovement();
 
-	MovementComponent->GravityScale = InData.NewValue;
+	BaseCMC->GravityScale = InData.NewValue;
 }
 
 void UIDASC_Character::OnAirControlChanged(const FOnAttributeChangeData& InData)
 {
-	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+	UCharacterMovementComponent* BaseCMC = OwnerCharacter->GetCharacterMovement();
 
-	MovementComponent->AirControl = InData.NewValue;
+	BaseCMC->AirControl = InData.NewValue;
 }
 //~ End Attributes
 
@@ -209,17 +209,13 @@ void UIDASC_Character::PostTakeDamage(const bool bBlocked, float InDamage, const
 {
 	check(GetOwnerRole() == ENetRole::ROLE_Authority);
 
-	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
-	check(IDGameState);
-
 	if (bBlocked)
 	{
 		IDGameState->OnCharacterBlockedDamage(OwnerController, OwnerCharacter, InDamage);
 	}
 	else
 	{
-		IDGameState->OnCharacterReceivedDamage(OwnerController, OwnerCharacter, Cast<ACharacter>(InSource), InDamage);
+		IDGameState->OnCharacterReceivedDamage(OwnerController, OwnerCharacter, Cast<AIDCharacter_Base>(InSource), InDamage);
 	}
 }
 //~ End Damage
@@ -261,10 +257,6 @@ void UIDASC_Character::InitInventoryData(int32 InSlotNum)
 
 	if (InSlotNum > 0)
 	{
-		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
-		check(IDGameState);
-
 		ShoveAbilityHandle = AddInputAbility(EIDAbilityInputID::Shove, { IDGameState->GetClassData().ShoveAbilityClass });
 
 		ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, { IDGameState->GetClassData().ReloadAbilityClass });
@@ -297,7 +289,7 @@ void UIDASC_Character::SetInventoryDisable(const bool bNewState)
 	{
 		SetLooseGameplayTagCount(BlockActivationItemTag, 1);
 
-		if (UFirstPersonMeshComponent* FirstPersonArms = CharacterInterface->GetFirstPersonArms())
+		if (UFirstPersonMeshComponent* FirstPersonArms = OwnerCharacter->GetFirstPersonMesh())
 		{
 			if (const FItemData* ActiveItemData = GetInventoryItemCache(ESlotType::Active).ItemData)
 			{
@@ -450,10 +442,6 @@ void UIDASC_Character::ServerTryGiveItem_Implementation(const FInventoryItem& In
 
 bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem)
 {
-	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
-	check(IDGameState);
-
 	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
 
 	check(ItemDataTable);
@@ -505,7 +493,7 @@ bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem)
 			{
 				ServerSwitchActiveItem(SlotIndex);
 			}
-			CharacterInterface->OnPickupItem(InNewItem);
+			OwnerCharacter->K2_OnPickupItem(InNewItem);
 		}
 		else
 		{
@@ -530,7 +518,7 @@ void UIDASC_Character::TryDropItem(ESlotType InSlotType)
 	{
 		return;
 	}
-	CharacterInterface->OnDropItem(SampleItem);
+	OnDropItemDelegate.Broadcast(FInventoryItem());
 
 	SetInventoryItem(InSlotType, FInventoryItem());
 }
@@ -541,7 +529,7 @@ void UIDASC_Character::RemoveAllItems(const bool bDrop)
 	{
 		if (!InventorySlot.Item.ItemName.IsNone())
 		{
-			CharacterInterface->OnDropItem(InventorySlot.Item);
+			OnDropItemDelegate.Broadcast(InventorySlot.Item);
 		}
 		InventorySlot.Item = FInventoryItem();
 	}
@@ -639,7 +627,7 @@ void UIDASC_Character::UpdateLocalInventoryData()
 		{
 			UpdateScopeMaterialState();
 		}
-		if (CharacterInterface->GetFlashlightComponent())
+		if (OwnerCharacter->GetFlashlightComponent())
 		{
 			UpdateFlashlightAttachment();
 		}
@@ -667,10 +655,6 @@ void UIDASC_Character::UpdateItemCache(int32 InSlotIndex)
 
 	if (!InventorySlot.Item.ItemName.IsNone())
 	{
-		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
-		check(IDGameState);
-
 		const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
 
 		check(ItemDataTable);
@@ -777,9 +761,9 @@ void UIDASC_Character::UpdateFirstThirdPersonActiveItemMesh()
 
 		InventoryData.ThirdPersonActiveItemMesh->SetSkeletalMesh(ItemData->SkeletalMesh);
 
-		InventoryData.FirstPersonActiveItemMesh->AttachToComponent(CharacterInterface->GetFirstPersonArms(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
+		InventoryData.FirstPersonActiveItemMesh->AttachToComponent(OwnerCharacter->GetFirstPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
 
-		InventoryData.ThirdPersonActiveItemMesh->AttachToComponent(CharacterInterface->GetCharacterMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
+		InventoryData.ThirdPersonActiveItemMesh->AttachToComponent(OwnerCharacter->GetThirdPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
 
 		InventoryData.FirstPersonActiveItemMesh->SetAnimClass(ItemAnimInstanceClass);
 
@@ -803,7 +787,7 @@ void UIDASC_Character::UpdateThirdPersonInactiveItemMesh(int32 InSlotIndex)
 
 		InventorySlot.InactiveItemMesh->SetStaticMesh(ItemData->StaticMesh);
 
-		InventorySlot.InactiveItemMesh->AttachToComponent(CharacterInterface->GetCharacterMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), ItemData->ThirdPersonInactiveAttachmentSocket);
+		InventorySlot.InactiveItemMesh->AttachToComponent(OwnerCharacter->GetThirdPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), ItemData->ThirdPersonInactiveAttachmentSocket);
 	}
 }
 
@@ -962,7 +946,7 @@ void UIDASC_Character::OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex
 
 	const FItemData* ActiveItemData = GetInventoryItemCache(static_cast<ESlotType>(ToSlotIndex)).ItemData;
 
-	if (UIDAnimInstance_FirstPerson* FistPersonAnimInstance = CharacterInterface->GetFirstPersonAnimInstance())
+	if (UIDAnimInstance_FirstPerson* FistPersonAnimInstance = OwnerCharacter->GetFirstPersonAnimInstance())
 	{
 		FistPersonAnimInstance->StopAllMontages(0.0f);
 
@@ -975,7 +959,7 @@ void UIDASC_Character::OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex
 			FistPersonAnimInstance->ResetToDefaultStaticAnimationData();
 		}
 	}
-	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = CharacterInterface->GetThirdPersonAnimInstance())
+	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = OwnerCharacter->GetThirdPersonAnimInstance())
 	{
 		ThirdPersonAnimInstance->StopAllMontages(0.0f);
 
@@ -1039,6 +1023,7 @@ void UIDASC_Character::OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex
 
 		UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, EquipDuration * 0.75f);
 	}
+	OnSwitchActiveItemDelegate.Broadcast();
 }
 //~ End ItemSwitch
 
@@ -1055,10 +1040,6 @@ void UIDASC_Character::EnableCameraAimModifierIfLocal()
 	{
 		return;
 	}
-	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
-	check(IDGameState);
-
 	if (AIDPlayerCameraManager* IDPlayerCameraManager = IDGameState->GetLocalPlayerController()->GetIDPlayerCameraManager())
 	{
 		const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
@@ -1081,10 +1062,6 @@ void UIDASC_Character::DisableCameraAimModifierIfLocal()
 	{
 		return;
 	}
-	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
-	check(IDGameState);
-
 	if (AIDPlayerCameraManager* IDPlayerCameraManager = IDGameState->GetLocalPlayerController()->GetIDPlayerCameraManager())
 	{
 		const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
@@ -1099,11 +1076,11 @@ void UIDASC_Character::DisableCameraAimModifierIfLocal()
 //~ Begin Scope
 void UIDASC_Character::UpdateScopeMaterialState()
 {
-	check(CharacterInterface && ScopeSceneCaptureComponent);
+	check(OwnerCharacter && ScopeSceneCaptureComponent);
 
 	const FFirearmData* ActiveItemFirearmData = GetInventoryItemCache(ESlotType::Active).FirearmData;
 
-	if (CharacterInterface->IsLocallyViewedFirstPerson() && ActiveItemFirearmData && ActiveItemFirearmData->bUseScopeMaterial)
+	if (OwnerCharacter->IsLocallyViewedFirstPerson() && ActiveItemFirearmData && ActiveItemFirearmData->bUseScopeMaterial)
 	{
 		EnableScopeMaterialUpdate(ActiveItemFirearmData->ScopeFOV);
 	}
@@ -1231,11 +1208,11 @@ float UIDASC_Character::PlayReplicatedAnimation(const FCharacterMontageData_Repl
 
 	const FCharacterMontageData& MontageData = InReplicatedData.MontageData;
 
-	if (CharacterInterface->IsLocallyViewedFirstPerson())
+	if (OwnerCharacter->IsLocallyViewedFirstPerson())
 	{
 		if (MontageData.FirstPersonMontage)
 		{
-			if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = CharacterInterface->GetFirstPersonAnimInstance())
+			if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = OwnerCharacter->GetFirstPersonAnimInstance())
 			{
 				OutEstimatedDuration = FirstPersonAnimInstance->Montage_Play(MontageData.FirstPersonMontage, 1.0f / InReplicatedData.TimeMul, EMontagePlayReturnType::Duration, InReplicatedData.StartTime, false);
 
@@ -1267,7 +1244,7 @@ float UIDASC_Character::PlayReplicatedAnimation(const FCharacterMontageData_Repl
 	{
 		if (MontageData.ThirdPersonMontage)
 		{
-			if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = CharacterInterface->GetThirdPersonAnimInstance())
+			if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = OwnerCharacter->GetThirdPersonAnimInstance())
 			{
 				OutEstimatedDuration = ThirdPersonAnimInstance->Montage_Play(MontageData.ThirdPersonMontage, 1.0f / InReplicatedData.TimeMul, EMontagePlayReturnType::Duration, InReplicatedData.StartTime, false);
 
@@ -1295,14 +1272,14 @@ void UIDASC_Character::StopReplicatedAnimation(const FCharacterMontageData_Repli
 
 	if (MontageData.FirstPersonMontage)
 	{
-		if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = CharacterInterface->GetFirstPersonAnimInstance())
+		if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = OwnerCharacter->GetFirstPersonAnimInstance())
 		{
 			FirstPersonAnimInstance->Montage_Stop(InBlendOutTime, MontageData.FirstPersonMontage);
 		}
 	}
 	if (MontageData.ThirdPersonMontage)
 	{
-		if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = CharacterInterface->GetThirdPersonAnimInstance())
+		if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = OwnerCharacter->GetThirdPersonAnimInstance())
 		{
 			ThirdPersonAnimInstance->Montage_Stop(InBlendOutTime, MontageData.ThirdPersonMontage);
 		}
@@ -1426,7 +1403,7 @@ void UIDASC_Character::OnShoot()
 //~ Begin Tracers
 FVector UIDASC_Character::GetTracerShootMuzzleFlashLocation() const
 {
-	USkeletalMeshComponent* ActiveItemMesh = CharacterInterface->IsLocallyViewedFirstPerson() ? GetFirstPersonActiveItemMesh() : GetThirdPersonActiveItemMesh();
+	USkeletalMeshComponent* ActiveItemMesh = OwnerCharacter->IsLocallyViewedFirstPerson() ? GetFirstPersonActiveItemMesh() : GetThirdPersonActiveItemMesh();
 	
 	check(ActiveItemMesh);
 
@@ -1460,7 +1437,7 @@ void UIDASC_Character::OnFlashlightOnTagChanged(const FGameplayTag InCallbackTag
 
 void UIDASC_Character::UpdateFlashlightAttachment()
 {
-	USpotLightComponent* FlashlightComponent = CharacterInterface->GetFlashlightComponent();
+	USpotLightComponent* FlashlightComponent = OwnerCharacter->GetFlashlightComponent();
 
 	check(FlashlightComponent);
 
@@ -1470,15 +1447,15 @@ void UIDASC_Character::UpdateFlashlightAttachment()
 
 	if (ActiveItemData && ActiveItemData->bAttachFlashlight)
 	{
-		AttachmentComponent = CharacterInterface->IsLocallyViewedFirstPerson() ? GetFirstPersonActiveItemMesh() : GetThirdPersonActiveItemMesh();
+		AttachmentComponent = OwnerCharacter->IsLocallyViewedFirstPerson() ? GetFirstPersonActiveItemMesh() : GetThirdPersonActiveItemMesh();
 
-		CharacterInterface->SetFlashlightRotateToView(false);
+		OwnerCharacter->SetFlashlightRotateToView(false);
 	}
 	else
 	{
-		AttachmentComponent = CharacterInterface->GetCharacterMesh();
+		AttachmentComponent = OwnerCharacter->GetThirdPersonMesh();
 
-		CharacterInterface->SetFlashlightRotateToView(true);
+		OwnerCharacter->SetFlashlightRotateToView(true);
 	}
 	check(AttachmentComponent);
 
@@ -1487,7 +1464,7 @@ void UIDASC_Character::UpdateFlashlightAttachment()
 
 void UIDASC_Character::OnFlashligtOn()
 {
-	USpotLightComponent* FlashlightComponent = CharacterInterface->GetFlashlightComponent();
+	USpotLightComponent* FlashlightComponent = OwnerCharacter->GetFlashlightComponent();
 
 	check(FlashlightComponent);
 
@@ -1496,7 +1473,7 @@ void UIDASC_Character::OnFlashligtOn()
 
 void UIDASC_Character::OnFlashligtOff()
 {
-	USpotLightComponent* FlashlightComponent = CharacterInterface->GetFlashlightComponent();
+	USpotLightComponent* FlashlightComponent = OwnerCharacter->GetFlashlightComponent();
 
 	if (FlashlightComponent == nullptr)
 	{
@@ -1522,13 +1499,13 @@ bool UIDASC_Character::CanCling(float InCharacterToClingedClawsHeight, float InM
 	return false;
 }
 
-bool UIDASC_Character::CanClimb(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, bool& bNeedCrouchAfterClimb, FAheadObstacleData& OutAheadObstacleData)
+bool UIDASC_Character::CanClimb(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, bool& bNeedCrouchAfterCling, FAheadObstacleData& OutAheadObstacleData)
 {
 	bool bCanCling = CanCling(InCharacterToClingedClawsHeight, InMaxDistanceToBringOnPlace, OutAheadObstacleData);
 
 	if (!OutAheadObstacleData.bObstacleFound) return false;
 
-	if (!CharacterInterface->IsActiveCling() && bCanCling) return false;
+	if (!OwnerCharacter->IsClinging() && bCanCling) return false;
 
 	float CapsuleHalfHeight = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 
@@ -1540,11 +1517,11 @@ bool UIDASC_Character::CanClimb(float InCharacterToClingedClawsHeight, float InM
 
 		if (OwnerToClingedClaws >= 0)
 		{
-			bCanClimb = bCanClimb && OwnerToClingedClaws < InCharacterToClingedClawsHeight;
+			bCanClimb |= OwnerToClingedClaws < InCharacterToClingedClawsHeight;
 		}
 		else
 		{
-			bCanClimb = bCanClimb && (OutAheadObstacleData.OutStandOnCharacterLocation - OwnerCharacter->GetActorLocation()).SizeSquared() < InMaxDistanceToBringOnPlace * InMaxDistanceToBringOnPlace;
+			bCanClimb |= (OutAheadObstacleData.OutStandOnCharacterLocation - OwnerCharacter->GetActorLocation()).SizeSquared() < InMaxDistanceToBringOnPlace * InMaxDistanceToBringOnPlace;
 		}
 	}
 	return bCanClimb;
@@ -1571,7 +1548,7 @@ bool UIDASC_Character::GetAheadObstacleData(float InCharacterToClingedClawsHeigh
 
 	float CapsuleHalfHeight = CapsuleComponent->GetScaledCapsuleHalfHeight();
 
-	UCharacterMovementComponent* MovementComponent = OwnerCharacter->GetCharacterMovement();
+	UCharacterMovementComponent* BaseCMC = OwnerCharacter->GetCharacterMovement();
 
 	FVector ViewLocation = OwnerCharacter->GetPawnViewLocation();
 
@@ -1593,7 +1570,7 @@ bool UIDASC_Character::GetAheadObstacleData(float InCharacterToClingedClawsHeigh
 
 	Start.Z += ((InCharacterToClingedClawsHeight - CapsuleHalfHeight) / 2) + 20.0f;
 
-	FVector End = ViewDirection2D * (MovementComponent->Velocity.Size() * 0.5f + 20.0f) + Start;
+	FVector End = ViewDirection2D * (BaseCMC->Velocity.Size() * 0.5f + 20.0f) + Start;
 
 	if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, CapsuleRadius, (InCharacterToClingedClawsHeight + CapsuleHalfHeight + 60.0f) / 2, TraceTypeQuery_OnlyCharacterIgnore, false, ArrayWithCharacter, EDrawDebugTrace::ForDuration, HitResult, true))
 	{

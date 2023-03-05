@@ -3,7 +3,7 @@
 #pragma once
 
 #include "IntelligenceDelivery.h"
-#include "Engine/DeveloperSettings.h"
+
 #include "IDCrowdManagerSettings.generated.h"
 
 USTRUCT(BlueprintType)

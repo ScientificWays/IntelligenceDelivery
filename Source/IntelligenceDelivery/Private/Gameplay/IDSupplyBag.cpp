@@ -5,7 +5,7 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
-#include "Interfaces/CharacterInterface.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
 
 AIDSupplyBag::AIDSupplyBag()
 {
@@ -104,11 +104,11 @@ void AIDSupplyBag::SetContentsMeshArray(const TArray<UStaticMesh*>& InArray)
 //~ End Mesh
 
 //~ Begin SupplyBag
-void AIDSupplyBag::HandleCharacterUse(const TScriptInterface<ICharacterInterface>& InCharacterInterface)
+void AIDSupplyBag::HandleCharacterUse(AIDCharacter_Base* InCharacter)
 {
 	SetCurrentCharges(CurrentCharges - 1);
 
-	K2_OnCharacterUse(InCharacterInterface);
+	K2_OnCharacterUse(InCharacter);
 
 	if (CurrentCharges <= 0)
 	{
@@ -135,7 +135,7 @@ void AIDSupplyBag::SetCurrentCharges(int32 InCharges)
 	}
 }
 
-bool AIDSupplyBag::K2_CanCharacterUse_Implementation(const TScriptInterface<class ICharacterInterface>& InCharacterInterface)
+bool AIDSupplyBag::K2_CanCharacterUse_Implementation(AIDCharacter_Base* InCharacter)
 {
 	return true;
 }
@@ -149,13 +149,13 @@ void AIDSupplyBag::OnRep_CurrentCharges()
 //~ Begin Interact
 bool AIDSupplyBag::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
-	if (TScriptInterface<ICharacterInterface> UsingCharacterInterface = InSourceInteractInterface.GetObject())
+	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 
 		check(IDGameMode);
 
-		if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacterInterface) && IDGameMode->K2_CanCharacterUseSupplyBag(UsingCharacterInterface, this))
+		if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacter) && IDGameMode->K2_CanCharacterUseSupplyBag(UsingCharacter, this))
 		{
 			OutInteractDuration = InteractDelay;
 
@@ -167,7 +167,7 @@ bool AIDSupplyBag::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> I
 
 bool AIDSupplyBag::TryFinishReceiveInteract(const bool bWasCancelled)
 {
-	if (TScriptInterface<ICharacterInterface> UsingCharacterInterface = NativeInteractData.SourceActor)
+	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
 		if (!bWasCancelled)
 		{
@@ -175,9 +175,9 @@ bool AIDSupplyBag::TryFinishReceiveInteract(const bool bWasCancelled)
 
 			check(IDGameMode);
 
-			if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacterInterface) && IDGameMode->K2_CanCharacterUseSupplyBag(UsingCharacterInterface, this))
+			if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacter) && IDGameMode->K2_CanCharacterUseSupplyBag(UsingCharacter, this))
 			{
-				HandleCharacterUse(UsingCharacterInterface);
+				HandleCharacterUse(UsingCharacter);
 			}
 		}
 		return true;

@@ -2,29 +2,25 @@
 
 #include "Gameplay/AbilitySystem/IDGA_Character.h"
 
+#include "Gameplay/Characters/IDCharacter_Base.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
-
-#include "Interfaces/CharacterInterface.h"
 
 UIDGA_Character::UIDGA_Character()
 {
 	
 }
 
-//~ Begin UGameplayAbility Interface
-void UIDGA_Character::SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo) const
+//~ Begin Initialize
+void UIDGA_Character::SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo) const // UGameplayAbility
 {
 	Super::SetCurrentActorInfo(InHandle, InActorInfo);
 
-	OwnerCharacterASC = Cast<UIDASC_Character>(InActorInfo->AbilitySystemComponent);
-
-	check(OwnerCharacterASC);
-
-	OwnerCharacter = Cast<ACharacter>(InActorInfo->AvatarActor);
+	OwnerCharacter = Cast<AIDCharacter_Base>(InActorInfo->AvatarActor);
 
 	check(OwnerCharacter);
-	
-	OwnerCharacterInterface = InActorInfo->AvatarActor.Get();
 
-	check(OwnerCharacterInterface);
+	OwnerCharacterASC = OwnerCharacter->GetCharacterASC();
+
+	check(OwnerCharacterASC);
 }
+//~ End Initialize

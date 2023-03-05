@@ -7,45 +7,34 @@
 #include "Framework/IDPlayerState.h"
 
 #include "Gameplay/AI/IDAIController_NPC.h"
-#include "Gameplay/Characters/IDCMC_Base.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/AbilitySystem/IDASC_Character.h"
 #include "Gameplay/AbilitySystem/IDAttributeSet_Character.h"
 
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 
 ANonPlayableCharacter::ANonPlayableCharacter(const FObjectInitializer& InObjectInitializer)
-	: Super(InObjectInitializer.SetDefaultSubobjectClass<UIDCMC_Base>(ACharacter::CharacterMovementComponentName))
 {
-	if (IsNetMode(ENetMode::NM_Client))
+	/*if (IsNetMode(ENetMode::NM_Client))
 	{
 		PrimaryActorTick.bCanEverTick = false;
 	}
 	else
 	{
 		PrimaryActorTick.bCanEverTick = true;
-	}
+	}*/
 	AIControllerClass = AIDAIController_NPC::StaticClass();
 
-	MovementComponent = Cast<UIDCMC_Base>(GetCharacterMovement());
+	CharacterType = TEXT("NPC");
 
-	GetCapsuleComponent()->InitCapsuleSize(30.0f, 90.0f);
-
-	MouseInputScale = 1.0f;
+	NavigationInvokerComponent->SetGenerationRadii(3000.0f, 5000.0f);
 
 	bInitialized = false;
 
-	ItemMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("ItemMesh"));
-	ItemMesh->bCastDynamicShadow = false;
-	ItemMesh->CastShadow = false;
-	ItemMesh->SetupAttachment(RootComponent);
-
-	NavigationInvokerComponent = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavigationInvokerComponent"));
-	NavigationInvokerComponent->SetGenerationRadii(3000.0f, 5000.0f);
-
-	AbilitySystemComponent = CreateDefaultSubobject<UIDASC_Character>(TEXT("AbilitySystemComponent"));
-	AbilitySystemComponent->SetIsReplicated(true);
-
-	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
+	ItemMeshComponent = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("ItemMeshComponent"));
+	ItemMeshComponent->bCastDynamicShadow = false;
+	ItemMeshComponent->CastShadow = false;
+	ItemMeshComponent->SetupAttachment(RootComponent);
 }
 
 //~ Begin Initialize
@@ -77,7 +66,7 @@ void ANonPlayableCharacter::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	ItemMesh->AttachToComponent(GetMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("GripPoint"));
+	ItemMeshComponent->AttachToComponent(GetMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("GripPoint"));
 
 	IDGameState = GetWorld()->GetGameState<AIDGameState>();
 
@@ -113,6 +102,8 @@ void ANonPlayableCharacter::InitializeAs(const FName& InType)
 	}
 	NPCType = InType;
 
+	CharacterBotName = NPCType.ToString();
+
 	const UDataTable* TypeDataTable = IDGameState->GetClassData().NPCTypeDataTable;
 
 	check(TypeDataTable);
@@ -123,27 +114,27 @@ void ANonPlayableCharacter::InitializeAs(const FName& InType)
 
 	TeamIdentity = { NPCTypeData->DefaultTeamName, INDEX_NONE };
 
-	GetCapsuleComponent()->SetCollisionProfileName(TeamIdentity.TeamName == FDefaultTeams::Agent ? TEXT("AgentPawn") : TEXT("InterceptorPawn"));
+	GetCapsuleComponent()->SetCollisionProfileName(TeamIdentity.TeamName == FDefaultTeams::Agent ? TEXT("PawnA") : TEXT("PawnB"));
 
 	GetMesh()->SetSkeletalMesh(NPCTypeData->ThirdPersonSkeletalMesh);
 
-	InitAnimationData();
+	InitNPCAnimationData();
 
 	if (HasAuthority())
 	{
-		AbilitySystemComponent->InitAbilityActorInfo(GetController(), this);
+		CharacterASC->InitAbilityActorInfo(GetController(), this);
 
-		FGameplayEffectSpecHandle StartupEffectHandle = AbilitySystemComponent->MakeOutgoingSpec(NPCTypeData->SpawnEffectClass, 1.0f, AbilitySystemComponent->MakeEffectContext());
+		FGameplayEffectSpecHandle StartupEffectHandle = CharacterASC->MakeOutgoingSpec(NPCTypeData->SpawnEffectClass, 1.0f, CharacterASC->MakeEffectContext());
 
-		AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*StartupEffectHandle.Data.Get());
+		CharacterASC->ApplyGameplayEffectSpecToSelf(*StartupEffectHandle.Data.Get());
 
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::UseSecondary, { IDGameState->GetClassData().ShoveAbilityClass });
+		CharacterASC->SetInputAbilities(EIDAbilityInputID::UseSecondary, { IDGameState->GetClassData().ShoveAbilityClass });
 
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Reload, { IDGameState->GetClassData().ReloadAbilityClass });
+		CharacterASC->SetInputAbilities(EIDAbilityInputID::Reload, { IDGameState->GetClassData().ReloadAbilityClass });
 
 		if (NPCTypeData->ItemArray.Num() > 0)
 		{
-			UGameplayFunctionLibrary::InitInventoryFromArray(AbilitySystemComponent, NPCTypeData->ItemArray);
+			UGameplayFunctionLibrary::InitInventoryFromArray(CharacterASC, NPCTypeData->ItemArray);
 		}
 		if (AIDAIController* AIController = GetController<AIDAIController>())
 		{
@@ -171,102 +162,29 @@ void ANonPlayableCharacter::SetupPlayerInputComponent(UInputComponent* InInputCo
 {
 	check(InInputComponent);
 
-	AbilitySystemComponent->BindAbilityActivationToInputComponent(InInputComponent, FGameplayAbilityInputBinds(FString("UsePrimary"), FString("UseSecondary"), FTopLevelAssetPath("IDAbilityInputID")));
+	CharacterASC->BindAbilityActivationToInputComponent(InInputComponent, FGameplayAbilityInputBinds(FString("UsePrimary"), FString("UseSecondary"), FTopLevelAssetPath(FName("/Script/IntelligenceDelivery"), FName("EIDAbilityInputID"))));
 }
 //~ End Input
 
 //~ Begin Info
-bool ANonPlayableCharacter::IsFullHealth() const // ICharacterInterface
-{
-	const UIDAttributeSet_Character* AttributeSet = AbilitySystemComponent->GetAttributeSet<UIDAttributeSet_Character>();
-
-	check(AttributeSet);
-
-	return AttributeSet->GetHealth() == AttributeSet->GetMaxHealth();
-}
-
-bool ANonPlayableCharacter::IsZeroHealth() const // ICharacterInterface
-{
-	const UIDAttributeSet_Character* AttributeSet = AbilitySystemComponent->GetAttributeSet<UIDAttributeSet_Character>();
-
-	check(AttributeSet);
-
-	return AttributeSet->GetHealth() == 0.0f;
-}
 //~ End Info
 
 //~ Begin Team
-const bool ANonPlayableCharacter::IsEnemy(AController* InController) const // ITeamInterface
-{
-	if (TScriptInterface<ITeamInterface> CheckedTeamInterface = InController)
-	{
-		const FTeamIdentity& CheckedTeamIdentity = CheckedTeamInterface->GetTeamIdentity();
-
-		if (CheckedTeamIdentity.TeamName != FDefaultTeams::Spectator && CheckedTeamIdentity.TeamName != FDefaultTeams::None)
-		{
-			if (GetTeamIdentity().TeamName != CheckedTeamIdentity.TeamName)
-			{
-				return true;
-			}
-		}
-	}
-	return false;
-}
 //~ End Team
 
-//~ Begin ICharacterInterface Interface
-void ANonPlayableCharacter::OnDie()
+//~ Begin Health
+void ANonPlayableCharacter::OnDie() // AIDCharacter_Base
 {
-	check(HasAuthority());
-
-	AbilitySystemComponent->CancelAllAbilities();
-
-	AbilitySystemComponent->RemoveActiveEffects(FGameplayEffectQuery());
-
-	AbilitySystemComponent->RemoveAllItems(true);
+	check(HasAuthority() && IDGameMode);
 
 	IDGameMode->HandleNPCDie(this);
 
-	AController* DiedController = GetController();
-
-	if (AIDAIController* IDAIController = Cast<AIDAIController>(DiedController))
-	{
-		IDAIController->CrowdManager->RemoveCrowdPawn(this);
-	}
-	IDGameState->OnCharacterDie(DiedController, this, LastHitBy ? LastHitBy->GetPawn<ACharacter>() : nullptr);
-	
-	OnDieDelegate.Broadcast();
-
-	Destroy();
+	Super::OnDie();
 }
-//~ End ICharacterInterface Interface
-
-//~ Begin AbilitySystem
-float ANonPlayableCharacter::TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) // AActor
-{
-	check(HasAuthority());
-
-	float AdjustedDamage = Super::TakeDamage(InDamageAmount, InDamageEvent, InEventInstigator, InDamageCauser);
-
-	AbilitySystemComponent->TakeDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
-
-	return AdjustedDamage;
-}
-
-void ANonPlayableCharacter::OnHealthChanged(float InNewHealth)
-{
-	if (InNewHealth == 0.0f)
-	{
-		if (HasAuthority())
-		{
-			OnDie();
-		}
-	}
-}
-//~ End AbilitySystem
+//~ End Health
 
 //~ Begin Animation
-void ANonPlayableCharacter::InitAnimationData()
+void ANonPlayableCharacter::InitNPCAnimationData()
 {
 	check(NPCTypeData);
 

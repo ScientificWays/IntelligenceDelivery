@@ -181,9 +181,9 @@ AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWorldContextObject
 	return Item;
 }
 
-bool UGameplayFunctionLibrary::TryGiveItemToCharacter(TScriptInterface<ICharacterInterface> InCharacterInterface, const FName& InItemName)
+bool UGameplayFunctionLibrary::TryGiveItemToCharacter(AIDCharacter_Base* InCharacter, const FName& InItemName)
 {
-	UIDASC_Character* CharacterASC = InCharacterInterface->GetASC();
+	UIDASC_Character* CharacterASC = InCharacter->GetCharacterASC();
 
 	check(!CharacterASC->IsNetMode(ENetMode::NM_Client));
 
@@ -304,7 +304,7 @@ int32 UGameplayFunctionLibrary::GetCharacterItemCount(const FName& InItemName, T
 
 	for (APlayableCharacter* SamplePlayerCharacter : InPlayerCharacterArray)
 	{
-		UIDASC_Character* CharacterASC = SamplePlayerCharacter->GetASC();
+		UIDASC_Character* CharacterASC = SamplePlayerCharacter->GetCharacterASC();
 
 		const FInventoryData& InventoryData = CharacterASC->GetInventoryData();
 
@@ -424,9 +424,9 @@ void UGameplayFunctionLibrary::TryApplyBulletDamage(UIDASC_Base* InShootingASC, 
 		{
 			return;
 		}
-		if (TScriptInterface<ICharacterInterface> TargetCharacterInterface = HitActor)
+		if (AIDCharacter_Base* TargetCharacter = Cast<AIDCharacter_Base>(HitActor)) // TODO: Move evasion system to IDCharacter_Base
 		{
-			const UIDAttributeSet_Base* TargetAttributeSet = TargetCharacterInterface->GetASC()->GetAttributeSet<UIDAttributeSet_Base>();
+			const UIDAttributeSet_Base* TargetAttributeSet = TargetCharacter->GetCharacterASC()->GetAttributeSet<UIDAttributeSet_Base>();
 
 			check(TargetAttributeSet);
 
@@ -434,12 +434,12 @@ void UGameplayFunctionLibrary::TryApplyBulletDamage(UIDASC_Base* InShootingASC, 
 
 			if (FMath::FRand() <= EvasionChance)
 			{
-				TargetCharacterInterface->OnTraceShootEvade(AdjustedDamage);
+				//TargetCharacterInterface->OnTraceShootEvade(AdjustedDamage);
 
 				return;
 			}
 		}
-		AController* ShootingController = InShootingASC->OwnerController;
+		AController* ShootingController = InShootingASC->GetOwnerController();
 
 		APawn* ShootingPawn = ShootingController->GetPawn();
 
@@ -475,7 +475,7 @@ void UGameplayFunctionLibrary::TryApplyMeleeDamage(UIDASC_Character* InSwingingA
 
 		float FinalDamage = InMeleeData.SwingDamage * AttributeSet->GetMeleeDamageMul();
 
-		ACharacter* SwingingCharacter = InSwingingASC->OwnerCharacter;
+		ACharacter* SwingingCharacter = InSwingingASC->GetOwnerCharacter();
 
 		FVector DirectionVector = SwingingCharacter->GetActorLocation() - HitActor->GetActorLocation();
 

@@ -133,11 +133,14 @@ void AIDPlayerState::OnRep_TeamIdentity()
 //~ Begin Pawn
 bool AIDPlayerState::IsAlive() const
 {
-	if (TScriptInterface<ICharacterInterface> CharacterInterface = GetPawn())
+	if (AIDCharacter_Base* Character = GetPawn<AIDCharacter_Base>())
 	{
-		return !CharacterInterface->IsZeroHealth();
+		return !Character->IsZeroHealth();
 	}
-	return GetPawn() != nullptr;
+	else
+	{
+		return GetPawn() != nullptr;
+	}
 }
 
 APlayableCharacter* AIDPlayerState::GetPlayerCharacter() const

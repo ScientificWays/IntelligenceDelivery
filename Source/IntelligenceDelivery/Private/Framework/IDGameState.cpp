@@ -546,13 +546,9 @@ void AIDGameState::OnRep_TeamDataArray()
 //~ End Teams
 
 //~ Begin Events
-void AIDGameState::OnCharacterReceivedDamage(AController* InTargetController, ACharacter* InTargetCharacter, ACharacter* InInstigatorCharacter, float InReceivedDamage)
+void AIDGameState::OnCharacterReceivedDamage(AController* InTargetController, AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage)
 {
 	check(HasAuthority() && InTargetCharacter);
-
-	TScriptInterface<ICharacterInterface> TargetCharacterInterface = InTargetCharacter;
-
-	check(TargetCharacterInterface);
 
 	if (InTargetController)
 	{
@@ -573,15 +569,11 @@ void AIDGameState::OnCharacterReceivedDamage(AController* InTargetController, AC
 		}
 		else
 		{
-			TScriptInterface<ICharacterInterface> InstigatorCharacterInterface = InInstigatorCharacter;
-
-			check(InstigatorCharacterInterface);
-
-			const FName& CharacterDamageType = FName(TargetCharacterInterface->GetCharacterType().ToString() + TEXT("Damage"));
+			const FName& CharacterDamageType = FName(InTargetCharacter->GetCharacterType().ToString() + TEXT("Damage"));
 
 			InstigatorPlayerState->AddStatValue(CharacterDamageType, InReceivedDamage);
 
-			const FName& TeamDamageType = TargetCharacterInterface->GetCharacterTeamIdentity().TeamName == InstigatorCharacterInterface->GetCharacterTeamIdentity().TeamName
+			const FName& TeamDamageType = InTargetCharacter->GetTeamIdentity().TeamName == InInstigatorCharacter->GetTeamIdentity().TeamName
 				? TEXT("FriendlyDamage") : TEXT("EnemyDamage");
 
 			InstigatorPlayerState->AddStatValue(TeamDamageType, InReceivedDamage);
@@ -589,13 +581,9 @@ void AIDGameState::OnCharacterReceivedDamage(AController* InTargetController, AC
 	}
 }
 
-void AIDGameState::OnCharacterBlockedDamage(AController* InTargetController, ACharacter* InTargetCharacter, float InBlockedDamage)
+void AIDGameState::OnCharacterBlockedDamage(AController* InTargetController, AIDCharacter_Base* InTargetCharacter, float InBlockedDamage)
 {
 	check(HasAuthority() && InTargetCharacter);
-
-	TScriptInterface<ICharacterInterface> TargetCharacterInterface = InTargetCharacter;
-
-	check(TargetCharacterInterface);
 
 	if (InTargetController)
 	{
@@ -606,23 +594,19 @@ void AIDGameState::OnCharacterBlockedDamage(AController* InTargetController, ACh
 	}
 }
 
-void AIDGameState::OnCharacterDie(AController* InDiedController, ACharacter* InDiedCharacter, ACharacter* InInstigatorCharacter)
+void AIDGameState::OnCharacterDie(AController* InDiedController, AIDCharacter_Base* InDiedCharacter, APawn* InInstigatorPawn)
 {
 	check(HasAuthority());
 	
 	check(InDiedController && InDiedCharacter);
 
-	TScriptInterface<ICharacterInterface> DiedCharacterInterface = InDiedCharacter;
-
-	check(DiedCharacterInterface);
-
 	if (AIDPlayerState* DiedPlayerState = Cast<AIDPlayerState>(InDiedController->PlayerState))
 	{
 		DiedPlayerState->AddStatValue(FName(TEXT("Deaths")), 1.0f);
 	}
-	if (InInstigatorCharacter)
+	if (InInstigatorPawn)
 	{
-		if (AIDPlayerState* InstigatorPlayerState = Cast<AIDPlayerState>(InInstigatorCharacter->GetPlayerState()))
+		if (AIDPlayerState* InstigatorPlayerState = Cast<AIDPlayerState>(InInstigatorPawn->GetPlayerState()))
 		{
 			TScriptInterface<ITeamInterface> DiedTeamInterface = InDiedCharacter;
 
@@ -630,10 +614,10 @@ void AIDGameState::OnCharacterDie(AController* InDiedController, ACharacter* InD
 					? TEXT("Teamkills")
 					: TEXT("Frags");
 
-			InstigatorPlayerState->AddStatValue(FName(DiedCharacterInterface->GetCharacterType().ToString() + KillType), 1.0f);
+			InstigatorPlayerState->AddStatValue(FName(InDiedCharacter->GetCharacterType().ToString() + KillType), 1.0f);
 		}
 	}
-	MulticastShowCharacterDieMessage(InDiedController, InInstigatorCharacter ? InInstigatorCharacter->GetController() : nullptr);
+	MulticastShowCharacterDieMessage(InDiedController, InInstigatorPawn ? InInstigatorPawn->GetController() : nullptr);
 }
 
 void AIDGameState::MulticastShowCharacterDieMessage_Implementation(AController* InDiedController, AController* InInstigatorController)
@@ -708,7 +692,7 @@ void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float 
 
 	for (AActor* SampleAffectedActor : AffectedActorArray)
 	{
-		if (TScriptInterface<ICharacterInterface> SampleCharacterInterface = SampleAffectedActor)
+		if (AIDCharacter_Base* SampleAffectedCharacter = Cast<AIDCharacter_Base>(SampleAffectedActor))
 		{
 			const float DistanceSquared = (SampleAffectedActor->GetActorLocation() - InLocation).SizeSquared();
 
@@ -716,14 +700,14 @@ void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float 
 
 			const float FinalDuration = InFlashMaxDuration * DurationFalloff;
 
-			SampleCharacterInterface->ApplyFlash(FinalDuration);
+			SampleAffectedCharacter->ApplyFlash(FinalDuration);
 		}
 	}
 }
 //~ End Events
 
 //~ Begin Footsteps
-void AIDGameState::OnCharacterStep(ACharacter* InCharacter, const FName& InSocketName)
+void AIDGameState::OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName)
 {
 	bool bTryPlayDefaultStepSound = false;
 
@@ -738,18 +722,18 @@ void AIDGameState::OnCharacterStep(ACharacter* InCharacter, const FName& InSocke
 
 }
 
-void AIDGameState::K2_OnCharacterStep_Implementation(ACharacter* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound)
+void AIDGameState::K2_OnCharacterStep_Implementation(AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound)
 {
 	bTryPlayDefaultStepSound = true;
 }
 
-void AIDGameState::TryPlayDefaultCharacterStepSound(ACharacter* InCharacter, const FName& InSocketName, float InStepStrength)
+void AIDGameState::TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharacter, const FName& InSocketName, float InStepStrength)
 {
 	UWorld* World = GetWorld();
 
 	check(World);
 
-	USkeletalMeshComponent* CharacterMesh = InCharacter->GetMesh();
+	USkeletalMeshComponent* CharacterMesh = InCharacter->GetThirdPersonMesh();
 
 	FVector StepLocation = CharacterMesh->GetSocketLocation(InSocketName);
 
@@ -902,9 +886,18 @@ float AIDGameState::K2_GetBoneDamageMultiplier_Implementation(const FName& InTar
 //~ End Damage
 
 //~ Begin Phases
+void AIDGameState::SetCurrentPhase(const FName& InNewPhase)
+{
+	check(HasAuthority());
+
+	CurrentPhase = InNewPhase;
+
+	OnRep_CurrentPhase();
+}
+
 void AIDGameState::OnRep_CurrentPhase()
 {
-	K2_OnPhaseChanged(CurrentPhase);
+	OnPhaseChangedDelegate.Broadcast(CurrentPhase);
 }
 //~ End Phases
 
@@ -936,12 +929,12 @@ float AIDGameState::K2_GetInteractMaxDistance_Implementation() const
 //~ End Interact
 
 //~ Begin Flashlight
-bool AIDGameState::K2_CanCharacterActivateFlashlight_Implementation(const TScriptInterface<class ICharacterInterface>& InCharacterInterface) const
+bool AIDGameState::K2_CanCharacterActivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(const TScriptInterface<class ICharacterInterface>& InCharacterInterface) const
+bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
 {
 	return true;
 }

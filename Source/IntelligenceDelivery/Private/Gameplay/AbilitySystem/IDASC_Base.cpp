@@ -6,7 +6,6 @@
 #include "Framework/IDPlayerController.h"
 
 #include "Gameplay/IDPreview.h"
-#include "Gameplay/AI/IDCrowdManager.h"
 #include "Gameplay/IDBuilding.h"
 #include "Gameplay/DamageType_Melee.h"
 #include "Gameplay/DamageType_Bullet.h"
@@ -22,7 +21,7 @@ UIDASC_Base::UIDASC_Base()
 	BlockAttackMeleeTag = FGameplayTag::RequestGameplayTag("Effect.BlockAttack.Melee");
 	BlockAttackShoveTag = FGameplayTag::RequestGameplayTag("Effect.BlockAttack.Shove");
 	DurationTag = FGameplayTag::RequestGameplayTag("Data.Duration");
-	InputReloadCancelTag = FGameplayTag::RequestGameplayTag("Ability.InputReloadCancel");
+	CancelReloadInputPressTag = FGameplayTag::RequestGameplayTag("Ability.Cancel.ReloadInputPress");
 }
 
 //~ Begin Initialize
@@ -41,26 +40,31 @@ void UIDASC_Base::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarAct
 	//check(OwnerController);
 }
 
-void UIDASC_Base::PostSpawnInitialize()
-{
-	UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-
-	check(CrowdManager);
-
-	CrowdManager->TryAddCrowdPawn(OwnerController->GetPawn());
-}
-
 void UIDASC_Base::OnRegister() // UActorComponent
 {
 	Super::OnRegister();
 
-	InitializedAttributeSet = GetOrCreateAttributeSubobject(AttributeSetClass);
+	if (GetWorld() && GetWorld()->IsGameWorld())
+	{
+		IDGameState = GetWorld()->GetGameState<AIDGameState>();
 
-	const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
+		check(IDGameState);
 
-	check(AttributeSet);
+		InitializedAttributeSet = GetOrCreateAttributeSubobject(AttributeSetClass);
 
-	HealthChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetHealthAttribute()).AddUObject(this, &UIDASC_Base::OnHealthChanged);
+		const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
+
+		check(AttributeSet);
+
+		HealthChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetHealthAttribute()).AddUObject(this, &UIDASC_Base::OnHealthChanged);
+	}
+}
+
+void UIDASC_Base::BeginPlay() // UActorComponent
+{
+	Super::BeginPlay();
+
+
 }
 //~ End Initialize
 
@@ -111,10 +115,6 @@ void UIDASC_Base::TakeDamage(float InDamage, const TSubclassOf<UDamageType>& InD
 		DamageEffectContext.AddSourceObject(this);
 
 		DamageEffectContext.AddInstigator(InInstigator, InSource);
-
-		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
-		check(IDGameState);
 
 		FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(IDGameState->GetClassData().DamageEffectClass, 1.0f, DamageEffectContext);
 
@@ -276,7 +276,7 @@ void UIDASC_Base::AbilityLocalInputPressed(int32 InInputID) // UAbilitySystemCom
 {
 	if (InInputID == static_cast<int32>(EIDAbilityInputID::Reload))
 	{
-		CancelAbilities(&InputReloadCancelTag.GetSingleTagContainer());
+		CancelAbilities(&CancelReloadInputPressTag.GetSingleTagContainer());
 	}
 	Super::AbilityLocalInputPressed(InInputID);
 }

@@ -35,10 +35,10 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanInteract"))
-	bool K2_CanInteract(const TScriptInterface<ICharacterInterface>& InSourceCharacterInterface) const;
+	bool K2_CanInteract(class AIDCharacter_Base* InSourceCharacter) const;
 	
 	UFUNCTION(Category = "Interact", BlueprintCallable)
-	bool TryFinishInteractSubTask(const TScriptInterface<ICharacterInterface>& InSourceCharacterInterface);
+	bool TryFinishInteractSubTask(class AIDCharacter_Base* InSourceCharacter);
 	
 	UPROPERTY(Category = "Properties|Interact", EditAnywhere, BlueprintReadOnly)
 	int32 InteractSubTaskNum;

@@ -2,7 +2,7 @@
 
 #include "Mapping/InteractMultiStage.h"
 
-#include "Interfaces/CharacterInterface.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
 
 AInteractMultiStage::AInteractMultiStage(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
@@ -45,14 +45,14 @@ void AInteractMultiStage::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AInteractMultiStage::K2_CanInteract_Implementation(const TScriptInterface<ICharacterInterface>& InSourceCharacterInterface) const
+bool AInteractMultiStage::K2_CanInteract_Implementation(AIDCharacter_Base* InSourceCharacter) const
 {
 	return true;
 }
 
-bool AInteractMultiStage::TryFinishInteractSubTask(const TScriptInterface<ICharacterInterface>& InSourceCharacterInterface)
+bool AInteractMultiStage::TryFinishInteractSubTask(AIDCharacter_Base* InSourceCharacter)
 {
-	if (InteractCurrentStage >= InteractSubTaskNum - 1 || !K2_CanInteract(InSourceCharacterInterface))
+	if (InteractCurrentStage >= InteractSubTaskNum - 1 || !K2_CanInteract(InSourceCharacter))
 	{
 		return false;
 	}
@@ -69,9 +69,9 @@ bool AInteractMultiStage::TryFinishInteractSubTask(const TScriptInterface<IChara
 
 bool AInteractMultiStage::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
-	if (TScriptInterface<ICharacterInterface> UsingCharacterInterface = InSourceInteractInterface.GetObject())
+	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		if (InteractCurrentStage < InteractSubTaskNum && K2_CanInteract(UsingCharacterInterface))
+		if (InteractCurrentStage < InteractSubTaskNum && K2_CanInteract(UsingCharacter))
 		{
 			OutInteractDuration = InteractSubTaskDuration;
 
@@ -83,11 +83,11 @@ bool AInteractMultiStage::TryReceiveInteractFrom(TScriptInterface<IInteractInter
 
 bool AInteractMultiStage::TryFinishReceiveInteract(const bool bWasCancelled)
 {
-	if (TScriptInterface<ICharacterInterface> UsingCharacterInterface = NativeInteractData.SourceActor)
+	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
 		if (!bWasCancelled)
 		{
-			TryFinishInteractSubTask(UsingCharacterInterface);
+			TryFinishInteractSubTask(UsingCharacter);
 		}
 		return true;
 	}

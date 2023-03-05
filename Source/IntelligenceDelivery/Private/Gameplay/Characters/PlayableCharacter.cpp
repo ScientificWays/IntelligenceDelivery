@@ -7,12 +7,9 @@
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
 #include "Framework/IDPlayerController.h"
-#include "Framework/IDLevelScriptActor.h"
 
 #include "Gameplay/IDVehicle.h"
-#include "Gameplay/GameplayTypes.h"
 #include "Gameplay/AI/IDCrowdManager.h"
-#include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
@@ -20,43 +17,27 @@
 #include "Gameplay/AbilitySystem/IDAttributeSet_Character.h"
 #include "Gameplay/Characters/FirstPersonSpringArmComponent.h"
 
-#include "Mapping/LadderActor.h"
-
 #include "Animation/IDAnimInstance_FirstPerson.h"
 
-#include "Assets/MapDataAsset.h"
+//#include "Assets/MapDataAsset.h"
 
 #include "Camera/IDPlayerCameraManager.h"
 
-#include "Procedural/GeneratedDetailActor.h"
-
-#include "Interfaces/ControllerInterface.h"
+//#include "Procedural/GeneratedDetailActor.h"
 
 #define PP_GHOST_MODE_INDEX		0
 
 APlayableCharacter::APlayableCharacter(const FObjectInitializer& InObjectInitializer)
-	: Super(InObjectInitializer.SetDefaultSubobjectClass<UIDCMC_Base>(ACharacter::CharacterMovementComponentName))
 {
-	PrimaryActorTick.bCanEverTick = true;
-	
-	AIControllerClass = AIDAIController::StaticClass();
-	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+	CharacterType = TEXT("GenericPlayable");
 
-	MovementComponent = Cast<UIDCMC_Base>(GetCharacterMovement());
+	NavigationInvokerComponent->SetGenerationRadii(10000.0f, 12000.0f);
 
-	GetMesh()->bCastHiddenShadow = true;
-	GetMesh()->SetOwnerNoSee(true);
-	GetMesh()->bRenderCustomDepth = true;
+	GetThirdPersonMesh()->bCastHiddenShadow = true;
+	GetThirdPersonMesh()->SetOwnerNoSee(true);
+	GetThirdPersonMesh()->bRenderCustomDepth = true;
 	OcclusionOutlineID = 1;
-	GetMesh()->CustomDepthStencilValue = OcclusionOutlineID;
-
-	DefaultCapsuleCollisionProfile = TEXT("Pawn");
-	GhostModeCapsuleCollisionProfile = TEXT("PawnGhost");
-	CapturingCapsuleCollisionProfile = TEXT("PawnCapturing");
-	DriverCapsuleCollisionProfile = TEXT("Driver");
-
-	GetCapsuleComponent()->InitCapsuleSize(30.0f, 90.0f);
-	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
+	GetThirdPersonMesh()->CustomDepthStencilValue = OcclusionOutlineID;
 
 	CameraComponent = CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
 	CameraComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 70.0f));
@@ -77,13 +58,13 @@ APlayableCharacter::APlayableCharacter(const FObjectInitializer& InObjectInitial
 	FirstPersonSpringArm->CameraLagMaxDistance = 1.0f;
 	FirstPersonSpringArm->SetupAttachment(CameraComponent);
 
-	FirstPersonArms = CreateDefaultSubobject<UFirstPersonMeshComponent>(TEXT("FirstPersonArms"));
-	FirstPersonArms->SetOnlyOwnerSee(true);
-	FirstPersonArms->bCastDynamicShadow = false;
-	FirstPersonArms->CastShadow = false;
-	FirstPersonArms->SetRelativeLocation(FVector(0.0f, 0.0f, 0.0f));
-	FirstPersonArms->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f));
-	FirstPersonArms->SetupAttachment(FirstPersonSpringArm);
+	FirstPersonMesh = CreateDefaultSubobject<UFirstPersonMeshComponent>(TEXT("FirstPersonMesh"));
+	FirstPersonMesh->SetOnlyOwnerSee(true);
+	FirstPersonMesh->bCastDynamicShadow = false;
+	FirstPersonMesh->CastShadow = false;
+	FirstPersonMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 0.0f));
+	FirstPersonMesh->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f));
+	FirstPersonMesh->SetupAttachment(FirstPersonSpringArm);
 
 	FlashlightComponent = CreateDefaultSubobject<USpotLightComponent>(TEXT("FlashlightComponent"));
 	FlashlightComponent->SetVisibility(false);
@@ -95,18 +76,9 @@ APlayableCharacter::APlayableCharacter(const FObjectInitializer& InObjectInitial
 	FlashlightComponent->AttenuationRadius = 3000.0f;
 	FlashlightComponent->bUseInverseSquaredFalloff = false;
 	FlashlightComponent->LightFalloffExponent = 4.0f;
-	FlashlightComponent->SetupAttachment(GetCharacterMesh(), TEXT("FlashlightAttachment"));
-
-	NavigationInvokerComponent = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavigationInvokerComponent"));
-	NavigationInvokerComponent->SetGenerationRadii(10000.0f, 12000.0f);
+	FlashlightComponent->SetupAttachment(GetThirdPersonMesh(), TEXT("FlashlightAttachment"));
 
 	bSpawnInGhostMode = false;
-
-	AbilitySystemComponent = CreateDefaultSubobject<UIDASC_Character>(TEXT("AbilitySystemComponent"));
-
-	AbilitySystemComponent->SetIsReplicated(true);
-
-	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
 
 	MouseInputScale = 1.0f;
 
@@ -117,39 +89,20 @@ APlayableCharacter::APlayableCharacter(const FObjectInitializer& InObjectInitial
 	IncappedEyeHeight = 16.0f;
 
 	/*SwaySpeed = 15.0f;
-
 	SwayRollSpeedMul = 0.2f;
-
 	SwaySpeedRotationMul = 0.2f;
-
 	SwaySpeedRollClamp = 10.0f;
-
 	SwaySpeedPitchDownMul = 1.5f;
+	FirstPersonMesh->SetUsingAbsoluteRotation(true);*/
 
-	FirstPersonArms->SetUsingAbsoluteRotation(true);*/
+	LandShakeMinVelocity = 400.0f;
+	LandShakeStartScale = 0.25f;
+	LandShakeScaleMul = 2.0f;
+	LandShakeMinScale = 0.0f;
+	LandShakeMaxScale = 2.0f;
 
-	CharacterType = TEXT("GenericCharacter");
-
-	FallShakeMinVelocity = 400.0f;
-	FallShakeStartScale = 0.25f;
-	FallShakeScaleMul = 2.0f;
-	FallShakeMinScale = 0.0f;
-	FallShakeMaxScale = 2.0f;
-
-	FallDamageMinVelocity = 1200.0f;
-	FallDamageInitial = 1.0f;
-
-	LadderMovementVerticalSpeed = 400.0f;
-	LadderMovementHorizontalSpeed = 300.0f;
-	LadderJumpOffForceScale = 5000000.0f;
-	EnterLadderCooldown = 0.3f;
-
-	ClingedMovementHorizontalSpeed = 300.0f;
-	WallJumpOffForceScale = 5000000.0f;
-
-	OnShootScriptDelegate.BindUFunction(this, TEXT("OnShootCallback"));
-
-	AbilitySystemComponent->OnShootDelegate.Add(OnShootScriptDelegate);
+	UpdateThreatenedPawnArrayScriptDelegate.BindUFunction(this, TEXT("UpdateThreatenedPawnArray"));
+	CharacterASC->OnShootDelegate.Add(UpdateThreatenedPawnArrayScriptDelegate);
 }
 
 //~ Begin Editor
@@ -162,7 +115,7 @@ void APlayableCharacter::PostEditChangeProperty(FPropertyChangedEvent& InPropert
 	{
 		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
 
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(APlayableCharacter, GhostModeMeshMaterial))
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(APlayableCharacter, DefaultThirdPersonAnimClass))
 		{
 			
 		}
@@ -175,11 +128,6 @@ void APlayableCharacter::PostEditChangeProperty(FPropertyChangedEvent& InPropert
 void APlayableCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	
-//~ Begin Controller
-	//DOREPLIFETIME(APlayableCharacter, ReplicatedControlPitch);
-	//DOREPLIFETIME(APlayableCharacter, ReplicatedControlYaw);
-//~ End Controller
 
 //~ Begin Mood
 	DOREPLIFETIME(APlayableCharacter, MoodValue);
@@ -191,13 +139,9 @@ void APlayableCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 //~ End GhostMode
 
 //~ Begin Incap
-	DOREPLIFETIME(APlayableCharacter, IncapCurrentNum);
+	DOREPLIFETIME(APlayableCharacter, CurrentIncapNum);
 	DOREPLIFETIME(APlayableCharacter, bIncapped);
 //~ End Incap
-
-//~ Begin Interact
-	DOREPLIFETIME(APlayableCharacter, ReplicatedInteractData);
-//~ Begin Interact
 
 //~ Begin Vehicle
 	DOREPLIFETIME(APlayableCharacter, ActiveVehicle);
@@ -206,10 +150,13 @@ void APlayableCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 //~ Begin Ladder
 	DOREPLIFETIME(APlayableCharacter, ActiveLadder);
 //~ End Ladder
-	
-//~ Begin Skin
-	DOREPLIFETIME(APlayableCharacter, SkinType);
-//~ End Skin
+}
+
+void APlayableCharacter::OnConstruction(const FTransform& InTransform) // AActor
+{
+	Super::OnConstruction(InTransform);
+
+	//DefaultThirdPersonAnimClass = Cast<UIDAnimInstance_ThirdPerson>(GetThirdPersonMesh()->GetAnimClass());
 }
 
 void APlayableCharacter::PostInitializeComponents() // AActor
@@ -234,12 +181,7 @@ void APlayableCharacter::PostInitializeComponents() // AActor
 	{
 		CameraComponent->PostProcessSettings.AddBlendable(ForcedOutlinePostProcessMaterial.Get(), 1.0f);
 	}
-	AbilitySystemComponent->RegisterGameplayTagEvent(FGameplayTag::RequestGameplayTag(FName("State.Stumbled")), EGameplayTagEventType::NewOrRemoved).AddUObject(this, &APlayableCharacter::OnStumbledTagChanged);
-
-	AbilitySystemComponent->RegisterGameplayTagEvent(FGameplayTag::RequestGameplayTag(FName("State.Captured")), EGameplayTagEventType::NewOrRemoved).AddUObject(this, &APlayableCharacter::OnCapturedTagChanged);
-	AbilitySystemComponent->RegisterGameplayTagEvent(FGameplayTag::RequestGameplayTag(FName("State.Capturing")), EGameplayTagEventType::NewOrRemoved).AddUObject(this, &APlayableCharacter::OnCapturingTagChanged);
-
-	AbilitySystemComponent->RegisterGameplayTagEvent(FGameplayTag::RequestGameplayTag(FName("State.Aiming")), EGameplayTagEventType::NewOrRemoved).AddUObject<UFirstPersonSpringArmComponent>(FirstPersonSpringArm, &UFirstPersonSpringArmComponent::OnAimingTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FGameplayTag::RequestGameplayTag(FName("State.Aiming")), EGameplayTagEventType::NewOrRemoved).AddUObject<UFirstPersonSpringArmComponent>(FirstPersonSpringArm, &UFirstPersonSpringArmComponent::OnAimingTagChanged);
 }
 
 void APlayableCharacter::BeginPlay() // AActor
@@ -248,44 +190,14 @@ void APlayableCharacter::BeginPlay() // AActor
 
 	check(GetCapsuleComponent()->GetCollisionProfileName() == DefaultCapsuleCollisionProfile);
 
-	IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
-	check(IDGameState);
-	
 	if (HasAuthority())
 	{
-		CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-
-		check(CrowdManager);
-
-		IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
-
-		const FGameStateClassData& GameStateClassData = IDGameState->GetClassData();
-
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Interact, { GameStateClassData.InteractAbilityClass });
-
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Sprint, { GameStateClassData.SprintAbilityClass });
-
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Jump, { GameStateClassData.JumpAbilityClass });
-
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Crouch, { GameStateClassData.CrouchAbilityClass });
-
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Drop, { GameStateClassData.DropAbilityClass });
-
-		AbilitySystemComponent->SetInputAbilities(EIDAbilityInputID::Flashlight, { GameStateClassData.FlashlightAbilityClass });
-
 		SetGhostMode(bSpawnInGhostMode);
 	}
 	else
 	{
 		//OnChangeSelectedItem();
 	}
-	SetupDefaultGameplayEffects();
-
-	UpdateHealthBasedState();
-
-	UpdateLocalTeamBasedData();
-
 	IDGameState->UpdateLocalTeamHUDInfo();
 }
 
@@ -299,18 +211,10 @@ void APlayableCharacter::Tick(float InDeltaTime) // AActor
 
 		//ReplicatedControlYaw = GetControlRotation().Yaw;
 	}
-	if (AbilitySystemComponent->IsFlashlightOn() && bFlashlightRotateToView)
-	{
-		FlashlightRotateToViewTick(InDeltaTime);
-	}
 	/*if (IsLocallyViewedFirstPerson())
 	{
 		FirstPersonSwayTick(InDeltaTime);
 	}*/
-	if (EnterLadderCooldownTimeLeft > 0)
-	{
-		EnterLadderCooldownTimeLeft -= InDeltaTime;
-	}
 }
 
 void APlayableCharacter::Destroyed() // AActor
@@ -321,56 +225,63 @@ void APlayableCharacter::Destroyed() // AActor
 }
 //~ End Initialize
 
-//~ Begin Info
-FVector APlayableCharacter::GetPawnViewLocation() const // APawn
+//~ Begin Interact
+void APlayableCharacter::SetInteractData(const FInteractData& InInteractData)
 {
-	return CameraComponent->GetComponentLocation();
-}
+	Super::SetInteractData(InInteractData);
 
-bool APlayableCharacter::IsFullHealth() const // ICharacterInterface
-{
-	const UIDAttributeSet_Character* AttributeSet = AbilitySystemComponent->GetAttributeSet<UIDAttributeSet_Character>();
-
-	check(AttributeSet);
-
-	return AttributeSet->GetHealth() == AttributeSet->GetMaxHealth();
-}
-
-bool APlayableCharacter::IsZeroHealth() const // ICharacterInterface
-{
-	const UIDAttributeSet_Character* AttributeSet = AbilitySystemComponent->GetAttributeSet<UIDAttributeSet_Character>();
-
-	check(AttributeSet);
-
-	return AttributeSet->GetHealth() == 0.0f;
-}
-//~ End Info
-
-//~ Begin Team
-const FTeamIdentity& APlayableCharacter::GetTeamIdentity() const // ITeamInterface
-{
-	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-
-	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
-}
-
-const bool APlayableCharacter::IsEnemy(AController* InController) const // ITeamInterface
-{
-	if (TScriptInterface<ITeamInterface> CheckedTeamInterface = InController)
+	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
 	{
-		const FTeamIdentity& CheckedTeamIdentity = CheckedTeamInterface->GetTeamIdentity();
+		OwnerPlayerController->OnInteractDataChanged.Broadcast(ReplicatedInteractData);
+	}
+}
 
-		if (CheckedTeamIdentity.TeamName != FDefaultTeams::Spectator && CheckedTeamIdentity.TeamName != FDefaultTeams::None)
+bool APlayableCharacter::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+{
+	if (IsIncapped() && ReplicatedInteractData.TargetActor != this)
+	{
+		if (APlayableCharacter* RevivingPlayerCharacter = Cast<APlayableCharacter>(InSourceInteractInterface.GetObject()))
 		{
-			if (GetTeamIdentity().TeamName != CheckedTeamIdentity.TeamName)
-			{
-				return true;
-			}
+			const UIDAttributeSet_Character* AttributeSet = CharacterASC->GetAttributeSet<UIDAttributeSet_Character>();
+
+			check(AttributeSet);
+
+			OutInteractDuration = ReviveTime * AttributeSet->GetInteractSpeedMul();
+
+			return true;
 		}
 	}
 	return false;
 }
 
+bool APlayableCharacter::TryFinishReceiveInteract(const bool bWasCancelled)
+{
+	if (APlayableCharacter* RevivingPlayerCharacter = Cast<APlayableCharacter>(ReplicatedInteractData.SourceActor))
+	{
+		if (IsIncapped())
+		{
+			if (!bWasCancelled)
+			{
+				Revive();
+			}
+			return true;
+		}
+	}
+	return false;
+}
+
+void APlayableCharacter::OnRep_ReplicatedInteractData() // AIDCharacter_Base
+{
+	Super::OnRep_ReplicatedInteractData();
+
+	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
+	{
+		OwnerPlayerController->OnInteractDataChanged.Broadcast(ReplicatedInteractData);
+	}
+}
+//~ End Interact
+
+//~ Begin Team
 void APlayableCharacter::UpdateLocalTeamBasedData()
 {
 	UpdateGhostModeVisibility();
@@ -394,106 +305,30 @@ void APlayableCharacter::RecalculateBaseEyeHeight() // APawn
 //~ End Pawn
 
 //~ Begin Controller
-bool APlayableCharacter::IsPlayerControlled() const // APawn
-{
-	return Super::IsPlayerControlled();
-}
-
-bool APlayableCharacter::IsBotControlled() const // APawn
-{
-	return Super::IsBotControlled();
-}
-
-void APlayableCharacter::NotifyControllerChanged() // APawn
-{
-	Super::NotifyControllerChanged();
-
-	AController* NewController = GetController();
-
-	if (NewController)
-	{
-		//GEngine->AddOnScreenDebugMessage(-1, 10.0f, FColor::Green, TEXT("NotifyControllerChanged() with local controller"));
-
-		ControllerInterface = NewController;
-
-		check(ControllerInterface);
-
-		AbilitySystemComponent->InitAbilityActorInfo(NewController, this);
-
-		UpdateHealthBasedState();
-	}
-	else
-	{
-		//GEngine->AddOnScreenDebugMessage(-1, 10.0f, FColor::Green, TEXT("NotifyControllerChanged() with nullptr controller"));
-
-		ControllerInterface = nullptr;
-	}
-	if (HasAuthority())
-	{
-		if (NewController && NewController->IsPlayerController())
-		{
-			AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
-		}
-		else
-		{
-			AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Minimal);
-		}
-	}
-}
-
 void APlayableCharacter::PossessedBy(AController* InController) // APawn
 {
 	Super::PossessedBy(InController);
 
-	if (AIDAIController* NewBotController = Cast<AIDAIController>(InController))
+	if (CrowdManager)
 	{
-		BotController = NewBotController;
-
-		if (CrowdManager)
+		if (BotController)
 		{
 			CrowdManager->UnregisterAgent(this);
 		}
-	}
-	else
-	{
-		if (CrowdManager)
+		else
 		{
 			CrowdManager->RegisterAgent(this);
 		}
 	}
-	UpdateSkinTypeFromLevelScriptActor();
-
-	UpdateLocalTeamBasedData();
-}
-
-void APlayableCharacter::UnPossessed()
-{
-	AController* OldController = Controller;
-
-	Super::UnPossessed();
-
-	if (GetWorld()->bIsTearingDown)
-	{
-		return;
-	}
-	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this, OldController]
-	{
-		if (IsValid(this) && Controller == nullptr && OldController != BotController)
-		{
-			BotController->Possess(this);
-		}
-	}));
-}
-
-void APlayableCharacter::OnRep_PlayerState() // APawn
-{
-	Super::OnRep_PlayerState();
-
-	UpdateLocalTeamBasedData();
 }
 //~ End Controller
 
 //~ Begin View
+FVector APlayableCharacter::GetPawnViewLocation() const // APawn
+{
+	return CameraComponent->GetComponentLocation();
+}
+
 void APlayableCharacter::BecomeViewTarget(APlayerController* InPlayerController) // AActor
 {
 	Super::BecomeViewTarget(InPlayerController);
@@ -501,25 +336,21 @@ void APlayableCharacter::BecomeViewTarget(APlayerController* InPlayerController)
 	if (InPlayerController->IsLocalController())
 	{
 		LocalViewingPlayerController = Cast<AIDPlayerController>(InPlayerController);
-
-		//UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(InPlayerController, CharacterInputContext, 0);
 	}
-	check(AbilitySystemComponent);
+	check(CharacterASC);
 
-	AbilitySystemComponent->NotifyBecomeViewTarget(InPlayerController);
+	CharacterASC->NotifyBecomeViewTarget(InPlayerController);
 }
 
 void APlayableCharacter::EndViewTarget(APlayerController* InPlayerController) // AActor
 {
-	check(AbilitySystemComponent);
+	check(CharacterASC);
 
 	if (InPlayerController == LocalViewingPlayerController)
 	{
-		//UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(InPlayerController, CharacterInputContext);
-
 		LocalViewingPlayerController = nullptr;
 	}
-	AbilitySystemComponent->NotifyEndViewTarget(InPlayerController);
+	CharacterASC->NotifyEndViewTarget(InPlayerController);
 
 	Super::EndViewTarget(InPlayerController);
 }
@@ -595,25 +426,14 @@ void APlayableCharacter::SetupPlayerInputComponent(UInputComponent* InInputCompo
 		EnhancedInputComponent->BindAction(FlashlightAction, ETriggerEvent::Started, this, &APlayableCharacter::InputFlashlightPressed);
 		EnhancedInputComponent->BindAction(FlashlightAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputFlashlightReleased);
 	}
-	if (ItemSwitchScrollAction && AbilitySystemComponent)
+	if (ItemSwitchScrollAction && CharacterASC)
 	{
-		EnhancedInputComponent->BindAction<UIDASC_Character>(ItemSwitchScrollAction, ETriggerEvent::Triggered, AbilitySystemComponent, &UIDASC_Character::InputItemSwitchScroll);
+		EnhancedInputComponent->BindAction<UIDASC_Character>(ItemSwitchScrollAction, ETriggerEvent::Triggered, CharacterASC, &UIDASC_Character::InputItemSwitchScroll);
 	}
-	if (ItemSwitchDirectAction && AbilitySystemComponent)
+	if (ItemSwitchDirectAction && CharacterASC)
 	{
-		EnhancedInputComponent->BindAction<UIDASC_Character>(ItemSwitchDirectAction, ETriggerEvent::Started, AbilitySystemComponent, &UIDASC_Character::InputItemSwitchDirect);
+		EnhancedInputComponent->BindAction<UIDASC_Character>(ItemSwitchDirectAction, ETriggerEvent::Started, CharacterASC, &UIDASC_Character::InputItemSwitchDirect);
 	}
-	//InInputComponent->BindAxis("Turn", this, &APlayableCharacter::AddControllerYawInput);
-
-	//InInputComponent->BindAxis("LookUp", this, &APlayableCharacter::AddControllerPitchInput);
-
-	//InInputComponent->BindAxis("MoveForward", this, &APlayableCharacter::MoveForward);
-
-	//InInputComponent->BindAxis("MoveRight", this, &APlayableCharacter::MoveRight);
-
-	//FTopLevelAssetPath AbilityEnumAssetPath = FTopLevelAssetPath(FName("/Script/IntelligenceDelivery"), FName("EIDAbilityInputID"));
-
-	//AbilitySystemComponent->BindAbilityActivationToInputComponent(InInputComponent, FGameplayAbilityInputBinds(FString("UsePrimary"), FString("UseSecondary"), AbilityEnumAssetPath));
 }
 
 void APlayableCharacter::InputControllerPitchYaw(const FInputActionInstance& InActionInstance)
@@ -631,613 +451,173 @@ void APlayableCharacter::InputHorizontalMovement(const FInputActionInstance& InA
 	float MoveForwardValue = InputValue.Y;
 	float MoveRightValue = InputValue.X;
 
-	if (ActiveVehicle && ActiveVehicle->GetVehicleMovement())
+	if (ActiveVehicle)
 	{
-		ActiveVehicle->GetVehicleMovement()->SetTargetGear(MoveForwardValue, true);
-
-		ActiveVehicle->GetVehicleMovement()->SetThrottleInput(FMath::Abs(MoveForwardValue));
-
-		ActiveVehicle->GetVehicleMovement()->SetSteeringInput(MoveRightValue);
-
-		//ActiveVehicle->GetMesh()->WakeAllRigidBodies();
+		ActiveVehicle->AddVehicleInput(MoveForwardValue, MoveRightValue);
 	}
-	else if (ActiveLadder || MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::OnLadder)))
+	else if (ActiveLadder || BaseCMC->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::OnLadder)))
 	{
-		if (MoveForwardValue < 0.0f)
-		{
-			FVector CapsuleBottomLocation = FVector(0.0f, 0.0f, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()) + GetActorLocation();
-
-			if (GetWorld()->LineTraceTestByChannel(CapsuleBottomLocation, CapsuleBottomLocation + FVector(0.0f, 0.0f, -10.f), ECC_OnlyCharacterIgnore))
-			{
-				OnLeaveLadder();
-
-				return;
-			}
-		}
-		SetActorLocation(GetActorLocation() + FVector(0.0f, 0.0f, MoveForwardValue * LadderMovementVerticalSpeed / 60.0f) + GetCapsuleComponent()->GetRightVector() * MoveRightValue * LadderMovementHorizontalSpeed / 60.0f);
+		BaseCMC->AddLadderInput(MoveForwardValue, MoveRightValue);
 	}
-	else if (bActiveCling || MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::Clinged)))
+	else if (IsClinging() || BaseCMC->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::Clinged)))
 	{
-		if (MoveForwardValue > 0.0f)
-		{
-			// Maybe swing
-		}
-		else if (MoveForwardValue < 0.0f)
-		{
-			UWorld* World = GetWorld();
-
-			check(World);
-
-			FVector CapsuleForwardVector = GetCapsuleComponent()->GetForwardVector();
-
-			EndCling();
-
-			if (World->LineTraceTestByChannel(GetActorLocation(), CapsuleForwardVector * 100.0f + GetActorLocation(), ECC_OnlyCharacterIgnore))
-			{
-				GetCapsuleComponent()->AddForce(CapsuleForwardVector * -1 * WallJumpOffForceScale);
-			}
-		}
-		if (MoveRightValue != 0.0f)
-		{
-			UWorld* World = GetWorld();
-
-			check(World);
-
-			FVector OwnerLocation = GetActorLocation();
-
-			UCapsuleComponent* Capsule = GetCapsuleComponent();
-
-			FVector CapsuleForwardVector = Capsule->GetForwardVector();
-
-			FVector CapsuleRightVector = Capsule->GetRightVector();
-
-			float CapsuleRadius = Capsule->GetScaledCapsuleRadius();
-
-			FHitResult HitResult;
-
-			TArray<AActor*> ActorsToIgnore;
-
-			FVector Start = OwnerLocation;
-
-			FVector End = CapsuleForwardVector * (CapsuleRadius + 1.0f) + Start;
-
-			FVector ClingedClawsLocation;
-
-			bool bIsWallAhead = World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
-
-			Start = End;
-
-			End = Start + FVector(0.0f, 0.0f, 500.0f);
-
-			if (!bIsWallAhead)
-			{
-				World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
-			}
-			ActorsToIgnore.Add(HitResult.GetActor());
-
-		AnotherOne:
-
-			if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, TraceTypeQuery_OnlyCharacterIgnore, false, ActorsToIgnore, EDrawDebugTrace::None, HitResult, true))
-			{
-				if (World->LineTraceTestByChannel(HitResult.ImpactPoint, HitResult.ImpactPoint + FVector(0.0f, 0.0f, -10.0f), ECC_OnlyCharacterIgnore))
-				{
-					ActorsToIgnore.Add(HitResult.GetActor());
-
-					goto AnotherOne;
-				}
-				else End = HitResult.ImpactPoint;
-			}
-			if (World->LineTraceSingleByChannel(HitResult, End, Start, ECC_OnlyCharacterIgnore))
-			{
-				ClingedClawsLocation = HitResult.ImpactPoint;
-			}
-			else
-			{
-				check(!HitResult.bBlockingHit); // Character clinged on air or some other bad
-
-				return;
-			}
-			FVector NextOwnerLocation;
-
-			FRotator NextCapsuleRotation = Capsule->GetComponentRotation();
-
-			Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 1.0f);
-
-			End = MoveRightValue * CapsuleRightVector * (CapsuleRadius + 10.0f) + Start;
-
-			TArray<AActor*> EmptyArray;
-
-			if (!UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius - 5.0f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
-			{
-				Start = MoveRightValue * CapsuleRightVector * (CapsuleRadius + 1.0f) + ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
-
-				End = Start + FVector(0.0f, 0.0f, -5.0f);
-
-				if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
-				{
-					NextOwnerLocation = GetActorLocation() + CapsuleRightVector * MoveRightValue * ClingedMovementHorizontalSpeed / 60.0f;
-				}
-				else
-				{
-					End = ClingedClawsLocation + FVector(0.0f, 0.0f, -1.0f);
-
-					Start = MoveRightValue * CapsuleRightVector * (CapsuleRadius * 2.5f) + End;
-
-					if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius * 0.5f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
-					{
-						HitResult.ImpactNormal.Z = 0.0f;
-
-						HitResult.ImpactNormal.Normalize();
-
-						NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
-
-						NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
-
-						FVector ParallelToNextLedgeVector = FRotator(0.0f, (-MoveRightValue * 90.0f), 0.0f).RotateVector(HitResult.ImpactNormal);
-
-						NextOwnerLocation += ParallelToNextLedgeVector * CapsuleRadius;
-
-						if (!World->LineTraceTestByChannel(NextOwnerLocation, -HitResult.ImpactNormal * (CapsuleRadius + 5.0f) + NextOwnerLocation, ECC_OnlyCharacterIgnore))
-						{
-							NextOwnerLocation += ParallelToNextLedgeVector * -CapsuleRadius;
-						}
-						NextOwnerLocation.Z = OwnerLocation.Z;
-					}
-				}
-			}
-			else
-			{
-				HitResult.ImpactNormal.Z = 0.0f;
-
-				HitResult.ImpactNormal.Normalize();
-
-				NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
-
-				NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
-
-				NextOwnerLocation.Z = OwnerLocation.Z;
-			}
-			SetActorLocation(NextOwnerLocation);
-
-			Capsule->SetWorldRotation(NextCapsuleRotation);
-		}
+		BaseCMC->AddClingInput(MoveForwardValue, MoveRightValue);
 	}
 	else
 	{
-		AddMovementInput(GetActorForwardVector(), MoveForwardValue);
-
-		AddMovementInput(GetActorRightVector(), MoveRightValue);
+		AddMovementInput(GetActorForwardVector() * MoveForwardValue + GetActorRightVector() * MoveRightValue);
 	}
 }
 
-/*void APlayableCharacter::InputMoveRight(const FInputActionInstance& InActionInstance)
-{
-	float MoveRightValue = InActionInstance.GetValue().Get<float>();
-
-	if (ActiveVehicle && ActiveVehicle->GetVehicleMovement())
-	{
-		ActiveVehicle->GetVehicleMovement()->SetSteeringInput(MoveRightValue);
-
-		//ActiveVehicle->GetMesh()->WakeAllRigidBodies();
-	}
-	else if (bActiveCling && MoveRightValue != 0.0f && MovementComponent->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::Clinged)))
-	{
-		UWorld* World = GetWorld();
-
-		FVector OwnerLocation = GetActorLocation();
-
-		UCapsuleComponent* Capsule = GetCapsuleComponent();
-
-		FVector CapsuleForwardVector = Capsule->GetForwardVector();
-
-		FVector CapsuleRightVector = Capsule->GetRightVector();
-
-		float CapsuleRadius = Capsule->GetScaledCapsuleRadius();
-
-		FHitResult HitResult;
-
-		TArray<AActor*> ActorsToIgnore;
-
-		FVector Start = OwnerLocation;
-
-		FVector End = CapsuleForwardVector * (CapsuleRadius + 1.0f) + Start;
-
-		FVector ClingedClawsLocation;
-
-		bool bIsWallAhead = World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
-
-		Start = End;
-
-		End = Start + FVector(0.0f, 0.0f, 500.0f);
-
-		if (!bIsWallAhead)
-		{
-			World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
-		}
-		ActorsToIgnore.Add(HitResult.GetActor());
-
-	AnotherOne:
-
-		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, TraceTypeQuery_OnlyCharacterIgnore, false, ActorsToIgnore, EDrawDebugTrace::None, HitResult, true))
-		{
-			if (World->LineTraceTestByChannel(HitResult.ImpactPoint, HitResult.ImpactPoint + FVector(0.0f, 0.0f, -10.0f), ECC_OnlyCharacterIgnore))
-			{
-				ActorsToIgnore.Add(HitResult.GetActor());
-
-				goto AnotherOne;
-			}
-			else End = HitResult.ImpactPoint;
-		}
-		if (World->LineTraceSingleByChannel(HitResult, End, Start, ECC_OnlyCharacterIgnore))
-		{
-			ClingedClawsLocation = HitResult.ImpactPoint;
-		}
-		else
-		{
-			check(!HitResult.bBlockingHit); // Character clinged on air or some other bad
-
-			return;
-		}
-		FVector NextOwnerLocation;
-
-		FRotator NextCapsuleRotation = Capsule->GetComponentRotation();
-
-		Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 1.0f);
-
-		End = MoveRightValue * CapsuleRightVector * (CapsuleRadius + 10.0f) + Start;
-
-		TArray<AActor*> EmptyArray;
-
-		if (!UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius - 5.0f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
-		{
-			Start = MoveRightValue * CapsuleRightVector * (CapsuleRadius + 1.0f) + ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
-
-			End = Start + FVector(0.0f, 0.0f, -5.0f);
-
-			if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
-			{
-				NextOwnerLocation = GetActorLocation() + CapsuleRightVector * MoveRightValue * ClingedMovementHorizontalSpeed / 60.0f;
-			}
-			else
-			{
-				End = ClingedClawsLocation + FVector(0.0f, 0.0f, -1.0f);
-
-				Start = MoveRightValue * CapsuleRightVector * (CapsuleRadius * 2.5f) + End;
-
-				if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius * 0.5f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
-				{
-					HitResult.ImpactNormal.Z = 0.0f;
-
-					HitResult.ImpactNormal.Normalize();
-
-					NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
-
-					NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
-
-					FVector ParallelToNextLedgeVector = FRotator(0.0f, (-MoveRightValue * 90.0f), 0.0f).RotateVector(HitResult.ImpactNormal);
-
-					NextOwnerLocation += ParallelToNextLedgeVector * CapsuleRadius;
-
-					if (!World->LineTraceTestByChannel(NextOwnerLocation, -HitResult.ImpactNormal * (CapsuleRadius + 5.0f) + NextOwnerLocation, ECC_OnlyCharacterIgnore))
-					{
-						NextOwnerLocation += ParallelToNextLedgeVector * -CapsuleRadius;
-					}
-					NextOwnerLocation.Z = OwnerLocation.Z;
-				}
-			}
-		}
-		else
-		{
-			HitResult.ImpactNormal.Z = 0.0f;
-
-			HitResult.ImpactNormal.Normalize();
-
-			NextOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
-
-			NextCapsuleRotation = (-HitResult.ImpactNormal).Rotation();
-
-			NextOwnerLocation.Z = OwnerLocation.Z;
-		}
-		SetActorLocation(NextOwnerLocation);
-
-		Capsule->SetWorldRotation(NextCapsuleRotation);
-	}
-	else if (ActiveLadder)
-	{
-		SetActorLocation(GetActorLocation() + GetCapsuleComponent()->GetRightVector() * MoveRightValue * LadderMovementHorizontalSpeed / 60.0f);
-	}
-	else
-	{
-		AddMovementInput(GetActorRightVector(), MoveRightValue);
-	}
-}*/
-
 void APlayableCharacter::InputUsePrimaryPressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
 
-	AbilitySystemComponent->LocalInputConfirm();
+	CharacterASC->LocalInputConfirm();
 }
 
 void APlayableCharacter::InputUsePrimaryReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
 
-	AbilitySystemComponent->LocalInputCancel();
+	CharacterASC->LocalInputCancel();
 }
 
 void APlayableCharacter::InputUseSecondaryPressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::UseSecondary));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UseSecondary));
 }
 
 void APlayableCharacter::InputUseSecondaryReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UseSecondary));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UseSecondary));
 }
 
 void APlayableCharacter::InputJumpPressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Jump));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Jump));
 }
 
 void APlayableCharacter::InputJumpReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Jump));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Jump));
 }
 
 void APlayableCharacter::InputCrouchPressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Crouch));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Crouch));
 }
 
 void APlayableCharacter::InputCrouchReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Crouch));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Crouch));
 }
 
 void APlayableCharacter::InputInteractPressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Interact));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Interact));
 }
 
 void APlayableCharacter::InputInteractReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Interact));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Interact));
 }
 
 void APlayableCharacter::InputReloadPressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Reload));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Reload));
 }
 
 void APlayableCharacter::InputReloadReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Reload));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Reload));
 }
 
 void APlayableCharacter::InputSprintPressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Sprint));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Sprint));
 }
 
 void APlayableCharacter::InputSprintReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Sprint));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Sprint));
 }
 
 void APlayableCharacter::InputWalkPressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Walk));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Walk));
 }
 
 void APlayableCharacter::InputWalkReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Walk));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Walk));
 }
 
 void APlayableCharacter::InputShovePressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Shove));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Shove));
 }
 
 void APlayableCharacter::InputShoveReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Shove));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Shove));
 }
 
 void APlayableCharacter::InputDropPressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Drop));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Drop));
 }
 
 void APlayableCharacter::InputDropReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Drop));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Drop));
 }
 
 void APlayableCharacter::InputFlashlightPressed()
 {
-	AbilitySystemComponent->PressInputID(static_cast<int32>(EIDAbilityInputID::Flashlight));
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Flashlight));
 }
 
 void APlayableCharacter::InputFlashlightReleased()
 {
-	AbilitySystemComponent->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Flashlight));
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Flashlight));
 }
 //~ End Input
 
 //~ Begin AbilitySystem
-UAbilitySystemComponent* APlayableCharacter::GetAbilitySystemComponent() const
-{
-	return AbilitySystemComponent;
-}
-
-void APlayableCharacter::SetHealth(float InNewHealth)
-{
-	AbilitySystemComponent->SetHealthAttribute(InNewHealth);
-}
-
-float APlayableCharacter::TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) // AActor
-{
-	check(HasAuthority());
-
-	float AdjustedDamage = Super::TakeDamage(InDamageAmount, InDamageEvent, InEventInstigator, InDamageCauser);
-
-	AbilitySystemComponent->TakeDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
-
-	return AdjustedDamage;
-}
-
-void APlayableCharacter::OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
-{
-	const bool bNewStumbled = InNewCount > 0;
-
-	if (bNewStumbled != bStumbled)
-	{
-		bStumbled = bNewStumbled;
-
-		AbilitySystemComponent->SetInventoryDisable(bStumbled);
-	}
-}
-
 void APlayableCharacter::OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	const bool bNewCaptured = InNewCount > 0;
+	Super::OnCapturedTagChanged(InCallbackTag, InNewCount);
 
-	if (bNewCaptured != bCaptured)
+	if (bCaptured)
 	{
-		bCaptured = bNewCaptured;
+		check(InNewCount == 1);
 
-		AbilitySystemComponent->SetInventoryDisable(bCaptured);
-
-		if (bCaptured)
-		{
-			check(InNewCount == 1);
-
-			AddForcedOutline(9);
-		}
-		else
-		{
-			RemoveForcedOutline(9);
-		}
+		AddForcedOutline(9);
+	}
+	else
+	{
+		RemoveForcedOutline(9);
 	}
 }
 
 void APlayableCharacter::OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	const bool bNewCapturing = InNewCount > 0;
+	Super::OnCapturingTagChanged(InCallbackTag, InNewCount);
 
-	if (bNewCapturing != bCapturing)
+	if (bCaptured)
 	{
-		bCapturing = bNewCapturing;
+		check(InNewCount == 1);
 
-		if (bCaptured)
-		{
-			check(InNewCount == 1);
-
-			MovementComponent->SetMovementMode(EMovementMode::MOVE_None);
-
-			GetCapsuleComponent()->SetCollisionProfileName(CapturingCapsuleCollisionProfile);
-
-			AddForcedOutline(10);
-		}
-		else
-		{
-			MovementComponent->SetMovementMode(EMovementMode::MOVE_Walking);
-
-			GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
-
-			RemoveForcedOutline(10);
-		}
+		AddForcedOutline(10);
+	}
+	else
+	{
+		RemoveForcedOutline(10);
 	}
 }
 
-void APlayableCharacter::SetupDefaultGameplayEffects()
-{
-	check(HasAuthority());
-
-	if (SpawnEffectClass)
-	{
-		FGameplayEffectSpecHandle StartupEffectHandle = AbilitySystemComponent->MakeOutgoingSpec(SpawnEffectClass, 1.0f, AbilitySystemComponent->MakeEffectContext());
-
-		AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*StartupEffectHandle.Data.Get());
-	}
-}
-
-void APlayableCharacter::OnPickupItem(const FInventoryItem& InItem)
-{
-	K2_OnPickupItem(InItem);
-}
-
-void APlayableCharacter::OnDropItem(const FInventoryItem& InItem)
-{
-	check(IDGameMode);
-
-	if (IDGameMode->K2_ShouldSpawnItemDrop(GetActorLocation(), InItem))
-	{
-		K2_SpawnDropItem(InItem);
-	}
-}
-
-void APlayableCharacter::OnHealthChanged(float InNewHealth)
-{
-	if (!IDGameState)
-	{
-		return;
-	}
-	if (InNewHealth == 0.0f)
-	{
-		if (HasAuthority())
-		{
-			if (IsIncapped() || IncapCurrentNum >= IncapMaxNum)
-			{
-				OnDie();
-			}
-			else
-			{
-				OnIncapped();
-			}
-		}
-	}
-	UpdateHealthBasedState();
-
-	IDGameState->UpdateLocalTeamHUDInfo(this);
-}
-
-void APlayableCharacter::OnDie()
-{
-	check(HasAuthority());
-
-	AbilitySystemComponent->CancelAllAbilities();
-
-	AbilitySystemComponent->RemoveActiveEffects(FGameplayEffectQuery());
-
-	AbilitySystemComponent->RemoveAllItems(true);
-
-	check(IDGameMode);
-
-	IDGameMode->HandlePlayerCharacterDie(this);
-
-	IDGameState->OnCharacterDie(GetController(), this, LastHitBy ? LastHitBy->GetPawn<ACharacter>() : nullptr);
-	
-	OnDieDelegate.Broadcast();
-
-	CrowdManager->RemoveCrowdPawn(this);
-
-	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
-	{
-		OwnerPlayerController->ChangeState(NAME_Spectating);
-	}
-	Destroy();
-}
-
-void APlayableCharacter::K2_SpawnDropItem_Implementation(const FInventoryItem& InItem)
-{
-	UGameplayFunctionLibrary::SpawnItem(this, GetActorTransform(), InItem, true, false);
-}
-
-void APlayableCharacter::OnShootCallback()
+void APlayableCharacter::UpdateThreatenedPawnArray()
 {
 	if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
 	{
@@ -1274,25 +654,54 @@ void APlayableCharacter::OnShootCallback()
 }
 //~ End AbilitySystem
 
-//~ Begin Jump
-void APlayableCharacter::Jump() // ACharacter
+//~ Begin Health
+void APlayableCharacter::OnHealthChanged(float InNewHealth) // AIDCharacter_Base
 {
-	Super::Jump();
+	if (!IDGameState)
+	{
+		return;
+	}
+	if (InNewHealth == 0.0f)
+	{
+		if (HasAuthority())
+		{
+			if (IsIncapped() || CurrentIncapNum >= IncapMaxNum)
+			{
+				OnDie();
+			}
+			else
+			{
+				OnIncapped();
+			}
+		}
+	}
+	UpdateHealthBasedState();
 
-
+	IDGameState->UpdateLocalTeamHUDInfo(this);
 }
 
+void APlayableCharacter::OnDie() // AIDCharacter_Base
+{
+	check(HasAuthority() && IDGameMode);
+
+	IDGameMode->HandlePlayerCharacterDie(this);
+
+	Super::OnDie();
+}
+//~ End Health
+
+//~ Begin Jump
 void APlayableCharacter::Landed(const FHitResult& InHitResult) // ACharacter
 {
 	Super::Landed(InHitResult);
 
-	const FVector& LastUpdateVelocity = MovementComponent->GetLastUpdateVelocity();
+	const FVector& LastUpdateVelocity = BaseCMC->GetLastUpdateVelocity();
 
 	//UE_LOG(LogServer, Log, TEXT("Land VeloctyZ = %f"), LastUpdateVelocity.Z);
 
 	float FallVelocity = -LastUpdateVelocity.Z;
 
-	if (FallVelocity > FallShakeMinVelocity)
+	if (FallVelocity > LandShakeMinVelocity)
 	{
 		if (LandCameraShake && LocalViewingPlayerController)
 		{
@@ -1301,7 +710,7 @@ void APlayableCharacter::Landed(const FHitResult& InHitResult) // ACharacter
 				// Multiple camera shakes crash bug workaround
 				if (!IDPlayerCameraManager->HasAnyActiveCameraShake())
 				{
-					float CameraShakeScale = FMath::Clamp(FallShakeStartScale + (FallVelocity - FallShakeMinVelocity) / (FallShakeMinVelocity * FallShakeScaleMul), FallShakeMinScale, FallShakeMaxScale);
+					float CameraShakeScale = FMath::Clamp(LandShakeStartScale + (FallVelocity - LandShakeMinVelocity) / (LandShakeMinVelocity * LandShakeScaleMul), LandShakeMinScale, LandShakeMaxScale);
 
 					IDPlayerCameraManager->StartCameraShake(LandCameraShake, CameraShakeScale);
 
@@ -1310,18 +719,18 @@ void APlayableCharacter::Landed(const FHitResult& InHitResult) // ACharacter
 			}
 		}
 	}
-	if (FallVelocity > FallDamageMinVelocity)
-	{
-		float FallDamage = FallDamageInitial + (FallVelocity - FallDamageMinVelocity) / FallShakeMinVelocity;
-
-		FallDamage = IDGameMode->K2_AdjustFallDamage(this, FallDamage, FallVelocity, InHitResult);
-
-		UGameplayFunctionLibrary::ApplyPointDamage(this, this, FallDamage, FVector::UpVector, InHitResult, GetController(), UDamageType::StaticClass());
-
-		//UE_LOG(LogServer, Log, TEXT("Land FallDamage = %f"), FallDamage);
-	}
 }
 //~ End Jump
+
+//~ Begin Skin
+void APlayableCharacter::SetSkinType(ECharacterSkinType InType)
+{
+	if (!IsInGhostMode())
+	{
+		Super::SetSkinType(InType);
+	}
+}
+//~ End Skin
 
 //~ Begin AI
 //~ End AI
@@ -1366,16 +775,16 @@ void APlayableCharacter::SetGhostMode(const bool InValue)
 		{
 			if (TSubclassOf<UGameplayEffect> GhostModeEffectClass = IDGameState->GetClassData().GhostModeEffectClass)
 			{
-				FGameplayEffectSpecHandle GhostModeEffectHandle = AbilitySystemComponent->MakeOutgoingSpec(GhostModeEffectClass, 1.0f, AbilitySystemComponent->MakeEffectContext());
+				FGameplayEffectSpecHandle GhostModeEffectHandle = CharacterASC->MakeOutgoingSpec(GhostModeEffectClass, 1.0f, CharacterASC->MakeEffectContext());
 
-				GhostModeActiveEffectHandle = AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*GhostModeEffectHandle.Data.Get());
+				GhostModeActiveEffectHandle = CharacterASC->ApplyGameplayEffectSpecToSelf(*GhostModeEffectHandle.Data.Get());
 			}
 		}
 		UGameplayFunctionLibrary::GetActorAllMaterialsMap(this, DefaultMaterialMap);
 
 		UGameplayFunctionLibrary::SetActorAllMaterials(this, GhostModeMeshMaterial);
 
-		GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		GetThirdPersonMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 		check(GetCapsuleComponent()->GetCollisionProfileName() != DriverCapsuleCollisionProfile);
 
@@ -1394,14 +803,14 @@ void APlayableCharacter::SetGhostMode(const bool InValue)
 		{
 			if (GhostModeActiveEffectHandle.IsValid())
 			{
-				AbilitySystemComponent->RemoveActiveGameplayEffect(GhostModeActiveEffectHandle);
+				CharacterASC->RemoveActiveGameplayEffect(GhostModeActiveEffectHandle);
 			}
 		}
 		UGameplayFunctionLibrary::ApplyActorAllMaterialsMap(this, DefaultMaterialMap);
 
 		DefaultMaterialMap.Empty();
 
-		GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		GetThirdPersonMesh()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 
 		check(GetCapsuleComponent()->GetCollisionProfileName() != DriverCapsuleCollisionProfile);
 
@@ -1494,7 +903,7 @@ void APlayableCharacter::UpdateOcclusionOutlineVisibility()
 	{
 		return;
 	}
-	GetMesh()->SetRenderCustomDepth(false);
+	GetThirdPersonMesh()->SetRenderCustomDepth(false);
 
 	if (bTeamBasedOcclusionOutline)
 	{
@@ -1506,13 +915,13 @@ void APlayableCharacter::UpdateOcclusionOutlineVisibility()
 
 			if (IDGameState->K2_ShowTeamBasedOcclusionOutline(LocalPlayerTeamIdentity, CharacterTeamIdentity, OcclusionOutlineID))
 			{
-				GetMesh()->SetRenderCustomDepth(true);
+				GetThirdPersonMesh()->SetRenderCustomDepth(true);
 
-				GetMesh()->SetCustomDepthStencilValue(OcclusionOutlineID);
+				GetThirdPersonMesh()->SetCustomDepthStencilValue(OcclusionOutlineID);
 			}
 			else
 			{
-				GetMesh()->SetRenderCustomDepth(false);
+				GetThirdPersonMesh()->SetRenderCustomDepth(false);
 			}
 		}
 	}
@@ -1537,7 +946,7 @@ void APlayableCharacter::UpdateForcedOutline()
 {
 	if (ForcedOutlineIDArray.Num() > 0)
 	{
-		GetMesh()->SetCustomDepthStencilValue(ForcedOutlineIDArray.Last());
+		GetThirdPersonMesh()->SetCustomDepthStencilValue(ForcedOutlineIDArray.Last());
 	}
 	else
 	{
@@ -1547,11 +956,16 @@ void APlayableCharacter::UpdateForcedOutline()
 //~ End Outline
 
 //~ Begin Incap
+void APlayableCharacter::SetCurrentIncapNum(int32 InNum)
+{
+	CurrentIncapNum = InNum;
+}
+
 void APlayableCharacter::OnIncapped()
 {
 	bUseControllerRotationYaw = false;
 
-	GetMesh()->SetAnimInstanceClass(IncappedThirdPersonAnimClass);
+	GetThirdPersonMesh()->SetAnimInstanceClass(IncappedThirdPersonAnimClass);
 
 	AddForcedOutline(9);
 
@@ -1559,19 +973,19 @@ void APlayableCharacter::OnIncapped()
 	{
 		bIncapped = true;
 
-		FGameplayEffectSpecHandle IncapEffectSpecHandle = AbilitySystemComponent->MakeOutgoingSpec(IDGameState->GetClassData().IncapEffectClass, 1.0f, AbilitySystemComponent->MakeEffectContext());
+		FGameplayEffectSpecHandle IncapEffectSpecHandle = CharacterASC->MakeOutgoingSpec(IDGameState->GetClassData().IncapEffectClass, 1.0f, CharacterASC->MakeEffectContext());
 
-		IncapEffectHandle = AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*IncapEffectSpecHandle.Data.Get());
+		IncapEffectHandle = CharacterASC->ApplyGameplayEffectSpecToSelf(*IncapEffectSpecHandle.Data.Get());
 
-		const UIDAttributeSet_Character* AttributeSet = AbilitySystemComponent->GetAttributeSet<UIDAttributeSet_Character>();
+		const UIDAttributeSet_Character* AttributeSet = CharacterASC->GetAttributeSet<UIDAttributeSet_Character>();
 
 		check(AttributeSet);
 
-		AbilitySystemComponent->SetNumericAttributeBase(AttributeSet->GetMoveSpeedMulAttribute(), 0.0f);
+		CharacterASC->SetNumericAttributeBase(AttributeSet->GetMoveSpeedMulAttribute(), 0.0f);
 
 		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-		SetIncapCurrentNum(IncapCurrentNum);
+		SetCurrentIncapNum(CurrentIncapNum);
 	}
 	RecalculateBaseEyeHeight();
 
@@ -1584,7 +998,7 @@ void APlayableCharacter::OnRevived()
 {
 	bUseControllerRotationYaw = true;
 
-	GetMesh()->SetAnimInstanceClass(DefaultThirdPersonAnimClass);
+	GetThirdPersonMesh()->SetAnimInstanceClass(DefaultThirdPersonAnimClass);
 
 	RemoveForcedOutline(9);
 
@@ -1592,11 +1006,11 @@ void APlayableCharacter::OnRevived()
 	{
 		bIncapped = false;
 
-		AbilitySystemComponent->RemoveActiveGameplayEffect(IncapEffectHandle);
+		CharacterASC->RemoveActiveGameplayEffect(IncapEffectHandle);
 
-		FGameplayEffectSpecHandle ReviveEffectSpecHandle = AbilitySystemComponent->MakeOutgoingSpec(IDGameState->GetClassData().ReviveEffectClass, 1.0f, AbilitySystemComponent->MakeEffectContext());
+		FGameplayEffectSpecHandle ReviveEffectSpecHandle = CharacterASC->MakeOutgoingSpec(IDGameState->GetClassData().ReviveEffectClass, 1.0f, CharacterASC->MakeEffectContext());
 
-		AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*ReviveEffectSpecHandle.Data.Get());
+		CharacterASC->ApplyGameplayEffectSpecToSelf(*ReviveEffectSpecHandle.Data.Get());
 
 		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	}
@@ -1607,11 +1021,6 @@ void APlayableCharacter::OnRevived()
 	K2_OnRevived();
 
 	OnRevivedDelegate.Broadcast();
-}
-
-void APlayableCharacter::SetIncapCurrentNum(int32 InNum)
-{
-	IncapCurrentNum = InNum;
 }
 
 void APlayableCharacter::OnRep_Incapped()
@@ -1630,6 +1039,8 @@ void APlayableCharacter::OnRep_Incapped()
 //~ Begin Flash
 void APlayableCharacter::ApplyFlash(float InDuration)
 {
+	Super::ApplyFlash(InDuration);
+
 	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
 	{
 		OwnerPlayerController->ClientApplyFlash(InDuration);
@@ -1665,60 +1076,6 @@ void APlayableCharacter::FlashlightRotateToViewTick(float InDeltaTime)
 }
 //~ Begin Flashlight
 	
-//~ Begin Interact
-void APlayableCharacter::SetInteractData(const FInteractData& InInteractData)
-{
-	ReplicatedInteractData = InInteractData;
-
-	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
-	{
-		OwnerPlayerController->OnInteractDataChanged.Broadcast(ReplicatedInteractData);
-	}
-}
-
-bool APlayableCharacter::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
-{
-	if (IsIncapped() && ReplicatedInteractData.TargetActor != this)
-	{
-		if (APlayableCharacter* RevivingPlayerCharacter = Cast<APlayableCharacter>(InSourceInteractInterface.GetObject()))
-		{
-			const UIDAttributeSet_Character* AttributeSet = AbilitySystemComponent->GetAttributeSet<UIDAttributeSet_Character>();
-
-			check(AttributeSet);
-
-			OutInteractDuration = ReviveTime * AttributeSet->GetInteractSpeedMul();
-
-			return true;
-		}
-	}
-	return false;
-}
-
-bool APlayableCharacter::TryFinishReceiveInteract(const bool bWasCancelled)
-{
-	if (APlayableCharacter* RevivingPlayerCharacter = Cast<APlayableCharacter>(ReplicatedInteractData.SourceActor))
-	{
-		if (IsIncapped())
-		{
-			if (!bWasCancelled)
-			{
-				Revive();
-			}
-			return true;
-		}
-	}
-	return false;
-}
-
-void APlayableCharacter::OnRep_ReplicatedInteractData()
-{
-	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
-	{
-		OwnerPlayerController->OnInteractDataChanged.Broadcast(ReplicatedInteractData);
-	}
-}
-//~ End Interact
-
 //~ Begin Sway
 /*void APlayableCharacter::SetSwayData(float InSwaySpeed, float InSwayRollSpeedMul, float InSwaySpeedRotationMul, float InSwaySpeedRollClamp, float InSwaySpeedPitchDownMul)
 {
@@ -1748,7 +1105,7 @@ void APlayableCharacter::FirstPersonSwayTick(float InDeltaTime)
 {
 	float LerpValue = FMath::Clamp(InDeltaTime * SwaySpeed, 0.0f, 1.0f);
 
-	FRotator CurrentRotation = FirstPersonArms->GetComponentRotation();
+	FRotator CurrentRotation = FirstPersonMesh->GetComponentRotation();
 
 	FRotator GoalRotation = CameraComponent->GetComponentRotation();
 
@@ -1778,196 +1135,6 @@ void APlayableCharacter::FirstPersonSwayTick(float InDeltaTime)
 
 	CurrentRotation.Pitch = GoalRotation.Pitch;
 
-	FirstPersonArms->SetWorldRotation(FMath::RInterpTo(CurrentRotation, GoalRotation, InDeltaTime, SwaySpeed + FMath::Abs(DeltaYaw) * SwaySpeedRotationMul));
+	FirstPersonMesh->SetWorldRotation(FMath::RInterpTo(CurrentRotation, GoalRotation, InDeltaTime, SwaySpeed + FMath::Abs(DeltaYaw) * SwaySpeedRotationMul));
 }*/
 //~ End Sway
-
-//~ Begin Vehicle
-bool APlayableCharacter::TryEnterVehicle(AIDVehicle* InVehicle)
-{
-	check(HasAuthority());
-
-	check(IDGameMode);
-
-	if (ActiveVehicle)
-	{
-		UE_LOG(LogServer, Log, TEXT("TryEnterVehicle() %s can't enter vehicle %s because already in %s"), *GetName(), *InVehicle->GetName(), *ActiveVehicle->GetName());
-
-		return false;
-	}
-	if (!IDGameMode->K2_CanCharacterEnterVehicle(this, InVehicle))
-	{
-		UE_LOG(LogServer, Log, TEXT("TryEnterVehicle() %s can't enter vehicle %s because gamemode prevents"), *GetName(), *InVehicle->GetName());
-
-		return false;
-	}
-	ActiveVehicle = InVehicle;
-
-	HandleEnterVehicle();
-
-	IDGameMode->K2_OnCharacterEnterVehicle(this, ActiveVehicle);
-
-	UE_LOG(LogServer, Log, TEXT("TryEnterVehicle() %s successfully entered vehicle %s"), *GetName(), *ActiveVehicle->GetName());
-
-	return true;
-}
-
-bool APlayableCharacter::TryLeaveVehicle()
-{
-	check(HasAuthority());
-
-	check(IDGameMode);
-
-	if (!ActiveVehicle)
-	{
-		UE_LOG(LogServer, Log, TEXT("TryLeaveVehicle() %s can't leave vehicle because there's no vehicle"), *GetName());
-
-		return false;
-	}
-	if (!IDGameMode->K2_CanCharacterLeaveVehicle(this, ActiveVehicle))
-	{
-		UE_LOG(LogServer, Log, TEXT("TryEnterVehicle() %s can't leave vehicle %s because gamemode prevents"), *GetName(), *ActiveVehicle->GetName());
-
-		return false;
-	}
-	HandleLeaveVehicle();
-
-	IDGameMode->K2_OnCharacterLeaveVehicle(this, ActiveVehicle);
-
-	UE_LOG(LogServer, Log, TEXT("TryLeaveVehicle() %s successfully left vehicle %s"), *GetName(), *ActiveVehicle->GetName());
-
-	ActiveVehicle = nullptr;
-
-	return true;
-}
-
-void APlayableCharacter::HandleEnterVehicle()
-{
-	check(HasAuthority());
-
-	bUseControllerRotationYaw = false;
-
-	GetCharacterMovement()->SetMovementMode(MOVE_None);
-
-	AbilitySystemComponent->SetLooseGameplayTagCount(FGameplayTag::RequestGameplayTag(FName("State.Driving")), 1);
-
-	check(GetCapsuleComponent()->GetCollisionProfileName() != GhostModeCapsuleCollisionProfile);
-
-	GetCapsuleComponent()->SetCollisionProfileName(DriverCapsuleCollisionProfile);
-
-	const FName& AttachmentSocket = ActiveVehicle->GetDriverSeatData().AttachmentSocket;
-
-	AttachToActor(ActiveVehicle, FAttachmentTransformRules::SnapToTargetNotIncludingScale, AttachmentSocket);
-
-	SetActorLocation(ActiveVehicle->GetDriverAttachmentTransform().GetTranslation() + FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
-}
-
-void APlayableCharacter::HandleLeaveVehicle()
-{
-	check(HasAuthority());
-
-	bUseControllerRotationYaw = true;
-
-	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-
-	AbilitySystemComponent->SetLooseGameplayTagCount(FGameplayTag::RequestGameplayTag(FName("State.Driving")), 0);
-
-	check(GetCapsuleComponent()->GetCollisionProfileName() != GhostModeCapsuleCollisionProfile);
-
-	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
-
-	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-
-	const FName& LeaveTeleportSocket = ActiveVehicle->GetDriverSeatData().LeaveTeleportSocket;
-
-	const FTransform& LeaveTeleportTransform = ActiveVehicle->GetMesh()->GetSocketTransform(LeaveTeleportSocket);
-
-	FVector TeleportLocation = LeaveTeleportTransform.GetLocation() + FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-
-	FRotator TeleportRotation = LeaveTeleportTransform.Rotator();
-
-	TeleportRotation.Roll = 0.0f;
-
-	if (!TeleportTo(TeleportLocation, TeleportRotation))
-	{
-		TeleportTo(TeleportLocation, TeleportRotation, false, true);
-	}
-	if (ActiveVehicle->ShouldSetLeaveViewRotation())
-	{
-		Controller->SetControlRotation(TeleportRotation);
-	}
-}
-
-void APlayableCharacter::OnRep_ActiveVehicle()
-{
-	
-}
-//~ End Vehicle
-
-//~ Begin Ladder
-void APlayableCharacter::OnLeaveLadder()
-{
-	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-
-	GetCapsuleComponent()->SetWorldRotation(FRotator(0.0f, GetControlRotation().Yaw, 0.0f));
-
-	bUseControllerRotationYaw = true;
-
-	SetActiveLadder(nullptr);
-
-	EnterLadderCooldownTimeLeft = EnterLadderCooldown;
-}
-
-void APlayableCharacter::OnRep_ActiveLadder()
-{
-
-}
-//~ End Ladder
-
-//~ Begin Parkour
-void APlayableCharacter::OnEndCling()
-{
-	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-
-	GetCapsuleComponent()->SetWorldRotation(FRotator(0.0f, GetControlRotation().Yaw, 0.0f));
-
-	bUseControllerRotationYaw = true;
-
-	bActiveCling = false;
-}
-
-void APlayableCharacter::OnRep_ActiveCling()
-{
-
-}
-//~ End Parkour
-
-//~ Begin Skin
-void APlayableCharacter::SetSkinType(ECharacterSkinType InType)
-{
-	if (const FPrimitiveMaterialData* SkinMaterialData = SkinMaterialDataMap.Find(InType))
-	{
-		if (!IsInGhostMode())
-		{
-			UGameplayFunctionLibrary::ApplyPrimitiveMaterialData(GetMesh(), *SkinMaterialData);
-		}
-	}
-}
-
-void APlayableCharacter::UpdateSkinTypeFromLevelScriptActor()
-{
-	if (SkinMaterialDataMap.Num())
-	{
-		AIDLevelScriptActor* IDLevelScriptActor = Cast<AIDLevelScriptActor>(GetWorld()->GetLevelScriptActor());
-
-		check(IDLevelScriptActor);
-		
-		SetSkinType(IDLevelScriptActor->K2_GetCharacterSkinType(this));
-	}
-}
-
-void APlayableCharacter::OnRep_SkinType()
-{
-	SetSkinType(SkinType);
-}
-//~ End Skin

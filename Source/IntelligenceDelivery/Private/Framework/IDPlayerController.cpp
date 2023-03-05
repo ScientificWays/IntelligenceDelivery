@@ -112,7 +112,7 @@ void AIDPlayerController::SetPlayer(UPlayer* InPlayer) // APlayerController
 //~ Begin Pawn
 UIDASC_Character* AIDPlayerController::TryGetCharacterASC() const // IControllerInterface
 {
-	return PlayerCharacter ? PlayerCharacter->GetASC() : nullptr;
+	return PlayerCharacter ? PlayerCharacter->GetCharacterASC() : nullptr;
 }
 
 void AIDPlayerController::OnPossess(APawn* InPawn) // AController

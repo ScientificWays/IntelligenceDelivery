@@ -64,6 +64,7 @@
 #include "Components/BoxComponent.h"
 #include "Navigation/CrowdManager.h"
 #include "BehaviorTree/BTTaskNode.h"
+#include "Engine/DeveloperSettings.h"
 #include "Perception/AISense_Sight.h"
 #include "BehaviorTree/BTDecorator.h"
 #include "BehaviorTree/BehaviorTree.h"

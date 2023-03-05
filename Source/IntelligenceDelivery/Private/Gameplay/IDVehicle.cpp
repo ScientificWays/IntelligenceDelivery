@@ -3,10 +3,10 @@
 #include "Gameplay/IDVehicle.h"
 
 #include "Gameplay/AI/IDAIController.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
+#include "Gameplay/AbilitySystem/IDASC_Character.h"
 
 #include "Framework/IDGameMode.h"
-
-#include "Interfaces/CharacterInterface.h"
 
 AIDVehicle::AIDVehicle()
 {
@@ -22,6 +22,20 @@ AIDVehicle::AIDVehicle()
 	bSetLeaveViewRotation = true;
 }
 
+//~ Begin Initialize
+void AIDVehicle::BeginPlay() // AActor
+{
+	Super::BeginPlay();
+
+	if (HasAuthority())
+	{
+		IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+
+		check(IDGameMode);
+	}
+}
+//~ End Initialize
+
 //~ Begin Interact
 bool AIDVehicle::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
@@ -29,16 +43,12 @@ bool AIDVehicle::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 	{
 		return false;
 	}
-	if (TScriptInterface<ICharacterInterface> CharacterInterface = InSourceInteractInterface.GetObject())
+	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
-
-		check(IDGameMode);
-
 		// Leave vehicle
-		if (AIDVehicle* CharacterActiveVehicle = CharacterInterface->GetActiveVehicle())
+		if (AIDVehicle* CharacterActiveVehicle = SourceCharacter->GetActiveVehicle())
 		{
-			if (IDGameMode->K2_CanCharacterLeaveVehicle(CharacterInterface, this))
+			if (IDGameMode->K2_CanCharacterLeaveVehicle(SourceCharacter, this))
 			{
 				if (CharacterActiveVehicle == this)
 				{
@@ -51,7 +61,7 @@ bool AIDVehicle::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 		// Enter vehicle
 		else
 		{
-			if (IDGameMode->K2_CanCharacterEnterVehicle(CharacterInterface, this))
+			if (IDGameMode->K2_CanCharacterEnterVehicle(SourceCharacter, this))
 			{
 				OutInteractDuration = EnterDelay;
 
@@ -66,17 +76,17 @@ bool AIDVehicle::TryFinishReceiveInteract(const bool bWasCancelled)
 {
 	check(bCanReceiveInteract);
 	
-	if (TScriptInterface<ICharacterInterface> CharacterInterface = NativeInteractData.SourceActor)
+	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
 		if (!bWasCancelled)
 		{
-			if (CharacterInterface->GetActiveVehicle() == this)
+			if (SourceCharacter->GetActiveVehicle() == this)
 			{
-				CharacterInterface->TryLeaveVehicle();
+				SourceCharacter->TryLeaveVehicle();
 			}
 			else
 			{
-				CharacterInterface->TryEnterVehicle(this);
+				SourceCharacter->TryEnterVehicle(this);
 			}
 		}
 		return true;
@@ -85,9 +95,28 @@ bool AIDVehicle::TryFinishReceiveInteract(const bool bWasCancelled)
 }
 //~ End Interact
 
+//~ Begin Input
+void AIDVehicle::AddVehicleInput(float InForwardValue, float InRightValue)
+{
+	GetVehicleMovement()->SetTargetGear(InForwardValue, true);
+
+	GetVehicleMovement()->SetThrottleInput(FMath::Abs(InForwardValue));
+
+	GetVehicleMovement()->SetSteeringInput(InRightValue);
+
+	GetMesh()->WakeAllRigidBodies();
+}
+//~ End Input
+
 //~ Begin Seats
 FTransform AIDVehicle::GetDriverAttachmentTransform() const
 {
 	return GetMesh()->GetSocketTransform(GetDriverSeatData().AttachmentSocket, RTS_World);
 }
 //~ End Seats
+
+//~ Begin Enter
+//~ End Enter
+
+//~ Begin Leave
+//~ End Leave

@@ -20,21 +20,18 @@ public:
 
 	UIDGA_Character();
 	
-//~ Begin UGameplayAbility Interface
+//~ Begin Initialize
 protected:
-	void SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo) const override;
-//~ End UGameplayAbility Interface
+	void SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo) const override; // UGameplayAbility
+//~ End Initialize
 
 //~ Begin Cached
 protected:
-	// SetCurrentActorInfo() is const for some reason so we use mutable
+	
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	mutable class UIDASC_Character* OwnerCharacterASC;
+	mutable TObjectPtr<class UIDASC_Character> OwnerCharacterASC; // SetCurrentActorInfo() is const for some reason so we use mutable
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	mutable ACharacter* OwnerCharacter;
-
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	mutable TScriptInterface<class ICharacterInterface> OwnerCharacterInterface;
+	mutable TObjectPtr<class AIDCharacter_Base> OwnerCharacter; // SetCurrentActorInfo() is const for some reason so we use mutable
 //~ End Cached
 };

@@ -6,10 +6,10 @@
 #include "Framework/IDPlayerState.h"
 
 #include "Gameplay/GameplayTypes.h"
-#include "Gameplay/AI/IDAIPerceptionComponent.h"
 #include "Gameplay/AI/IDAIFunctionLibrary.h"
+#include "Gameplay/AI/IDAIPerceptionComponent.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
 
-#include "Interfaces/CharacterInterface.h"
 #include "Interfaces/ControllerInterface.h"
 
 //AIDAIController::AIDAIController() {}
@@ -79,9 +79,9 @@ void AIDAIController::Tick(float InDeltaTime) // AActor
 //~ Begin Pawn
 UIDASC_Character* AIDAIController::TryGetCharacterASC() const // IControllerInterface
 {
-	if (TScriptInterface<ICharacterInterface> CharacterInterface = GetPawn())
+	if (AIDCharacter_Base* IDCharacter = GetPawn<AIDCharacter_Base>())
 	{
-		return CharacterInterface->GetASC();
+		return IDCharacter->GetCharacterASC();
 	}
 	return nullptr;
 }
@@ -90,9 +90,9 @@ void AIDAIController::OnPossess(APawn* InPawn) // AController
 {
 	Super::OnPossess(InPawn);
 
-	if (TScriptInterface<ICharacterInterface> CharacterInterface = InPawn)
+	if (AIDCharacter_Base* IDCharacter = Cast<AIDCharacter_Base>(InPawn))
 	{
-		RunBehaviorTree(CharacterInterface->GetDefaultBehaviorTree());
+		RunBehaviorTree(IDCharacter->GetDefaultBehaviorTree());
 	}
 }
 
