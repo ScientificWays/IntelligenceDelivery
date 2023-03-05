@@ -41,7 +41,7 @@ public:
 	float InCloseFlightAngle = 3.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "For Dush Up", meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0"))
-	float IfTargetMovesPitchCompensationMultiplier = 3.f;
+	float IfTargetMovesPitchCompensationMultiplier = 3.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings")
 	float RadiusToExplode = 300.0f;

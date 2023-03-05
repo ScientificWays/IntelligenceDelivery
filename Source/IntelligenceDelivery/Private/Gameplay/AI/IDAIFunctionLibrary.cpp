@@ -70,11 +70,11 @@ AActor* UIDAIFunctionLibrary::GetLeastVisibleActorFrom(const TArray<FUniqueSlot>
 	{
 		if (!InPlayerSlotArray[i].PlayerCharacter) continue;
 
-		UIDASC_Character* ASC = InPlayerSlotArray[i].PlayerCharacter->GetASC();
+		UIDASC_Character* CharacterASC = InPlayerSlotArray[i].PlayerCharacter->GetCharacterASC();
 
 		bool HasExeptingTag = false;
 
-		for (FGameplayTag Tag : InIgnoreActorsWithTagsArray) if (ASC->HasMatchingGameplayTag(Tag)) HasExeptingTag = true;
+		for (FGameplayTag Tag : InIgnoreActorsWithTagsArray) if (CharacterASC->HasMatchingGameplayTag(Tag)) HasExeptingTag = true;
 
 		if (HasExeptingTag) continue;
 

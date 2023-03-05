@@ -9,8 +9,6 @@
 
 #include "Animation/IDAnimInstance_Building.h"
 
-#include "Interfaces/CharacterInterface.h"
-
 AIDBuilding::AIDBuilding()
 {
 	PrimaryActorTick.bCanEverTick = true;

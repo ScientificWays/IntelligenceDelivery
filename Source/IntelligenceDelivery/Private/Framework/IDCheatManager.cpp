@@ -6,8 +6,9 @@
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/AbilitySystem/IDASC_Character.h"
 #include "Gameplay/Characters/NonPlayableCharacter.h"
-#include "Gameplay/Characters/InterceptorCharacter.h"
+//#include "Gameplay/Characters/InterceptorCharacter.h"
 
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
@@ -31,9 +32,9 @@ void UIDCheatManager::Give(FString InItemNameString)
 			{
 				if (APlayableCharacter* PlayableCharacter = GetOuterAPlayerController()->GetPawn<APlayableCharacter>())
 				{
-					if (UIDASC_Character* AbilitySystemComponent = PlayableCharacter->GetASC())
+					if (UIDASC_Character* CharacterASC = PlayableCharacter->GetCharacterASC())
 					{
-						AbilitySystemComponent->TryGiveItem({ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)});
+						CharacterASC->TryGiveItem({ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)});
 					}
 				}
 			}

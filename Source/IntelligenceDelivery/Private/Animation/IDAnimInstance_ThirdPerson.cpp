@@ -2,6 +2,8 @@
 
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 
+#include "Gameplay/Characters/IDCharacter_Base.h"
+
 UIDAnimInstance_ThirdPerson::UIDAnimInstance_ThirdPerson()
 {
 
@@ -25,3 +27,12 @@ void UIDAnimInstance_ThirdPerson::PostEditChangeProperty(FPropertyChangedEvent& 
 }
 #endif // WITH_EDITOR
 //~ End Editor
+
+//~ Begin Initialize
+void UIDAnimInstance_ThirdPerson::NativeInitializeAnimation() // UAnimInstance
+{
+	Super::NativeInitializeAnimation();
+
+	OwnerCharacter = Cast<AIDCharacter_Base>(GetOwningActor());
+}
+//~ End Initialize

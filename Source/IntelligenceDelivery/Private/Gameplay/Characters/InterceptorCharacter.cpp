@@ -108,13 +108,13 @@ void AInterceptorCharacter::Initialize()
 	{
 		if (bInventoryBased)
 		{
-			UGameplayFunctionLibrary::InitInventoryFromArray(AbilitySystemComponent, ItemArray);
+			UGameplayFunctionLibrary::InitInventoryFromArray(CharacterASC, ItemArray);
 		}
 		else
 		{
-			AbilitySystemComponent->InitInventoryData(0);
+			CharacterASC->InitInventoryData(0);
 
-			AbilitySystemComponent->InitStaticAbilities(AbilityPrimary, AbilitySecondary, AbilityReload);
+			CharacterASC->InitStaticAbilities(AbilityPrimary, AbilitySecondary, AbilityReload);
 		}
 	}
 }
@@ -145,7 +145,7 @@ void AInterceptorCharacter::PostGhostModeChanged() // APlayableCharacter
 	{
 		if (!bGhostMode && bInventoryBased)
 		{
-			UGameplayFunctionLibrary::InitInventoryFromArray(AbilitySystemComponent, ItemArray);
+			UGameplayFunctionLibrary::InitInventoryFromArray(CharacterASC, ItemArray);
 		}
 	}
 	Super::PostGhostModeChanged();

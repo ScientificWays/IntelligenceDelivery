@@ -54,7 +54,7 @@ public:
 	static class AIDItem* SpawnItem(const UObject* InWorldContextObject, const FTransform& InTransform, const FInventoryItem& InItem, const bool bSimulatePhysics, const bool bUnlimitedPickup);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InItemName"))
-	static bool TryGiveItemToCharacter(TScriptInterface<class ICharacterInterface> InCharacterInterface, const FName& InItemName);
+	static bool TryGiveItemToCharacter(class AIDCharacter_Base* InCharacter, const FName& InItemName);
 
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InItemName"))
 	static TArray<int32> GetExtraDataForItem(const UObject* InWorldContextObject, const FName& InItemName);

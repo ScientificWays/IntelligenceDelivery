@@ -5,7 +5,7 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/FrameworkFunctionLibrary.h"
 
-#include "Interfaces/CharacterInterface.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
 
 AMeshMovable_Base::AMeshMovable_Base(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("BillboardComponent")))
@@ -104,13 +104,13 @@ bool AMeshMovable_Base::TryReceiveInteractFrom(TScriptInterface<IInteractInterfa
 {
 	if (bInteractable)
 	{
-		if (TScriptInterface<ICharacterInterface> SourceCharacterInterface = InSourceInteractInterface.GetObject())
+		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 		{
 			AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 
 			check(IDGameMode);
 
-			if (IDGameMode->K2_CanCharacterUseMovableMesh(SourceCharacterInterface, this))
+			if (IDGameMode->K2_CanCharacterUseMovableMesh(SourceCharacter, this))
 			{
 				if (bIsLocked)
 				{
@@ -132,7 +132,7 @@ bool AMeshMovable_Base::TryFinishReceiveInteract(const bool bWasCancelled)
 {
 	if (bInteractable)
 	{
-		if (TScriptInterface<ICharacterInterface> UsingCharacterInterface = NativeInteractData.SourceActor)
+		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 		{
 			if (!bWasCancelled)
 			{

@@ -3,10 +3,8 @@
 
 #include "Gameplay/AI/BTServices/BTS_KamikazeAttack.h"
 
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
-#include "Gameplay/Characters/InterceptorCharacter.h"
-
 
 UBTS_KamikazeAttack::UBTS_KamikazeAttack()
 {
@@ -17,9 +15,7 @@ void UBTS_KamikazeAttack::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* Nod
 {
 	if (AAIController* OwnerController = OwnerComp.GetAIOwner())
 	{
-		APlayableCharacter* OwnerCharacter = Cast<APlayableCharacter>(OwnerController->GetPawn());
-
-		if (TScriptInterface<ICharacterInterface> OwnerCharacterInterface = OwnerCharacter)
+		if (AIDCharacter_Base* OwnerCharacter = OwnerController->GetPawn<AIDCharacter_Base>())
 		{
 			UCharacterMovementComponent* OwnerMovementComponent = OwnerCharacter->GetCharacterMovement();
 
@@ -31,7 +27,7 @@ void UBTS_KamikazeAttack::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* Nod
 
 			AActor* Target = Cast<AActor>(OwnerBlackboardComponent->GetValueAsObject(TargetKey.SelectedKeyName));
 
-			if (APlayableCharacter* TargetCharacter = Cast<APlayableCharacter>(Target))
+			if (AIDCharacter_Base* TargetCharacter = Cast<AIDCharacter_Base>(Target))
 			{
 				UCharacterMovementComponent* TargetMovementComponent = TargetCharacter->GetCharacterMovement();
 
@@ -49,7 +45,7 @@ void UBTS_KamikazeAttack::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* Nod
 
 				float DistanceToEnemy = OwnerCharacter->GetDistanceTo(Target);
 
-				UIDASC_Character* ASC = OwnerCharacterInterface->GetASC();
+				UIDASC_Character* CharacterASC = OwnerCharacter->GetCharacterASC();
 
 				// Dash to up
 				if ((DistanceToEnemy > RadiusToExplode) && ((DistanceToEnemy > 4000.0f) || (DistanceToFloor < MinFlightAltitude)))
@@ -58,12 +54,12 @@ void UBTS_KamikazeAttack::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* Nod
 
 					OwnerController->SetControlRotation(CurrentRotation);
 
-					ASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+					CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
 
-					ASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+					CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
 				}
 
-				// Is already fly
+				// Is already flying
 				else if ((DistanceToEnemy > RadiusToExplode) && (DistanceToFloor > MinFlightAltitude))
 				{
 					if ((DistanceToEnemy > 3000.0f))
@@ -77,23 +73,23 @@ void UBTS_KamikazeAttack::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* Nod
 
 					OwnerController->SetControlRotation(CurrentRotation);
 
-					ASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+					CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
 
-					ASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+					CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
 				}
 
-				// Is can to explode
+				// Is able to explode
 				else if (DistanceToEnemy < RadiusToExplode)
 				{
-					ASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UseSecondary));
+					CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UseSecondary));
 
-					ASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UseSecondary));
+					CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UseSecondary));
 
 					if (OwnerCharacter->GetAbilitySystemComponent()->HasMatchingGameplayTag(FGameplayTag::RequestGameplayTag(FName("State.Kamikaze.Dash"))))
 					{
-						ASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Reload));
+						CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Reload));
 
-						ASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Reload));
+						CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Reload));
 					}
 					else
 					{
@@ -103,9 +99,9 @@ void UBTS_KamikazeAttack::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* Nod
 
 						OwnerController->SetControlRotation(CurrentRotation);
 
-						ASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+						CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
 
-						ASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+						CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
 					}
 				}
 			}

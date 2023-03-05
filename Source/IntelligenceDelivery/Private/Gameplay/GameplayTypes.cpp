@@ -2,17 +2,15 @@
 
 #include "Gameplay/GameplayTypes.h"
 
-#include "Interfaces/CharacterInterface.h"
-
 void FIDGameplayAbilityActorInfo::InitFromActor(AActor* InOwnerActor, AActor* InAvatarActor, UAbilitySystemComponent* InAbilitySystemComponent)
 {
 	Super::InitFromActor(InOwnerActor, InAvatarActor, InAbilitySystemComponent);
 
-	/*if (TScriptInterface<ICharacterInterface> CharacterInterface = InAvatarActor)
+	/*if (AIDCharacter_Base* Character = Cast<AIDCharacter_Base>(InAvatarActor))
 	{
-		if (CharacterInterface->IsLocallyViewedFirstPerson())
+		if (Character->IsLocallyViewedFirstPerson())
 		{
-			SkeletalMeshComponent = CharacterInterface->GetFirstPersonArms();
+			SkeletalMeshComponent = Character->GetFirstPersonMesh();
 		}
 	}*/
 }

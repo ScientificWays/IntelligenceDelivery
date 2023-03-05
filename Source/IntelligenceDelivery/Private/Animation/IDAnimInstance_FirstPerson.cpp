@@ -2,6 +2,8 @@
 
 #include "Animation/IDAnimInstance_FirstPerson.h"
 
+#include "Gameplay/Characters/IDCharacter_Base.h"
+
 UIDAnimInstance_FirstPerson::UIDAnimInstance_FirstPerson()
 {
 	bUseAlternativeBasePose = false;
@@ -29,3 +31,12 @@ void UIDAnimInstance_FirstPerson::PostEditChangeProperty(FPropertyChangedEvent& 
 }
 #endif // WITH_EDITOR
 //~ End Editor
+
+//~ Begin Initialize
+void UIDAnimInstance_FirstPerson::NativeInitializeAnimation() // UAnimInstance
+{
+	Super::NativeInitializeAnimation();
+
+	OwnerCharacter = Cast<AIDCharacter_Base>(GetOwningActor());
+}
+//~ End Initialize

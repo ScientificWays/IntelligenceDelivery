@@ -5,11 +5,10 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
+#include "Gameplay/Characters/IDCharacter_Base.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 
 #include "UI/ItemHintWidget.h"
-
-#include "Interfaces/CharacterInterface.h"
 
 AIDItem::AIDItem()
 {
@@ -85,13 +84,13 @@ void AIDItem::Destroyed()
 //~ Begin Interact
 bool AIDItem::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) // IInteractInterface
 {
-	if (TScriptInterface<ICharacterInterface> PickingCharacterInterface = InSourceInteractInterface.GetObject())
+	if (AIDCharacter_Base* PickingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 
 		check(IDGameMode);
 
-		if (IDGameMode->K2_CanCharacterPickupItem(PickingCharacterInterface, this))
+		if (IDGameMode->K2_CanCharacterPickupItem(PickingCharacter, this))
 		{
 			OutInteractDuration = 0.0f;
 
@@ -103,7 +102,7 @@ bool AIDItem::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSour
 
 bool AIDItem::TryFinishReceiveInteract(const bool bWasCancelled) // IInteractInterface
 {
-	if (TScriptInterface<ICharacterInterface> PickingCharacterInterface = NativeInteractData.SourceActor)
+	if (AIDCharacter_Base* PickingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
 		if (!bWasCancelled)
 		{
@@ -111,9 +110,9 @@ bool AIDItem::TryFinishReceiveInteract(const bool bWasCancelled) // IInteractInt
 
 			check(IDGameMode);
 
-			if (IDGameMode->K2_CanCharacterPickupItem(PickingCharacterInterface, this))
+			if (IDGameMode->K2_CanCharacterPickupItem(PickingCharacter, this))
 			{
-				UIDASC_Character* PickingCharacterASC = PickingCharacterInterface->GetASC();
+				UIDASC_Character* PickingCharacterASC = PickingCharacter->GetCharacterASC();
 
 				if (PickingCharacterASC->TryGiveItem(Item))
 				{

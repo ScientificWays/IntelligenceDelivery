@@ -7,10 +7,7 @@
 
 #include "Gameplay/GameplayTypes.h"
 #include "Gameplay/AI/IDAIController.h"
-#include "Gameplay/Characters/PlayableCharacter.h"
-#include "Gameplay/AbilitySystem/IDASC_Character.h"
-
-#include "Interfaces/CharacterInterface.h"
+#include "Gameplay/AbilitySystem/IDASC_Base.h"
 
 UBTS_Shoot::UBTS_Shoot()
 {

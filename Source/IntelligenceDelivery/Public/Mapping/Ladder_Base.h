@@ -2,18 +2,18 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
-#include "GameFramework/Actor.h"
-#include "LadderActor.generated.h"
+#include "IntelligenceDelivery.h"
+
+#include "Ladder_Base.generated.h"
 
 UCLASS()
-class INTELLIGENCEDELIVERY_API ALadderActor : public AActor
+class INTELLIGENCEDELIVERY_API ALadder_Base : public AActor
 {
 	GENERATED_BODY()
 	
 public:	
 
-	ALadderActor();
+	ALadder_Base();
 
 //~ Begin Initialize
 protected:

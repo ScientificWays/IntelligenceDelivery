@@ -10,6 +10,8 @@
 
 #include "IDGameState.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPhaseChangedSignature, const FName&, InNewPhase);
+
 /**
  * 
  */
@@ -17,10 +19,10 @@ UCLASS(Abstract, HideFunctions = "HasMatchStarted, HasMatchEnded, GetPlayerRespa
 class INTELLIGENCEDELIVERY_API AIDGameState : public AGameStateBase
 {
 	GENERATED_BODY()
+		
+	friend class AIDGameMode;
 
 public:
-
-	friend class AIDGameMode;
 
 	AIDGameState();
 	
@@ -123,24 +125,24 @@ public:
 
 	// Should be called from flashlight gameplay ability
 	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterActivateFlashlight"))
-	bool K2_CanCharacterActivateFlashlight(const TScriptInterface<class ICharacterInterface>& InCharacterInterface) const;
+	bool K2_CanCharacterActivateFlashlight(class AIDCharacter_Base* InCharacter) const;
 
 	// Should be called from flashlight gameplay ability
 	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterDeactivateFlashlight"))
-	bool K2_CanCharacterDeactivateFlashlight(const TScriptInterface<class ICharacterInterface>& InCharacterInterface) const;
+	bool K2_CanCharacterDeactivateFlashlight(class AIDCharacter_Base* InCharacter) const;
 //~ End Flashlight
 	
 //~ Begin Events
 public:
 	
 	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
-	void OnCharacterReceivedDamage(AController* InTargetController, ACharacter* InTargetCharacter, ACharacter* InInstigatorCharacter, float InReceivedDamage);
+	void OnCharacterReceivedDamage(AController* InTargetController, class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage);
 	
 	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
-	void OnCharacterBlockedDamage(AController* InTargetController, ACharacter* InTargetCharacter, float InBlockedDamage);
+	void OnCharacterBlockedDamage(AController* InTargetController, class AIDCharacter_Base* InTargetCharacter, float InBlockedDamage);
 
 	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
-	void OnCharacterDie(AController* InDiedController, ACharacter* InDiedCharacter, ACharacter* InInstigatorCharacter);
+	void OnCharacterDie(AController* InDiedController, class AIDCharacter_Base* InDiedCharacter, APawn* InInstigatorPawn);
 	
 	UFUNCTION(Category = "Events", NetMulticast, Unreliable, BlueprintCallable, BlueprintCosmetic)
 	void MulticastShowCharacterDieMessage(AController* InDiedController, AController* InInstigatorController);
@@ -159,15 +161,15 @@ public:
 public:
 	
 	UFUNCTION(Category = "Footsteps", BlueprintCallable, meta = (AutoCreateRefTerm = "InSocketName"))
-	void OnCharacterStep(ACharacter* InCharacter, const FName& InSocketName);
+	void OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName);
 
 	UFUNCTION(Category = "Footsteps", BlueprintNativeEvent, meta = (DisplayName = "OnCharacterStep"))
-	void K2_OnCharacterStep(ACharacter* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound);
+	void K2_OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound);
 
 	UFUNCTION(Category = "Footsteps", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetSurfaceStepSound"))
 	USoundBase* K2_GetSurfaceStepSound(EPhysicalSurface InSurface) const;
 
-	void TryPlayDefaultCharacterStepSound(ACharacter* InCharacter, const FName& InSocketName, float InStepStrength = 0.5f);
+	void TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharacter, const FName& InSocketName, float InStepStrength = 0.5f);
 //~ End Footsteps
 
 //~ Begin Impact
@@ -232,12 +234,15 @@ public:
 
 	UFUNCTION(Category = "Phases", BlueprintCallable, meta = (GetByRef))
 	const FName& GetCurrentPhase() const { return CurrentPhase; }
+	
+	UFUNCTION(Category = "Phases", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InNewPhase"))
+	void SetCurrentPhase(const FName& InNewPhase);
+
+	UPROPERTY(Category = "Phases", BlueprintAssignable)
+	FOnPhaseChangedSignature OnPhaseChangedDelegate;
 
 protected:
-
-	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, BlueprintCosmetic, meta = (DisplayName = "OnPhaseChanged"))
-	void K2_OnPhaseChanged(const FName& InNewPhase);
-
+	
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentPhase)
 	FName CurrentPhase;
 	

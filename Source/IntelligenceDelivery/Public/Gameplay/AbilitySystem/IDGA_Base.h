@@ -96,15 +96,14 @@ protected:
 
 //~ Begin Cached
 protected:
-	// SetCurrentActorInfo() is const for some reason so we use mutable
 	
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	mutable class APawn* OwnerPawn;
+	mutable TObjectPtr<class APawn> OwnerPawn; // SetCurrentActorInfo() is const for some reason so we use mutable
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	mutable class UIDASC_Base* OwnerASC;
+	mutable TObjectPtr<class UIDASC_Base> OwnerASC; // SetCurrentActorInfo() is const for some reason so we use mutable
 	
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	mutable class AIDPlayerController* OwnerPlayerController;
+	mutable TObjectPtr<class AIDPlayerController> OwnerPlayerController; // SetCurrentActorInfo() is const for some reason so we use mutable
 //~ End Cached
 };

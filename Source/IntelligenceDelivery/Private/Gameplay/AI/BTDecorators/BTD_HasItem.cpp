@@ -2,9 +2,8 @@
 
 #include "Gameplay/AI/BTDecorators/BTD_HasItem.h"
 
+#include "Gameplay/Characters/IDCharacter_Base.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
-
-#include "Interfaces/CharacterInterface.h"
 
 UBTD_HasItem::UBTD_HasItem()
 {
@@ -17,16 +16,13 @@ bool UBTD_HasItem::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp,
 	{
 		if (UBlackboardComponent* OwnerBlackboard = OwnerComp.GetBlackboardComponent())
 		{
-			if (APawn* OwnerPawn = OwnerController->GetPawn())
+			if (AIDCharacter_Base* OwnerCharacter = OwnerController->GetPawn<AIDCharacter_Base>())
 			{
-				if (TScriptInterface<ICharacterInterface> OwnerCharacterInterface = OwnerPawn)
-				{
-					UIDASC_Character* ASC = OwnerCharacterInterface->GetASC();
+				UIDASC_Character* OwnerCharacterASC = OwnerCharacter->GetCharacterASC();
 
-					if (ASC->GetInventorySlot(BySlotType).ItemCache.ItemData)
-					{
-						return true;
-					}
+				if (OwnerCharacterASC->GetInventorySlot(BySlotType).ItemCache.ItemData)
+				{
+					return true;
 				}
 			}
 		}

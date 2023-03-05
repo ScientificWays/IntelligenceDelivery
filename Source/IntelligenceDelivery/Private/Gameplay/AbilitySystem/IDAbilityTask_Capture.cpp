@@ -32,13 +32,13 @@ void UIDAbilityTask_Capture::Activate()
 
 	CaptureEffectQuery.EffectDefinition = CheckCaptureEffect;
 
-	TArray<FActiveGameplayEffectHandle> CaptureEffects = CapturedPlayerCharacter->GetASC()->GetActiveEffects(CaptureEffectQuery);
+	TArray<FActiveGameplayEffectHandle> CaptureEffects = CapturedPlayerCharacter->GetCharacterASC()->GetActiveEffects(CaptureEffectQuery);
 
 	if (CaptureEffects.Num() > 0)
 	{
 		check(CaptureEffects.Num() == 1);
 
-		float AppliedCapturePriority = CapturedPlayerCharacter->GetASC()->GetActiveGameplayEffect(CaptureEffects[0])->Spec.GetLevel();
+		float AppliedCapturePriority = CapturedPlayerCharacter->GetCharacterASC()->GetActiveGameplayEffect(CaptureEffects[0])->Spec.GetLevel();
 
 		if (CapturePriority <= AppliedCapturePriority)
 		{
@@ -57,7 +57,7 @@ void UIDAbilityTask_Capture::Activate()
 
 		return;
 	}
-	CapturingPlayerCharacter->GetASC()->SetLooseGameplayTagCount(FGameplayTag::RequestGameplayTag(FName("State.Capturing")), 1);
+	CapturingPlayerCharacter->GetCharacterASC()->SetLooseGameplayTagCount(FGameplayTag::RequestGameplayTag(FName("State.Capturing")), 1);
 
 	CapturingPlayerCharacter->AttachToActor(CapturedPlayerCharacter, FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), AttachmentSocket);
 
@@ -70,7 +70,7 @@ void UIDAbilityTask_Capture::OnDestroy(bool bAbilityIsEnding)
 {
 	CapturingPlayerCharacter->DetachFromActor(FDetachmentTransformRules(EDetachmentRule::KeepWorld, true));
 
-	CapturingPlayerCharacter->GetASC()->SetLooseGameplayTagCount(FGameplayTag::RequestGameplayTag(FName("State.Capturing")), 0);
+	CapturingPlayerCharacter->GetCharacterASC()->SetLooseGameplayTagCount(FGameplayTag::RequestGameplayTag(FName("State.Capturing")), 0);
 
 	Super::OnDestroy(bAbilityIsEnding);
 }

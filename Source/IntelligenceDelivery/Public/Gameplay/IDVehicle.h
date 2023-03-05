@@ -34,6 +34,11 @@ public:
 
 	AIDVehicle();
 	
+//~ Begin Initialize
+protected:
+	virtual void BeginPlay() override; // AActor
+//~ End Initializr
+
 //~ Begin Interact
 public:
 	
@@ -65,37 +70,59 @@ protected:
 	UPROPERTY(Category = "Interact", EditAnywhere)
 	float LeaveDelay;
 //~ End Interact
+	
+//~ Begin Meshes
+public:
+
+	UFUNCTION(Category = "Meshes", BlueprintCallable)
+	virtual USkeletalMeshComponent* GetVehicleMesh() const { return GetMesh(); }
+//~ End Meshes
+
+//~ Begin Input
+public:
+	virtual void AddVehicleInput(float InForwardValue, float InRightValue);
+//~ End Input
 
 //~ Begin Seats
 public:
 	
-	UFUNCTION(Category = Seats, BlueprintCallable)
+	UFUNCTION(Category = "Seats", BlueprintCallable)
 	FTransform GetDriverAttachmentTransform() const;
 	
-	UFUNCTION(Category = Seats, BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Seats", BlueprintCallable, meta = (GetByRef))
 	const FVehicleSeatData& GetDriverSeatData() const { return DriverSeatData; }
 	
-	UFUNCTION(Category = Seats, BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Seats", BlueprintCallable, meta = (GetByRef))
 	const FVehicleSeatData& GetPassengerSeatData(int32 InIndex) const { return PassengerSeatDataArray[InIndex]; }
 
 protected:
 
-	UPROPERTY(Category = Seats, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Seats", EditDefaultsOnly, BlueprintReadOnly)
 	FVehicleSeatData DriverSeatData;
 
-	UPROPERTY(Category = Seats, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Seats", EditDefaultsOnly, BlueprintReadOnly)
 	TArray<FVehicleSeatData> PassengerSeatDataArray;
 //~ End Seats
+
+//~ Begin Enter
+//~ End Enter
 
 //~ Begin Leave
 public:
 
-	UFUNCTION(Category = Leave, BlueprintCallable)
+	UFUNCTION(Category = "Leave", BlueprintCallable)
 	bool ShouldSetLeaveViewRotation() const { return bSetLeaveViewRotation; }
 	
 protected:
 
-	UPROPERTY(Category = Leave, EditAnywhere)
+	UPROPERTY(Category = "Leave", EditAnywhere)
 	bool bSetLeaveViewRotation;
 //~ End Leave
+
+//~ Begin Cached
+protected:
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class AIDGameMode> IDGameMode;
+//~ End Cached
 };

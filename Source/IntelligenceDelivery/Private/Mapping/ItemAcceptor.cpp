@@ -4,9 +4,8 @@
 
 #include "Gameplay/IDItem.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
-
-#include "Interfaces/CharacterInterface.h"
 
 AItemAcceptor::AItemAcceptor(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
@@ -24,9 +23,9 @@ AItemAcceptor::AItemAcceptor(const FObjectInitializer& InObjectInitializer)
 //~ Begin Interact
 bool AItemAcceptor::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
-	if (TScriptInterface<ICharacterInterface> GivingCharacterInterface = InSourceInteractInterface.GetObject())
+	if (AIDCharacter_Base* GivingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		const FInventoryItem& ActiveItem = GivingCharacterInterface->GetASC()->GetInventoryItem(ESlotType::Active);
+		const FInventoryItem& ActiveItem = GivingCharacter->GetCharacterASC()->GetInventoryItem(ESlotType::Active);
 
 		if (Item == nullptr && K2_CanAcceptItem(ActiveItem))
 		{
@@ -40,11 +39,11 @@ bool AItemAcceptor::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> 
 
 bool AItemAcceptor::TryFinishReceiveInteract(const bool bWasCancelled)
 {
-	if (TScriptInterface<ICharacterInterface> GivingCharacterInterface = NativeInteractData.SourceActor)
+	if (AIDCharacter_Base* GivingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
 		if (!bWasCancelled)
 		{
-			UIDASC_Character* GivingCharacterASC = GivingCharacterInterface->GetASC();
+			UIDASC_Character* GivingCharacterASC = GivingCharacter->GetCharacterASC();
 
 			const FInventoryItem& ActiveItem = GivingCharacterASC->GetInventoryItem(ESlotType::Active);
 

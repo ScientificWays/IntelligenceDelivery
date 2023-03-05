@@ -1,9 +1,9 @@
 // Scientific Ways
 
-#include "Mapping/LadderActor.h"
+#include "Mapping/Ladder_Base.h"
 
 // Sets default values
-ALadderActor::ALadderActor()
+ALadder_Base::ALadder_Base()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
@@ -24,13 +24,13 @@ ALadderActor::ALadderActor()
 	ArrowComponent->SetupAttachment(RootComponent);
 }
 
-void ALadderActor::BeginPlay()
+void ALadder_Base::BeginPlay()
 {
 	Super::BeginPlay();
 	
 }
 
-void ALadderActor::Tick(float DeltaTime)
+void ALadder_Base::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 

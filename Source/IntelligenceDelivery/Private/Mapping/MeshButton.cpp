@@ -4,7 +4,7 @@
 
 #include "Framework/IDGameMode.h"
 
-#include "Interfaces/CharacterInterface.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
 
 AMeshButton::AMeshButton()
 {
@@ -57,13 +57,13 @@ void AMeshButton::BeginPlay() // AActor
 //~ Begin Interact
 bool AMeshButton::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
-	if (TScriptInterface<ICharacterInterface> SourceCharacterInterface = InSourceInteractInterface.GetObject())
+	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 
 		check(IDGameMode);
 
-		if (IDGameMode->K2_CanCharacterUseButton(SourceCharacterInterface, this))
+		if (IDGameMode->K2_CanCharacterUseButton(UsingCharacter, this))
 		{
 			OutInteractDuration = InteractDuration;
 
@@ -75,7 +75,7 @@ bool AMeshButton::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> In
 
 bool AMeshButton::TryFinishReceiveInteract(const bool bWasCancelled)
 {
-	if (TScriptInterface<ICharacterInterface> UsingCharacterInterface = NativeInteractData.SourceActor)
+	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
 		if (!bWasCancelled)
 		{

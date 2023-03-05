@@ -55,17 +55,17 @@ protected:
 
 //~ Begin SupplyBag
 protected:
-	void HandleCharacterUse(const TScriptInterface<ICharacterInterface>& InCharacterInterface);
+	void HandleCharacterUse(class AIDCharacter_Base* InCharacter);
 	void HandleChargesExpired();
 	
 	UFUNCTION(Category = SupplyBag, BlueprintCallable)
 	void SetCurrentCharges(int32 InCharges);
 	
 	UFUNCTION(Category = SupplyBag, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUse"))
-	bool K2_CanCharacterUse(const TScriptInterface<class ICharacterInterface>& InCharacterInterface);
+	bool K2_CanCharacterUse(class AIDCharacter_Base* InCharacter);
 	
 	UFUNCTION(Category = SupplyBag, BlueprintImplementableEvent, meta = (DisplayName = "OnCharacterUse"))
-	void K2_OnCharacterUse(const TScriptInterface<class ICharacterInterface>& InCharacterInterface);
+	void K2_OnCharacterUse(class AIDCharacter_Base* InCharacter);
 	
 	UFUNCTION(Category = SupplyBag, BlueprintImplementableEvent, meta = (DisplayName = "OnChargesExpired"))
 	void K2_OnChargesExpired();

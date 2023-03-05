@@ -2,10 +2,9 @@
 
 #include "Gameplay/AI/BTTasks/BTT_PlaceBuilding.h"
 
-#include "Gameplay/AbilitySystem/IDASC_Character.h"
 #include "Gameplay/IDPreview.h"
-
-#include "Interfaces/CharacterInterface.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
+#include "Gameplay/AbilitySystem/IDASC_Character.h"
 
 UBTT_PlaceBuilding::UBTT_PlaceBuilding()
 {
@@ -18,15 +17,15 @@ EBTNodeResult::Type UBTT_PlaceBuilding::ExecuteTask(UBehaviorTreeComponent& Owne
 	{
 		if (UBlackboardComponent* OwnerBlackboardComponent = OwnerComp.GetBlackboardComponent())
 		{
-			if (TScriptInterface<ICharacterInterface> OwnerCharacterInterface = OwnerController->GetPawn())
+			if (AIDCharacter_Base* OwnerCharacter = OwnerController->GetPawn<AIDCharacter_Base>())
 			{
-				UIDASC_Character* ASC = OwnerCharacterInterface->GetASC();
+				UIDASC_Character* OwnerCharacterASC = OwnerCharacter->GetCharacterASC();
 
-				AIDPreview* PreviewActor = ASC->GetPreviewActor();
+				AIDPreview* PreviewActor = OwnerCharacterASC->GetPreviewActor();
 
 				if (PreviewActor && PreviewActor->CanBePlaced())
 				{
-					ASC->InputConfirm();
+					OwnerCharacterASC->InputConfirm();
 
 					//check(PreviewActor == nullptr);
 				}

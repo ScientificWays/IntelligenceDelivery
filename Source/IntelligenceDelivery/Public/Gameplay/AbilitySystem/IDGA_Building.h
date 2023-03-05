@@ -27,11 +27,11 @@ protected:
 
 //~ Begin Cached
 protected:
-	// SetCurrentActorInfo() is const for some reason so we use mutable
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	mutable class UIDASC_Building* OwnerBuildingASC;
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	mutable class AIDBuilding* OwnerBuilding;
+	mutable TObjectPtr<class UIDASC_Building> OwnerBuildingASC; // SetCurrentActorInfo() is const for some reason so we use mutable
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	mutable TObjectPtr<class AIDBuilding> OwnerBuilding; // SetCurrentActorInfo() is const for some reason so we use mutable
 //~ End Cached
 };

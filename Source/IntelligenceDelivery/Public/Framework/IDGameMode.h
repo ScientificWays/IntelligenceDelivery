@@ -12,7 +12,6 @@
 #include "IDGameMode.generated.h"
 
 DECLARE_DYNAMIC_DELEGATE_OneParam(FPopUpCloseSignature, const bool, bInteractAccept);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPhaseChangedSignature, const FName&, FromPhase, const FName&, ToPhase);
 
 /**
 * 
@@ -101,18 +100,6 @@ protected:
 //~ End Procedural
 	
 //~ Begin Phases
-public:
-	
-	UFUNCTION(Category = "Phases", BlueprintCallable, meta = (GetByRef))
-	const FName& GetCurrentPhase() const;
-
-	UFUNCTION(Category = "Phases", BlueprintCallable, meta = (AutoCreateRefTerm = "ToPhase"))
-	void SetCurrentPhase(const FName& ToPhase);
-
-	UPROPERTY(Category = "Phases", BlueprintAssignable)
-	FOnPhaseChangedSignature OnPhaseChangedDelegate;
-
-	FTimerHandle TryUpdatePhaseHandle;
 //~ End Phases
 	
 //~ Begin Spawning
@@ -210,7 +197,7 @@ public:
 	bool K2_GetGhostModeTeleportDestination(class APlayableCharacter* InPlayerCharacter, FVector& OutLocation, FRotator& OutRotation) const;
 	
 	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "AdjustFallDamage"))
-	float K2_AdjustFallDamage(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const;
+	float K2_AdjustFallDamage(class AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const;
 	
 	UFUNCTION(Category = "Characters", BlueprintCallable)
 	void SetAllCharactersFreeze(const bool bFreezed);
@@ -238,10 +225,10 @@ public:
 	bool K2_ShouldSpawnItemDrop(const FVector& InLocation, const FInventoryItem& InItem) const;
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanPickupItem"))
-	bool K2_CanCharacterPickupItem(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AIDItem* InItem) const;
+	bool K2_CanCharacterPickupItem(class AIDCharacter_Base* InCharacter, class AIDItem* InItem) const;
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanUseSupplyBag"))
-	bool K2_CanCharacterUseSupplyBag(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AIDSupplyBag* InSupplyBag) const;
+	bool K2_CanCharacterUseSupplyBag(class AIDCharacter_Base* InCharacter, class AIDSupplyBag* InSupplyBag) const;
 	
 	UFUNCTION(Category = "Items", BlueprintImplementableEvent, meta = (DisplayName = "OnItemSpawn"))
 	bool K2_OnItemSpawn(class AIDItem* InItem);
@@ -254,10 +241,10 @@ public:
 public:
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseButton"))
-	bool K2_CanCharacterUseButton(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AMeshButton* InButton) const;
+	bool K2_CanCharacterUseButton(class AIDCharacter_Base* InCharacter, class AMeshButton* InButton) const;
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseMeshMovable"))
-	bool K2_CanCharacterUseMovableMesh(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AMeshMovable_Base* InMovableMesh) const;
+	bool K2_CanCharacterUseMovableMesh(class AIDCharacter_Base* InCharacter, class AMeshMovable_Base* InMovableMesh) const;
 //~ End Mapping
 	
 //~ Begin NPCs
@@ -348,16 +335,16 @@ protected:
 public:
 
 	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanPlayerEnterVehicle"))
-	bool K2_CanCharacterEnterVehicle(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AIDVehicle* InVehicle) const;
+	bool K2_CanCharacterEnterVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle) const;
 	
 	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanPlayerLeaveVehicle"))
-	bool K2_CanCharacterLeaveVehicle(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AIDVehicle* InVehicle) const;
+	bool K2_CanCharacterLeaveVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle) const;
 
 	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerEnterVehicle"))
-	bool K2_OnCharacterEnterVehicle(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AIDVehicle* InVehicle);
+	bool K2_OnCharacterEnterVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle);
 
 	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerLeaveVehicle"))
-	bool K2_OnCharacterLeaveVehicle(const TScriptInterface<class ICharacterInterface>& InCharacterInterface, class AIDVehicle* InVehicle);
+	bool K2_OnCharacterLeaveVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle);
 //~ End Vehicles
 	
 //~ Begin Analyst

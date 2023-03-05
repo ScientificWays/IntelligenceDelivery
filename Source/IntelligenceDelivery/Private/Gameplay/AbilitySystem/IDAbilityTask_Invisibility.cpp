@@ -2,7 +2,7 @@
 
 #include "Gameplay/AbilitySystem/IDAbilityTask_Invisibility.h"
 
-#include "Interfaces/CharacterInterface.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
 
 UIDAbilityTask_Invisibility* UIDAbilityTask_Invisibility::ActivateInvisibility(UGameplayAbility* InOwningAbility, float InDuration)
 {
@@ -19,11 +19,11 @@ void UIDAbilityTask_Invisibility::Activate()
 
 	World->GetTimerManager().SetTimer(ExpireHandle, this, &UIDAbilityTask_Invisibility::OnExpireCallback, Duration);
 
-	TScriptInterface<ICharacterInterface> CharacterInterface = AbilitySystemComponent->GetAvatarActor();
+	AIDCharacter_Base* Character = Cast<AIDCharacter_Base>(AbilitySystemComponent->GetAvatarActor());
 
-	check(CharacterInterface);
+	check(Character);
 
-	USkeletalMeshComponent* CharacterMesh = CharacterInterface->GetCharacterMesh();
+	USkeletalMeshComponent* CharacterMesh = Character->GetMesh();
 
 	CharacterMesh->SetVisibility(false, true);
 	
@@ -36,11 +36,11 @@ void UIDAbilityTask_Invisibility::OnDestroy(bool bAbilityIsEnding)
 
 	World->GetTimerManager().ClearTimer(ExpireHandle);
 
-	TScriptInterface<ICharacterInterface> CharacterInterface = AbilitySystemComponent->GetAvatarActor();
+	AIDCharacter_Base* Character = Cast<AIDCharacter_Base>(AbilitySystemComponent->GetAvatarActor());
 
-	check(CharacterInterface);
+	check(Character);
 
-	USkeletalMeshComponent* CharacterMesh = CharacterInterface->GetCharacterMesh();
+	USkeletalMeshComponent* CharacterMesh = Character->GetMesh();
 
 	CharacterMesh->SetVisibility(true, true);
 

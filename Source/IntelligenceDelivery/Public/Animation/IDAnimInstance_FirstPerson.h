@@ -25,7 +25,12 @@ public:
 	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
 #endif // WITH_EDITOR	
 //~ End Editor
-
+	
+//~ Begin Initialize
+protected:
+	virtual void NativeInitializeAnimation() override; // UAnimInstance
+//~ End Initialize
+	
 //~ Begin Static
 public:
 
@@ -58,4 +63,11 @@ protected:
 	UPROPERTY(Category = "Static", BlueprintReadOnly)
 	bool bEnableIdleAnimation;
 //~ End Static
+
+//~ Begin Cached
+protected:
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class AIDCharacter_Base> OwnerCharacter;
+//~ End Cached
 };

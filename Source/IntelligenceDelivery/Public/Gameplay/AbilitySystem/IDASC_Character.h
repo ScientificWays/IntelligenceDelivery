@@ -8,6 +8,8 @@
 
 #include "IDASC_Character.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDropItemSignature, const FInventoryItem&, InItem);
+
 USTRUCT(BlueprintType)
 struct FCharacterMontageData_Replicated
 {
@@ -93,9 +95,9 @@ protected:
 //~ Begin Initialize
 public:
 	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
-	virtual void PostSpawnInitialize();
 protected:
-	void OnRegister() override; // UActorComponent
+	virtual void OnRegister() override; // UActorComponent
+	virtual void BeginPlay() override; // UActorComponent
 //~ End Initialize
 	
 //~ Begin Team
@@ -222,6 +224,9 @@ public:
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
 	void TryUpdateInventoryWidget(int32 InTargetSlotIndex = -1);
 	
+	UPROPERTY(Category = "Inventory", BlueprintAssignable)
+	FOnDropItemSignature OnDropItemDelegate;
+
 protected:
 	void CreateFirstPersonActiveItemMeshComponent(TObjectPtr<class UFirstPersonMeshComponent>& InMeshComponent);
 	void CreateThirdPersonActiveItemMeshComponent(TObjectPtr<USkeletalMeshComponent>& InMeshComponent);
@@ -271,6 +276,9 @@ public:
 	
 	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
 	bool TrySwitchItemScroll(const bool bScrollUp);
+	
+	UPROPERTY(Category = "ItemSwitch", BlueprintAssignable)
+	FDefaultEventSignature OnSwitchActiveItemDelegate;
 
 	virtual void InputItemSwitchScroll(const FInputActionInstance& InActionInstance);
 	virtual void InputItemSwitchDirect(const FInputActionInstance& InActionInstance);
@@ -403,14 +411,14 @@ protected:
 	bool bFlashlightOn;
 //~ End Flashlight
 
-//~ Begin AdvancedMovement
+//~ Begin Cling
 public:
 
 	UFUNCTION(Category = "AdvancedMovement", BlueprintCallable)
 	bool CanCling(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, FAheadObstacleData& OutAheadObstacleData);
 
 	UFUNCTION(Category = "AdvancedMovement", BlueprintCallable)
-	bool CanClimb(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, bool& bNeedCrouchAfterClimb, FAheadObstacleData& OutAheadObstacleData);
+	bool CanClimb(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, bool& bNeedCrouchAfterCling, FAheadObstacleData& OutAheadObstacleData);
 
 	//UFUNCTION(BlueprintCallable)
 	//bool CanClimbOver(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData);
@@ -421,16 +429,18 @@ protected:
 	// @return false, if haven't obstacle close ahead
 	UFUNCTION()
 	bool GetAheadObstacleData(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData);
-//~ End AdvancedMovement
+//~ End Cling
 	
 //~ Begin Cached
 public:
 
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	ACharacter* OwnerCharacter;
+	UFUNCTION(Category = "Cached", BlueprintCallable)
+	class AIDCharacter_Base* GetOwnerCharacter() const { return OwnerCharacter; }
 
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	TScriptInterface<class ICharacterInterface> CharacterInterface;
+protected:
+
+	UPROPERTY()
+	TObjectPtr<class AIDCharacter_Base> OwnerCharacter;
 //~ End Cached
 
 //~ Begin Tags
