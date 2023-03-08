@@ -183,6 +183,8 @@ protected:
 	UPROPERTY()
 	class UIDCrowdManagerSettings* Settings;
 
+	UNavigationSystemV1* NavSystem;
+
 // Base // End
 
 // Graph structure common // Begin
@@ -239,7 +241,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	bool RemoveCrowdPawn(APawn* InPawn);
 
-	TMap<APawn*, FCrowdPawnData>& GetCrowdPawnDataMap() { return CrowdPawnDataMap; }
+	TArray<FCrowdPawnData*>& GetCrowdPawnDataArray() { return CrowdPawnDataArray; }
+
+	FCrowdPawnData* GetCrowdPawnData(APawn* InPawn);
 
 	UFUNCTION(BlueprintCallable)
 	FVector GetPawnsMeetingCenter(TArray<APawn*> InPawnArray);
@@ -255,7 +259,7 @@ protected:
 
 	bool RemoveInvalidCrowdPawns();
 
-	TMap<APawn*, FCrowdPawnData> CrowdPawnDataMap;
+	TArray<FCrowdPawnData*> CrowdPawnDataArray;
 
 	UPROPERTY()
 	bool bCanEditCrowdPawnData;
@@ -371,12 +375,12 @@ protected:
 	UPROPERTY()
 	float LastAIGridPointBattlefieldZoneTypesUpdateTime;
 
-	UPROPERTY()
-	int32 PathFindingQueryIDToRemoveNum;
+	//UPROPERTY()
+	//int32 PathFindingQueryIDToRemoveNum;
 
 	FNavPathQueryDelegate CrowdPawnToAIGridPointNavPathQueryDelegate;
 
-	TMap<int32, FCrowdPawnAndAIGridPointLinkData> CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDArray;
+	TDoubleLinkedList<TPair<int32, FCrowdPawnAndAIGridPointLinkData*>> CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDList;
 
 // CrowdPawn + AIGrid // End
 

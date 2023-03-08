@@ -51,7 +51,7 @@ void FTacticTask::operator << (const FGroupTacticAction& InGroupTacticAction)
 
 					UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(Executor));
 
-					FCrowdPawnData* ExecutorPawnData = CrowdManager->GetCrowdPawnDataMap().Find(Executor);
+					FCrowdPawnData* ExecutorPawnData = CrowdManager->GetCrowdPawnData(Executor);
 
 					FVector ExecutorTeamLocation = CrowdManager->GetCrowdPawnMeetingCenter(ExecutorPawnData->TeamName);
 
@@ -228,6 +228,10 @@ UIDCrowdManager::UIDCrowdManager()
 {
 	// Bsase // Begin
 	Settings = Cast<UIDCrowdManagerSettings>(UIDCrowdManagerSettings::StaticClass()->GetDefaultObject());
+
+	UNavigationSystemV1* NavSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem());
+
+	check(NavSystem);
 	// Base / End
 
 	// Debug // Begin
@@ -243,7 +247,7 @@ UIDCrowdManager::UIDCrowdManager()
 	// CrowdTeam // End
 
 	// CrowdPawn // Begin
-	CrowdPawnDataMap.Reserve(100);
+	CrowdPawnDataArray.Reserve(100);
 
 	bCanEditCrowdPawnData = true;
 
@@ -292,13 +296,13 @@ UIDCrowdManager::UIDCrowdManager()
 
 	LastAIGridPointBattlefieldZoneTypesUpdateTime = FMath::RandRange(0.0f, 10.0f);
 
-	PathFindingQueryIDToRemoveNum = 0;
+	//PathFindingQueryIDToRemoveNum = 0;
 
 	CrowdPawnToAIGridPointNavPathQueryDelegate.BindLambda([&](int32 InUniqueQueryID, ENavigationQueryResult::Type InNavigationQueryResult, FNavPathSharedPtr InNavPathSharedPtr)
 	{
 		OnCrowdPawnToAIGridPointNavPathQuery(InUniqueQueryID, InNavigationQueryResult, InNavPathSharedPtr);
 	});
-	CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDArray.Reserve(100 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	//CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDList.Reserve(100 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
 	// CrowdPawn + AIGrid // End
 
 	// Tactics // Begin
@@ -315,7 +319,7 @@ void UIDCrowdManager::Tick(float InDeltaTime)
 	DrawAIGridDebug();
 
 #if WITH_RECAST
-	if (DetourCrowd && !CrowdPawnDataMap.IsEmpty())
+	if (DetourCrowd && !CrowdPawnDataArray.IsEmpty())
 	{
 		int32 NumActive = DetourCrowd->cacheActiveAgents();
 
@@ -426,7 +430,7 @@ void UIDCrowdManager::DrawAIGridDebug()
 		{
 			if (!DebugContextPawn) return;
 
-			DrawDebugString(GetWorld(), DebugContextPawn->GetActorLocation() + FVector(0.0f, 0.0f, 130.0f), TEXT("Debug Context"), 0, FColor::Red, Settings->AIGridDebugSettings.DrawDebugLifeTime);
+			DrawDebugString(GetWorld(), DebugContextPawn->GetActorLocation() + FVector(0.0f, 0.0f, 130.0f), TEXT("Debug Context"), 0, FColor::Red, Settings->AIGridDebugSettings.DrawDebugLifeTime, false, 2.0f);
 
 			if (Settings->AIGridDebugSettings.CoverageRelationType == ECoverageRelationType::ForContextPawn)
 			{
@@ -467,9 +471,42 @@ void UIDCrowdManager::DrawAIGridDebug()
 
 		case EAIGridGebugType::ShowBattlefieldZones:
 		{
-			for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
+			if (!DebugContextPawn) return;
+
+			DrawDebugString(GetWorld(), DebugContextPawn->GetActorLocation() + FVector(0.0f, 0.0f, 130.0f), TEXT("Debug Context"), 0, FColor::Red, Settings->AIGridDebugSettings.DrawDebugLifeTime, false, 2.0f);
+
+			for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 			{
-				DrawDebugBox(World, AIGridPointData->Vertex, AIGridPointExtent, Settings->AIGridDebugSettings.JustShowGridColor, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 5.0f);
+				if (CrowdPawnAndAIGridPointLinkData->FirstVertex != DebugContextPawn) continue;
+
+				switch (CrowdPawnAndAIGridPointLinkData->BattlefieldZoneType)
+				{
+					case EBattlefieldZoneType::TeamZone:
+					{
+						DrawDebugBox(World, CrowdPawnAndAIGridPointLinkData->SecondVertex, AIGridPointExtent, Settings->AIGridDebugSettings.TeamZoneColor, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 5.0f);
+					}
+					break;
+
+					case EBattlefieldZoneType::Front:
+					{
+						DrawDebugBox(World, CrowdPawnAndAIGridPointLinkData->SecondVertex, AIGridPointExtent, Settings->AIGridDebugSettings.FrontZoneColor, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 5.0f);
+					}
+					break;
+
+					case EBattlefieldZoneType::Rear:
+					{
+						DrawDebugBox(World, CrowdPawnAndAIGridPointLinkData->SecondVertex, AIGridPointExtent, Settings->AIGridDebugSettings.RearZoneColor, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 5.0f);
+					}
+					break;
+
+					case EBattlefieldZoneType::Flank:
+					{
+						DrawDebugBox(World, CrowdPawnAndAIGridPointLinkData->SecondVertex, AIGridPointExtent, Settings->AIGridDebugSettings.FlankZoneColor, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 5.0f);
+					}
+					break;
+
+					default: break;
+				}
 			}
 		}
 		break;
@@ -520,54 +557,62 @@ void UIDCrowdManager::TryAddCrowdPawn(APawn* InPawn)
 
 		if (TeamIdentity.TeamName == FDefaultTeams::Spectator) return;
 
-		if (!CrowdPawnDataMap.Find(InPawn))
+		for (const FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 		{
-			FCrowdPawnData* NewCrowdPawnData = new FCrowdPawnData(InPawn, TeamIdentity.TeamName);
+			if (CrowdPawnData->Vertex == InPawn) return;
+		}
+		FCrowdPawnData* NewCrowdPawnData = new FCrowdPawnData(InPawn, TeamIdentity.TeamName);
 
-			CrowdPawnDataMap.Add(InPawn, *NewCrowdPawnData);
+		CrowdPawnDataArray.Add(NewCrowdPawnData);
 
-			bool bHasAccordingTeam = false;
+		bool bHasAccordingTeam = false;
 
-			for (FCrowdTeamData* CrowdTeamData : CrowdTeamDataArray)
+		for (FCrowdTeamData* CrowdTeamData : CrowdTeamDataArray)
+		{
+			if (CrowdTeamData->Vertex == TeamIdentity.TeamName)
 			{
-				if (CrowdTeamData->Vertex == TeamIdentity.TeamName)
-				{
-					bHasAccordingTeam = true;
+				bHasAccordingTeam = true;
 
-					break;
-				}
+				break;
 			}
-			if (!bHasAccordingTeam)
-			{
-				CrowdTeamDataArray.Add(new FCrowdTeamData(TeamIdentity.TeamName));
-			}
-			for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
-			{
-				CrowdPawnAndAIGridPointLinkDataArray.Add((MakeLink<FCrowdPawnAndAIGridPointLinkData, APawn*, FVector>(InPawn, AIGridPointData->Vertex)));
-			}
+		}
+		if (!bHasAccordingTeam)
+		{
+			CrowdTeamDataArray.Add(new FCrowdTeamData(TeamIdentity.TeamName));
+		}
+		for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
+		{
+			CrowdPawnAndAIGridPointLinkDataArray.Add((MakeLink<FCrowdPawnAndAIGridPointLinkData, APawn*, FVector>(InPawn, AIGridPointData->Vertex)));
 		}
 	}
 }
 
 bool UIDCrowdManager::RemoveCrowdPawn(APawn* InPawn)
 {
-	FCrowdPawnData* CrowdPawnData = CrowdPawnDataMap.Find(InPawn);
+	FCrowdPawnData* RemovedCrowdPawnData = GetCrowdPawnData(InPawn);
 
-	if (!CrowdPawnData) return false;
+	if (!RemovedCrowdPawnData) return false;
 
-	FName RemovedCrowdPawnTeamName = CrowdPawnData->TeamName;
+	CrowdPawnDataArray.RemoveSwap(RemovedCrowdPawnData);
 
-	delete CrowdPawnData;
+	FName RemovedCrowdPawnTeamName = RemovedCrowdPawnData->TeamName;
 
-	CrowdPawnDataMap.Remove(InPawn);
+	delete RemovedCrowdPawnData;
 
+	for (TDoubleLinkedList<TPair<int32, FCrowdPawnAndAIGridPointLinkData*>>::TIterator It(CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDList.GetHead()); It; ++It)
+	{
+		if (It.GetNode()->GetValue().Value->FirstVertex == InPawn)
+		{
+			CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDList.RemoveNode(It.GetNode());
+		}
+	}
 	DeleteLinksByFirstVertex<APawn*, FCrowdPawnAndAIGridPointLinkData>(InPawn, CrowdPawnAndAIGridPointLinkDataArray);
 
 	bool bNeedDeleteTeamData = true;
 
-	for (TPair<APawn*, FCrowdPawnData>& CrowdPawnDataPair : CrowdPawnDataMap)
+	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 	{
-		if (CrowdPawnDataPair.Value.TeamName == RemovedCrowdPawnTeamName)
+		if (CrowdPawnData->TeamName == RemovedCrowdPawnTeamName)
 		{
 			bNeedDeleteTeamData = false;
 
@@ -602,6 +647,18 @@ bool UIDCrowdManager::RemoveCrowdPawn(APawn* InPawn)
 	return true;
 }
 
+FCrowdPawnData* UIDCrowdManager::GetCrowdPawnData(APawn* InPawn)
+{
+	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
+	{
+		if (CrowdPawnData->Vertex == InPawn)
+		{
+			return CrowdPawnData;
+		}
+	}
+	return nullptr;
+}
+
 FVector UIDCrowdManager::GetPawnsMeetingCenter(TArray<APawn*> InPawnArray)
 {
 	FVector SumVector = FVector::ZeroVector;
@@ -625,15 +682,15 @@ FVector UIDCrowdManager::GetCrowdPawnMeetingCenter(FName InTeamName/* = FName(TE
 
 	int32 PawnCount = 0;
 
-	for (TPair<APawn*, FCrowdPawnData>& CrowdPawnDataPair : CrowdPawnDataMap)
+	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 	{
-		if (!CrowdPawnDataPair.Value.bValid) continue;
+		if (!CrowdPawnData->bValid) continue;
 
-		if (bAllCrowdTeams || CrowdPawnDataPair.Value.TeamName == InTeamName)
+		if (bAllCrowdTeams || CrowdPawnData->TeamName == InTeamName)
 		{
-			if (InGroupIndex == -1 || CrowdPawnDataPair.Value.GroupIndex == InGroupIndex)
+			if (InGroupIndex == -1 || CrowdPawnData->GroupIndex == InGroupIndex)
 			{
-				SumVector += CrowdPawnDataPair.Key->GetActorLocation();
+				SumVector += CrowdPawnData->Vertex->GetActorLocation();
 
 				PawnCount++;
 			}
@@ -650,15 +707,15 @@ void UIDCrowdManager::ValidateCrowdPawns()
 
 	LastCrowdPawnsValidationTime = WorldTime;
 
-	for (TPair<APawn*, FCrowdPawnData>& CrowdPawnDataPair : CrowdPawnDataMap)
+	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 	{
-		if ((CrowdPawnDataPair.Key->GetActorLocation() - AIGridCenter).SizeSquared() > FMath::Square(Settings->MaxRadiusForProcessCrowdPawns))
+		if ((CrowdPawnData->Vertex->GetActorLocation() - AIGridCenter).SizeSquared() > FMath::Square(Settings->MaxRadiusForProcessCrowdPawns))
 		{
-			CrowdPawnDataPair.Value.bValid = false;
+			CrowdPawnData->bValid = false;
 		}
 		else
 		{
-			CrowdPawnDataPair.Value.bValid = true;
+			CrowdPawnData->bValid = true;
 		}
 	}
 }
@@ -689,11 +746,11 @@ bool UIDCrowdManager::RemoveInvalidCrowdPawns()
 {
 	bool bRemovedSomething = false;
 
-	for (TPair<APawn*, FCrowdPawnData>& CrowdPawnDataPair : CrowdPawnDataMap)
+	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 	{
-		if (!CrowdPawnDataPair.Value.bValid)
+		if (!CrowdPawnData->bValid)
 		{
-			RemoveCrowdPawn(CrowdPawnDataPair.Key);
+			RemoveCrowdPawn(CrowdPawnData->Vertex);
 
 			bRemovedSomething = true;
 		}
@@ -831,6 +888,13 @@ void UIDCrowdManager::DeleteInvalidAIGridPoints()
 	{
 		if (AIGridPointDataArray[i]->bValid) continue;
 
+		for (TDoubleLinkedList<TPair<int32, FCrowdPawnAndAIGridPointLinkData*>>::TIterator It(CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDList.GetHead()); It; ++It)
+		{
+			if (It.GetNode()->GetValue().Value->SecondVertex == AIGridPointDataArray[i]->Vertex)
+			{
+				CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDList.RemoveNode(It.GetNode());
+			}
+		}
 		DeleteLinksBySecondVertex<FVector, FCrowdPawnAndAIGridPointLinkData>(AIGridPointDataArray[i]->Vertex, CrowdPawnAndAIGridPointLinkDataArray);
 		
 		DeleteLinksBySecondVertex<FVector, FCrowdTeamAndAIGridPointLinkData>(AIGridPointDataArray[i]->Vertex, CrowdTeamAndAIGridPointLinkDataArray);
@@ -851,9 +915,9 @@ void UIDCrowdManager::AddNewAIGridPoints()
 
 	for (FAIGridPointData* NewAIGridPointData : NewAIGridPointDataArray)
 	{
-		for (TPair<APawn*, FCrowdPawnData>& CrowdPawnDataPair : CrowdPawnDataMap)
+		for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 		{
-			CrowdPawnAndAIGridPointLinkDataArray.Add(MakeLink<FCrowdPawnAndAIGridPointLinkData, APawn*, FVector>(CrowdPawnDataPair.Key, NewAIGridPointData->Vertex));
+			CrowdPawnAndAIGridPointLinkDataArray.Add(MakeLink<FCrowdPawnAndAIGridPointLinkData, APawn*, FVector>(CrowdPawnData->Vertex, NewAIGridPointData->Vertex));
 		}
 		for (FCrowdTeamData* CrowdTeamData : CrowdTeamDataArray)
 		{
@@ -890,7 +954,7 @@ FVector UIDCrowdManager::TakeRelevantAIGridPoint(APawn* InPawn, bool bCovered)
 				if (CheckedLinksWithInquiringPawnNum >= AIGridPointDataArray.Num()) break;
 			}
 		}
-		FName InquiringPawnTeam = CrowdPawnDataMap.Find(InPawn)->TeamName;
+		FName InquiringPawnTeam = GetCrowdPawnData(InPawn)->TeamName;
 
 		float MinPathLength = MAX_FLT;
 
@@ -906,7 +970,7 @@ FVector UIDCrowdManager::TakeRelevantAIGridPoint(APawn* InPawn, bool bCovered)
 
 			if (CrowdPawnAndAIGridPointLinkData->bTaken) continue;
 
-			if (CrowdPawnDataMap.Find(CrowdPawnAndAIGridPointLinkData->FirstVertex)->TeamName == InquiringPawnTeam) continue;
+			if (GetCrowdPawnData(CrowdPawnAndAIGridPointLinkData->FirstVertex)->TeamName == InquiringPawnTeam) continue;
 
 			if (!CrowdPawnAndAIGridPointLinkData->PathFindingResult.IsSuccessful()) continue;
 
@@ -987,13 +1051,7 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkPathFindingResults()
 
 	FVector AIGridPoint;
 
-	const FNavAgentProperties* NavAgentProperties;
-
 	FVector CrowdPawnLocation;
-
-	UNavigationSystemV1* NavSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem());
-
-	if (!NavSystem) return;
 
 	ANavigationData* NavigationData;
 
@@ -1005,11 +1063,11 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkPathFindingResults()
 
 		AIGridPoint = CrowdPawnAndAIGridPointLinkData->SecondVertex;
 
-		NavAgentProperties = &(CrowdPawn->GetNavAgentPropertiesRef());
+		const FNavAgentProperties& NavAgentProperties = CrowdPawn->GetNavAgentPropertiesRef();
 
 		CrowdPawnLocation = CrowdPawn->GetActorLocation();
 
-		NavigationData = NavSystem->GetNavDataForProps(CrowdPawn->GetNavAgentPropertiesRef(), CrowdPawnLocation);
+		NavigationData = NavSystem->GetNavDataForProps(NavAgentProperties, CrowdPawnLocation);
 
 		if (!NavigationData) NavigationData = NavSystem->GetDefaultNavDataInstance();
 
@@ -1017,29 +1075,26 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkPathFindingResults()
 
 		Query.SetAllowPartialPaths(false);
 
-		PathFindingQueryID = NavSystem->FindPathAsync(*NavAgentProperties, Query, CrowdPawnToAIGridPointNavPathQueryDelegate);
+		PathFindingQueryID = NavSystem->FindPathAsync(NavAgentProperties, Query, CrowdPawnToAIGridPointNavPathQueryDelegate);
 
-		CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDArray.Add(PathFindingQueryID, *CrowdPawnAndAIGridPointLinkData);
-
-		PathFindingQueryIDToRemoveNum++;
+		CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDList.AddTail(TPair<int32, FCrowdPawnAndAIGridPointLinkData*>(PathFindingQueryID, CrowdPawnAndAIGridPointLinkData));
 	}
 }
 
 void UIDCrowdManager::OnCrowdPawnToAIGridPointNavPathQuery(int32 InUniqueQueryID, ENavigationQueryResult::Type InNavigationQueryResult, FNavPathSharedPtr InNavPathSharedPtr)
 {
-	FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData = CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDArray.Find(InUniqueQueryID);
-
-	if (!CrowdPawnAndAIGridPointLinkData) return;
-
-	CrowdPawnAndAIGridPointLinkData->PathFindingResult.Result = InNavigationQueryResult;
-
-	CrowdPawnAndAIGridPointLinkData->PathFindingResult.Path = InNavPathSharedPtr;
-
-	if (CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDArray.Num() == PathFindingQueryIDToRemoveNum)
+	for (TDoubleLinkedList<TPair<int32, FCrowdPawnAndAIGridPointLinkData*>>::TIterator It(CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDList.GetHead()); It; ++It)
 	{
-		CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDArray.Empty();
+		if (It.GetNode()->GetValue().Key == InUniqueQueryID)
+		{
+			It.GetNode()->GetValue().Value->PathFindingResult.Result = InNavigationQueryResult;
 
-		PathFindingQueryIDToRemoveNum = 0;
+			It.GetNode()->GetValue().Value->PathFindingResult.Path = InNavPathSharedPtr;
+
+			CrowdPawnAndAIGridPointLinkDataForPathFindingQueryIDList.RemoveNode(It.GetNode());
+
+			return;
+		}
 	}
 }
 
@@ -1053,11 +1108,17 @@ void UIDCrowdManager::TryUpdateAIGridPointsCoverageFromCrowdPawns()
 
 	FVector CrowdPawnViewLocation;
 
+	FCollisionQueryParams CollisionQueryParams = FCollisionQueryParams::DefaultQueryParam;
+
 	for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 	{
 		CrowdPawnViewLocation = CrowdPawnAndAIGridPointLinkData->FirstVertex->GetPawnViewLocation();
 
-		CrowdPawnAndAIGridPointLinkData->bCoveredFrom = World->LineTraceTestByChannel(CrowdPawnViewLocation, CrowdPawnAndAIGridPointLinkData->SecondVertex + FVector(0.0f, 0.0f, 50.f), ECC_Visibility);
+		CollisionQueryParams.ClearIgnoredActors();
+
+		CollisionQueryParams.AddIgnoredActor(CrowdPawnAndAIGridPointLinkData->FirstVertex);
+
+		CrowdPawnAndAIGridPointLinkData->bCoveredFrom = World->LineTraceTestByChannel(CrowdPawnViewLocation, CrowdPawnAndAIGridPointLinkData->SecondVertex + FVector(0.0f, 0.0f, 50.f), ECC_OnlyCharacterIgnore, CollisionQueryParams);
 	}
 }
 
@@ -1077,15 +1138,15 @@ void UIDCrowdManager::TryUpdateAIGridPointsCoverageForCrowdPawns()
 
 	int32 CurrPawnIndex = NULL;
 
-	for (TPair<APawn*, FCrowdPawnData>& CrowdPawnDataPair : CrowdPawnDataMap)
+	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 	{
-		if (!CrowdPawnDataPair.Value.bValid) continue;
+		if (!CrowdPawnData->bValid) continue;
 
 		CurrPawnIndex = 0;
 
 		for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 		{
-			if (CrowdPawnAndAIGridPointLinkData->FirstVertex == CrowdPawnDataPair.Key)
+			if (CrowdPawnAndAIGridPointLinkData->FirstVertex == CrowdPawnData->Vertex)
 			{
 				CrowdPawnAndAIGridPointLinkData->bCoveredFor = true;
 
@@ -1096,9 +1157,9 @@ void UIDCrowdManager::TryUpdateAIGridPointsCoverageForCrowdPawns()
 		}
 		for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 		{
-			if (CrowdPawnDataPair.Key == CrowdPawnAndAIGridPointLinkData->FirstVertex) continue;
+			if (CrowdPawnData->Vertex == CrowdPawnAndAIGridPointLinkData->FirstVertex) continue;
 
-			if (CrowdPawnDataMap.Find(CrowdPawnAndAIGridPointLinkData->FirstVertex)->TeamName == CrowdPawnDataPair.Value.TeamName) continue;
+			if (GetCrowdPawnData(CrowdPawnAndAIGridPointLinkData->FirstVertex)->TeamName == CrowdPawnData->TeamName) continue;
 
 			for (int32 i = 0; i < CurrCrowdPawnLinkDataArray.Num(); i++)
 			{
@@ -1160,7 +1221,7 @@ void UIDCrowdManager::TryUpdateAIGridPointBattlefieldZoneTypesForCrowdPawns()
 
 			CrowdPawnToAIGridPointDirection.Normalize();
 
-			if (FMath::PointDistToLine(AIGridPoint, CrowdPawnViewDirection, CrowdPawnLocation) < 64e4)
+			if (FMath::PointDistToLine(AIGridPoint, CrowdPawnViewDirection, CrowdPawnLocation) < 800.0f)
 			{
 				if ((CrowdPawnViewDirection + CrowdPawnToAIGridPointDirection).SizeSquared() > 1.4f) // Is AIGridPoint ahead of CrowdPawn?
 				{
@@ -1295,7 +1356,7 @@ void UIDCrowdManager::TryGenerateTacticTasks()
 
 		for (FTacticTask* TacticTask : TacticTaskArray)
 		{
-			if (CrowdPawnDataMap.Find(TacticTask->Executor)->TeamName == CrowdTeamData->Vertex)
+			if (GetCrowdPawnData(TacticTask->Executor)->TeamName == CrowdTeamData->Vertex)
 			{
 				bCrowdTeamNeedNewTacticTasks = false;
 
@@ -1310,15 +1371,15 @@ void UIDCrowdManager::TryGenerateTacticTasks()
 
 		const FTacticActionComplex* TacticActionComplex = TacticActionComplexArray[CrowdTeamData->NextTacticActionComplexIndex];
 
-		for (TPair<APawn*, FCrowdPawnData>& CrowdPawnDataPair : CrowdPawnDataMap)
+		for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 		{
-			if (!CrowdPawnDataPair.Value.bValid) continue;
+			if (!CrowdPawnData->bValid) continue;
 
-			if (CrowdPawnDataPair.Key && CrowdPawnDataPair.Value.GroupIndex != -1 && CrowdPawnDataPair.Value.TeamName == CrowdTeamData->Vertex)
+			if (CrowdPawnData->Vertex && CrowdPawnData->GroupIndex != -1 && CrowdPawnData->TeamName == CrowdTeamData->Vertex)
 			{
-				FTacticTask* NewTacticTask = new FTacticTask(CrowdPawnDataPair.Key);
+				FTacticTask* NewTacticTask = new FTacticTask(CrowdPawnData->Vertex);
 
-				const FGroupTacticAction& GroupTacticAction = TacticActionComplex->GroupTacticActionArray[CrowdPawnDataPair.Value.GroupIndex];
+				const FGroupTacticAction& GroupTacticAction = TacticActionComplex->GroupTacticActionArray[CrowdPawnData->GroupIndex];
 
 				*NewTacticTask << GroupTacticAction;
 
@@ -1352,19 +1413,19 @@ void UIDCrowdManager::RecomposeGroupsForNextTacticAction(FCrowdTeamData* InCrowd
 
 	TArray<int32> OldCrowdPawnGroupIndexArray;
 
-	CurrTeamCrowdPawnDataArray.Reserve(CrowdPawnDataMap.Num());
+	CurrTeamCrowdPawnDataArray.Reserve(CrowdPawnDataArray.Num());
 
-	OldCrowdPawnGroupIndexArray.Reserve(CrowdPawnDataMap.Num());
+	OldCrowdPawnGroupIndexArray.Reserve(CrowdPawnDataArray.Num());
 
-	for (TPair<APawn*, FCrowdPawnData>& CrowdPawnDataPair : CrowdPawnDataMap)
+	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 	{
-		if (!CrowdPawnDataPair.Value.bValid) continue;
+		if (!CrowdPawnData->bValid) continue;
 
-		if (CrowdPawnDataPair.Value.TeamName == InCrowdTeamData->Vertex)
+		if (CrowdPawnData->TeamName == InCrowdTeamData->Vertex)
 		{
-			CurrTeamCrowdPawnDataArray.Add(&CrowdPawnDataPair.Value);
+			CurrTeamCrowdPawnDataArray.Add(CrowdPawnData);
 
-			OldCrowdPawnGroupIndexArray.Add(CrowdPawnDataPair.Value.GroupIndex);
+			OldCrowdPawnGroupIndexArray.Add(CrowdPawnData->GroupIndex);
 		}
 	}
 	TArray<int32> NewCrowdPawnGroupIndexArray;
