@@ -177,7 +177,7 @@ public:
 	UIDCrowdManager();
 
 protected:
-
+	virtual void OnNavDataRegistered(ANavigationData& NavData) override; // UCrowdManagerBase
 	virtual void Tick(float InDeltaTime) override;
 
 	UPROPERTY()

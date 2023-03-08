@@ -419,7 +419,7 @@ public:
 protected:
 
 	UPROPERTY(Category = "Camera", VisibleAnywhere, BlueprintReadOnly)
-	UCameraComponent* CameraComponent;
+	TObjectPtr<UCameraComponent> CameraComponent;
 //~ End Camera
 
 //~ Begin UI
