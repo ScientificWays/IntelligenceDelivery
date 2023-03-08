@@ -27,13 +27,13 @@ bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerCom
 
 					FVector OwnerLocation = OwnerPawn->GetActorLocation();
 
-					TMap<APawn*, FCrowdPawnData>& CrowdPawnDataMap = IDCrowdManager->GetCrowdPawnDataMap();
+					TArray<FCrowdPawnData*>& CrowdPawnDataArray = IDCrowdManager->GetCrowdPawnDataArray();
 
-					for (const TPair<APawn*, FCrowdPawnData>& CrowdPawnDataPair : CrowdPawnDataMap)
+					for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 					{
-						if (CrowdPawnDataPair.Value.TeamName == OwnerTeamName) continue;
+						if (CrowdPawnData->TeamName == OwnerTeamName) continue;
 
-						if (!World->LineTraceTestByChannel(CrowdPawnDataPair.Key->GetActorLocation(), OwnerLocation, ECC_OnlyCharacterIgnore))
+						if (!World->LineTraceTestByChannel(CrowdPawnData->Vertex->GetActorLocation(), OwnerLocation, ECC_OnlyCharacterIgnore))
 						{
 							return false;
 						}

@@ -63,16 +63,28 @@ struct FAIGridDebugSettings
 	float DrawDebugLifeTime = 1.0f;
 
 	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Just Show Grid Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::JustShowGrid"))
-	FColor JustShowGridColor = FColor::Green;
+	FColor JustShowGridColor = FColor(0, 150, 0);
 
-	UPROPERTY(Category = "AIGrid | Debug", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
+	UPROPERTY(Category = "AIGrid | Debug | Coverage", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
 	ECoverageRelationType CoverageRelationType;
 
-	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Covered AIGridPoint Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
+	UPROPERTY(Category = "AIGrid | Debug | Coverage", DisplayName = "Covered AIGridPoint Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
 	FColor CoveredAIGridPointColor = FColor::Red;
 
-	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Uncovered AIGridPoint Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
-	FColor UncoveredAIGridPointColor = FColor::Green;
+	UPROPERTY(Category = "AIGrid | Debug | Coverage", DisplayName = "Uncovered AIGridPoint Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
+	FColor UncoveredAIGridPointColor = FColor(0, 150, 0);
+
+	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowBattlefieldZones"))
+	FColor TeamZoneColor = FColor::Orange;
+
+	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowBattlefieldZones"))
+	FColor FrontZoneColor = FColor(0, 150, 0);
+
+	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowBattlefieldZones"))
+	FColor RearZoneColor = FColor::Red;
+
+	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowBattlefieldZones"))
+	FColor FlankZoneColor = FColor::Blue;
 };
 
 UCLASS(DisplayName = "ID Crowd Manager", Config = Game)
