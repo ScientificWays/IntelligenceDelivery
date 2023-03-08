@@ -226,13 +226,9 @@ bool FTacticTask::IsCompleted()
 // Base // Begin
 UIDCrowdManager::UIDCrowdManager()
 {
-	// Bsase // Begin
+	// Base // Begin
 	Settings = Cast<UIDCrowdManagerSettings>(UIDCrowdManagerSettings::StaticClass()->GetDefaultObject());
-
-	UNavigationSystemV1* NavSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem());
-
-	check(NavSystem);
-	// Base / End
+	// Base // End
 
 	// Debug // Begin
 	LastDrawAIGridDebugTime = 0.0f;
@@ -310,6 +306,17 @@ UIDCrowdManager::UIDCrowdManager()
 
 	LastTryGenerateTacticTask = FMath::RandRange(0.0f, 10.0f);
 	// Tactics // End
+}
+
+void UIDCrowdManager::OnNavDataRegistered(ANavigationData& InNavData) // UCrowdManagerBase
+{
+	Super::OnNavDataRegistered(InNavData);
+
+	// Base // Begin
+	NavSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem());
+
+	check(NavSystem);
+	// Base // End
 }
 
 void UIDCrowdManager::Tick(float InDeltaTime)
