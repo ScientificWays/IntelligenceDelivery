@@ -77,7 +77,7 @@ protected:
 	void EndViewTarget(APlayerController* InPlayerController) override; // AActor
 
 	UPROPERTY(Category = "View", BlueprintReadOnly)
-	class AIDPlayerController* LocalViewingPlayerController;
+	TObjectPtr<class AIDPlayerController> LocalViewingPlayerController;
 //~ End View
 	
 //~ Begin Input
@@ -85,7 +85,22 @@ public:
 
 	UFUNCTION(Category = "Input", BlueprintCallable)
 	void SetMouseInputScale(float InValue) { MouseInputScale = InValue; }
-
+	
+	UPROPERTY(Category = "Input", BlueprintAssignable)
+	FDefaultEventSignature OnForwardInputPressedDelegate;
+	
+	UPROPERTY(Category = "Input", BlueprintAssignable)
+	FDefaultEventSignature OnBackwardInputPressedDelegate;
+	
+	UPROPERTY(Category = "Input", BlueprintAssignable)
+	FDefaultEventSignature OnRightInputPressedDelegate;
+	
+	UPROPERTY(Category = "Input", BlueprintAssignable)
+	FDefaultEventSignature OnLeftInputPressedDelegate;
+	
+	UPROPERTY(Category = "Input", BlueprintAssignable)
+	FDefaultEventSignature OnJumpInputPressedDelegate;
+	
 protected:
 	void SetupPlayerInputComponent(UInputComponent* InInputComponent) override; // APawn
 	virtual void InputControllerPitchYaw(const FInputActionInstance& InActionInstance);

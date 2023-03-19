@@ -2,48 +2,56 @@
 
 #include "Gameplay/AbilitySystem/IDAbilityTask_AttractForce.h"
 
+#include "Gameplay/Characters/IDCMC_Base.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
+
 UIDAbilityTask_AttractForce::UIDAbilityTask_AttractForce()
 {
 	bTickingTask = true;
 	bSimulatedTask = true;
 }
 
-UIDAbilityTask_AttractForce* UIDAbilityTask_AttractForce::EnableAttractForce(UGameplayAbility* InOwningAbility, FVector InAttractLocation, float InForceScale)
+UIDAbilityTask_AttractForce* UIDAbilityTask_AttractForce::CharacterAttractForce(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InTargetCharacter, FVector InAttractLocation, float InForceScale, bool bArriveCheck, float InArriveTolerance)
 {
 	UIDAbilityTask_AttractForce* OutTaskObject = NewAbilityTask<UIDAbilityTask_AttractForce>(InOwningAbility);
 
-	OutTaskObject->AttractLocation = InAttractLocation;
+	OutTaskObject->TargetCharacter = InTargetCharacter;
 
+	OutTaskObject->AttractLocation = InAttractLocation;
 	OutTaskObject->ForceScale = InForceScale;
+
+	OutTaskObject->bArriveCheck = bArriveCheck;
+	OutTaskObject->ArriveTolerance = InArriveTolerance;
 
 	return OutTaskObject;
 }
 
-void UIDAbilityTask_AttractForce::Activate()
+void UIDAbilityTask_AttractForce::Activate() // UGameplayTask
 {
-	OwnerCharacter = Cast<ACharacter>(AbilitySystemComponent->GetAvatarActor());
-
-	check(OwnerCharacter);
-
-	OwnerMovementComponent = OwnerCharacter->GetCharacterMovement();
-
 	Super::Activate();
 }
 
-void UIDAbilityTask_AttractForce::OnDestroy(bool bAbilityIsEnding)
+void UIDAbilityTask_AttractForce::OnDestroy(bool bAbilityIsEnding) // UGameplayTask
 {
-	
-
 	Super::OnDestroy(bAbilityIsEnding);
 }
 
-void UIDAbilityTask_AttractForce::TickTask(float InDeltaTime)
+void UIDAbilityTask_AttractForce::TickTask(float InDeltaTime) // UGameplayTask
 {
-	FVector FinalAddForce = AttractLocation - OwnerCharacter->GetActorLocation();
+	FVector CurrentLocation = TargetCharacter->GetActorLocation();
 
+	if (bArriveCheck && CurrentLocation.Equals(AttractLocation, ArriveTolerance))
+	{
+		OnArrived.Broadcast();
+
+		EndTask();
+	}
+	UIDCMC_Base* TargetCMC = TargetCharacter->GetBaseCMC();
+
+	FVector FinalAddForce = AttractLocation - CurrentLocation;
 	FinalAddForce.Normalize();
 
 	FinalAddForce *= ForceScale;
 
-	OwnerMovementComponent->AddForce(FinalAddForce);
+	TargetCMC->AddForce(FinalAddForce);
 }

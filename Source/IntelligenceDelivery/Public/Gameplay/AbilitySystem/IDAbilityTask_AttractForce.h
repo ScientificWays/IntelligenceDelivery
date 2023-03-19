@@ -15,23 +15,24 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_AttractForce : public UAbilityTask
 	GENERATED_BODY()
 
 	UIDAbilityTask_AttractForce();
+	
+	UPROPERTY(BlueprintAssignable)
+	FGenericGameplayTaskDelegate OnArrived;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_AttractForce* EnableAttractForce(UGameplayAbility* InOwningAbility, FVector InAttractLocation, float InForceScale);
+	static UIDAbilityTask_AttractForce* CharacterAttractForce(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InTargetCharacter, FVector InAttractLocation, float InForceScale = 100000.0f, bool bArriveCheck = false, float InArriveTolerance = 1.0f);
 
 protected:
-
-	//~ Begin UGameplayTask Interface
-	virtual void Activate() override;
-	virtual void OnDestroy(bool bAbilityIsEnding) override;
-	virtual void TickTask(float InDeltaTime) override;
-	//~ End UGameplayTask Interface
+	virtual void Activate() override; // UGameplayTask
+	virtual void OnDestroy(bool bAbilityIsEnding) override; // UGameplayTask
+	virtual void TickTask(float InDeltaTime) override; // UGameplayTask
 
 	FVector AttractLocation;
-
 	float ForceScale;
 
-	ACharacter* OwnerCharacter;
+	bool bArriveCheck;
+	float ArriveTolerance;
 
-	UCharacterMovementComponent* OwnerMovementComponent;
+	UPROPERTY()
+	TObjectPtr<class AIDCharacter_Base> TargetCharacter;
 };

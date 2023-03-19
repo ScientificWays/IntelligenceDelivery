@@ -259,6 +259,11 @@ FGameplayAbilitySpecHandle UIDASC_Base::AddInputAbility(const EIDAbilityInputID 
 	return FGameplayAbilitySpecHandle();
 }
 
+void UIDASC_Base::TryCancelAbilitiesByTag(const FGameplayTagContainer& InWithTags, const FGameplayTagContainer& InWithoutTags, UGameplayAbility* InIgnoreInstance)
+{
+	CancelAbilities(&InWithTags, &InWithoutTags, InIgnoreInstance);
+}
+
 bool UIDASC_Base::TryRemoveAbility(const FGameplayAbilitySpecHandle& InHandle)
 {
 	if (InHandle.IsValid())

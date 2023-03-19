@@ -16,20 +16,29 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitInput_Multi : public UAbilityT
 	
 	UPROPERTY(BlueprintAssignable)
 	FGenericGameplayTaskDelegate OnMultiPress;
+	
+	UPROPERTY(BlueprintAssignable)
+	FGenericGameplayTaskDelegate OnExpired;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_WaitInput_Multi* WaitInput_Multi(UGameplayAbility* InOwningAbility, bool bTestAlreadyPressed = false, int32 InPressNum = 2, float InPressMaxDelay = 0.4f);
+	static UIDAbilityTask_WaitInput_Multi* WaitInput_Multi(UGameplayAbility* InOwningAbility, bool bTestAlreadyPressed = false, int32 InPressNum = 2, float InPressMaxDelay = 0.4f, float InExpireTime = -1.0f);
 
 protected:
 	virtual void Activate() override; // UGameplayTask
 	virtual void OnDestroy(bool bAbilityIsEnding); // UGameplayTask
-	void OnPress();
+	void PressCallback();
 	void PressReset();
+	void ExpireCallback();
 
 	bool bTestAlreadyPressed;
+
 	int32 CurrentPressNum;
 	int32 TargetPressNum;
+
 	float PressMaxDelay;
+	float ExpireTime;
+
 	FTimerHandle CurrentDelayTimerHandle;
+	FTimerHandle ExpireTimerHandle;
 	FDelegateHandle DelegateHandle;
 };

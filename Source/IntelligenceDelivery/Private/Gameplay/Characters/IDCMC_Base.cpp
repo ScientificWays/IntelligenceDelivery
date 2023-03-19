@@ -189,19 +189,50 @@ void UIDCMC_Base::ApplyRepulsionForce(float InDeltaTime) // UCharacterMovementCo
 }
 //~ End Repulsion
 
+//~ Begin Movement
+void UIDCMC_Base::OnMovementModeChanged(EMovementMode InPreviousMovementMode, uint8 InPreviousCustomMode) // UCharacterMovementComponent
+{
+	Super::OnMovementModeChanged(InPreviousMovementMode, InPreviousCustomMode);
+
+	if (!HasValidData())
+	{
+		return;
+	}
+	if (IsClinging() || IsOnLadder())
+	{
+		check(MovementMode == EMovementMode::MOVE_Custom);
+
+		StopMovementKeepPathing();
+		ClearAccumulatedForces();
+		IDCharacterOwner->ResetJumpState();
+	}
+}
+
+/*void UIDCMC_Base::PerformMovement(float InDeltaSeconds) // UCharacterMovementComponent
+{
+	if (!HasValidData())
+	{
+		return;
+	}
+	if (IsClinging())
+	{
+		PerfrormClinging(InDeltaSeconds);
+	}
+	else
+	{
+		Super::PerformMovement(InDeltaSeconds);
+	}
+}*/
+//~ End Movement
+
 //~ Begin Jump
 bool UIDCMC_Base::CanAttemptJump() const // UCharacterMovementComponent
 {
 	if (MovementMode == MOVE_Custom)
 	{
-		if (CustomMovementMode == static_cast<uint8>(EIDCustomMovementMode::Clinged))
-		{
-			return true;
-		}
-		else if (CustomMovementMode == static_cast<uint8>(EIDCustomMovementMode::OnLadder))
-		{
-			return true;
-		}
+		EIDCustomMovementMode IDCustomMovementMode = static_cast<EIDCustomMovementMode>(CustomMovementMode);
+
+		return IsJumpAllowed() && (IDCustomMovementMode == EIDCustomMovementMode::Cling || IDCustomMovementMode == EIDCustomMovementMode::Ladder);
 	}
 	else
 	{
@@ -240,6 +271,58 @@ void UIDCMC_Base::ProcessLanded(const FHitResult& InHitResult, float InRemaining
 }
 //~ End Jump
 	
+//~ Begin Capsule
+void UIDCMC_Base::LerpCapsuleHalfHeightTo(float InHalfHeight, float InSpeed)
+{
+	float CurrentHalfHeight = CharacterOwner->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+
+	if (CurrentHalfHeight == InHalfHeight)
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	check(World);
+
+	LerpCapsuleHalfHeightTarget = InHalfHeight;
+	LerpCapsuleHalfHeightSpeed = InSpeed;
+	bool LerpCapsuleHalfHeightDirection = CurrentHalfHeight < InHalfHeight;
+
+	LerpCapsuleHalfHeightLastTickTime = World->GetTimeSeconds();
+	LerpCapsuleHalfHeightTickTimerHandle = World->GetTimerManager().SetTimerForNextTick(this, &UIDCMC_Base::LerpCapsuleHalfHeightTick);
+}
+
+void UIDCMC_Base::LerpCapsuleHalfHeightTick()
+{
+	UWorld* World = GetWorld();
+
+	check(World);
+
+	float DeltaTime = World->GetTimeSeconds() - LerpCapsuleHalfHeightLastTickTime;
+	float DeltaHalfHeight = DeltaTime * LerpCapsuleHalfHeightSpeed;
+
+	UCapsuleComponent* CapsuleComponent = CharacterOwner->GetCapsuleComponent();
+
+	float CurrentHalfHeight = CapsuleComponent->GetUnscaledCapsuleHalfHeight();
+	float NewHalfHeight = 0.0f;
+
+	if (CurrentHalfHeight < LerpCapsuleHalfHeightTarget)
+	{
+		NewHalfHeight = FMath::Min(CurrentHalfHeight + DeltaHalfHeight, LerpCapsuleHalfHeightTarget);
+	}
+	else if (CurrentHalfHeight > LerpCapsuleHalfHeightTarget)
+	{
+		NewHalfHeight = FMath::Max(CurrentHalfHeight - DeltaHalfHeight, LerpCapsuleHalfHeightTarget);
+	}
+	else
+	{
+		return;
+	}
+	CapsuleComponent->SetCapsuleHalfHeight(NewHalfHeight);
+
+	LerpCapsuleHalfHeightTickTimerHandle = World->GetTimerManager().SetTimerForNextTick(this, &UIDCMC_Base::LerpCapsuleHalfHeightTick);
+}
+//~ End Capsule
+	
 //~ Begin Impact
 void UIDCMC_Base::HandleImpact(const FHitResult& InHitResult, float InTimeSlice, const FVector& InMoveDelta) // UMovementComponent
 {
@@ -260,46 +343,6 @@ void UIDCMC_Base::HandleImpact(const FHitResult& InHitResult, float InTimeSlice,
 }
 //~ End Impact
 
-//~ Begin Mode
-bool UIDCMC_Base::IsActiveCustomMovementMode(uint8 InIDCustomMovementMode)
-{
-	return MovementMode == EMovementMode::MOVE_Custom && CustomMovementMode == InIDCustomMovementMode;
-}
-
-void UIDCMC_Base::OnMovementModeChanged(EMovementMode InPreviousMovementMode, uint8 InPreviousCustomMode) // UCharacterMovementComponent
-{
-	Super::OnMovementModeChanged(InPreviousMovementMode, InPreviousCustomMode);
-
-	UCapsuleComponent* OwnerCapsuleComponent = IDCharacterOwner->GetCapsuleComponent();
-
-	if (IsActiveCustomMovementMode(CustomMovementMode))
-	{
-		if (CustomMovementMode == static_cast<uint8>(EIDCustomMovementMode::Clinged))
-		{
-			//GetIDCharacterOwner()->bUseControllerRotationYaw = false;
-
-			//OwnerCapsuleComponent->SetEnableGravity(false);
-
-			//CurrentCustomFriction = 0.0f;
-
-			//CurrentCustomBrakingDeceleration = 0.0f;
-		}
-		else if (CustomMovementMode == static_cast<uint8>(EIDCustomMovementMode::OnLadder))
-		{
-			//OwnerCapsuleComponent->SetEnableGravity(false);
-
-			//CurrentCustomFriction = 0.0f;
-
-			//CurrentCustomBrakingDeceleration = 0.0f;
-		}
-	}
-	else if (MovementMode != MOVE_Walking)  
-	{
-		//OwnerCapsuleComponent->SetEnableGravity(true);
-	}
-}
-//~ End Mode
-
 //~ Begin Velocity
 void UIDCMC_Base::ApplyVelocityBraking(float InDeltaTime, float InFriction, float InBrakingDeceleration)
 {
@@ -317,6 +360,11 @@ void UIDCMC_Base::ApplyVelocityBraking(float InDeltaTime, float InFriction, floa
 //~ End Velocity
 
 //~ Begin Ladder
+bool UIDCMC_Base::IsOnLadder() const
+{
+	return CustomMovementMode == static_cast<uint32>(EIDCustomMovementMode::Ladder);
+}
+
 void UIDCMC_Base::ForceLeaveLadder()
 {
 	SetMovementMode(MOVE_Walking);
@@ -352,15 +400,25 @@ void UIDCMC_Base::AddLadderInput(float InForwardValue, float InRightValue)
 //~ End Ladder
 
 //~ Begin Cling
+bool UIDCMC_Base::IsClinging() const
+{
+	return CustomMovementMode == static_cast<uint32>(EIDCustomMovementMode::Cling);
+}
+
 void UIDCMC_Base::AddClingInput(float InForwardValue, float InRightValue)
 {
-	if (InForwardValue > 0.0f)
+	float RelativeForwardValue = FVector::DotProduct({ InForwardValue, 0.0f, 0.0f }, UpdatedComponent->GetForwardVector());
+	float RelativeRightValue = FVector::DotProduct({ 0.0f, InRightValue, 0.0f }, UpdatedComponent->GetRightVector());
+
+	if (RelativeForwardValue > 0.0f)
 	{
-		// Maybe swing
+		//OnClingForwardInputDelegate.Broadcast();
 	}
-	else if (InForwardValue < 0.0f)
+	else if (RelativeForwardValue < 0.0f)
 	{
-		UWorld* World = GetWorld();
+		//OnClingBackwardInputDelegate.Broadcast();
+
+		/*UWorld* World = GetWorld();
 
 		check(World);
 
@@ -371,10 +429,18 @@ void UIDCMC_Base::AddClingInput(float InForwardValue, float InRightValue)
 		if (World->LineTraceTestByChannel(GetActorLocation(), ForwardVector * 100.0f + GetActorLocation(), ECC_OnlyCharacterIgnore))
 		{
 			AddForce(ForwardVector * -ClingJumpOffForceScale);
-		}
+		}*/
 	}
-	if (InRightValue != 0.0f)
+	if (RelativeRightValue != 0.0f)
 	{
+		/*if (RelativeRightValue > 0.0f)
+		{
+			OnClingRightInputDelegate.Broadcast();
+		}
+		else
+		{
+			OnClingLeftInputDelegate.Broadcast();
+		}*/
 		UWorld* World = GetWorld();
 
 		check(World);
@@ -437,25 +503,25 @@ void UIDCMC_Base::AddClingInput(float InForwardValue, float InRightValue)
 
 		Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 1.0f);
 
-		End = InRightValue * RightVector * (CapsuleRadius + 10.0f) + Start;
+		End = RelativeRightValue * RightVector * (CapsuleRadius + 10.0f) + Start;
 
 		TArray<AActor*> EmptyArray;
 
 		if (!UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius - 5.0f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
 		{
-			Start = InRightValue * RightVector * (CapsuleRadius + 1.0f) + ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
+			Start = RelativeRightValue * RightVector * (CapsuleRadius + 1.0f) + ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
 
 			End = Start + FVector(0.0f, 0.0f, -5.0f);
 
 			if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
 			{
-				NewOwnerLocation = GetActorLocation() + RightVector * InRightValue * ClingedMovementHorizontalSpeed / 60.0f;
+				NewOwnerLocation = GetActorLocation() + RightVector * RelativeRightValue * ClingedMovementHorizontalSpeed / 60.0f;
 			}
 			else
 			{
 				End = ClingedClawsLocation + FVector(0.0f, 0.0f, -1.0f);
 
-				Start = InRightValue * RightVector * (CapsuleRadius * 2.5f) + End;
+				Start = RelativeRightValue * RightVector * (CapsuleRadius * 2.5f) + End;
 
 				if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius * 0.5f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
 				{
@@ -467,7 +533,7 @@ void UIDCMC_Base::AddClingInput(float InForwardValue, float InRightValue)
 
 					NewRotation = (-HitResult.ImpactNormal).Rotation();
 
-					FVector ParallelToNextLedgeVector = FRotator(0.0f, (-InRightValue * 90.0f), 0.0f).RotateVector(HitResult.ImpactNormal);
+					FVector ParallelToNextLedgeVector = FRotator(0.0f, (-RelativeRightValue * 90.0f), 0.0f).RotateVector(HitResult.ImpactNormal);
 
 					NewOwnerLocation += ParallelToNextLedgeVector * CapsuleRadius;
 

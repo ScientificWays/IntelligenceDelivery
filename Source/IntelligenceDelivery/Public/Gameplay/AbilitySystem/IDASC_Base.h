@@ -169,8 +169,11 @@ public:
 
 	UFUNCTION(Category = "Abilities", BlueprintCallable)
 	FGameplayAbilitySpecHandle AddInputAbility(const EIDAbilityInputID InInputID, TSubclassOf<UGameplayAbility> InAbilityClass);
+	
+	UFUNCTION(Category = "Abilities", BlueprintCallable, meta = (AutoCreateRefTerm = "InWithTags, InWithoutTags"))
+	void TryCancelAbilitiesByTag(const FGameplayTagContainer& InWithTags, const FGameplayTagContainer& InWithoutTags, UGameplayAbility* InIgnoreInstance = nullptr);
 
-	UFUNCTION(Category = "Abilities", BlueprintCallable)
+	UFUNCTION(Category = "Abilities", BlueprintCallable, meta = (KeyWords = "ClearAbility"))
 	bool TryRemoveAbility(const FGameplayAbilitySpecHandle& InHandle);
 
 protected:

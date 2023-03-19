@@ -91,7 +91,7 @@ void UIDASC_Character::BeginPlay() // UActorComponent
 
 		SetInputAbilities(EIDAbilityInputID::Interact, { GameStateClassData.InteractAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Sprint, { GameStateClassData.SprintAbilityClass });
-		SetInputAbilities(EIDAbilityInputID::Jump, { GameStateClassData.JumpAbilityClass });
+		SetInputAbilities(EIDAbilityInputID::Jump, { GameStateClassData.JumpAbilityClass, GameStateClassData.ClingAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Crouch, { GameStateClassData.CrouchAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Drop, { GameStateClassData.DropAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Flashlight, { GameStateClassData.FlashlightAbilityClass });
@@ -1505,7 +1505,7 @@ bool UIDASC_Character::CanClimb(float InCharacterToClingedClawsHeight, float InM
 
 	if (!OutAheadObstacleData.bObstacleFound) return false;
 
-	if (!OwnerCharacter->IsClinging() && bCanCling) return false;
+	if (bCanCling && !OwnerCharacter->IsClinging()) return false;
 
 	float CapsuleHalfHeight = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 
@@ -1540,8 +1540,6 @@ bool UIDASC_Character::CanClimb(float InCharacterToClingedClawsHeight, float InM
 
 bool UIDASC_Character::GetAheadObstacleData(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData)
 {
-	AController* Conroller = OwnerCharacter->GetController();
-
 	UCapsuleComponent* CapsuleComponent = OwnerCharacter->GetCapsuleComponent();
 
 	float CapsuleRadius = CapsuleComponent->GetScaledCapsuleRadius();
@@ -1572,7 +1570,12 @@ bool UIDASC_Character::GetAheadObstacleData(float InCharacterToClingedClawsHeigh
 
 	FVector End = ViewDirection2D * (BaseCMC->Velocity.Size() * 0.5f + 20.0f) + Start;
 
-	if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, CapsuleRadius, (InCharacterToClingedClawsHeight + CapsuleHalfHeight + 60.0f) / 2, TraceTypeQuery_OnlyCharacterIgnore, false, ArrayWithCharacter, EDrawDebugTrace::ForDuration, HitResult, true))
+#if WITH_EDITORONLY_DATA
+	EDrawDebugTrace::Type DrawDebugTrace = bDrawClingDebug ? EDrawDebugTrace::ForDuration : EDrawDebugTrace::None;
+#else
+	EDrawDebugTrace::Type DrawDebugTrace = EDrawDebugTrace::None;
+#endif // WITH_EDITORONLY_DATA
+	if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, CapsuleRadius, (InCharacterToClingedClawsHeight + CapsuleHalfHeight + 60.0f) / 2, TraceTypeQuery_OnlyCharacterIgnore, false, ArrayWithCharacter, DrawDebugTrace, HitResult, true))
 	{
 		OutAheadObstacleData.bObstacleFound = true;
 
@@ -1647,11 +1650,14 @@ bool UIDASC_Character::GetAheadObstacleData(float InCharacterToClingedClawsHeigh
 		{
 			OutAheadObstacleData.OutClingedCharacterToGroundDistance = 10e6;
 		}
-
-		DrawDebugBox(World, OutAheadObstacleData.OutClingedCharacterLocation, FVector(CapsuleRadius, CapsuleRadius, CapsuleHalfHeight), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor(255, 0, 234), false, 10.0f, 0, 15.0f);
-		DrawDebugBox(World, OutAheadObstacleData.OutClingedClawsLocation, FVector(3.0f, 40.0f, 3.0f), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor::Yellow, false, 10.0f, 0, 15.0f);
-		DrawDebugBox(World, OutAheadObstacleData.OutStandOnCharacterLocation, FVector(CapsuleRadius, CapsuleRadius, CapsuleHalfHeight), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor::Green, false, 10.0f, 0, 15.0f);
-
+#if WITH_EDITORONLY_DATA
+		if (bDrawClingDebug)
+		{
+			DrawDebugBox(World, OutAheadObstacleData.OutClingedCharacterLocation, FVector(CapsuleRadius, CapsuleRadius, CapsuleHalfHeight), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor(255, 0, 234), false, 10.0f, 0, 15.0f);
+			DrawDebugBox(World, OutAheadObstacleData.OutClingedClawsLocation, FVector(3.0f, 40.0f, 3.0f), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor::Yellow, false, 10.0f, 0, 15.0f);
+			DrawDebugBox(World, OutAheadObstacleData.OutStandOnCharacterLocation, FVector(CapsuleRadius, CapsuleRadius, CapsuleHalfHeight), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor::Green, false, 10.0f, 0, 15.0f);
+		}
+#endif // WITH_EDITORONLY_DATA
 		return true;
 	}
 	else

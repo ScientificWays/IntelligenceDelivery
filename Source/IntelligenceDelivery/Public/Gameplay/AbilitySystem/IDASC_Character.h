@@ -429,6 +429,11 @@ protected:
 	// @return false, if haven't obstacle close ahead
 	UFUNCTION()
 	bool GetAheadObstacleData(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData);
+
+#if WITH_EDITORONLY_DATA
+	UPROPERTY(Category = "Cling", EditDefaultsOnly)
+	bool bDrawClingDebug;
+#endif // WITH_EDITORONLY_DATA
 //~ End Cling
 	
 //~ Begin Cached
