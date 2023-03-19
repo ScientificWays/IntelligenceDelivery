@@ -646,6 +646,13 @@ void AIDCharacter_Base::OnRep_ActiveVehicle()
 //~ End Vehicle
 
 //~ Begin Ladder
+bool AIDCharacter_Base::IsOnLadder() const
+{
+	check(BaseCMC);
+
+	return BaseCMC->IsOnLadder();
+}
+
 void AIDCharacter_Base::OnRep_ActiveLadder()
 {
 
@@ -653,14 +660,16 @@ void AIDCharacter_Base::OnRep_ActiveLadder()
 //~ End Ladder
 
 //~ Begin Cling
-void AIDCharacter_Base::CancelClingAbility()
+bool AIDCharacter_Base::IsClinging() const
 {
-	CharacterASC->CancelAbilities(&FGameplayTag::RequestGameplayTag(FName("Ability.Cling")).GetSingleTagContainer());
+	check(BaseCMC);
+
+	return BaseCMC->IsClinging();
 }
 
 void AIDCharacter_Base::OnClingingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	const bool bNewClinging = InNewCount > 0;
+	/*const bool bNewClinging = InNewCount > 0;
 
 	if (bNewClinging != bClinging)
 	{
@@ -670,16 +679,12 @@ void AIDCharacter_Base::OnClingingTagChanged(const FGameplayTag InCallbackTag, i
 		{
 			check(InNewCount == 1);
 
-			BaseCMC->SetMovementMode(EMovementMode::MOVE_None);
-
-			bUseControllerRotationYaw = false;
+			//bUseControllerRotationYaw = false;
 		}
 		else
 		{
-			BaseCMC->SetMovementMode(EMovementMode::MOVE_Walking);
-
-			bUseControllerRotationYaw = true;
+			//bUseControllerRotationYaw = true;
 		}
-	}
+	}*/
 }
 //~ End Cling

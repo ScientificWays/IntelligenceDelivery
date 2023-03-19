@@ -4,6 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/FrameworkTypes.h"
+
 #include "IDCMC_Base.generated.h"
 
 /**
@@ -37,12 +39,30 @@ protected:
 	float RepulsionCharacterScale;
 //~ End Repulsion
 
+//~ Begin Movement
+protected:
+	virtual void OnMovementModeChanged(EMovementMode InPreviousMovementMode, uint8 InPreviousCustomMode) override; // UCharacterMovementComponent
+	//virtual void PerformMovement(float InDeltaSeconds) override; // UCharacterMovementComponent
+//~ End Movement
+
 //~ Begin Jump
 protected:
 	virtual bool CanAttemptJump() const override;
 	virtual bool DoJump(bool bReplayingMoves) override; // UCharacterMovementComponent
 	virtual void ProcessLanded(const FHitResult& InHitResult, float InRemainingTime, int32 InIterations) override; // UCharacterMovementComponent
 //~ End Jump
+
+//~ Begin Capsule
+protected:
+	void LerpCapsuleHalfHeightTo(float InHalfHeight, float InSpeed); // TODO: Integrate this with crouch/uncrouch logic
+	void LerpCapsuleHalfHeightTick();
+
+	float LerpCapsuleHalfHeightTarget;
+	float LerpCapsuleHalfHeightSpeed;
+
+	float LerpCapsuleHalfHeightLastTickTime;
+	FTimerHandle LerpCapsuleHalfHeightTickTimerHandle;
+//~ End Capsule
 	
 //~ Begin Impact
 protected:
@@ -51,13 +71,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Impact)
 	float ImpactFXVelocityThreshold;
 //~ End Impact
-
-//~ Begin Mode
-public:
-	virtual bool IsActiveCustomMovementMode(uint8 InIDCustomMovementMode);
-protected:
-	virtual void OnMovementModeChanged(EMovementMode InPreviousMovementMode, uint8 InPreviousCustomMode) override; // UCharacterMovementComponent
-//~ End Mode
 
 //~ Begin Velocity
 protected:
@@ -69,7 +82,9 @@ protected:
 
 //~ Begin Ladder
 public:
-	virtual void AddLadderInput(float InForwardValue, float InRightValue);
+	
+	UFUNCTION(Category = "Cling", BlueprintCallable)
+	bool IsOnLadder() const;
 	
 	UFUNCTION(Category = "Ladder", BlueprintCallable)
 	float GetEnterLadderCooldownTimeLeft() const { return EnterLadderCooldownTimeLeft; }
@@ -92,14 +107,18 @@ public:
 	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
 	float EnterLadderCooldown;
 
+	virtual void AddLadderInput(float InForwardValue, float InRightValue);
 protected:
 	float EnterLadderCooldownTimeLeft;
 //~ End Ladder
 
 //~ Begin Cling
 public:
-	virtual void AddClingInput(float InForwardValue, float InRightValue);
 	
+	UFUNCTION(Category = "Cling", BlueprintCallable)
+	bool IsClinging() const;
+
+	virtual void AddClingInput(float InForwardValue, float InRightValue);
 protected:
 
 	UPROPERTY(Category = "Cling", EditAnywhere, BlueprintReadWrite)

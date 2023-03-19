@@ -211,10 +211,10 @@ void APlayableCharacter::Tick(float InDeltaTime) // AActor
 
 		//ReplicatedControlYaw = GetControlRotation().Yaw;
 	}
-	/*if (IsLocallyViewedFirstPerson())
+	if (IsLocallyViewedFirstPerson())
 	{
-		FirstPersonSwayTick(InDeltaTime);
-	}*/
+		//FirstPersonSwayTick(InDeltaTime);
+	}
 }
 
 void APlayableCharacter::Destroyed() // AActor
@@ -455,17 +455,33 @@ void APlayableCharacter::InputHorizontalMovement(const FInputActionInstance& InA
 	{
 		ActiveVehicle->AddVehicleInput(MoveForwardValue, MoveRightValue);
 	}
-	else if (ActiveLadder || BaseCMC->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::OnLadder)))
+	else if (IsOnLadder())
 	{
 		BaseCMC->AddLadderInput(MoveForwardValue, MoveRightValue);
 	}
-	else if (IsClinging() || BaseCMC->IsActiveCustomMovementMode(static_cast<uint32>(EIDCustomMovementMode::Clinged)))
+	else if (IsClinging())
 	{
 		BaseCMC->AddClingInput(MoveForwardValue, MoveRightValue);
 	}
 	else
 	{
 		AddMovementInput(GetActorForwardVector() * MoveForwardValue + GetActorRightVector() * MoveRightValue);
+	}
+	if (MoveForwardValue > 0.0f)
+	{
+		OnForwardInputPressedDelegate.Broadcast();
+	}
+	else if (MoveForwardValue < 0.0f)
+	{
+		OnBackwardInputPressedDelegate.Broadcast();
+	}
+	if (MoveRightValue > 0.0f)
+	{
+		OnRightInputPressedDelegate.Broadcast();
+	}
+	else if (MoveRightValue < 0.0f)
+	{
+		OnLeftInputPressedDelegate.Broadcast();
 	}
 }
 
@@ -496,6 +512,8 @@ void APlayableCharacter::InputUseSecondaryReleased()
 void APlayableCharacter::InputJumpPressed()
 {
 	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Jump));
+
+	OnJumpInputPressedDelegate.Broadcast();
 }
 
 void APlayableCharacter::InputJumpReleased()

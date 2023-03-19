@@ -305,7 +305,10 @@ public:
 
 	UFUNCTION(Category = "Ladder", BlueprintCallable)
 	class ALadder_Base* GetActiveLadder() const { return ActiveLadder; }
-
+	
+	UFUNCTION(Category = "Cling", BlueprintCallable)
+	bool IsOnLadder() const;
+	
 	virtual void SetActiveLadder(class ALadder_Base* InLadder) { ActiveLadder = InLadder; }
 protected:
 
@@ -318,18 +321,15 @@ protected:
 
 //~ Begin Cling
 public:
-
-	UFUNCTION(Category = "Cling", BlueprintCallable)
-	bool IsClinging() const { return bClinging; }
 	
 	UFUNCTION(Category = "Cling", BlueprintCallable)
-	void CancelClingAbility();
-
+	bool IsClinging() const;
+	
 protected:
 	virtual void OnClingingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 
-	UPROPERTY()
-	bool bClinging;
+	//UPROPERTY()
+	//bool bClinging;
 //~ End Cling
 	
 //~ Begin Collision
