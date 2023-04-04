@@ -7,6 +7,8 @@
 
 #include "Framework/IDGameState.h"
 
+#include "Mapping/Ladder_Spline.h"
+
 UIDCMC_Base::UIDCMC_Base()
 {
 	//FMovementProperties& MovementProperties = GetNavAgentPropertiesRef();
@@ -25,13 +27,12 @@ UIDCMC_Base::UIDCMC_Base()
 //~ Begin Ladder
 	LadderMovementVerticalSpeed = 400.0f;
 	LadderMovementHorizontalSpeed = 300.0f;
-	LadderJumpOffForceScale = 5000000.0f;
-	EnterLadderCooldown = 0.3f;
+	LadderJumpOffVelocity = 200.0f;
 //~ End Ladder
 
 //~ Begin Cling
 	ClingedMovementHorizontalSpeed = 300.0f;
-	ClingJumpOffForceScale = 5000000.0f;
+	ClingJumpOffVelocity = 200.0f;
 //~ End Cling
 }
 
@@ -63,9 +64,13 @@ void UIDCMC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActor
 {
 	Super::TickComponent(InDeltaTime, InTickType, InTickFunction);
 
-	if (EnterLadderCooldownTimeLeft > 0.0f)
+	if (IsOnLadder())
 	{
-		EnterLadderCooldownTimeLeft -= InDeltaTime;
+		ProcessLadder(InDeltaTime);
+	}
+	else if (IsClinging())
+	{
+		ProcessCling(InDeltaTime);
 	}
 }
 //~ End Tick
@@ -228,7 +233,7 @@ void UIDCMC_Base::OnMovementModeChanged(EMovementMode InPreviousMovementMode, ui
 //~ Begin Jump
 bool UIDCMC_Base::CanAttemptJump() const // UCharacterMovementComponent
 {
-	if (MovementMode == MOVE_Custom)
+	if (MovementMode == EMovementMode::MOVE_Custom)
 	{
 		EIDCustomMovementMode IDCustomMovementMode = static_cast<EIDCustomMovementMode>(CustomMovementMode);
 
@@ -300,7 +305,7 @@ void UIDCMC_Base::LerpCapsuleHalfHeightTick()
 	float DeltaTime = World->GetTimeSeconds() - LerpCapsuleHalfHeightLastTickTime;
 	float DeltaHalfHeight = DeltaTime * LerpCapsuleHalfHeightSpeed;
 
-	UCapsuleComponent* CapsuleComponent = CharacterOwner->GetCapsuleComponent();
+	UCapsuleComponent* CapsuleComponent = IDCharacterOwner->GetCapsuleComponent();
 
 	float CurrentHalfHeight = CapsuleComponent->GetUnscaledCapsuleHalfHeight();
 	float NewHalfHeight = 0.0f;
@@ -348,7 +353,7 @@ void UIDCMC_Base::ApplyVelocityBraking(float InDeltaTime, float InFriction, floa
 {
 	Super::ApplyVelocityBraking(InDeltaTime, InFriction, InBrakingDeceleration);
 
-	/*if (MovementMode == MOVE_Custom)
+	/*if (MovementMode == EMovementMode::MOVE_Custom)
 	{
 		Super::ApplyVelocityBraking(InDeltaTime, CurrentCustomFriction, InCurrentCustomBrakingDeceleration);
 	}
@@ -365,37 +370,28 @@ bool UIDCMC_Base::IsOnLadder() const
 	return CustomMovementMode == static_cast<uint32>(EIDCustomMovementMode::Ladder);
 }
 
-void UIDCMC_Base::ForceLeaveLadder()
+void UIDCMC_Base::SetLadderInput(float InForwardValue, float InRightValue)
 {
-	SetMovementMode(MOVE_Walking);
-
-	UpdatedComponent->SetWorldRotation(FRotator(0.0f, IDCharacterOwner->GetControlRotation().Yaw, 0.0f));
-
-	IDCharacterOwner->bUseControllerRotationYaw = true;
-
-	IDCharacterOwner->SetActiveLadder(nullptr);
-
-	EnterLadderCooldownTimeLeft = EnterLadderCooldown;
+	LadderInputForwardValue = InForwardValue;
+	LadderInputRightValue = InRightValue;
 }
 
-void UIDCMC_Base::AddLadderInput(float InForwardValue, float InRightValue)
+void UIDCMC_Base::ProcessLadder(float InDeltaTime)
 {
-	UCapsuleComponent* CapsuleComponent = IDCharacterOwner->GetCapsuleComponent();
+	ALadder_Spline* ActiveLadder = IDCharacterOwner->GetActiveLadder();
 
-	const FVector& CurrentLocation = UpdatedComponent->GetComponentLocation();
-
-	if (InForwardValue < 0.0f)
+	if (ActiveLadder == nullptr)
 	{
-		FVector CapsuleBottomLocation = CurrentLocation + FVector(0.0f, 0.0f, -CapsuleComponent->GetScaledCapsuleHalfHeight());
-
-		if (GetWorld()->LineTraceTestByChannel(CapsuleBottomLocation, CapsuleBottomLocation + FVector(0.0f, 0.0f, -10.f), ECC_OnlyCharacterIgnore))
-		{
-			ForceLeaveLadder();
-
-			return;
-		}
+		return;
 	}
-	UpdatedComponent->SetWorldLocation(CurrentLocation + FVector(0.0f, 0.0f, InForwardValue * LadderMovementVerticalSpeed / 60.0f) + CapsuleComponent->GetRightVector() * InRightValue * LadderMovementHorizontalSpeed / 60.0f);
+	if (LadderInputForwardValue != 0.0f || LadderInputRightValue != 0.0f)
+	{
+		FVector NewLocation = ActiveLadder->ProcessCharacterLocation(IDCharacterOwner, InDeltaTime, LadderInputForwardValue * LadderMovementVerticalSpeed, LadderInputRightValue * LadderMovementHorizontalSpeed);
+		UpdatedComponent->SetWorldLocation(NewLocation);
+
+		LadderInputForwardValue = 0.0f;
+		LadderInputRightValue = 0.0f;
+	}
 }
 //~ End Ladder
 
@@ -405,47 +401,30 @@ bool UIDCMC_Base::IsClinging() const
 	return CustomMovementMode == static_cast<uint32>(EIDCustomMovementMode::Cling);
 }
 
-void UIDCMC_Base::AddClingInput(float InForwardValue, float InRightValue)
+void UIDCMC_Base::SetClingInput(float InForwardValue, float InRightValue)
 {
-	float RelativeForwardValue = FVector::DotProduct({ InForwardValue, 0.0f, 0.0f }, UpdatedComponent->GetForwardVector());
-	float RelativeRightValue = FVector::DotProduct({ 0.0f, InRightValue, 0.0f }, UpdatedComponent->GetRightVector());
+	ClingInputForwardValue = InForwardValue;
+	ClingInputRightValue = InRightValue;
+}
 
-	if (RelativeForwardValue > 0.0f)
+void UIDCMC_Base::ProcessCling(float InDeltaTime)
+{
+	float RelativeForwardValue = FVector::DotProduct({ ClingInputForwardValue, 0.0f, 0.0f }, UpdatedComponent->GetForwardVector());
+	float RelativeRightValue = FVector::DotProduct({ 0.0f, ClingInputRightValue, 0.0f }, UpdatedComponent->GetRightVector());
+
+	if (RelativeForwardValue != 0.0f)
 	{
-		//OnClingForwardInputDelegate.Broadcast();
-	}
-	else if (RelativeForwardValue < 0.0f)
-	{
-		//OnClingBackwardInputDelegate.Broadcast();
 
-		/*UWorld* World = GetWorld();
 
-		check(World);
-
-		FVector ForwardVector = UpdatedComponent->GetForwardVector();
-
-		IDCharacterOwner->CancelClingAbility();
-
-		if (World->LineTraceTestByChannel(GetActorLocation(), ForwardVector * 100.0f + GetActorLocation(), ECC_OnlyCharacterIgnore))
-		{
-			AddForce(ForwardVector * -ClingJumpOffForceScale);
-		}*/
+		RelativeForwardValue = 0.0f;
 	}
 	if (RelativeRightValue != 0.0f)
 	{
-		/*if (RelativeRightValue > 0.0f)
-		{
-			OnClingRightInputDelegate.Broadcast();
-		}
-		else
-		{
-			OnClingLeftInputDelegate.Broadcast();
-		}*/
 		UWorld* World = GetWorld();
 
 		check(World);
 
-		FVector OwnerLocation = GetActorLocation();
+		FVector OwnerLocation = UpdatedComponent->GetComponentLocation();
 
 		FVector ForwardVector = UpdatedComponent->GetForwardVector();
 
@@ -515,7 +494,7 @@ void UIDCMC_Base::AddClingInput(float InForwardValue, float InRightValue)
 
 			if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
 			{
-				NewOwnerLocation = GetActorLocation() + RightVector * RelativeRightValue * ClingedMovementHorizontalSpeed / 60.0f;
+				NewOwnerLocation = GetActorLocation() + RightVector * RelativeRightValue * ClingedMovementHorizontalSpeed * InDeltaTime;
 			}
 			else
 			{
@@ -558,6 +537,8 @@ void UIDCMC_Base::AddClingInput(float InForwardValue, float InRightValue)
 			NewOwnerLocation.Z = OwnerLocation.Z;
 		}
 		UpdatedComponent->SetWorldLocationAndRotation(NewOwnerLocation, NewRotation);
+
+		RelativeRightValue = 0.0f;
 	}
 }
 //~ End Cling

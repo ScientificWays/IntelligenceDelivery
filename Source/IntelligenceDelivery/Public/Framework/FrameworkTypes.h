@@ -6,9 +6,6 @@
 
 #include "FrameworkTypes.generated.h"
 
-DECLARE_DYNAMIC_DELEGATE(FDefaultCallbackSignature);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDefaultEventSignature);
-
 namespace FDefaultTeams
 {
 	const FName None = FName(TEXT("None"));
@@ -269,6 +266,9 @@ struct FGameStateClassData
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayAbility> FlashlightAbilityClass;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayAbility> LadderAbilityClass;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayAbility> ClingAbilityClass;

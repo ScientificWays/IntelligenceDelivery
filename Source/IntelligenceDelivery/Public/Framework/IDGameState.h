@@ -4,6 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/DelegateTypes.h"
 #include "Framework/FrameworkTypes.h"
 
 #include "Gameplay/GameplayTypes.h"
@@ -322,6 +323,22 @@ public:
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetInteractMaxDistance"))
 	float K2_GetInteractMaxDistance() const;
 //~ End Interact
+	
+//~ Begin Mapping
+public:
+
+	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseButton"))
+	bool K2_CanCharacterUseButton(class AIDCharacter_Base* InCharacter, class AMeshButton* InButton) const;
+
+	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseMeshMovable"))
+	bool K2_CanCharacterUseMovableMesh(class AIDCharacter_Base* InCharacter, class AMeshMovable_Base* InMovableMesh) const;
+
+	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterEnterLadder"))
+	bool K2_CanCharacterEnterLadder(class AIDCharacter_Base* InCharacter, class ALadder_Spline* InLadder) const;
+
+	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterLeaveLadder"))
+	bool K2_CanCharacterLeaveLadder(class AIDCharacter_Base* InCharacter, class ALadder_Spline* InLadder) const;
+//~ End Mapping
 	
 //~ Begin Miscellaneous
 public:

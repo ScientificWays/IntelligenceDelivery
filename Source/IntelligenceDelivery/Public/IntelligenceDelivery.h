@@ -27,6 +27,7 @@
 #include "Logging/LogMacros.h"
 #include "UObject/Interface.h"
 #include "Misc/UObjectToken.h"
+#include "GameFramework/HUD.h"
 #include "WheeledVehiclePawn.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Info.h"
@@ -74,6 +75,7 @@
 #include "Components/DecalComponent.h"
 #include "FindSessionsCallbackProxy.h"
 #include "Abilities/GameplayAbility.h"
+#include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerState.h"
 #include "Interfaces/IPluginManager.h"
 #include "Perception/AISense_Hearing.h"
@@ -90,6 +92,7 @@
 #include "GameFramework/InputSettings.h"
 #include "GameFramework/WorldSettings.h"
 #include "GameFramework/PhysicsVolume.h"
+#include "GameFramework/SpectatorPawn.h"
 #include "Components/BillboardComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
@@ -121,24 +124,20 @@
 #include "EnvironmentQuery/Items/EnvQueryItemType_Actor.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogServer, Log, All);
-
 DECLARE_LOG_CATEGORY_EXTERN(LogGameplay, Log, All);
-
 DECLARE_LOG_CATEGORY_EXTERN(LogAI, Log, All);
-
 DECLARE_LOG_CATEGORY_EXTERN(LogAnalyst, Log, All);
-
 DECLARE_LOG_CATEGORY_EXTERN(LogProcedural, Log, All);
 
-#define MASK_Override(Mask, Flags)	(Mask = Flags)
-#define MASK_Add(Mask, Flags)		(Mask |= Flags)
-#define MASK_Remove(Mask, Flags)	(Mask &= ~(Flags))
-#define MASK_Clear(Mask)			(Mask = 0)
-#define MASK_HasAny(Mask, Flags)	((Mask & Flags) > 0)
-#define MASK_HasOnly(Mask, Flags)	(Mask == Flags)
-#define MASK_HasAll(Mask, Flags)	((Mask & Flags) == Flags)
+#define MASK_Override(Mask, Flags)				(Mask = Flags)
+#define MASK_Add(Mask, Flags)					(Mask |= Flags)
+#define MASK_Remove(Mask, Flags)				(Mask &= ~(Flags))
+#define MASK_Clear(Mask)						(Mask = 0)
+#define MASK_HasAny(Mask, Flags)				((Mask & Flags) > 0)
+#define MASK_HasOnly(Mask, Flags)				(Mask == Flags)
+#define MASK_HasAll(Mask, Flags)				((Mask & Flags) == Flags)
 
-#define MASK_None					NULL
+#define MASK_None								NULL
 
 #define TArray_RandomIndex(Array)				(FMath::RandRange(0, Array.Num() - 1))
 #define TArray_Random(Array)					(Array[TArray_RandomIndex(Array)])

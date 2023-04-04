@@ -2,16 +2,20 @@
 
 #include "Framework/IDGameMode.h"
 
+#include "Framework/IDHUD.h"
 #include "Framework/Analyst.h"
 #include "Framework/Architect.h"
 #include "Framework/IDGameState.h"
+#include "Framework/IDGameSession.h"
 #include "Framework/IDPlayerState.h"
 #include "Framework/IDGameInstance.h"
 #include "Framework/IDLevelScriptActor.h"
 #include "Framework/IDPlayerController.h"
+#include "Framework/IDServerStatReplicator.h"
 #include "Framework/FrameworkFunctionLibrary.h"
 
 #include "Gameplay/IDItem.h"
+#include "Gameplay/IDSpectatorPawn.h"
 #include "Gameplay/AI/IDCrowdManager.h"
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/AI/IDNavigationSystem.h"
@@ -31,18 +35,28 @@ AIDGameMode::AIDGameMode()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
-	bDelayedGameStart = false;
+	bNetLoadOnClient = false;
+	bPauseable = true;
+	bStartPlayersAsSpectators = false;
 
+	DefaultPawnClass = AIDCharacter_Base::StaticClass();
+	PlayerControllerClass = AIDPlayerController::StaticClass();
+	PlayerStateClass = AIDPlayerState::StaticClass();
+	GameStateClass = AIDGameState::StaticClass();
+	HUDClass = AIDHUD::StaticClass();
+	GameSessionClass = AIDGameSession::StaticClass();
+	SpectatorClass = AIDSpectatorPawn::StaticClass();
+	ReplaySpectatorPlayerControllerClass = AIDPlayerController::StaticClass();
+	ServerStatReplicatorClass = AIDServerStatReplicator::StaticClass();
+
+	bDelayedGameStart = false;
 	bGameHasStarted = false;
 
 	MaxNPCs = 30;
 
 	NPCSpawnLimitShortPeriod = 10;
-
 	NPCSpawnLimitShortPeriodSeconds = 60.0f;
-
 	NPCSpawnLimitLongPeriod = 60;
-
 	NPCSpawnLimitLongPeriodSeconds = 360.0f;
 
 	LoudEventDefaultValues = {
@@ -868,18 +882,6 @@ bool AIDGameMode::K2_CanCharacterUseSupplyBag_Implementation(AIDCharacter_Base* 
 	return true;
 }
 //~ End Items
-
-//~ Begin Mapping
-bool AIDGameMode::K2_CanCharacterUseButton_Implementation(AIDCharacter_Base* InCharacter, AMeshButton* InButton) const
-{
-	return true;
-}
-
-bool AIDGameMode::K2_CanCharacterUseMovableMesh_Implementation(AIDCharacter_Base* InCharacter, AMeshMovable_Base* InMovableMesh) const
-{
-	return true;
-}
-//~ End Mapping
 
 //~ Begin NPCs
 bool AIDGameMode::SpawnNPC(const FName& InNPCType, const FVector& InLocation, const FRotator& InRotation)

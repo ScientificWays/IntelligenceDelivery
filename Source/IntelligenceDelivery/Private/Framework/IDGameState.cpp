@@ -545,6 +545,18 @@ void AIDGameState::OnRep_TeamDataArray()
 }
 //~ End Teams
 
+//~ Begin Flashlight
+bool AIDGameState::K2_CanCharacterActivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
+{
+	return true;
+}
+
+bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
+{
+	return true;
+}
+//~ End Flashlight
+
 //~ Begin Events
 void AIDGameState::OnCharacterReceivedDamage(AController* InTargetController, AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage)
 {
@@ -921,6 +933,13 @@ void AIDGameState::OnRep_PopUpInfo()
 }
 //~ End PopUp
 
+//~ Begin GhostMode
+void AIDGameState::SetGhostModeLocked(bool InValue)
+{
+	bGhostModeLocked = InValue;
+}
+//~ End GhostMode
+
 //~ Begin Interact
 float AIDGameState::K2_GetInteractMaxDistance_Implementation() const
 {
@@ -928,21 +947,24 @@ float AIDGameState::K2_GetInteractMaxDistance_Implementation() const
 }
 //~ End Interact
 
-//~ Begin Flashlight
-bool AIDGameState::K2_CanCharacterActivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
+//~ Begin Mapping
+bool AIDGameState::K2_CanCharacterUseButton_Implementation(AIDCharacter_Base* InCharacter, AMeshButton* InButton) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
+bool AIDGameState::K2_CanCharacterUseMovableMesh_Implementation(AIDCharacter_Base* InCharacter, AMeshMovable_Base* InMovableMesh) const
 {
 	return true;
 }
-//~ End Flashlight
 
-//~ Begin Query
-void AIDGameState::SetGhostModeLocked(bool InValue)
+bool AIDGameState::K2_CanCharacterEnterLadder_Implementation(AIDCharacter_Base* InCharacter, ALadder_Spline* InLadder) const
 {
-	bGhostModeLocked = InValue;
+	return true;
 }
-//~ End Query
+
+bool AIDGameState::K2_CanCharacterLeaveLadder_Implementation(AIDCharacter_Base* InCharacter, ALadder_Spline* InLadder) const
+{
+	return true;
+}
+//~ End Mapping

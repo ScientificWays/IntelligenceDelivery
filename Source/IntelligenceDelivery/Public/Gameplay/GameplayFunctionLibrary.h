@@ -129,9 +129,6 @@ public:
 //~ Begin Firearm
 public:
 
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintAuthorityOnly)
-	static void TryApplyHitImpulse(const FHitResult& InHitResult, const FFirearmData& InFirearmData);
-	
 	//UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
 	//static void TryCreateShootImpactFX(const UObject* InWorldContextObject, const FHitResult& InHitResult, const FFirearmData& InFirearmData);
 	
@@ -188,6 +185,13 @@ public:
 	UFUNCTION(Category = "DataTable", BlueprintCallable, BlueprintPure, meta = (GetByRef, WorldContext = "InWorldContextObject"))
 	static const FCharacterClassData& GetCharacterClassData(const UObject* InWorldContextObject, const FName& InClassName);
 //~ End DataTable
+
+//~ Begin Physics
+public:
+	
+	UFUNCTION(Category = "Physics", BlueprintCallable, BlueprintAuthorityOnly)
+	static void TryApplyHitImpulse(const FHitResult& InHitResult, float InImpulseScale);
+//~ End Physics
 	
 //~ Begin Preview
 public:
@@ -214,7 +218,7 @@ public:
 	UFUNCTION(Category = "Utility", BlueprintCallable)
 	static void SetActorAllMaterials(AActor* InActor, UMaterialInterface* InMaterial);
 
-	UFUNCTION(Category = "Utility", BlueprintCallable)
+	UFUNCTION(Category = "Utility", BlueprintCallable, BlueprintPure)
 	static bool CheckActorFacingSameDirection(AActor* InFirstActor, AActor* InSecondActor, const float InMaxAngleCos = 0.0f);
 //~ End Utility
 	

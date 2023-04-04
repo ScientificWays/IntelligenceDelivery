@@ -4,6 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/DelegateTypes.h"
 #include "Framework/FrameworkTypes.h"
 
 #include "IDCMC_Base.generated.h"
@@ -83,18 +84,15 @@ protected:
 //~ Begin Ladder
 public:
 	
-	UFUNCTION(Category = "Cling", BlueprintCallable)
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
 	bool IsOnLadder() const;
 	
-	UFUNCTION(Category = "Ladder", BlueprintCallable)
-	float GetEnterLadderCooldownTimeLeft() const { return EnterLadderCooldownTimeLeft; }
+	//UFUNCTION(Category = "Ladder", BlueprintCallable)
+	//float GetLadderInputForwardValue() const { return LadderInputForwardValue; }
 	
-	UFUNCTION(Category = "Ladder", BlueprintCallable)
-	bool CanEnterLadder() const { return GetEnterLadderCooldownTimeLeft() <= 0.0f; }
+	//UFUNCTION(Category = "Ladder", BlueprintCallable)
+	//float GetLadderInputRightValue() const { return LadderInputRightValue; }
 	
-	UFUNCTION(Category = "Ladder", BlueprintCallable)
-	void ForceLeaveLadder();
-
 	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
 	float LadderMovementVerticalSpeed; // Units/sec
 
@@ -102,14 +100,17 @@ public:
 	float LadderMovementHorizontalSpeed; // Units/sec
 
 	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
-	float LadderJumpOffForceScale;
+	float LadderJumpOffVelocity;
 
-	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
-	float EnterLadderCooldown;
-
-	virtual void AddLadderInput(float InForwardValue, float InRightValue);
+	//UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
+	//float LadderEnterCooldown;
+	
+	virtual void SetLadderInput(float InForwardValue, float InRightValue);
 protected:
-	float EnterLadderCooldownTimeLeft;
+	virtual void ProcessLadder(float InDeltaTime);
+
+	float LadderInputForwardValue;
+	float LadderInputRightValue;
 //~ End Ladder
 
 //~ Begin Cling
@@ -118,21 +119,25 @@ public:
 	UFUNCTION(Category = "Cling", BlueprintCallable)
 	bool IsClinging() const;
 
-	virtual void AddClingInput(float InForwardValue, float InRightValue);
-protected:
-
 	UPROPERTY(Category = "Cling", EditAnywhere, BlueprintReadWrite)
 	float ClingedMovementHorizontalSpeed; // Units/sec
 
 	UPROPERTY(Category = "Cling", EditAnywhere, BlueprintReadWrite)
-	float ClingJumpOffForceScale;
+	float ClingJumpOffVelocity;
+	
+	virtual void SetClingInput(float InForwardValue, float InRightValue);
+protected:
+	virtual void ProcessCling(float InDeltaTime);
+
+	float ClingInputForwardValue;
+	float ClingInputRightValue;
 //~ End Cling
 
 //~ Begin Cached
 protected:
 
 	UPROPERTY()
-	class AIDCharacter_Base* IDCharacterOwner;
+	TObjectPtr<class AIDCharacter_Base> IDCharacterOwner;
 
 	UPROPERTY()
 	TObjectPtr<class AIDGameState> IDGameState;

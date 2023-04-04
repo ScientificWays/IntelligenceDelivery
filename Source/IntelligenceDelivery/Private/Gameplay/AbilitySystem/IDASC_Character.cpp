@@ -95,6 +95,8 @@ void UIDASC_Character::BeginPlay() // UActorComponent
 		SetInputAbilities(EIDAbilityInputID::Crouch, { GameStateClassData.CrouchAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Drop, { GameStateClassData.DropAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Flashlight, { GameStateClassData.FlashlightAbilityClass });
+
+		LadderAbilityHandle = AddInputAbility(static_cast<EIDAbilityInputID>(INDEX_NONE), GameStateClassData.LadderAbilityClass);
 	}
 }
 //~ End Initialize
@@ -252,19 +254,16 @@ void UIDASC_Character::NotifyEndViewTarget(APlayerController* InPlayerController
 void UIDASC_Character::InitInventoryData(int32 InSlotNum)
 {
 	TryRemoveAbility(ShoveAbilityHandle);
-
 	TryRemoveAbility(ReloadAbilityHandle);
 
 	if (InSlotNum > 0)
 	{
-		ShoveAbilityHandle = AddInputAbility(EIDAbilityInputID::Shove, { IDGameState->GetClassData().ShoveAbilityClass });
-
-		ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, { IDGameState->GetClassData().ReloadAbilityClass });
+		ShoveAbilityHandle = AddInputAbility(EIDAbilityInputID::Shove, IDGameState->GetClassData().ShoveAbilityClass);
+		ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, IDGameState->GetClassData().ReloadAbilityClass);
 	}
 	if (InventoryData.FirstPersonActiveItemMesh)
 	{
 		InventoryData.FirstPersonActiveItemMesh->ConditionalBeginDestroy();
-
 		InventoryData.FirstPersonActiveItemMesh = nullptr;
 	}
 	for (FInventorySlot& SampleSlot : InventoryData.SlotArray)
@@ -272,12 +271,10 @@ void UIDASC_Character::InitInventoryData(int32 InSlotNum)
 		if (SampleSlot.InactiveItemMesh)
 		{
 			SampleSlot.InactiveItemMesh->ConditionalBeginDestroy();
-
 			SampleSlot.InactiveItemMesh = nullptr;
 		}
 	}
 	InventoryData.SlotArray.Init(FInventorySlot(), InSlotNum);
-
 	UpdateLocalInventoryData();
 }
 
@@ -1482,6 +1479,34 @@ void UIDASC_Character::OnFlashligtOff()
 	FlashlightComponent->SetVisibility(false);
 }
 //~ End Flashlight
+
+//~ Begin Ladder
+bool UIDASC_Character::TryActivateLadderAbility()
+{
+	if (LadderAbilityHandle.IsValid())
+	{
+		return TryActivateAbility(LadderAbilityHandle);
+	}
+	else
+	{
+		return false;
+	}
+}
+
+bool UIDASC_Character::TryCancelLadderAbility()
+{
+	if (LadderAbilityHandle.IsValid())
+	{
+		CancelAbilityHandle(LadderAbilityHandle);
+
+		return true;
+	}
+	else
+	{
+		return false;
+	}
+}
+//~ End Ladder
 
 //~ Begin Advanced Movement
 bool UIDASC_Character::CanCling(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, FAheadObstacleData& OutAheadObstacleData)

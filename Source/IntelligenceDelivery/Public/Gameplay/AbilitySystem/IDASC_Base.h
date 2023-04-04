@@ -6,6 +6,7 @@
 
 #include "Gameplay/GameplayTypes.h"
 
+#include "Framework/DelegateTypes.h"
 #include "Framework/FrameworkTypes.h"
 
 #include "IDASC_Base.generated.h"

@@ -2,7 +2,7 @@
 
 #include "Mapping/MeshButton.h"
 
-#include "Framework/IDGameMode.h"
+#include "Framework/IDGameState.h"
 
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
@@ -59,11 +59,11 @@ bool AMeshButton::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> In
 {
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 
-		check(IDGameMode);
+		check(IDGameState);
 
-		if (IDGameMode->K2_CanCharacterUseButton(UsingCharacter, this))
+		if (IDGameState->K2_CanCharacterUseButton(UsingCharacter, this))
 		{
 			OutInteractDuration = InteractDuration;
 

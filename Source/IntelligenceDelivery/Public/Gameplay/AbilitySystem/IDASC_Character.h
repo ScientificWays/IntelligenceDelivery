@@ -411,13 +411,21 @@ protected:
 	bool bFlashlightOn;
 //~ End Flashlight
 
+//~ Begin Ladder
+public:
+	bool TryActivateLadderAbility();
+	bool TryCancelLadderAbility();
+protected:
+	FGameplayAbilitySpecHandle LadderAbilityHandle;
+//~ End Ladder
+
 //~ Begin Cling
 public:
 
-	UFUNCTION(Category = "AdvancedMovement", BlueprintCallable)
+	UFUNCTION(Category = "Cling", BlueprintCallable)
 	bool CanCling(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, FAheadObstacleData& OutAheadObstacleData);
 
-	UFUNCTION(Category = "AdvancedMovement", BlueprintCallable)
+	UFUNCTION(Category = "Cling", BlueprintCallable)
 	bool CanClimb(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, bool& bNeedCrouchAfterCling, FAheadObstacleData& OutAheadObstacleData);
 
 	//UFUNCTION(BlueprintCallable)

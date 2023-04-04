@@ -6,7 +6,8 @@
 
 #include "Gameplay/GameplayTypes.h"
 
-#include "Framework/FrameworkTypes.h"
+#include "Framework/DelegateTypes.h"
+//#include "Framework/FrameworkTypes.h"
 
 #include "Interfaces/InteractInterface.h"
 

@@ -4,8 +4,10 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/DelegateTypes.h"
+
 #include "Interfaces/TeamInterface.h"
-#include "Interfaces/InteractInterface.h"
+#include "Interfaces/InteractInterface.h" // Included for struct FInteractData
 #include "Interfaces/ControllerInterface.h"
 
 #include "IDPlayerController.generated.h"

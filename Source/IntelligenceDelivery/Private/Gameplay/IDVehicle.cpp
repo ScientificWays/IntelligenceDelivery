@@ -96,7 +96,7 @@ bool AIDVehicle::TryFinishReceiveInteract(const bool bWasCancelled)
 //~ End Interact
 
 //~ Begin Input
-void AIDVehicle::AddVehicleInput(float InForwardValue, float InRightValue)
+void AIDVehicle::SetVehicleInput(float InForwardValue, float InRightValue)
 {
 	GetVehicleMovement()->SetTargetGear(InForwardValue, true);
 

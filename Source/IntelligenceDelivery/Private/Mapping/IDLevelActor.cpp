@@ -6,7 +6,6 @@ AIDLevelActor::AIDLevelActor(const FObjectInitializer& InObjectInitializer)
 {
 #if WITH_EDITORONLY_DATA
 	BillboardComponent = CreateOptionalDefaultSubobject<UBillboardComponent>(TEXT("BillboardComponent"));
-
 	ArrowComponent = CreateOptionalDefaultSubobject<UArrowComponent>(TEXT("ArrowComponent"));
 
 	RootComponent = BillboardComponent;
@@ -70,3 +69,22 @@ void AIDLevelActor::PostInitializeComponents()
 	
 }
 //~ End Initialize
+
+//~ Begin Common
+void AIDLevelActor::SetEnabled(const bool bNewEnabled)
+{
+	if (bNewEnabled != bEnabled)
+	{
+		bEnabled = bNewEnabled;
+
+		if (bEnabled)
+		{
+			OnEnabledDelegate.Broadcast();
+		}
+		else
+		{
+			OnDisabledDelegate.Broadcast();
+		}
+	}
+}
+//~ End Common

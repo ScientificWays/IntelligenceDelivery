@@ -34,7 +34,9 @@ protected:
 
 	FScriptDelegate OverlapDelegate;
 
-	UPrimitiveComponent* CheckComponent;
+	UPROPERTY()
+	TObjectPtr<UPrimitiveComponent> CheckComponent;
 
-	UClass* OverlapClassFilter;
+	UPROPERTY()
+	TObjectPtr<UClass> OverlapClassFilter;
 };
