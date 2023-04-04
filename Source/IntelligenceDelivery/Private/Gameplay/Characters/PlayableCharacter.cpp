@@ -36,6 +36,7 @@ APlayableCharacter::APlayableCharacter(const FObjectInitializer& InObjectInitial
 	GetThirdPersonMesh()->bCastHiddenShadow = true;
 	GetThirdPersonMesh()->SetOwnerNoSee(true);
 	GetThirdPersonMesh()->bRenderCustomDepth = true;
+
 	OcclusionOutlineID = 1;
 	GetThirdPersonMesh()->CustomDepthStencilValue = OcclusionOutlineID;
 
@@ -142,14 +143,6 @@ void APlayableCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(APlayableCharacter, CurrentIncapNum);
 	DOREPLIFETIME(APlayableCharacter, bIncapped);
 //~ End Incap
-
-//~ Begin Vehicle
-	DOREPLIFETIME(APlayableCharacter, ActiveVehicle);
-//~ End Vehicle
-
-//~ Begin Ladder
-	DOREPLIFETIME(APlayableCharacter, ActiveLadder);
-//~ End Ladder
 }
 
 void APlayableCharacter::OnConstruction(const FTransform& InTransform) // AActor
@@ -453,15 +446,15 @@ void APlayableCharacter::InputHorizontalMovement(const FInputActionInstance& InA
 
 	if (ActiveVehicle)
 	{
-		ActiveVehicle->AddVehicleInput(MoveForwardValue, MoveRightValue);
+		ActiveVehicle->SetVehicleInput(MoveForwardValue, MoveRightValue);
 	}
 	else if (IsOnLadder())
 	{
-		BaseCMC->AddLadderInput(MoveForwardValue, MoveRightValue);
+		BaseCMC->SetLadderInput(MoveForwardValue, MoveRightValue);
 	}
 	else if (IsClinging())
 	{
-		BaseCMC->AddClingInput(MoveForwardValue, MoveRightValue);
+		BaseCMC->SetClingInput(MoveForwardValue, MoveRightValue);
 	}
 	else
 	{

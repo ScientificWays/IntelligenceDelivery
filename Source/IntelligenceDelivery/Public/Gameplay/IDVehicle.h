@@ -80,7 +80,7 @@ public:
 
 //~ Begin Input
 public:
-	virtual void AddVehicleInput(float InForwardValue, float InRightValue);
+	virtual void SetVehicleInput(float InForwardValue, float InRightValue);
 //~ End Input
 
 //~ Begin Seats

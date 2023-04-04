@@ -9,7 +9,7 @@
 #include "PathNode.generated.h"
 
 /**
- * 
+ *  These actors are used to calculate path progress for gamemodes like Delivery
  */
 UCLASS()
 class INTELLIGENCEDELIVERY_API APathNode : public AIDLevelActor

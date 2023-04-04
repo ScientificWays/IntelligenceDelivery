@@ -447,7 +447,9 @@ void UGameplayFunctionLibrary::TryApplyBulletDamage(UIDASC_Base* InShootingASC, 
 
 		DirectionVector.Normalize();
 
-		UGameplayFunctionLibrary::ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, DirectionVector, InHitResult, ShootingController, UDamageType_Bullet::StaticClass());
+		ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, DirectionVector, InHitResult, ShootingController, UDamageType_Bullet::StaticClass());
+
+		TryApplyHitImpulse(InHitResult, InFirearmData.ShootImpactImpulseScale);
 	}
 }
 
@@ -481,7 +483,9 @@ void UGameplayFunctionLibrary::TryApplyMeleeDamage(UIDASC_Character* InSwingingA
 
 		DirectionVector.Normalize();
 
-		UGameplayFunctionLibrary::ApplyPointDamage(SwingingCharacter, HitActor, FinalDamage, DirectionVector, InHitResult, SwingingCharacter->GetController(), UDamageType_Melee::StaticClass());
+		ApplyPointDamage(SwingingCharacter, HitActor, FinalDamage, DirectionVector, InHitResult, SwingingCharacter->GetController(), UDamageType_Melee::StaticClass());
+
+		TryApplyHitImpulse(InHitResult, InMeleeData.SwingImpactImpulseScale);
 	}
 }
 
@@ -493,6 +497,7 @@ void UGameplayFunctionLibrary::TryApplyShove(UIDASC_Character* InShovingASC, con
 	{
 		TargetASC->TakeShove(InShoveData.StumbleDuration, InShoveData.StumbleEffect, InShovingASC);
 	}
+	TryApplyHitImpulse(InHitResult, InShoveData.ImpactImpulseScale);
 }
 
 void UGameplayFunctionLibrary::CreateWorldFX(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX)
@@ -692,23 +697,6 @@ TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTar
 //~ End Interact
 
 //~ Begin Firearm
-void UGameplayFunctionLibrary::TryApplyHitImpulse(const FHitResult& InHitResult, const FFirearmData& InFirearmData)
-{
-	if (UPrimitiveComponent* HitComponent = InHitResult.GetComponent())
-	{
-		if (HitComponent->IsSimulatingPhysics())
-		{
-			FVector FinalImpulse = InHitResult.TraceEnd - InHitResult.TraceStart;
-
-			FinalImpulse.Normalize();
-
-			FinalImpulse *= InFirearmData.ShootImpactImpulseScale * 10000.0f;
-
-			HitComponent->AddImpulseAtLocation(FinalImpulse, InHitResult.Location);
-		}
-	}
-}
-
 /*void UGameplayFunctionLibrary::TryCreateShootImpactFX(const UObject* InWorldContextObject, const FHitResult& InHitResult, const FFirearmData& InFirearmData)
 {
 	check(InWorldContextObject);
@@ -973,6 +961,29 @@ const FCharacterClassData& UGameplayFunctionLibrary::GetCharacterClassData(const
 	return FDefaultCharacterClassData::Invalid;
 }
 //~ End DataTable
+
+//~ Begin Physics
+void UGameplayFunctionLibrary::TryApplyHitImpulse(const FHitResult& InHitResult, float InImpulseScale)
+{
+	if (InImpulseScale <= 0.0f)
+	{
+		return;
+	}
+	if (UPrimitiveComponent* HitComponent = InHitResult.GetComponent())
+	{
+		if (HitComponent->IsSimulatingPhysics())
+		{
+			FVector FinalImpulse = InHitResult.TraceEnd - InHitResult.TraceStart;
+
+			FinalImpulse.Normalize();
+
+			FinalImpulse *= InImpulseScale * 10000.0f;
+
+			HitComponent->AddImpulseAtLocation(FinalImpulse, InHitResult.Location);
+		}
+	}
+}
+//~ End Physics
 
 //~ Begin Preview
 void UGameplayFunctionLibrary::GetPreviewActorTransform(AIDPreview* InPreviewActor, AController* InOwnerController, float InMaxEmplaceDistance, float InValidFloorZ, ETraceTypeQuery InTraceTypeQuery, FTransform& OutTransform, bool& OutCanBePlaced)

@@ -6,8 +6,8 @@
 
 #include "IDSplineComponent.generated.h"
 
-/** Extended spline component with update callback
- * 
+/**
+ *  Extended spline component with update callback
  */
 UCLASS()
 class INTELLIGENCEDELIVERY_API UIDSplineComponent : public USplineComponent

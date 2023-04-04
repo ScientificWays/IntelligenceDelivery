@@ -4,6 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/DelegateTypes.h"
+
 #include "IDLevelActor.generated.h"
 
 /**
@@ -31,6 +33,9 @@ public:
 	bool IsEnabled() const { return bEnabled; }
 	
 	UFUNCTION(Category = "Common", BlueprintCallable)
+	void SetEnabled(const bool bNewEnabled);
+	
+	UFUNCTION(Category = "Common", BlueprintCallable)
 	const TSet<FName>& GetMapTagSet() const { return MapTagSet; }
 	
 	UFUNCTION(Category = "Common", BlueprintCallable, meta = (AutoCreateRefTerm = InMapTag))
@@ -38,7 +43,13 @@ public:
 	
 	UFUNCTION(Category = "Common", BlueprintCallable, meta = (AutoCreateRefTerm = InMapTag))
 	bool HasMapTagSet(const TSet<FName>& InMapTagSet) const { return MapTagSet.Includes(InMapTagSet); }
-
+	
+	UPROPERTY(Category = "Common", BlueprintAssignable, meta = (DisplayName = "On Enabled"))
+	FDefaultEventSignature OnEnabledDelegate;
+	
+	UPROPERTY(Category = "Common", BlueprintAssignable, meta = (DisplayName = "On Disabled"))
+	FDefaultEventSignature OnDisabledDelegate;
+	
 protected:
 	virtual void OnEnable() { bEnabled = true; }
 	virtual void OnDisable() { bEnabled = false; }

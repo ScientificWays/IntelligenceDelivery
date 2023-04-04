@@ -4,7 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/FrameworkTypes.h"
+#include "Framework/DelegateTypes.h"
+//#include "Framework/FrameworkTypes.h"
 
 #include "Mapping/IDLevelActor.h"
 

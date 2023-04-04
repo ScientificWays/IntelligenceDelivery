@@ -4,6 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/DelegateTypes.h"
 #include "Framework/FrameworkTypes.h"
 
 #include "IDGameUserSettings.generated.h"

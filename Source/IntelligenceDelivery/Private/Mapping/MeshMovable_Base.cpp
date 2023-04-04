@@ -2,7 +2,7 @@
 
 #include "Mapping/MeshMovable_Base.h"
 
-#include "Framework/IDGameMode.h"
+#include "Framework/IDGameState.h"
 #include "Framework/FrameworkFunctionLibrary.h"
 
 #include "Gameplay/Characters/IDCharacter_Base.h"
@@ -106,11 +106,11 @@ bool AMeshMovable_Base::TryReceiveInteractFrom(TScriptInterface<IInteractInterfa
 	{
 		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 		{
-			AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 
-			check(IDGameMode);
+			check(IDGameState);
 
-			if (IDGameMode->K2_CanCharacterUseMovableMesh(SourceCharacter, this))
+			if (IDGameState->K2_CanCharacterUseMovableMesh(SourceCharacter, this))
 			{
 				if (bIsLocked)
 				{

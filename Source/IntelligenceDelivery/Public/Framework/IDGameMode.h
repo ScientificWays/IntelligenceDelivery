@@ -4,6 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/DelegateTypes.h"
 #include "Framework/FrameworkTypes.h"
 
 #include "Gameplay/GameplayTypes.h"
@@ -158,7 +159,7 @@ public:
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (GetByRef, AutoCreateRefTerm = "InTeamName"))
 	const FLobbyTeamUniqueSlotClassData& GetTeamUniqueSlotClassData(const FName& InTeamName) const;
 
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", Keywords = "create, initialize"))
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", Keywords = "Create, Initialize"))
 	FTeamData& RegisterTeamData(const FName& InTeamName, int32 InUniqueSlotNum, const TArray<TSubclassOf<class APlayableCharacter>>& InUniqueSlotAllowedClassArray, int32 InMaxHumanPlayers);
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "TryGetNewTeamForRestartPlayer"))
@@ -236,16 +237,6 @@ public:
 	UFUNCTION(Category = "Items", BlueprintImplementableEvent, meta = (DisplayName = "OnItemDestroyed"))
 	bool K2_OnItemDestroyed(class AIDItem* InItem);
 //~ End Items
-	
-//~ Begin Mapping
-public:
-
-	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseButton"))
-	bool K2_CanCharacterUseButton(class AIDCharacter_Base* InCharacter, class AMeshButton* InButton) const;
-
-	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseMeshMovable"))
-	bool K2_CanCharacterUseMovableMesh(class AIDCharacter_Base* InCharacter, class AMeshMovable_Base* InMovableMesh) const;
-//~ End Mapping
 	
 //~ Begin NPCs
 public:

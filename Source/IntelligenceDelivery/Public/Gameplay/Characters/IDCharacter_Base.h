@@ -6,6 +6,8 @@
 
 #include "Gameplay/GameplayTypes.h"
 
+#include "Framework/DelegateTypes.h"
+
 #include "Interfaces/TeamInterface.h"
 #include "Interfaces/InteractInterface.h"
 
@@ -86,7 +88,7 @@ public:
 	virtual FVector GetViewLocation() const { return GetPawnViewLocation(); }
 	
 	UFUNCTION(Category = "View", BlueprintCallable)
-	virtual FRotator GetViewRotation() const { return Super::GetViewRotation(); }
+	virtual FRotator GetViewRotation() const override { return Super::GetViewRotation(); }
 //~ End View
 
 //~ Begin Controller
@@ -302,18 +304,29 @@ protected:
 
 //~ Begin Ladder
 public:
-
-	UFUNCTION(Category = "Ladder", BlueprintCallable)
-	class ALadder_Base* GetActiveLadder() const { return ActiveLadder; }
 	
-	UFUNCTION(Category = "Cling", BlueprintCallable)
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	class ALadder_Spline* GetActiveLadder() const { return ActiveLadder; }
+	
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
 	bool IsOnLadder() const;
 	
-	virtual void SetActiveLadder(class ALadder_Base* InLadder) { ActiveLadder = InLadder; }
+	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintAuthorityOnly)
+	bool TryEnterLadder(class ALadder_Spline* InLadder);
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintAuthorityOnly)
+	bool TryLeaveLadder();
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintAuthorityOnly)
+	void OnLeaveLadder();
+	
+	UPROPERTY(Category = "Ladder", BlueprintAssignable)
+	FDefaultEventSignature OnHitLadderEndDelegate;
+	
 protected:
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ActiveLadder")
-	class ALadder_Base* ActiveLadder;
+	TObjectPtr<class ALadder_Spline> ActiveLadder;
 
 	UFUNCTION()
 	virtual void OnRep_ActiveLadder();
@@ -324,6 +337,9 @@ public:
 	
 	UFUNCTION(Category = "Cling", BlueprintCallable)
 	bool IsClinging() const;
+	
+	UFUNCTION(Category = "Cling", BlueprintCallable)
+	bool TryJumpOffClingSurface();
 	
 protected:
 	virtual void OnClingingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
@@ -352,9 +368,9 @@ protected:
 protected:
 	
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	class AIDGameMode* IDGameMode;
+	TObjectPtr<class AIDGameMode> IDGameMode;
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	class AIDGameState* IDGameState;
+	TObjectPtr<class AIDGameState> IDGameState;
 //~ End Cached
 };

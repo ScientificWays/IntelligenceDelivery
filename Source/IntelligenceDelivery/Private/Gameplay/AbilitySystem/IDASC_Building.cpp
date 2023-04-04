@@ -17,7 +17,7 @@ void UIDASC_Building::InitializeComponent() // UActorComponent
 {
 	Super::InitializeComponent();
 
-	SetLooseGameplayTagCount(FGameplayTag::RequestGameplayTag("Effect.BlockShove"), 1);
+	SetLooseGameplayTagCount(FGameplayTag::RequestGameplayTag("Effect.BlockAttack.Shove"), 1);
 
 	CurrentAmmo = FirearmData.MaxMagazineAmmo;
 }

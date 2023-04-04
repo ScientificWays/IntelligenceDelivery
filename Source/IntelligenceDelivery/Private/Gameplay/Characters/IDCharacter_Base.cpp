@@ -20,7 +20,7 @@
 #include "Animation/IDAnimInstance_FirstPerson.h"
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 
-#include "Mapping/Ladder_Base.h"
+#include "Mapping/Ladder_Spline.h"
 
 AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.SetDefaultSubobjectClass<UIDCMC_Base>(ACharacter::CharacterMovementComponentName))
@@ -64,6 +64,14 @@ void AIDCharacter_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 //~ Begin Interact
 	DOREPLIFETIME(AIDCharacter_Base, ReplicatedInteractData);
 //~ Begin Interact
+
+//~ Begin Vehicle
+	DOREPLIFETIME(AIDCharacter_Base, ActiveVehicle);
+//~ End Vehicle
+
+//~ Begin Ladder
+	DOREPLIFETIME(AIDCharacter_Base, ActiveLadder);
+//~ End Ladder
 
 //~ Begin Skin
 	DOREPLIFETIME(AIDCharacter_Base, SkinType);
@@ -609,7 +617,7 @@ void AIDCharacter_Base::HandleLeaveVehicle()
 
 	bUseControllerRotationYaw = true;
 
-	BaseCMC->SetMovementMode(MOVE_Walking);
+	BaseCMC->SetMovementMode(EMovementMode::MOVE_Walking);
 
 	CharacterASC->SetLooseGameplayTagCount(FGameplayTag::RequestGameplayTag(FName("State.Driving")), 0);
 
@@ -653,6 +661,54 @@ bool AIDCharacter_Base::IsOnLadder() const
 	return BaseCMC->IsOnLadder();
 }
 
+bool AIDCharacter_Base::TryEnterLadder(ALadder_Spline* InLadder)
+{
+	if (ActiveLadder)
+	{
+		if (!TryLeaveLadder())
+		{
+			return false;
+		}
+	}
+	if (IDGameState->K2_CanCharacterEnterLadder(this, InLadder))
+	{
+		ActiveLadder = InLadder;
+
+		if (CharacterASC->TryActivateLadderAbility())
+		{
+			return true;
+		}
+		else
+		{
+			ActiveLadder = nullptr;
+		}
+	}
+	return false;
+}
+
+bool AIDCharacter_Base::TryLeaveLadder()
+{
+	if (ActiveLadder)
+	{
+		if (IDGameState->K2_CanCharacterLeaveLadder(this, ActiveLadder))
+		{
+			if (CharacterASC->TryCancelLadderAbility())
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+void AIDCharacter_Base::OnLeaveLadder()
+{
+	if (ActiveLadder)
+	{
+		ActiveLadder = nullptr;
+	}
+}
+
 void AIDCharacter_Base::OnRep_ActiveLadder()
 {
 
@@ -665,6 +721,20 @@ bool AIDCharacter_Base::IsClinging() const
 	check(BaseCMC);
 
 	return BaseCMC->IsClinging();
+}
+
+bool AIDCharacter_Base::TryJumpOffClingSurface()
+{
+	if (IsClinging())
+	{
+		LaunchCharacter(-GetActorForwardVector() * BaseCMC->ClingJumpOffVelocity, true, false);
+
+		return true;
+	}
+	else
+	{
+		return false;
+	}
 }
 
 void AIDCharacter_Base::OnClingingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)

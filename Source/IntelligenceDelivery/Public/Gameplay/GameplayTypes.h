@@ -9,7 +9,6 @@
 UENUM(BlueprintType)
 enum class EIDAbilityInputID : uint8
 {
-	None,
 	UsePrimary,
 	UseSecondary,
 	Jump,
@@ -164,92 +163,92 @@ USTRUCT(BlueprintType)
 struct FFirearmData : public FTableRowBase
 {
 	GENERATED_BODY()
-
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly)
+		
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly)
 	FCharacterMontageData ShootMontageData;
 
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	int32 MaxMagazineAmmo = 0;
 	
-	UPROPERTY(Category = Ammo, EditDefaultsOnly, BlueprintReadOnly)
-	bool bInfiniteReserveAmmo = false;
-
-	UPROPERTY(Category = Ammo, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInfiniteReserveAmmo", ClampMin = "0"))
-	int32 MaxReserveAmmo = 0;
-	
-	UPROPERTY(Category = Ammo, EditDefaultsOnly, BlueprintReadOnly)
-	FFirearmBulletData FirearmBulletData = FFirearmBulletData();
-	
-	UPROPERTY(Category = Spread, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
-	float SpreadBase = 0.0f;
-	
-	UPROPERTY(Category = Spread, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
-	float SpreadBaseCrouched = 0.0f;
-	
-	UPROPERTY(Category = Spread, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float SpreadMultiplierMin = 0.0f;
-
-	UPROPERTY(Category = Spread, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
-	float SpreadMultiplierMax = 1.0f;
-	
-	UPROPERTY(Category = Spread, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
-	float SpreadPostShootAdditive = 0.0f;
-	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	int32 ShootBulletCount = 1;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float RecoilScale = 0.0f;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float ShootImpactDamage = 1.0f;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float ShootImpactImpulseScale = 1.0f;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UCurveFloat> ShootDamageFalloffCurve;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
 	float ShootMaxRange = 0.001f;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
 	float ShootCooldown = 0.001f;
 
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float FirstDelay = 0.0f;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly)
 	bool bResetFirstDelay = false;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayEffect> ShootOwnerEffect;
 
-	UPROPERTY(Category = FX, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Ammo", EditDefaultsOnly, BlueprintReadOnly)
+	bool bInfiniteReserveAmmo = false;
+
+	UPROPERTY(Category = "Ammo", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInfiniteReserveAmmo", ClampMin = "0"))
+	int32 MaxReserveAmmo = 0;
+	
+	UPROPERTY(Category = "Ammo", EditDefaultsOnly, BlueprintReadOnly)
+	FFirearmBulletData FirearmBulletData = FFirearmBulletData();
+	
+	UPROPERTY(Category = "Spread", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
+	float SpreadBase = 0.0f;
+	
+	UPROPERTY(Category = "Spread", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
+	float SpreadBaseCrouched = 0.0f;
+	
+	UPROPERTY(Category = "Spread", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float SpreadMultiplierMin = 0.0f;
+
+	UPROPERTY(Category = "Spread", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
+	float SpreadMultiplierMax = 1.0f;
+	
+	UPROPERTY(Category = "Spread", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
+	float SpreadPostShootAdditive = 0.0f;
+	
+	UPROPERTY(Category = "FX", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UNiagaraSystem> TracerFX;
 	
-	UPROPERTY(Category = FX, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "FX", EditDefaultsOnly, BlueprintReadOnly)
 	float TracerFXScale = 1.0f;
 	
-	UPROPERTY(Category = FX, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "FX", EditDefaultsOnly, BlueprintReadOnly)
 	float ImpactFXScale = 1.0f;
 
-	UPROPERTY(Category = Reload, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Reload", EditDefaultsOnly, BlueprintReadOnly)
 	bool bCanReload = false;
 	
-	UPROPERTY(Category = Reload, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanReload && bCanAim"))
+	UPROPERTY(Category = "Reload", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanReload && bCanAim"))
 	bool bReloadBlocksAim = false;
 	
-	UPROPERTY(Category = Reload, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanReload"))
+	UPROPERTY(Category = "Reload", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanReload"))
 	FCharacterMontageData ReloadMontageData;
 
-	UPROPERTY(Category = Reload, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanReload"))
+	UPROPERTY(Category = "Reload", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanReload"))
 	bool bReloadSingle = false;
 	
-	UPROPERTY(Category = Reload, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanReload"))
+	UPROPERTY(Category = "Reload", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanReload"))
 	bool bHasTacticalReload = false;
 
-	UPROPERTY(Category = Reload, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001", EditCondition = "bCanReload"))
+	UPROPERTY(Category = "Reload", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanReload", ClampMin = "0.001"))
 	float ReloadTime = 0.001f;
 	
 	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly)
@@ -258,10 +257,10 @@ struct FFirearmData : public FTableRowBase
 	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanAim"))
 	float AimToggleTime = 0.4f;
 	
-	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "80.0", EditCondition = "bCanAim"))
+	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanAim", ClampMin = "0.0", ClampMax = "80.0"))
 	float AimZoomMagnification = 20.0f;
 	
-	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "-180.0", ClampMax = "180.0", EditCondition = "bCanAim"))
+	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bCanAim", ClampMin = "-180.0", ClampMax = "180.0"))
 	float AimZoomRoll = 0.0f;
 	
 	UPROPERTY(Category = "Scope", EditDefaultsOnly, BlueprintReadOnly)
@@ -343,6 +342,9 @@ struct FMeleeData : public FTableRowBase
 
 	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float PostSwingDelay;
+	
+	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float SwingImpactImpulseScale = 1.0f;
 	
 	UPROPERTY(Category = "Patterns", EditDefaultsOnly, BlueprintReadOnly)
 	TArray<FMeleePatternData> PatternArray;
@@ -442,7 +444,10 @@ struct FShoveData
 
 	UPROPERTY(Category = "Shove", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float PostShoveCooldown;
-
+	
+	UPROPERTY(Category = "Shove", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float ImpactImpulseScale = 1.0f;
+	
 	UPROPERTY(Category = "Stumble", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float StumbleDuration;
 	
