@@ -166,18 +166,27 @@ public:
 	
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
 	const FInventoryData& GetInventoryData() const { return InventoryData; }
+	
+	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	const FInventorySlot& GetSlotDataBySlotIndex(int32 InIndex) const;
+	
+	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	const FInventorySlot& GetSlotDataBySlotType(ESlotType InType) const;
+	
+	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	const FInventoryItem& GetItemBySlotIndex(int32 InIndex) const;
+	
+	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	const FInventoryItem& GetItemBySlotType(ESlotType InType) const;
+	
+	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	const FItemCache& GetItemCacheBySlotIndex(int32 InIndex) const;
 
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	const FInventorySlot& GetInventorySlot(ESlotType InSlotType) const;
-
+	const FItemCache& GetItemCacheBySlotType(ESlotType InType) const;
+	
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	const FInventoryItem& GetInventoryItem(ESlotType InSlotType) const;
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	const FItemCache& GetInventoryItemCache(ESlotType InSlotType) const;
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	UStaticMeshComponent* GetInventoryInactiveItemMesh(int32 InSlotIndex) const;
+	UStaticMeshComponent* GetInactiveItemMeshBySlotIndex(int32 InIndex) const;
 
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
 	class UFirstPersonMeshComponent* GetFirstPersonActiveItemMesh() const;
@@ -367,16 +376,28 @@ protected:
 //~ Begin Firearm
 public:
 	const FFirearmData& GetRelevantFirearmData() const override; // UIDASC_Base
-	void GetRelevantFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
-	void SetRelevantFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) override; // UIDASC_Base
+	void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
+	void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) override; // UIDASC_Base
 	float GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const override; // UIDASC_Base
 	
 	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
-	void GetSlotFirearmAmmo(ESlotType InSlotType, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo);
+	void GetFirearmAmmoBySlotIndex(int32 InIndex, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo);
+
+	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
+	void GetFirearmAmmoBySlotType(ESlotType InType, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo);
+	
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	void SetFirearmAmmoBySlotIndex(int32 InIndex, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo);
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
-	void SetSlotFirearmAmmo(ESlotType InSlotType, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo);
-
+	void SetFirearmAmmoBySlotType(ESlotType InType, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo);
+	
+	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InSlotTypeFilterSet, InSlotIndexFilterSet"))
+	bool HasFullFirearmAmmo(const TSet<ESlotType>& InSlotTypeFilterSet, const TSet<int32>& InSlotIndexFilterSet);
+	
+	UFUNCTION(Category = "Firearm", BlueprintCallable, meta = (AutoCreateRefTerm = "InSlotTypeFilterSet, InSlotIndexFilterSet"))
+	void RefillFirearmAmmo(const TSet<ESlotType>& InSlotTypeFilterSet, const TSet<int32>& InSlotIndexFilterSet, const float InReservePercentage = 1.0f);
+	
 protected:
 	void OnShoot() override; // UIDASC_Base
 //~ End Firearm

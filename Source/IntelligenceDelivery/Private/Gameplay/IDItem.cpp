@@ -35,21 +35,21 @@ AIDItem::AIDItem()
 }
 
 //~ Begin Initialize
-void AIDItem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+void AIDItem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(AIDItem, StaticMesh);
 }
 
-void AIDItem::OnConstruction(const FTransform& InTransform)
+void AIDItem::OnConstruction(const FTransform& InTransform) // AActor
 {
 	Super::OnConstruction(InTransform);
 
 	UpdateItem();
 }
 
-void AIDItem::BeginPlay()
+void AIDItem::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
@@ -64,7 +64,7 @@ void AIDItem::BeginPlay()
 	UpdateItemHintWidget();
 }
 
-void AIDItem::Destroyed()
+void AIDItem::Destroyed() // AActor
 {
 	if (GetWorld() && GetWorld()->IsGameWorld())
 	{

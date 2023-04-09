@@ -18,6 +18,12 @@ public:
 
 	AIDPreview();
 	
+//~ Begin Editor
+#if WITH_EDITOR
+	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+#endif // WITH_EDITOR	
+//~ End Editor
+
 //~ Begin Replication
 protected:
 	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
@@ -25,6 +31,7 @@ protected:
 
 //~ Begin Initialize
 protected:
+	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	void BeginPlay() override; // AActor
 	void EndPlay(const EEndPlayReason::Type InEndPlayReason) override; // AActor
 //~ End Initialize
@@ -35,12 +42,6 @@ protected:
 	void PreviewTransformLerp(float InDeltaTime);
 //~ End Tick
 
-//~ Begin Editor
-#if WITH_EDITOR
-	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
-#endif // WITH_EDITOR	
-//~ End Editor
-
 //~ Begin Components
 public:
 
@@ -49,8 +50,8 @@ public:
 
 protected:
 
-	UPROPERTY(Category = Components, VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<USkeletalMeshComponent> MeshComponent;
+	//UPROPERTY(Category = Components, VisibleAnywhere, BlueprintReadOnly)
+	//TObjectPtr<USkeletalMeshComponent> MeshComponent;
 
 	UPROPERTY(Category = Components, VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UBoxComponent> BoundsComponent;

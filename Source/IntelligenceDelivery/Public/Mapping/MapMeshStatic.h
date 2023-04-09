@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Mapping/IDLevelActor.h"
+#include "Mapping/MappingActor_Base.h"
 
 #include "MapMeshStatic.generated.h"
 
@@ -12,7 +12,7 @@
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AMapMeshStatic : public AIDLevelActor
+class INTELLIGENCEDELIVERY_API AMapMeshStatic : public AMappingActor_Base
 {
 	GENERATED_BODY()
 

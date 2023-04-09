@@ -6,20 +6,20 @@
 
 #include "Framework/DelegateTypes.h"
 
-#include "IDLevelActor.generated.h"
+#include "MappingActor_Base.generated.h"
 
 /**
-*	Base class for level actors
+*	Base class for mapping actors
 *	Allows integration with common mapping actor features such as searching, filtering
 */
 UCLASS(Abstract)
-class INTELLIGENCEDELIVERY_API AIDLevelActor : public AActor
+class INTELLIGENCEDELIVERY_API AMappingActor_Base : public AActor
 {
 	GENERATED_BODY()
 	
 public:	
 
-	AIDLevelActor(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
+	AMappingActor_Base(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 
 //~ Begin Initialize
 protected:

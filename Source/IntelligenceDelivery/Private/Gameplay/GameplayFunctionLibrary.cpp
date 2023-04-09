@@ -9,8 +9,8 @@
 #include "Gameplay/IDPreview.h"
 #include "Gameplay/IDBuilding.h"
 #include "Gameplay/IDSupplyBag.h"
-#include "Gameplay/DamageType_Melee.h"
-#include "Gameplay/DamageType_Bullet.h"
+#include "Gameplay/IDDamageType_Melee.h"
+#include "Gameplay/IDDamageType_Bullet.h"
 #include "Gameplay/AbilitySystem/IDGA_Base.h"
 #include "Gameplay/Characters/PlayableCharacter.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
@@ -447,7 +447,7 @@ void UGameplayFunctionLibrary::TryApplyBulletDamage(UIDASC_Base* InShootingASC, 
 
 		DirectionVector.Normalize();
 
-		ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, DirectionVector, InHitResult, ShootingController, UDamageType_Bullet::StaticClass());
+		ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, DirectionVector, InHitResult, ShootingController, UIDDamageType_Bullet::StaticClass());
 
 		TryApplyHitImpulse(InHitResult, InFirearmData.ShootImpactImpulseScale);
 	}
@@ -483,7 +483,7 @@ void UGameplayFunctionLibrary::TryApplyMeleeDamage(UIDASC_Character* InSwingingA
 
 		DirectionVector.Normalize();
 
-		ApplyPointDamage(SwingingCharacter, HitActor, FinalDamage, DirectionVector, InHitResult, SwingingCharacter->GetController(), UDamageType_Melee::StaticClass());
+		ApplyPointDamage(SwingingCharacter, HitActor, FinalDamage, DirectionVector, InHitResult, SwingingCharacter->GetController(), UIDDamageType_Melee::StaticClass());
 
 		TryApplyHitImpulse(InHitResult, InMeleeData.SwingImpactImpulseScale);
 	}

@@ -12,8 +12,8 @@
 #include "GeometryMeshDetails.h"
 #include "GameplayDebuggerCategory_Delivery.h"
 
-#include "Mapping/IDLevelActor.h"
 #include "Mapping/Volumes/IDVolume.h"
+#include "Mapping/MappingActor_Base.h"
 
 #define LOCTEXT_NAMESPACE "RedaktorModule"
 
@@ -33,11 +33,11 @@ public:
 
 		FPropertyEditorModule& PropertyModule = FModuleManager::GetModuleChecked<FPropertyEditorModule>(TEXT("PropertyEditor"));
 
-		// IDLevelActor
+		// MappingActor_Base
 		{
-			PropertyModule.RegisterCustomClassLayout("IDLevelActor", FOnGetDetailCustomizationInstance::CreateStatic(&FMappingDetails::MakeInstance));
+			PropertyModule.RegisterCustomClassLayout("MappingActor_Base", FOnGetDetailCustomizationInstance::CreateStatic(&FMappingDetails::MakeInstance));
 			
-			TSharedRef<FPropertySection> MappingSection = PropertyModule.FindOrCreateSection("IDLevelActor", "Mapping", LOCTEXT("Mapping", "Mapping"));
+			TSharedRef<FPropertySection> MappingSection = PropertyModule.FindOrCreateSection("MappingActor_Base", "Mapping", LOCTEXT("Mapping", "Mapping"));
 
 			MappingSection->AddCategory("Common");
 
@@ -103,7 +103,7 @@ public:
 
 		FPropertyEditorModule& PropertyModule = FModuleManager::GetModuleChecked<FPropertyEditorModule>(TEXT("PropertyEditor"));
 
-		PropertyModule.UnregisterCustomClassLayout("IDLevelActor");
+		PropertyModule.UnregisterCustomClassLayout("MappingActor_Base");
 
 		PropertyModule.UnregisterCustomClassLayout("IDVolume");
 
@@ -178,7 +178,7 @@ private:
 
 			if (!SampleClass->HasAllClassFlags(CLASS_NotPlaceable) &&
 				!SampleClass->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists) &&
-				(SampleClass->IsChildOf(AIDLevelActor::StaticClass()) || SampleClass->IsChildOf(AIDVolume::StaticClass())) &&
+				(SampleClass->IsChildOf(AMappingActor_Base::StaticClass()) || SampleClass->IsChildOf(AIDVolume::StaticClass())) &&
 				SampleClass->ClassGeneratedBy == nullptr)
 			{
 				UActorFactory* Factory = GEditor->FindActorFactoryByClassForActorClass(UActorFactory::StaticClass(), SampleClass);

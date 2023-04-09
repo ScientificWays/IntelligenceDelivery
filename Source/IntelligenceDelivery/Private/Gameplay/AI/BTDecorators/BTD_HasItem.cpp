@@ -20,7 +20,7 @@ bool UBTD_HasItem::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp,
 			{
 				UIDASC_Character* OwnerCharacterASC = OwnerCharacter->GetCharacterASC();
 
-				if (OwnerCharacterASC->GetInventorySlot(BySlotType).ItemCache.ItemData)
+				if (OwnerCharacterASC->GetSlotDataBySlotType(BySlotType).ItemCache.ItemData)
 				{
 					return true;
 				}

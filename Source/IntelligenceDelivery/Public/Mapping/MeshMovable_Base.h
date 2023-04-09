@@ -5,7 +5,7 @@
 #include "IntelligenceDelivery.h"
 
 #include "Mapping/MappingTypes.h"
-#include "Mapping/IDLevelActor.h"
+#include "Mapping/MappingActor_Base.h"
 
 #include "Framework/DelegateTypes.h"
 //#include "Framework/FrameworkTypes.h"
@@ -18,7 +18,7 @@
  *
  */
 UCLASS(Abstract, NotBlueprintable)
-class INTELLIGENCEDELIVERY_API AMeshMovable_Base : public AIDLevelActor, public IInteractInterface
+class INTELLIGENCEDELIVERY_API AMeshMovable_Base : public AMappingActor_Base, public IInteractInterface
 {
 	GENERATED_BODY()
 	

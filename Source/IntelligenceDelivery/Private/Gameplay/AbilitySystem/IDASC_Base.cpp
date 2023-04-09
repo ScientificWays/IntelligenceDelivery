@@ -7,8 +7,8 @@
 
 #include "Gameplay/IDPreview.h"
 #include "Gameplay/IDBuilding.h"
-#include "Gameplay/DamageType_Melee.h"
-#include "Gameplay/DamageType_Bullet.h"
+#include "Gameplay/IDDamageType_Melee.h"
+#include "Gameplay/IDDamageType_Bullet.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 #include "Gameplay/AbilitySystem/IDAttributeSet_Base.h"
@@ -131,11 +131,11 @@ bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<U
 {
 	check(GetOwnerRole() == ENetRole::ROLE_Authority);
 
-	if (HasMatchingGameplayTag(BlockAttackBulletTag) && InDamageTypeClass == UDamageType_Bullet::StaticClass())
+	if (HasMatchingGameplayTag(BlockAttackBulletTag) && InDamageTypeClass == UIDDamageType_Bullet::StaticClass())
 	{
 		return true;
 	}
-	else if (HasMatchingGameplayTag(BlockAttackMeleeTag) && InDamageTypeClass == UDamageType_Melee::StaticClass())
+	else if (HasMatchingGameplayTag(BlockAttackMeleeTag) && InDamageTypeClass == UIDDamageType_Melee::StaticClass())
 	{
 		return true;
 	}

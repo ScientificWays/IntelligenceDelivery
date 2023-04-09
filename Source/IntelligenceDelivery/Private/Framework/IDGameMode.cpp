@@ -928,9 +928,9 @@ void AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize,
 
 		return;
 	}
-	TArray<AIDLevelActor*> EnabledSpawnActorArray;
+	TArray<AMappingActor_Base*> EnabledSpawnActorArray;
 
-	UMappingFunctionLibrary::GetLevelActorsOfClass(this, EnabledSpawnActorArray, AMapPointSpawn::StaticClass(), true);
+	UMappingFunctionLibrary::GetMappingActorsOfClass(this, EnabledSpawnActorArray, AMapPointSpawn::StaticClass(), true);
 
 	if (EnabledSpawnActorArray.Num() <= 0)
 	{
@@ -938,9 +938,9 @@ void AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize,
 
 		return;
 	}
-	TArray<AIDLevelActor*> SquadPointSpawnArray;
+	TArray<AMappingActor_Base*> SquadPointSpawnArray;
 
-	for (AIDLevelActor* SampleSpawnActor : EnabledSpawnActorArray)
+	for (AMappingActor_Base* SampleSpawnActor : EnabledSpawnActorArray)
 	{
 		if (AMapPointSpawn* SamplePointSpawn = Cast<AMapPointSpawn>(SampleSpawnActor))
 		{
@@ -959,7 +959,7 @@ void AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize,
 
 		return;
 	}
-	TArray<AIDLevelActor*> FilteredSquadSpawnPoints = K2_FilterSquadSpawnPoints(InNPCType, SquadPointSpawnArray);
+	TArray<AMappingActor_Base*> FilteredSquadSpawnPoints = K2_FilterSquadSpawnPoints(InNPCType, SquadPointSpawnArray);
 
 	if (SquadPointSpawnArray.Num() <= 0)
 	{
@@ -969,7 +969,7 @@ void AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize,
 	}
 	for (int32 SampleIndex = 0; SampleIndex < InSquadSize; ++SampleIndex)
 	{
-		AIDLevelActor* SampleSpawnPoint = SquadPointSpawnArray[SampleIndex % SquadPointSpawnArray.Num()];
+		AMappingActor_Base* SampleSpawnPoint = SquadPointSpawnArray[SampleIndex % SquadPointSpawnArray.Num()];
 
 		SpawnNPC(InNPCType, SampleSpawnPoint->GetActorLocation(), SampleSpawnPoint->GetActorRotation());
 
@@ -1013,7 +1013,7 @@ void AIDGameMode::HandleNPCDie(ANonPlayableCharacter* InCharacter)
 	}
 }
 
-TArray<AIDLevelActor*> AIDGameMode::K2_FilterSquadSpawnPoints_Implementation(const FName& InNPCType, const TArray<AIDLevelActor*>& InSpawnActorArray) const
+TArray<AMappingActor_Base*> AIDGameMode::K2_FilterSquadSpawnPoints_Implementation(const FName& InNPCType, const TArray<AMappingActor_Base*>& InSpawnActorArray) const
 {
 	return InSpawnActorArray;
 }

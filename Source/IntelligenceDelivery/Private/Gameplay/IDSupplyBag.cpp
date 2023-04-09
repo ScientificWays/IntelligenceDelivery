@@ -16,12 +16,12 @@ AIDSupplyBag::AIDSupplyBag()
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
 
-	BagMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BagMeshComponent"));
+	/*BagMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BagMeshComponent"));
 	BagMeshComponent->bRenderCustomDepth = true;
 	BagMeshComponent->CustomDepthStencilValue = 8;
 	BagMeshComponent->SetCollisionProfileName(FName("Item"));
 	BagMeshComponent->bFillCollisionUnderneathForNavmesh = false;
-	BagMeshComponent->SetupAttachment(RootComponent);
+	BagMeshComponent->SetupAttachment(RootComponent);*/
 
 	MaxCharges = 1;
 	InitialCharges = 0;
@@ -33,8 +33,6 @@ AIDSupplyBag::AIDSupplyBag()
 void AIDSupplyBag::OnConstruction(const FTransform& InTransform) // AActor
 {
 #if WITH_EDITOR
-	SetContentsMeshArray(ContentsMeshArray);
-
 	SetCurrentCharges(InitialCharges);
 #endif // WITH_EDITOR
 }
@@ -67,9 +65,13 @@ void AIDSupplyBag::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChang
 	{
 		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
 
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDSupplyBag, MaxCharges))
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDSupplyBag, InitialCharges))
 		{
-			InitialCharges = MaxCharges;
+			InitialCharges = FMath::Min(InitialCharges, MaxCharges);
+		}
+		else if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDSupplyBag, MaxCharges))
+		{
+			InitialCharges = FMath::Min(InitialCharges, MaxCharges);
 		}
 	}
 }
@@ -77,33 +79,34 @@ void AIDSupplyBag::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChang
 //~ End Editor
 
 //~ Begin Mesh
-void AIDSupplyBag::SetContentsMeshArray(const TArray<UStaticMesh*>& InArray)
+void AIDSupplyBag::UpdateStateMeshes(const TArray<UStaticMesh*>& InArray)
 {
-	ContentsMeshArray = InArray;
-
-	for (TObjectPtr<UStaticMeshComponent>& SampleComponent : ContentsComponentArray)
+	for (TObjectPtr<UStaticMeshComponent>& SampleComponent : StateMeshComponentArray)
 	{
 		if (SampleComponent)
 		{
 			SampleComponent->DestroyComponent();
 		}
 	}
-	ContentsComponentArray.Empty(ContentsMeshArray.Num());
+	StateMeshComponentArray.Empty(InArray.Num());
 
-	for (UStaticMesh* SampleMesh : ContentsMeshArray)
+	for (UStaticMesh* SampleMesh : InArray)
 	{
-		TObjectPtr<UStaticMeshComponent>& SampleComponent = ContentsComponentArray.Add_GetRef(NewObject<UStaticMeshComponent>(this));
+		TObjectPtr<UStaticMeshComponent>& SampleComponent = StateMeshComponentArray.Add_GetRef(NewObject<UStaticMeshComponent>(this));
 		SampleComponent->SetStaticMesh(SampleMesh);
 		SampleComponent->bRenderCustomDepth = true;
 		SampleComponent->CustomDepthStencilValue = 8;
-		SampleComponent->SetupAttachment(BagMeshComponent);
+		SampleComponent->SetCollisionProfileName(FName("Item"));
+		SampleComponent->bFillCollisionUnderneathForNavmesh = false;
+		SampleComponent->SetupAttachment(RootComponent);
 
 		SampleComponent->RegisterComponent();
 	}
+	HasLocalFocus() ? OnReceiveLocalFocus() : OnLostLocalFocus();
 }
 //~ End Mesh
 
-//~ Begin SupplyBag
+//~ Begin Charges
 void AIDSupplyBag::HandleCharacterUse(AIDCharacter_Base* InCharacter)
 {
 	SetCurrentCharges(CurrentCharges - 1);
@@ -127,11 +130,9 @@ void AIDSupplyBag::SetCurrentCharges(int32 InCharges)
 
 	float ChargePercentage = (float)CurrentCharges / (float)MaxCharges;
 
-	int32 MinMeshComponentIndex = FMath::RoundHalfToEven((float)ContentsComponentArray.Num() * ChargePercentage) - 1;
-
-	for (int32 SampleIndex = 0; SampleIndex < ContentsComponentArray.Num(); ++SampleIndex)
+	if (FSupplyBagStateData* StateData = StateDataForChargesNumMap.Find(CurrentCharges))
 	{
-		ContentsComponentArray[SampleIndex]->SetVisibility(SampleIndex <= MinMeshComponentIndex);
+		UpdateStateMeshes(StateData->MeshArray);
 	}
 }
 
@@ -144,7 +145,7 @@ void AIDSupplyBag::OnRep_CurrentCharges()
 {
 	SetCurrentCharges(CurrentCharges);
 }
-//~ End SupplyBag
+//~ End Charges
 
 //~ Begin Interact
 bool AIDSupplyBag::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
@@ -187,11 +188,23 @@ bool AIDSupplyBag::TryFinishReceiveInteract(const bool bWasCancelled)
 
 void AIDSupplyBag::OnReceiveLocalFocus() // IInteractInterface
 {
-	BagMeshComponent->SetCustomDepthStencilValue(10);
+	for (TObjectPtr<UStaticMeshComponent>& SampleComponent : StateMeshComponentArray)
+	{
+		if (SampleComponent)
+		{
+			SampleComponent->SetCustomDepthStencilValue(10);
+		}
+	}
 }
 
 void AIDSupplyBag::OnLostLocalFocus() // IInteractInterface
 {
-	BagMeshComponent->SetCustomDepthStencilValue(8);
+	for (TObjectPtr<UStaticMeshComponent>& SampleComponent : StateMeshComponentArray)
+	{
+		if (SampleComponent)
+		{
+			SampleComponent->SetCustomDepthStencilValue(8);
+		}
+	}
 }
 //~ End Interact

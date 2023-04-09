@@ -442,15 +442,12 @@ void AIDPlayerController::InteractFocusUpdate()
 		check(IDGameState);
 
 		FVector TraceStart = PlayerCharacter->GetViewLocation();
-
 		FVector TraceEnd = TraceStart + GetControlRotation().Vector() * (IDGameState->K2_GetInteractMaxDistance() - 32.0f);
 
 		//EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::ForDuration;
-
 		EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::None;
 
 		FHitResult TraceHitResult;
-
 		const bool bWasHit = UKismetSystemLibrary::LineTraceSingle(this, TraceStart, TraceEnd, TraceTypeQuery_Interact, false, { PlayerCharacter }, DrawDebugTraceType, TraceHitResult, false, FLinearColor::Red, FLinearColor::Green, 10.0f);
 
 		if (bWasHit)
@@ -465,8 +462,10 @@ void AIDPlayerController::InteractFocusUpdate()
 					{
 						if (InteractLocalFocusTarget)
 						{
+							InteractLocalFocusTarget->SetHasLocalFocus(false);
 							InteractLocalFocusTarget->OnLostLocalFocus();
 						}
+						InteractTarget->SetHasLocalFocus(true);
 						InteractTarget->OnReceiveLocalFocus();
 
 						InteractLocalFocusTarget = InteractTarget;
