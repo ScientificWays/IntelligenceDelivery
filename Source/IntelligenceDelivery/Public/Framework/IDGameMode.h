@@ -268,7 +268,7 @@ public:
 protected:
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InNPCType", DisplayName = "FilterSquadSpawnPoints"))
-	TArray<class AIDLevelActor*> K2_FilterSquadSpawnPoints(const FName& InNPCType, const TArray<class AIDLevelActor*>& InSpawnActorArray) const;
+	TArray<class AMappingActor_Base*> K2_FilterSquadSpawnPoints(const FName& InNPCType, const TArray<class AMappingActor_Base*>& InSpawnActorArray) const;
 
 	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0", UIMax = "999"))
 	int32 MaxNPCs;

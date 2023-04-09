@@ -1,14 +1,14 @@
 // Scientific Ways
 
-#include "Mapping/IDLevelActor.h"
+#include "Mapping/MappingActor_Base.h"
 
-AIDLevelActor::AIDLevelActor(const FObjectInitializer& InObjectInitializer)
+AMappingActor_Base::AMappingActor_Base(const FObjectInitializer& InObjectInitializer)
 {
 #if WITH_EDITORONLY_DATA
 	BillboardComponent = CreateOptionalDefaultSubobject<UBillboardComponent>(TEXT("BillboardComponent"));
-	ArrowComponent = CreateOptionalDefaultSubobject<UArrowComponent>(TEXT("ArrowComponent"));
-
 	RootComponent = BillboardComponent;
+
+	ArrowComponent = CreateOptionalDefaultSubobject<UArrowComponent>(TEXT("ArrowComponent"));
 
 	if (!IsRunningCommandlet())
 	{
@@ -43,26 +43,23 @@ AIDLevelActor::AIDLevelActor(const FObjectInitializer& InObjectInitializer)
 		}
 	}
 	bEnableAutoLODGeneration = false;
-
 	bIsSpatiallyLoaded = false;
 #endif // WITH_EDITORONLY_DATA
 	PrimaryActorTick.bCanEverTick = false;
 
 	bReplicates = true;
-
 	NetUpdateFrequency = 1.0f;
 
 	SetReplicatingMovement(true);
 
 	SetHidden(true);
-
 	SetCanBeDamaged(false);
 
 	bEnabled = true;
 }
 
 //~ Begin Initialize
-void AIDLevelActor::PostInitializeComponents()
+void AMappingActor_Base::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
@@ -71,7 +68,7 @@ void AIDLevelActor::PostInitializeComponents()
 //~ End Initialize
 
 //~ Begin Common
-void AIDLevelActor::SetEnabled(const bool bNewEnabled)
+void AMappingActor_Base::SetEnabled(const bool bNewEnabled)
 {
 	if (bNewEnabled != bEnabled)
 	{

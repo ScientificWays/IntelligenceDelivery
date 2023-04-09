@@ -60,14 +60,25 @@ public:
 
 	UFUNCTION()
 	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) { return false; }
-	
-	UFUNCTION()
-	virtual void OnReceiveLocalFocus() {}
-	
-	UFUNCTION()
-	virtual void OnLostLocalFocus() {}
-
 protected:
 	FInteractData NativeInteractData;
 //~ End Interact
+	
+//~ Begin Focus
+public:
+
+	UFUNCTION(Category = "Focus", BlueprintCallable)
+	virtual const bool HasLocalFocus() const { return bHasLocalFocus; }
+
+	UFUNCTION()
+	virtual void SetHasLocalFocus(const bool bValue) { bHasLocalFocus = bValue; }
+
+	UFUNCTION()
+	virtual void OnReceiveLocalFocus() {}
+
+	UFUNCTION()
+	virtual void OnLostLocalFocus() {}
+private:
+	bool bHasLocalFocus;
+//~ End Focus
 };

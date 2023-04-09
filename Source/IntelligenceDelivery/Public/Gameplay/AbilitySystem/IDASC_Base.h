@@ -124,10 +124,10 @@ public:
 	virtual const FFirearmData& GetRelevantFirearmData() const { return FDefaultFirearmData::Empty; }
 	
 	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
-	virtual void GetRelevantFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) {}
+	virtual void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) {}
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
-	virtual void SetRelevantFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) {}
+	virtual void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) {}
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual float GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const;

@@ -4,10 +4,9 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Mapping/IDLevelActor.h"
+#include "Mapping/MappingActor_Base.h"
 
 #include "Framework/DelegateTypes.h"
-//#include "Framework/FrameworkTypes.h"
 
 #include "Interfaces/InteractInterface.h"
 
@@ -17,7 +16,7 @@
  *
  */
 UCLASS(NotBlueprintable)
-class INTELLIGENCEDELIVERY_API AMeshButton : public AIDLevelActor, public IInteractInterface
+class INTELLIGENCEDELIVERY_API AMeshButton : public AMappingActor_Base, public IInteractInterface
 {
 	GENERATED_BODY()
 	

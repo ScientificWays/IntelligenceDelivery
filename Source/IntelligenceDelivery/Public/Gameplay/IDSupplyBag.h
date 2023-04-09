@@ -8,6 +8,15 @@
 
 #include "IDSupplyBag.generated.h"
 
+USTRUCT(BlueprintType)
+struct FSupplyBagStateData
+{
+	GENERATED_BODY()
+		
+	UPROPERTY(Category = "Mesh", EditDefaultsOnly, BlueprintReadOnly)
+	TArray<TObjectPtr<UStaticMesh>> MeshArray;
+};
+
 /**
  *
  */
@@ -36,52 +45,49 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Mesh", BlueprintCallable)
-	const TArray<UStaticMeshComponent*>& GetContentsComponentArray() const { return ContentsComponentArray; }
+	const TArray<UStaticMeshComponent*>& GetStateMeshComponentArray() const { return StateMeshComponentArray; }
 
 	UFUNCTION(Category = "Mesh", BlueprintCallable)
-	void SetContentsMeshArray(const TArray<UStaticMesh*>& InArray);
+	void UpdateStateMeshes(const TArray<UStaticMesh*>& InArray);
 
 protected:
 	
-	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UStaticMeshComponent> BagMeshComponent;
-
 	UPROPERTY(Category = "Mesh", BlueprintReadOnly)
-	TArray<TObjectPtr<UStaticMeshComponent>> ContentsComponentArray;
-
-	UPROPERTY(Category = "Mesh", EditDefaultsOnly, BlueprintReadOnly)
-	TArray<TObjectPtr<UStaticMesh>> ContentsMeshArray;
+	TArray<TObjectPtr<UStaticMeshComponent>> StateMeshComponentArray;
 //~ End Mesh
 
-//~ Begin SupplyBag
+//~ Begin Charges
 protected:
 	void HandleCharacterUse(class AIDCharacter_Base* InCharacter);
 	void HandleChargesExpired();
 	
-	UFUNCTION(Category = SupplyBag, BlueprintCallable)
+	UFUNCTION(Category = "Charges", BlueprintCallable)
 	void SetCurrentCharges(int32 InCharges);
 	
-	UFUNCTION(Category = SupplyBag, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUse"))
+	UFUNCTION(Category = "Charges", BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUse"))
 	bool K2_CanCharacterUse(class AIDCharacter_Base* InCharacter);
 	
-	UFUNCTION(Category = SupplyBag, BlueprintImplementableEvent, meta = (DisplayName = "OnCharacterUse"))
+	UFUNCTION(Category = "Charges", BlueprintImplementableEvent, meta = (DisplayName = "OnCharacterUse"))
 	void K2_OnCharacterUse(class AIDCharacter_Base* InCharacter);
 	
-	UFUNCTION(Category = SupplyBag, BlueprintImplementableEvent, meta = (DisplayName = "OnChargesExpired"))
+	UFUNCTION(Category = "Charges", BlueprintImplementableEvent, meta = (DisplayName = "OnChargesExpired"))
 	void K2_OnChargesExpired();
+
+	UPROPERTY(Category = "Charges", EditDefaultsOnly, BlueprintReadOnly)
+	TMap<int32, FSupplyBagStateData> StateDataForChargesNumMap;
 	
-	UPROPERTY(Category = SupplyBag, BlueprintReadOnly, EditAnywhere, meta = (ClampMin = "0"))
+	UPROPERTY(Category = "Charges", BlueprintReadOnly, EditAnywhere, meta = (ClampMin = "0"))
 	int32 InitialCharges;
 	
-	UPROPERTY(Category = SupplyBag, BlueprintReadOnly, EditAnywhere, meta = (ClampMin = "1"))
+	UPROPERTY(Category = "Charges", BlueprintReadOnly, EditAnywhere, meta = (ClampMin = "1"))
 	int32 MaxCharges;
 
-	UPROPERTY(Category = SupplyBag, Transient, BlueprintReadOnly, ReplicatedUsing = OnRep_CurrentCharges)
+	UPROPERTY(Category = "Charges", Transient, BlueprintReadOnly, ReplicatedUsing = OnRep_CurrentCharges)
 	int32 CurrentCharges;
 
 	UFUNCTION()
 	virtual void OnRep_CurrentCharges();
-//~ End Place
+//~ End Charges
 
 //~ Begin Interact
 public:
@@ -89,10 +95,14 @@ public:
 protected:
 	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
-	void OnReceiveLocalFocus() override; // IInteractInterface
-	void OnLostLocalFocus() override; // IInteractInterface
 	
 	UPROPERTY(Category = "Interact", EditDefaultsOnly, BlueprintReadOnly)
 	float InteractDelay;
 //~ End Interact
+
+//~ Begin Focus
+protected:
+	void OnReceiveLocalFocus() override; // IInteractInterface
+	void OnLostLocalFocus() override; // IInteractInterface
+//~ End Focus
 };

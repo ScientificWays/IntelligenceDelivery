@@ -25,7 +25,7 @@ bool AItemAcceptor::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> 
 {
 	if (AIDCharacter_Base* GivingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		const FInventoryItem& ActiveItem = GivingCharacter->GetCharacterASC()->GetInventoryItem(ESlotType::Active);
+		const FInventoryItem& ActiveItem = GivingCharacter->GetCharacterASC()->GetItemBySlotType(ESlotType::Active);
 
 		if (Item == nullptr && K2_CanAcceptItem(ActiveItem))
 		{
@@ -45,7 +45,7 @@ bool AItemAcceptor::TryFinishReceiveInteract(const bool bWasCancelled)
 		{
 			UIDASC_Character* GivingCharacterASC = GivingCharacter->GetCharacterASC();
 
-			const FInventoryItem& ActiveItem = GivingCharacterASC->GetInventoryItem(ESlotType::Active);
+			const FInventoryItem& ActiveItem = GivingCharacterASC->GetItemBySlotType(ESlotType::Active);
 
 			if (TryAcceptItem(ActiveItem))
 			{

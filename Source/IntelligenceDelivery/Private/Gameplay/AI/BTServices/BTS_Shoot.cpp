@@ -44,7 +44,7 @@ void UBTS_Shoot::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemo
 
 	int32 OutMagazineAmmo, OutMaxMagazineAmmo, OutReserveAmmo, OutMaxReserveAmmo;
 
-	OwnerASC->GetRelevantFirearmAmmo(OutMagazineAmmo, OutMaxMagazineAmmo, OutReserveAmmo, OutMaxReserveAmmo);
+	OwnerASC->GetActiveFirearmAmmo(OutMagazineAmmo, OutMaxMagazineAmmo, OutReserveAmmo, OutMaxReserveAmmo);
 
 	if (bIgnoreHitsOnTeammates ? true : OwnerController->CanShoot())
 	{

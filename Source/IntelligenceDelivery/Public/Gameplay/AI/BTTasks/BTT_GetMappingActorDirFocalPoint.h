@@ -4,24 +4,24 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "BTT_GetIDLevelActorDirFocalPoint.generated.h"
+#include "BTT_GetMappingActorDirFocalPoint.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UBTT_GetIDLevelActorDirFocalPoint : public UBTTaskNode
+class INTELLIGENCEDELIVERY_API UBTT_GetMappingActorDirFocalPoint : public UBTTaskNode
 {
 	GENERATED_BODY()
 	
 public:
 
-	UBTT_GetIDLevelActorDirFocalPoint();
+	UBTT_GetMappingActorDirFocalPoint();
 
 protected:
 
 	UPROPERTY(EditAnywhere, Category = "Keys")
-	FBlackboardKeySelector InIDLevelActorKey;
+	FBlackboardKeySelector InMappingActorKey;
 
 	UPROPERTY(EditAnywhere, Category = "Keys")
 	FBlackboardKeySelector OutFocalPointKey;

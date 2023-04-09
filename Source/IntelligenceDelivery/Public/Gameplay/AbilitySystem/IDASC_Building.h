@@ -78,8 +78,8 @@ protected:
 public:
 	void GetShootLocationAndRotation(FVector& OutLocation, FRotator& OutRotation) override; // UIDASC_Base
 	const FFirearmData& GetRelevantFirearmData() const override; // UIDASC_Base
-	void GetRelevantFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
-	void SetRelevantFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) override; // UIDASC_Base
+	void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
+	void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) override; // UIDASC_Base
 protected:
 
 	UPROPERTY(Category = "Firearm", EditDefaultsOnly)

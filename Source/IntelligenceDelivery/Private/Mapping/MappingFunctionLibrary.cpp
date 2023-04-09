@@ -2,68 +2,68 @@
 
 #include "Mapping/MappingFunctionLibrary.h"
 
-#include "Mapping/IDLevelActor.h"
 #include "Mapping/MapPointSpawn.h"
+#include "Mapping/MappingActor_Base.h"
 
-void UMappingFunctionLibrary::GetLevelActorsOfClass(const UObject* InWorldContextObject, TArray<AIDLevelActor*>& OutLevelActorArray, TSubclassOf<AIDLevelActor> InLevelActorClass, const bool bEnabledOnly)
+void UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWorldContextObject, TArray<AMappingActor_Base*>& OutMappingActorArray, TSubclassOf<AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly)
 {
-	for (TActorIterator<AIDLevelActor> SampleLevelActor(InWorldContextObject->GetWorld(), InLevelActorClass); SampleLevelActor; ++SampleLevelActor)
+	for (TActorIterator<AMappingActor_Base> SampleMappingActor(InWorldContextObject->GetWorld(), InMappingActorClass); SampleMappingActor; ++SampleMappingActor)
 	{
-		if (bEnabledOnly && !SampleLevelActor->IsEnabled())
+		if (bEnabledOnly && !SampleMappingActor->IsEnabled())
 		{
 			continue;
 		}
-		OutLevelActorArray.Add(*SampleLevelActor);
+		OutMappingActorArray.Add(*SampleMappingActor);
 	}
 }
 
-TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterLevelActorsByTagSet(const UObject* InWorldContextObject, const TArray<AIDLevelActor*>& InLevelActorArray, const TSet<FName>& InTagSet, const bool bReturnAllInsteadOfNothing)
+TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByTagSet(const UObject* InWorldContextObject, const TArray<AMappingActor_Base*>& InMappingActorArray, const TSet<FName>& InTagSet, const bool bReturnAllInsteadOfNothing)
 {
-	TArray<AIDLevelActor*> OutLevelActorArray;
+	TArray<AMappingActor_Base*> OutMappingActorArray;
 
-	for (AIDLevelActor* SampleLevelActor : InLevelActorArray)
+	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
 	{
-		if (SampleLevelActor->GetMapTagSet().Includes(InTagSet))
+		if (SampleMappingActor->GetMapTagSet().Includes(InTagSet))
 		{
-			OutLevelActorArray.Add(SampleLevelActor);
+			OutMappingActorArray.Add(SampleMappingActor);
 		}
 	}
-	if (bReturnAllInsteadOfNothing && OutLevelActorArray.Num() <= 0)
+	if (bReturnAllInsteadOfNothing && OutMappingActorArray.Num() <= 0)
 	{
-		return InLevelActorArray;
+		return InMappingActorArray;
 	}
-	return OutLevelActorArray;
+	return OutMappingActorArray;
 }
 
-TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterLevelActorsByDistance(const UObject* InWorldContextObject, const TArray<AIDLevelActor*>& InLevelActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bReturnAllInsteadOfNothing)
+TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByDistance(const UObject* InWorldContextObject, const TArray<AMappingActor_Base*>& InMappingActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bReturnAllInsteadOfNothing)
 {
-	TArray<AIDLevelActor*> OutLevelActorArray;
+	TArray<AMappingActor_Base*> OutMappingActorArray;
 
 	const float RadiusMinSquared = InRadiusMin * InRadiusMin;
 
 	const float RadiusMaxSquared = InRadiusMax * InRadiusMax;
 
-	for (AIDLevelActor* SampleLevelActor : InLevelActorArray)
+	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
 	{
-		float SampleDistanceSquared = (InRadiusCenterLocation - SampleLevelActor->GetActorLocation()).SizeSquared();
+		float SampleDistanceSquared = (InRadiusCenterLocation - SampleMappingActor->GetActorLocation()).SizeSquared();
 
 		if (RadiusMinSquared <= SampleDistanceSquared && SampleDistanceSquared <= RadiusMaxSquared)
 		{
-			OutLevelActorArray.Add(SampleLevelActor);
+			OutMappingActorArray.Add(SampleMappingActor);
 		}
 	}
-	if (bReturnAllInsteadOfNothing && OutLevelActorArray.Num() <= 0)
+	if (bReturnAllInsteadOfNothing && OutMappingActorArray.Num() <= 0)
 	{
-		return InLevelActorArray;
+		return InMappingActorArray;
 	}
-	return OutLevelActorArray;
+	return OutMappingActorArray;
 }
 
-TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterLevelActorsByVisibility(const UObject* InWorldContextObject, const TArray<AIDLevelActor*>& InLevelActorArray, const TArray<APawn*> InVisibilityFilterPawnArray, const bool bReturnAllInsteadOfNothing)
+TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByVisibility(const UObject* InWorldContextObject, const TArray<AMappingActor_Base*>& InMappingActorArray, const TArray<APawn*> InVisibilityFilterPawnArray, const bool bReturnAllInsteadOfNothing)
 {
-	TArray<AIDLevelActor*> OutLevelActorArray;
+	TArray<AMappingActor_Base*> OutMappingActorArray;
 
-	for (AIDLevelActor* SampleLevelActor : InLevelActorArray)
+	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
 	{
 		bool bVisible = false;
 
@@ -71,7 +71,7 @@ TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterLevelActorsByVisibility(co
 		{
 			if (AController* PawnController = SampleFilterPawn->GetController())
 			{
-				if (PawnController->LineOfSightTo(SampleLevelActor))
+				if (PawnController->LineOfSightTo(SampleMappingActor))
 				{
 					bVisible = true;
 
@@ -81,19 +81,19 @@ TArray<AIDLevelActor*> UMappingFunctionLibrary::FilterLevelActorsByVisibility(co
 		}
 		if (!bVisible)
 		{
-			OutLevelActorArray.Add(SampleLevelActor);
+			OutMappingActorArray.Add(SampleMappingActor);
 		}
 	}
-	if (bReturnAllInsteadOfNothing && OutLevelActorArray.Num() <= 0)
+	if (bReturnAllInsteadOfNothing && OutMappingActorArray.Num() <= 0)
 	{
-		return InLevelActorArray;
+		return InMappingActorArray;
 	}
-	return OutLevelActorArray;
+	return OutMappingActorArray;
 }
 
-void UMappingFunctionLibrary::TeleportCharacterToPointActor(ACharacter* InCharacter, class AIDLevelActor* InIDLevelActor)
+void UMappingFunctionLibrary::TeleportCharacterToPointActor(ACharacter* InCharacter, AMappingActor_Base* InMappingActor)
 {
-	const FTransform& SpawnTransform = InIDLevelActor->GetActorTransform();
+	const FTransform& SpawnTransform = InMappingActor->GetActorTransform();
 
 	InCharacter->TeleportTo(SpawnTransform.GetLocation(), SpawnTransform.Rotator(), false, true);
 

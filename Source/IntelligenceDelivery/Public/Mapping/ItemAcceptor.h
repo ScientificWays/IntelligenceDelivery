@@ -9,7 +9,7 @@
 #include "Framework/DelegateTypes.h"
 //#include "Framework/FrameworkTypes.h"
 
-#include "Mapping/IDLevelActor.h"
+#include "Mapping/MappingActor_Base.h"
 
 #include "Interfaces/InteractInterface.h"
 
@@ -19,7 +19,7 @@
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AItemAcceptor : public AIDLevelActor, public IInteractInterface
+class INTELLIGENCEDELIVERY_API AItemAcceptor : public AMappingActor_Base, public IInteractInterface
 {
 	GENERATED_BODY()
 

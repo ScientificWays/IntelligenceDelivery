@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Mapping/IDLevelActor.h"
+#include "Mapping/MappingActor_Base.h"
 
 #include "DebugPointTeleport.generated.h"
 
@@ -12,7 +12,7 @@
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API ADebugPointTeleport : public AIDLevelActor
+class INTELLIGENCEDELIVERY_API ADebugPointTeleport : public AMappingActor_Base
 {
 	GENERATED_BODY()
 

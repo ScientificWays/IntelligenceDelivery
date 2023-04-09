@@ -111,7 +111,7 @@ const FFirearmData& UIDASC_Building::GetRelevantFirearmData() const // UIDASC_Ba
 	return FirearmData;
 }
 
-void UIDASC_Building::GetRelevantFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) // UIDASC_Base
+void UIDASC_Building::GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) // UIDASC_Base
 {
 	OutMagazineAmmo = CurrentAmmo;
 	OutMaxMagazineAmmo = FirearmData.MaxMagazineAmmo;
@@ -119,7 +119,7 @@ void UIDASC_Building::GetRelevantFirearmAmmo(int32& OutMagazineAmmo, int32& OutM
 	OutMaxReserveAmmo = 0;
 }
 
-void UIDASC_Building::SetRelevantFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) // UIDASC_Base
+void UIDASC_Building::SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) // UIDASC_Base
 {
 	CurrentAmmo = FMath::Clamp(bMagazineOverride ? InMagazineAmmo : CurrentAmmo + InMagazineAmmo, 0, FirearmData.MaxMagazineAmmo);
 }

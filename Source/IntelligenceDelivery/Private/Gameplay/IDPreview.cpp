@@ -15,9 +15,9 @@ AIDPreview::AIDPreview()
 	BoundsComponent->SetCollisionProfileName(TEXT("Preview"));
 	BoundsComponent->SetupAttachment(RootComponent);
 
-	MeshComponent = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("MeshComponent"));
-	MeshComponent->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
-	MeshComponent->SetupAttachment(RootComponent);
+	//MeshComponent = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("MeshComponent"));
+	//MeshComponent->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	//MeshComponent->SetupAttachment(RootComponent);
 
 	bReplicates = true;
 
@@ -34,6 +34,31 @@ AIDPreview::AIDPreview()
 	bCanBePlaced = true;
 }
 
+//~ Begin Editor
+#if WITH_EDITOR
+void AIDPreview::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent)
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDPreview, PreviewMeshMaterial))
+		{
+			UpdateCanBePlacedState();
+		}
+		else if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDPreview, ValidFloorAngle))
+		{
+			SetValidFloorAngle(ValidFloorAngle);
+
+			UpdatePreviewState();
+		}
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
+
 //~ Begin Replication
 void AIDPreview::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -45,6 +70,13 @@ void AIDPreview::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 //~ End Replication
 
 //~ Begin Initialize
+void AIDPreview::OnConstruction(const FTransform& InTransform) // AActor
+{
+	Super::OnConstruction(InTransform);
+
+	UpdateCanBePlacedState();
+}
+
 void AIDPreview::BeginPlay() // AActor
 {
 	Super::BeginPlay();
@@ -89,29 +121,6 @@ void AIDPreview::PreviewTransformLerp(float InDeltaTime)
 	SetActorTransform(LerpTransform);
 }
 //~ End Tick
-
-//~ Begin Editor
-#if WITH_EDITOR
-void AIDPreview::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent)
-{
-	Super::PostEditChangeProperty(InPropertyChangedEvent);
-
-	if (InPropertyChangedEvent.Property)
-	{
-		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
-
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDPreview, PreviewMeshMaterial))
-		{
-			UpdateCanBePlacedState();
-		}
-		else if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDPreview, ValidFloorAngle))
-		{
-			SetValidFloorAngle(ValidFloorAngle);
-		}
-	}
-}
-#endif // WITH_EDITOR
-//~ End Editor
 
 //~ Begin Offset
 //~ End Offset

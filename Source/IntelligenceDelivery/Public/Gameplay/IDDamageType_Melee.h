@@ -4,17 +4,17 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "DamageType_Bullet.generated.h"
+#include "IDDamageType_Melee.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class UDamageType_Bullet : public UDamageType
+class UIDDamageType_Melee : public UDamageType
 {
 	GENERATED_BODY()
 
 public:
 
-	UDamageType_Bullet();
+	UIDDamageType_Melee();
 };

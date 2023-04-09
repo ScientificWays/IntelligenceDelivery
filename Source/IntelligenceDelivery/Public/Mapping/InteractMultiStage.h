@@ -7,7 +7,7 @@
 #include "Framework/DelegateTypes.h"
 //#include "Framework/FrameworkTypes.h"
 
-#include "Mapping/IDLevelActor.h"
+#include "Mapping/MappingActor_Base.h"
 
 #include "Interfaces/InteractInterface.h"
 
@@ -17,7 +17,7 @@
  *
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AInteractMultiStage : public AIDLevelActor, public IInteractInterface
+class INTELLIGENCEDELIVERY_API AInteractMultiStage : public AMappingActor_Base, public IInteractInterface
 {
 	GENERATED_BODY()
 
