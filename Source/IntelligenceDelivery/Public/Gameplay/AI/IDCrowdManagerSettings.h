@@ -87,7 +87,7 @@ struct FAIGridDebugSettings
 	FColor FlankZoneColor = FColor::Blue;
 };
 
-UCLASS(DisplayName = "ID Crowd Manager", Config = Game)
+UCLASS(DisplayName = "ID Crowd Manager", Config = Game, PerObjectConfig)
 class INTELLIGENCEDELIVERY_API UIDCrowdManagerSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()
@@ -112,17 +112,12 @@ public:
 	UPROPERTY(Category = "AIGrid | Regeneration", DisplayName = "AIGrid Regeneration Min Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "2.0"))
 	float AIGridRegenerationMinDeltaTime = 3.f;
 
-	UPROPERTY(Category = "AIGrid | PathFinding", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
-	float CrowdPawnAndAIGridPointLinkPathFindingResultsUpdateDeltaTime = 1.0f;
+	UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "CrowdPawn And AIGridPoint LinkData Update Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
+	float CrowdPawnAndAIGridPointLinkDataUpdateDeltaTime = 1.0f;
 
-	UPROPERTY(Category = "AIGrid | Coverage", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
-	float AIGridPointFromCrowdPawnsCoverageUpdateDeltaTime = 1.0f;
-
-	UPROPERTY(Category = "AIGrid | Coverage", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
-	float AIGridPointForCrowdPawnsCoverageUpdateDeltaTime = 1.0f;
-
-	UPROPERTY(Category = "AIGrid | BattlefieldZoneTypes", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
-	float AIGridPointBattlefieldZoneTypeUpdateDeltaTime = 1.0f;
+	// For filter AIGridPints by straight distance
+	UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "Find Path If AIGridPoint Closer Than", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
+	float FindPathIfAIGridPointCloserThan = 2000.0f;
 
 	UPROPERTY(Category = "CrowdPawns | Validation", DisplayName = "Max Radius For Process Crowd Pawns", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float MaxRadiusForProcessCrowdPawns = 6000.0f;
@@ -138,4 +133,8 @@ public:
 
 	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
 	float GenerateTacticTaskTryDeltaTime = 0.5;
+
+	// Min tactic relevance percentage difference to change current not goal achieved active tactic to new more relevant found
+	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.1", ClampMax = "99.9"))
+	float MinTacticRelevancePercentageDifferenceToChange = 20.0f;
 };

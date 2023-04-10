@@ -120,6 +120,11 @@ void AIDCharacter_Base::BeginPlay() // AActor
 			check(CrowdManager);
 
 			CrowdManager->TryAddCrowdPawn(this);
+
+			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+			{
+				Analyst->TryAddPawnToMovementAnalysis(this);
+			}
 		}));
 	}
 	SetupDefaultGameplayEffects();
@@ -390,6 +395,10 @@ void AIDCharacter_Base::OnDie()
 
 	OnDieDelegate.Broadcast();
 
+	if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+	{
+		Analyst->EndPawnMovementAnalysis(this);
+	}
 	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
 	{
 		OwnerPlayerController->ChangeState(NAME_Spectating);

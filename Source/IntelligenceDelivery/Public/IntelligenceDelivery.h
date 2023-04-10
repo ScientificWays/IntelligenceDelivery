@@ -27,6 +27,7 @@
 #include "Logging/LogMacros.h"
 #include "UObject/Interface.h"
 #include "Misc/UObjectToken.h"
+#include "Curves/CurveFloat.h"
 #include "GameFramework/HUD.h"
 #include "WheeledVehiclePawn.h"
 #include "Engine/LocalPlayer.h"

@@ -91,11 +91,13 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
 	class UAISenseConfig_Hearing* HearingConfig;
 
+	UPROPERTY(BlueprintReadOnly)
 	FVector StoredAIGridPoint;
 
+	UPROPERTY(BlueprintReadOnly)
 	class ASquadHint_Defence* StoredDefenceTarget;
 
-	struct FTacticTask StoredTacticTask;
+	struct FTacticTask* StoredTacticTask;
 
 protected:
 

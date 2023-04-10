@@ -41,6 +41,9 @@ protected:
 public:
 
 	UFUNCTION()
+	float GetDefenceDesiredRadius() { return DefenceDesiredRadius; }
+
+	UFUNCTION()
 	float GetDefenceRequiredRadius() { return DefenceRequiredRadius; }
 
 protected:

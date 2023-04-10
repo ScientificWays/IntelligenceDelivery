@@ -32,7 +32,8 @@ UENUM(BlueprintType)
 enum class EGroupTacticActionType : uint8
 {
 	DefaultBehaviour,
-	Shoot,
+	DefenceRelevantDefenceHints,
+	SuppressiveFire,
 	MoveTo
 };
 
@@ -89,28 +90,21 @@ struct FGroupTacticAction
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Group composition", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupCompositionMode == EGroupCompositionMode::ByPercentageOfTeam && GroupCompositionMode != EGroupCompositionMode::PreviousComposition", ClampMin = "0.0", ClampMax = "100.0"))
-	float GroupPercentageOfTeam;
-
-	UPROPERTY(Category = "Group composition", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupCompositionMode == EGroupCompositionMode::ByPercentageOfPreviousGroups && GroupCompositionMode != EGroupCompositionMode::PreviousComposition"))
-	TArray<FPreviousGroupPercentage> PreviousGroupPercentageArray;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FString GroupDescription;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	EGroupTacticActionType GroupTacticActionType;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::DefaultBehaviour || GroupTacticActionType == EGroupTacticActionType::Shoot"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::DefaultBehaviour || GroupTacticActionType == EGroupTacticActionType::DefenceRelevantDefenceHints || GroupTacticActionType == EGroupTacticActionType::SuppressiveFire"))
 	float MinExecutionTime;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
 	EMoveToTargetType MoveToTargetType;
 
-	// Maximal acceptable radius - distance from current group and target location to accomplish tactic action
-	//UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo", ClampMin = "0.0"))
-	//float MaxAcceptableRadius;
-
 	// To select zones on which desired point can be located
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	TArray<EBattlefieldZoneType> DesiredBattlefieldZoneTypeArray;
+	TArray<EBattlefieldZoneType> DesiredEnemyBattlefieldZoneTypeArray;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
 	bool bOnlyCoveredAIGridPoint;
@@ -123,18 +117,6 @@ struct FGroupTacticAction
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
 	TArray<FDistanceFilter> DistanceFilterArray;
-
-	/*UPROPERTY(Category = "Acceptable directions", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	bool bForward = true;
-
-	UPROPERTY(Category = "Acceptable directions", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	bool bBackward = true;
-
-	UPROPERTY(Category = "Acceptable directions", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	bool bLeftward = true;
-
-	UPROPERTY(Category = "Acceptable directions", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	bool bRightward = true;*/
 };
 
 // Each row is complex of actions for separate groups
@@ -143,9 +125,6 @@ USTRUCT(BlueprintType)
 struct FTacticActionComplex : public FTableRowBase
 {
 	GENERATED_BODY()
-
-	UPROPERTY(Category = "Group composition", EditAnywhere, BlueprintReadWrite)
-	EGroupCompositionMode GroupCompositionMode;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<FGroupTacticAction> GroupTacticActionArray;

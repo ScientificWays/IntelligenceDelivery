@@ -464,8 +464,8 @@ FVector AAnalyst::GetCurrentGroupMovingDirection(const TArray<APlayableCharacter
 }
 //~ End Path
 
-//~ Begin Speed
-const FPawnMovementData* AAnalyst::TryAddPawnToSpeedAnalysis(APawn* InPawn)
+//~ Begin PawnMovementData
+const FPawnMovementData* AAnalyst::TryAddPawnToMovementAnalysis(APawn* InPawn)
 {
 	if (InPawn)
 	{
@@ -473,38 +473,46 @@ const FPawnMovementData* AAnalyst::TryAddPawnToSpeedAnalysis(APawn* InPawn)
 		{
 			if (PawnMovementDataArray[i].Pawn == InPawn)
 			{
-				PawnMovementDataArray[i].UpdateTime = GetWorld()->TimeSeconds;
-
 				return &PawnMovementDataArray[i];
 			}
 		}
-		FPawnMovementData* NewPawnMovementData = new FPawnMovementData(InPawn, LastUsedRecordsTimeDepth / LastPawnLocationRecordFrequency);
+		FPawnMovementData NewPawnMovementData = FPawnMovementData(InPawn, LastUsedRecordsTimeDepth / LastPawnLocationRecordFrequency);
 
-		NewPawnMovementData->LastLocationArray[0] = InPawn->GetActorLocation();
+		NewPawnMovementData.LastLocationArray[0] = InPawn->GetActorLocation();
 
-		PawnMovementDataArray.Add(*NewPawnMovementData);
+		NewPawnMovementData.LastLocationRecordTimeArray[0] = GetWorld()->GetTimeSeconds();
 
-		return NewPawnMovementData;
+		return &PawnMovementDataArray[PawnMovementDataArray.Add(NewPawnMovementData)];
 	}
 	return nullptr;
+}
+
+void AAnalyst::EndPawnMovementAnalysis(APawn* InPawn)
+{
+	for (int32 i = 0; i < PawnMovementDataArray.Num(); i++)
+	{
+		PawnMovementDataArray.RemoveAtSwap(i);
+	}
+}
+
+const FPawnMovementData& AAnalyst::GetPawnMovementData(APawn* InPawn)
+{
+	for (FPawnMovementData& PawnMovementData : PawnMovementDataArray)
+	{
+		if (PawnMovementData.Pawn == InPawn)
+		{
+			return PawnMovementData;
+		}
+	}
+	check(false); // Dont give invalid pawn to this function or dont try get PawnMovementData, if u didnt add input pawn to movement analysis
+
+	return PawnMovementDataArray[-1];
 }
 
 void AAnalyst::AnalysePawnMovementTick()
 {
 	float WorldTimeSeconds = GetWorld()->TimeSeconds;
 
-	// Forgetting old data
-	for (int32 i = 0; i < PawnMovementDataArray.Num(); i++)
-	{
-		if (WorldTimeSeconds - PawnMovementDataArray[i].UpdateTime > AnalysisPawnSpeedForgetTimer)
-		{
-			PawnMovementDataArray.RemoveAtSwap(i);
-
-			i--;
-
-			continue;
-		}
-	}
 	if (WorldTimeSeconds - LastPawnLocationRecordTime > LastPawnLocationRecordFrequency)
 	{
 		for (int32 i = 0; i < PawnMovementDataArray.Num(); i++)
@@ -521,6 +529,8 @@ void AAnalyst::AnalysePawnMovementTick()
 
 					PawnMovementDataArray[i].LastLocationArray[LocIndex] = PawnMovementDataArray[i].Pawn->GetActorLocation();
 
+					PawnMovementDataArray[i].LastLocationRecordTimeArray[LocIndex] = WorldTimeSeconds;
+
 					break;
 				}
 			}
@@ -529,10 +539,16 @@ void AAnalyst::AnalysePawnMovementTick()
 				for (int32 LocIndex = 1; LocIndex < PawnMovementDataArray[i].LastLocationArray.Num(); LocIndex++)
 				{
 					PawnMovementDataArray[i].LastLocationArray[LocIndex - 1] = PawnMovementDataArray[i].LastLocationArray[LocIndex];
+
+					PawnMovementDataArray[i].LastLocationRecordTimeArray[LocIndex - 1] = PawnMovementDataArray[i].LastLocationRecordTimeArray[LocIndex];
 				}
 				PawnMovementDataArray[i].LastLocationArray[PawnMovementDataArray[i].LastLocationArray.Num() - 1] = PawnMovementDataArray[i].Pawn->GetActorLocation();
+
+				PawnMovementDataArray[i].LastLocationRecordTimeArray[PawnMovementDataArray[i].LastLocationRecordTimeArray.Num() - 1] = WorldTimeSeconds;
 			}
 			float PathDist = 0;
+
+			FVector VelocitySum = FVector::ZeroVector;
 
 			int32 ValidPathFractionNum = -1;
 
@@ -542,26 +558,26 @@ void AAnalyst::AnalysePawnMovementTick()
 				{
 					ValidPathFractionNum++;
 
-					if (LocIndex > 0) PathDist += (PawnMovementDataArray[i].LastLocationArray[LocIndex] - PawnMovementDataArray[i].LastLocationArray[LocIndex - 1]).Size();
+					if (LocIndex > 0)
+					{
+						PathDist += (PawnMovementDataArray[i].LastLocationArray[LocIndex] - PawnMovementDataArray[i].LastLocationArray[LocIndex - 1]).Size();
+
+						VelocitySum += PawnMovementDataArray[i].LastLocationArray[LocIndex] - PawnMovementDataArray[i].LastLocationArray[LocIndex - 1];
+					}
 				}
 				else break;
 			}
 			if (ValidPathFractionNum > 0)
 			{
 				PawnMovementDataArray[i].AverageSpeed = (PathDist / ValidPathFractionNum) / LastPawnLocationRecordFrequency;
+
+				PawnMovementDataArray[i].AverageVelocity = VelocitySum / ValidPathFractionNum;
 			}
 		}
 	}
 	LastPawnLocationRecordTime = WorldTimeSeconds;
 }
-
-float AAnalyst::GetPawnAverageSpeed(APawn* InPawn)
-{
-	const FPawnMovementData* PawnMovementData = TryAddPawnToSpeedAnalysis(InPawn);
-
-	return PawnMovementData->AverageSpeed;
-}
-//~ End Speed
+//~ End PawnMovementData
 
 //~ Start Threat
 void AAnalyst::AddThreatenedPawn(APawn* InPawn)
