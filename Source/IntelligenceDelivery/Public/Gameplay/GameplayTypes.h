@@ -700,6 +700,13 @@ struct FLinkData
 	SecondVertexType SecondVertex;
 };
 
+UENUM(BlueprintType)
+enum class ELocationContextType : uint8
+{
+	Actor,
+	Location
+};
+
 USTRUCT(BlueprintType)
 struct FCharacterClassData : public FTableRowBase
 {

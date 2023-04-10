@@ -4,10 +4,16 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/Analyst.h"
+
+#include "Gameplay/AI/IDCrowdManager.h"
+
 #include "IDTacticMeta.generated.h"
 
+struct FTacticActionComplex;
+
 // 
-UCLASS(/*Abstract, */BlueprintType, Blueprintable)
+UCLASS(DisplayName = "ID Tactic Meta", BlueprintType, Blueprintable)
 class INTELLIGENCEDELIVERY_API AIDTacticMeta : public AInfo
 {
 	GENERATED_BODY()
@@ -18,24 +24,38 @@ public:
 
 	virtual void BeginPlay() override;
 
-	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
-	bool IsTacticGoalAchieved(const FName InTeamName);
+	UFUNCTION(BlueprintCallable)
+	bool IsAllowedUserTeam(FName InTeamName);
 
 	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
-	bool IsTacticRelevant(const FName InTeamName);
+	bool IsTacticGoalAchieved(const FName InTeamName, const int32 InTacticActionComplexIndex = 0);
 
-	const TArray<struct FTacticActionComplex*>& GetTacticActionComplexArray() {	return TacticActionComplexArray; }
+	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
+	float GetTacticRelevancePercentage(const FName InTeamName, const int32 InTacticActionComplexIndex = 0);
+
+	// Doesnt guarantee elements order preservatiion of OutGroupedCrowdPawnArray
+	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
+	TArray<FGroupedCrowdPawn> GetCrowdPawnGroupsComposition(FName InTeamName, const int32 InTacticActionComplexIndex, UPARAM(ref) TArray<FGroupedCrowdPawn>& OutTeamedCrowdPawnGroupCompositionArray);
+
+	const TArray<FTacticActionComplex*>& GetTacticActionComplexArray() { return TacticActionComplexArray; }
+
+	const FTacticActionComplex* GetTacticActionComplex(const int32 InTacticActionComplexIndex);
+
+	int32 GetTacticActionComplexesNum() { return TacticActionComplexArray.Num(); }
 
 protected:
 
 	UPROPERTY(Category = "Tactic", EditDefaultsOnly, BlueprintReadOnly)
 	UDataTable* TacticActionsDataTable;
 
-	TArray<struct FTacticActionComplex*> TacticActionComplexArray;
+	UPROPERTY(Category = "Relevance", EditDefaultsOnly, BlueprintReadOnly)
+	class UCurveFloat* RelevanceCurve;
 
-	UPROPERTY(Category = "Owner", EditDefaultsOnly, BlueprintReadOnly)
-	TArray<FName> AcceptableTacticOwnerTeamNameArray;
+	TArray<FTacticActionComplex*> TacticActionComplexArray;
 
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(Category = "Tactic user", EditDefaultsOnly, BlueprintReadOnly)
+	TArray<FName> AllowedTacticUserTeamNameArray;
+
+	UPROPERTY(BlueprintReadOnly)
 	class UIDCrowdManager* CrowdManager;
 };

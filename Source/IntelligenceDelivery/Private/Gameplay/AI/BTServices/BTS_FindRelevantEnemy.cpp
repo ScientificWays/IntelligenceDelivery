@@ -2,6 +2,8 @@
 
 #include "Gameplay/AI/BTServices/BTS_FindRelevantEnemy.h"
 
+#include "Gameplay/AI/IDCrowdManager.h"
+#include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/AI/IDAIPerceptionComponent.h"
 
 UBTS_FindRelevantEnemy::UBTS_FindRelevantEnemy()
@@ -13,7 +15,7 @@ UBTS_FindRelevantEnemy::UBTS_FindRelevantEnemy()
 
 void UBTS_FindRelevantEnemy::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	AAIController* Controller = InOwnerComp.GetAIOwner();
+	AIDAIController* Controller = Cast<AIDAIController>(InOwnerComp.GetAIOwner());
 
 	UBlackboardComponent* BlackboardComponent = InOwnerComp.GetBlackboardComponent();
 
@@ -42,6 +44,10 @@ void UBTS_FindRelevantEnemy::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8
 			else if (CurrForgetTimer <= 0.f)
 			{
 				BlackboardComponent->SetValueAsObject(ForgettableLastSeenEnemyActorKey.SelectedKeyName, nullptr);
+			}
+			if (Controller->CrowdManager)
+			{
+
 			}
 		}
 	}

@@ -1,0 +1,27 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "BTS_TakeTacticTask.generated.h"
+
+/**
+ * 
+ */
+UCLASS()
+class INTELLIGENCEDELIVERY_API UBTS_TakeTacticTask : public UBTService
+{
+	GENERATED_BODY()
+
+public:
+
+	UBTS_TakeTacticTask();
+
+protected:
+
+	virtual void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override;
+
+	UPROPERTY(Category = "Output keys", EditAnywhere)
+	FBlackboardKeySelector OutMoveToDestinationKey;
+};

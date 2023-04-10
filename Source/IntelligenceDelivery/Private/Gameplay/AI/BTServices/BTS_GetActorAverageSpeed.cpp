@@ -24,7 +24,7 @@ void UBTS_GetActorAverageSpeed::TickNode(UBehaviorTreeComponent& OwnerComp, uint
 				{
 					if (APawn* TargetPawn = Cast<APawn>(OwnerBlackboardComponent->GetValueAsObject(InActorKey.SelectedKeyName)))
 					{
-						OwnerBlackboardComponent->SetValueAsFloat(OutAverageSpeedKey.SelectedKeyName, Analyst->GetPawnAverageSpeed(TargetPawn));
+						OwnerBlackboardComponent->SetValueAsFloat(OutAverageSpeedKey.SelectedKeyName, Analyst->GetPawnMovementData(TargetPawn).AverageSpeed);
 					}
 				}
 			}

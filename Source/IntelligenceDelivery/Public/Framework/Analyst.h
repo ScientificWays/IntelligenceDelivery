@@ -19,13 +19,16 @@ struct FPawnMovementData
 	APawn* Pawn;
 
 	UPROPERTY(BlueprintReadOnly)
+	FVector AverageVelocity;
+
+	UPROPERTY(BlueprintReadOnly)
 	float AverageSpeed; // Units per second
 
 	UPROPERTY(BlueprintReadOnly)
 	TArray<FVector> LastLocationArray;
 
 	UPROPERTY(BlueprintReadOnly)
-	float UpdateTime;
+	TArray<float> LastLocationRecordTimeArray;
 
 	FPawnMovementData() {}
 
@@ -34,6 +37,10 @@ struct FPawnMovementData
 		Pawn = InPawn;
 
 		LastLocationArray.Init(FVector::ZeroVector, InLastLocationRecordsNum);
+
+		LastLocationRecordTimeArray.Init(0.0f, InLastLocationRecordsNum);
+
+		AverageVelocity = FVector::ZeroVector;
 
 		AverageSpeed = 0.f;
 	}
@@ -225,13 +232,18 @@ protected:
 	TArray<class APathNode*> SortedPathNodeArray;
 //~ End Path
 
-//~ Begin Speed
+//~ Begin PawnMovementData
 public:
 
-	const FPawnMovementData* TryAddPawnToSpeedAnalysis(APawn* InPawn);
+	const FPawnMovementData* TryAddPawnToMovementAnalysis(APawn* InPawn);
 
-	UFUNCTION(Category = "Speed", BlueprintCallable)
-	float GetPawnAverageSpeed(APawn* InPawn); // Units per second
+	void EndPawnMovementAnalysis(APawn* InPawn);
+
+	UFUNCTION(Category = "Movement data", BlueprintCallable)
+	const TArray<FPawnMovementData>& GetPawnMovementDataArray() { return PawnMovementDataArray; }
+
+	UFUNCTION(Category = "Movement data", BlueprintCallable)
+	const FPawnMovementData& GetPawnMovementData(APawn* InPawn);
 
 protected:
 
@@ -241,9 +253,6 @@ protected:
 	TArray<FPawnMovementData> PawnMovementDataArray;
 
 	UPROPERTY()
-	float AnalysisPawnSpeedForgetTimer = 20.f;
-
-	UPROPERTY()
 	float LastPawnLocationRecordTime = 0.f;
 
 	UPROPERTY()
@@ -251,7 +260,7 @@ protected:
 
 	UPROPERTY()
 	float LastUsedRecordsTimeDepth = 5.f;
-//~ End Speed
+//~ End PawnMovementData
 
 //~ Start Threat
 public:
