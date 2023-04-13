@@ -112,6 +112,9 @@ public:
 	UPROPERTY(Category = "AIGrid | Regeneration", DisplayName = "AIGrid Regeneration Min Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "2.0"))
 	float AIGridRegenerationMinDeltaTime = 3.f;
 
+	UPROPERTY(Category = "AIGrid | Regeneration", DisplayName = "AIGrid Regeneration Min Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "2.0"))
+	int32 MaxCheckToAddNewAIGridPointsNumPerTick = 30;
+
 	UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "CrowdPawn And AIGridPoint LinkData Update Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
 	float CrowdPawnAndAIGridPointLinkDataUpdateDeltaTime = 1.0f;
 
