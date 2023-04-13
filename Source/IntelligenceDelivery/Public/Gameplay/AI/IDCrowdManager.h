@@ -158,7 +158,8 @@ struct FCrowdPawnAndAIGridPointLinkData : public FLinkData<FCrowdPawnData*, FAIG
 // Vertices: APawn* CrowdPawn, FVector* AIGridPoint;
 
 // Link Metadata
-	FPathFindingResult PathFindingResult;
+	//UPROPERTY(BlueprintReadOnly)
+	//bool bPathExists;
 
 	UPROPERTY(BlueprintReadOnly)
 	bool bCoveredFrom; // AIGridPoint Covered From CrowdPawn
@@ -230,7 +231,7 @@ protected:
 	virtual void OnNavDataRegistered(ANavigationData& NavData) override; // UCrowdManagerBase
 	virtual void Tick(float InDeltaTime) override;
 
-	void RecordArrayEditAction(bool bRecord, TArray<FArrayEditAction>& InArrayEditActionArray, FArrayEditAction InArrayEditAction);
+	void TryRecordArrayEditAction(bool bRecord, TArray<FArrayEditAction>& InArrayEditActionArray, FArrayEditAction InArrayEditAction);
 
 	template<typename ElementType>
 	void ApplyArrayEditActions(TArray<FArrayEditAction>& InArrayEditActionArray, TArray<ElementType>& InAsyncArray, TArray<ElementType*>& InOriginalArray);
@@ -371,9 +372,11 @@ protected:
 	void DeleteInvalidAIGridPoints();
 
 	UFUNCTION()
-	void AddNewAIGridPoints();
+	void TryAddSomeNewAIGridPoints();
 
-	TArray<FAIGridPointData*> NewAIGridPointDataArray;
+	void AddNewAIGridPoint(FAIGridPointData* InAIGridPointData);
+
+	TArray<FVector> NewAIGridPointArray;
 
 	TArray<FAIGridPointData*> AIGridPointDataArray;
 
@@ -434,10 +437,10 @@ protected:
 	UFUNCTION()
 	void TryUpdateCrowdPawnAndAIGridPointLinkData();
 
-	UFUNCTION()
-	void UpdateCrowdPawnAndAIGridPointLinkPathFindingResults();
+	//UFUNCTION()
+	//void UpdateCrowdPawnAndAIGridPointLinkPathFindingResults();
 
-	void OnCrowdPawnToAIGridPointNavPathQuery(int32 InUniqueQueryID, ENavigationQueryResult::Type InNavigationQueryResult, FNavPathSharedPtr InNavPathSharedPtr);
+	//void OnCrowdPawnToAIGridPointNavPathQuery(int32 InUniqueQueryID, ENavigationQueryResult::Type InNavigationQueryResult, FNavPathSharedPtr InNavPathSharedPtr);
 
 	UFUNCTION()
 	void UpdateAIGridPointsCoverageFromCrowdPawns();
@@ -451,6 +454,8 @@ protected:
 	void OnCrowdPawnInvalidity(FCrowdPawnData* InCrowdPawnData);
 
 	void OnCrowdPawnValidity(FCrowdPawnData* InCrowdPawnData);
+
+	FVector GetNearestToLocationCrowdPawnLocation(FVector InLocation);
 
 	TArray<FCrowdPawnAndAIGridPointLinkData*> CrowdPawnAndAIGridPointLinkDataArray;
 
