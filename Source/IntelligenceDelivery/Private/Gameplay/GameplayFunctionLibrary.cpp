@@ -161,21 +161,24 @@ TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByTeam(const TArra
 AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWorldContextObject, const FTransform& InTransform, const FInventoryItem& InItem, const bool bSimulatePhysics, const bool bUnlimitedPickup)
 {
 	UWorld* World = InWorldContextObject->GetWorld();
-
 	check(World);
 
 	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
-
 	check(IDGameState);
 
-	AIDItem* Item = World->SpawnActorDeferred<AIDItem>(IDGameState->GetClassData().ItemClass, FTransform());
+	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItem.ItemName, FString());
 
+	if (ItemData == nullptr)
+	{
+		UE_LOG(LogGameplay, Error, TEXT("UGameplayFunctionLibrary::SpawnItem() Trying to spawn invalid item!"), *InItem.ItemName.ToString());
+
+		return nullptr;
+	}
+	AIDItem* Item = World->SpawnActorDeferred<AIDItem>(IDGameState->GetClassData().ItemClass, FTransform(FVector(0.0f, 0.0f, 10000.0f)));
 	Item->GetItemMeshComponent()->BodyInstance.bSimulatePhysics = bSimulatePhysics;
-
-	Item->SetItem(InItem);
-
 	Item->SetUnlimitedPickup(bUnlimitedPickup);
-
+	Item->SetItem(InItem);
 	Item->FinishSpawning(InTransform);
 
 	return Item;
@@ -203,9 +206,7 @@ TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWor
 	TArray<int32> OutExtraData;
 
 	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
-
 	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItemName, FString());
-
 	check(ItemData);
 
 	switch (ItemData->ItemType)
@@ -495,7 +496,7 @@ void UGameplayFunctionLibrary::TryApplyShove(UIDASC_Character* InShovingASC, con
 
 	if (UIDASC_Base* TargetASC = Cast<UIDASC_Base>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(HitActor)))
 	{
-		TargetASC->TakeShove(InShoveData.StumbleDuration, InShoveData.StumbleEffect, InShovingASC);
+		TargetASC->ReceiveShove(InShoveData.StumbleDuration, InShoveData.StumbleEffect, InShovingASC);
 	}
 	TryApplyHitImpulse(InHitResult, InShoveData.ImpactImpulseScale);
 }

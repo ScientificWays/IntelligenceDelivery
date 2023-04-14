@@ -18,7 +18,7 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitShoveBlock : public UAbilityTa
 	FGenericGameplayTaskDelegate OnShoveBlocked;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_WaitShoveBlock* WaitShoveBlock(UGameplayAbility* InOwningAbility, class UIDASC_Base* InTargetASC);
+	static UIDAbilityTask_WaitShoveBlock* WaitShoveBlock(UGameplayAbility* InOwningAbility, class UIDASC_Base* InTargetASC, const bool bOnce = true);
 
 //~ Begin Common
 protected:
@@ -31,5 +31,7 @@ protected:
 
 	FScriptDelegate OnShoveBlockedScriptDelegate;
 
-	class UIDASC_Base* TargetASC;
+	UPROPERTY()
+	TObjectPtr<class UIDASC_Base> TargetASC;
+	bool bOnce;
 };

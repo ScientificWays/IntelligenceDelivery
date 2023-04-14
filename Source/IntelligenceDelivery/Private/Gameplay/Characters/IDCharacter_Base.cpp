@@ -357,8 +357,7 @@ float AIDCharacter_Base::TakeDamage(float InDamageAmount, FDamageEvent const& In
 	check(HasAuthority());
 
 	float AdjustedDamage = Super::TakeDamage(InDamageAmount, InDamageEvent, InEventInstigator, InDamageCauser);
-
-	CharacterASC->TakeDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
+	CharacterASC->ReceiveDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
 
 	return AdjustedDamage;
 }

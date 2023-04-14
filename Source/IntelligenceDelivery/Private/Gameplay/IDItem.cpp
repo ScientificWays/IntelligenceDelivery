@@ -53,6 +53,10 @@ void AIDItem::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
+	if (Item.ItemName.IsNone())
+	{
+		UE_LOG(LogGameplay, Error, TEXT("UpdateItem() item name is None!"), *Item.ItemName.ToString());
+	}
 	if (HasAuthority())
 	{
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
@@ -162,28 +166,21 @@ void AIDItem::UpdateItem()
 	{
 		return;
 	}
-	UE_LOG(LogGameplay, Log, TEXT("UpdateItem() item name: %s"), *Item.ItemName.ToString());
-
 	if (Item.ItemName.IsNone())
 	{
 		return;
 	}
 	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
 	check(IDGameState);
 
 	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
-
 	check(ItemDataTable);
 
 	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(Item.ItemName, FString());
-
 	check(ItemData);
 
 	SetStaticMesh(ItemData->StaticMesh);
-
 	SetHintWidgetClass(ItemData->HintWidgetClass);
-	
 	SetOutlineData(ItemData->OutlineData);
 }
 

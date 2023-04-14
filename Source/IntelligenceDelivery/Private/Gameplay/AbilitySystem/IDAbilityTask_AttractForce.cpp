@@ -26,6 +26,7 @@ UIDAbilityTask_AttractForce* UIDAbilityTask_AttractForce::CharacterAttractForce(
 	return OutTaskObject;
 }
 
+//~ Begin Initialize
 void UIDAbilityTask_AttractForce::Activate() // UGameplayTask
 {
 	Super::Activate();
@@ -35,7 +36,9 @@ void UIDAbilityTask_AttractForce::OnDestroy(bool bAbilityIsEnding) // UGameplayT
 {
 	Super::OnDestroy(bAbilityIsEnding);
 }
+//~ End Initialize
 
+//~ Begin Tick
 void UIDAbilityTask_AttractForce::TickTask(float InDeltaTime) // UGameplayTask
 {
 	FVector CurrentLocation = TargetCharacter->GetActorLocation();
@@ -55,3 +58,4 @@ void UIDAbilityTask_AttractForce::TickTask(float InDeltaTime) // UGameplayTask
 
 	TargetCMC->AddForce(FinalAddForce);
 }
+//~ End Tick

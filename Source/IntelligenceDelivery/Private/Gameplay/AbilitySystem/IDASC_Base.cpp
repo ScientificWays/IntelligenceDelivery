@@ -22,6 +22,7 @@ UIDASC_Base::UIDASC_Base()
 	BlockAttackShoveTag = FGameplayTag::RequestGameplayTag("Effect.BlockAttack.Shove");
 	DurationTag = FGameplayTag::RequestGameplayTag("Data.Duration");
 	CancelReloadInputPressTag = FGameplayTag::RequestGameplayTag("Ability.Cancel.ReloadInputPress");
+	CancelStumbleReceiveTag = FGameplayTag::RequestGameplayTag("Ability.Cancel.StumbleReceive");
 }
 
 //~ Begin Initialize
@@ -98,7 +99,7 @@ void UIDASC_Base::SetHealthAttribute(float InNewHealth)
 //~ End Attributes
 
 //~ Begin Damage
-void UIDASC_Base::TakeDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
+void UIDASC_Base::ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
 {
 	check(GetOwnerRole() == ENetRole::ROLE_Authority);
 
@@ -111,20 +112,16 @@ void UIDASC_Base::TakeDamage(float InDamage, const TSubclassOf<UDamageType>& InD
 	else
 	{
 		FGameplayEffectContextHandle DamageEffectContext = MakeEffectContext();
-
 		DamageEffectContext.AddSourceObject(this);
-
 		DamageEffectContext.AddInstigator(InInstigator, InSource);
 
 		FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(IDGameState->GetClassData().DamageEffectClass, 1.0f, DamageEffectContext);
-
 		DamageEffectHandle.Data->SetSetByCallerMagnitude(FGameplayTag::RequestGameplayTag(FName("Data.Damage")), -InDamage);
-
 		ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
 
 		OnDamageTaken.Broadcast(InDamage, InDamageTypeClass, InInstigator, InSource);
 	}
-	PostTakeDamage(bBlocked, InDamage, InDamageTypeClass, InInstigator, InSource);
+	PostReceiveDamage(bBlocked, InDamage, InDamageTypeClass, InInstigator, InSource);
 }
 
 bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
@@ -144,7 +141,7 @@ bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<U
 //~ End Damage
 
 //~ Begin Shove
-void UIDASC_Base::TakeShove(float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, UIDASC_Character* InShovingASC)
+void UIDASC_Base::ReceiveShove(float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, UIDASC_Character* InShovingASC)
 {
 	check(GetOwnerRole() == ENetRole::ROLE_Authority);
 
@@ -157,12 +154,12 @@ void UIDASC_Base::TakeShove(float InStumbleDuration, const TSubclassOf<UGameplay
 	else
 	{
 		FGameplayEffectSpecHandle StumbleEffectHandle = MakeOutgoingSpec(InStumbleEffect, 1.0f, MakeEffectContext());
-
 		StumbleEffectHandle.Data->SetSetByCallerMagnitude(DurationTag, InStumbleDuration);
-
 		ApplyGameplayEffectSpecToSelf(*StumbleEffectHandle.Data, InShovingASC->GetPredictionKeyForNewAction());
 
-		OnShoveTaken.Broadcast(InStumbleDuration, InStumbleEffect, InShovingASC);
+		CancelAbilities(&CancelStumbleReceiveTag.GetSingleTagContainer());
+
+		OnShoveReceived.Broadcast(InStumbleDuration, InStumbleEffect, InShovingASC);
 	}
 }
 

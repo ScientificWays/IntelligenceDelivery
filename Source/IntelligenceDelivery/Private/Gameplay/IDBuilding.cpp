@@ -39,19 +39,21 @@ AIDBuilding::AIDBuilding()
 	MeshComponent->SetCanEverAffectNavigation(false);
 	MeshComponent->SetupAttachment(RootComponent);
 
-	AbilitySystemComponent = CreateDefaultSubobject<UIDASC_Building>(TEXT("AbilitySystemComponent"));
-	AbilitySystemComponent->SetIsReplicated(true);
-	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
+	BuildingASC = CreateDefaultSubobject<UIDASC_Building>(TEXT("BuildingASC"));
+	BuildingASC->SetIsReplicated(true);
+	BuildingASC->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
 }
 
-//~ Begin Initialize
+//~ Begin Replication
 void AIDBuilding::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	
 }
+//~ End Replication
 
+//~ Begin Initialize
 void AIDBuilding::BeginPlay() // AActor
 {
 	Super::BeginPlay();
@@ -82,14 +84,14 @@ void AIDBuilding::PossessedBy(AController* InController) // APawn
 	{
 		NewController->RunBehaviorTree(ControllerBehaviorTree);
 	}
-	AbilitySystemComponent->InitAbilityActorInfo(NewController, this);
+	BuildingASC->InitAbilityActorInfo(NewController, this);
 }
 //~ End Controller
 
 //~ Begin AbilitySystem
 UAbilitySystemComponent* AIDBuilding::GetAbilitySystemComponent() const // IAbilitySystemInterface
 {
-	return AbilitySystemComponent;
+	return BuildingASC;
 }
 
 float AIDBuilding::TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) // AActor
@@ -97,8 +99,7 @@ float AIDBuilding::TakeDamage(float InDamageAmount, FDamageEvent const& InDamage
 	check(HasAuthority());
 
 	float AdjustedDamage = Super::TakeDamage(InDamageAmount, InDamageEvent, InEventInstigator, InDamageCauser);
-
-	AbilitySystemComponent->TakeDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
+	BuildingASC->ReceiveDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
 
 	return AdjustedDamage;
 }

@@ -21,11 +21,16 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_AttractForce : public UAbilityTask
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
 	static UIDAbilityTask_AttractForce* CharacterAttractForce(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InTargetCharacter, FVector InAttractLocation, float InForceScale = 100000.0f, bool bArriveCheck = false, float InArriveTolerance = 1.0f);
-
+	
+//~ Begin Initialize
 protected:
 	virtual void Activate() override; // UGameplayTask
 	virtual void OnDestroy(bool bAbilityIsEnding) override; // UGameplayTask
+//~ End Initialize
+
+//~ Begin Tick
 	virtual void TickTask(float InDeltaTime) override; // UGameplayTask
+//~ End Tick
 
 	FVector AttractLocation;
 	float ForceScale;
