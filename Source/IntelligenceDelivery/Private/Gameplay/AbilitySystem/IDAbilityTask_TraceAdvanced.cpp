@@ -48,7 +48,7 @@ void UIDAbilityTask_TraceAdvanced::Activate()
 		{
 			TArray<FHitResult> TraceHitResultArray;
 
-			UKismetSystemLibrary::SphereTraceMulti(this, TraceStart, TraceEnd, TraceRadius, TraceTypeQuery, false, ActorFilter, TraceDebugData.DrawDebugType, TraceHitResultArray, true, TraceDebugData.TraceColor, TraceDebugData.TraceHitColor, TraceDebugData.DrawTime);
+			UKismetSystemLibrary::SphereTraceMulti(this, TraceStart, TraceEnd, TraceRadius, TraceTypeQuery, false, ActorFilter, TraceDebugData.DrawDebugType, TraceHitResultArray, false, TraceDebugData.TraceColor, TraceDebugData.TraceHitColor, TraceDebugData.DrawTime);
 
 			TSet<AActor*> HitActorSet;
 
@@ -72,9 +72,10 @@ void UIDAbilityTask_TraceAdvanced::Activate()
 		{
 			FHitResult TraceHitResult;
 
-			UKismetSystemLibrary::SphereTraceSingle(this, TraceStart, TraceEnd, TraceRadius, TraceTypeQuery, false, ActorFilter, TraceDebugData.DrawDebugType, TraceHitResult, true, TraceDebugData.TraceColor, TraceDebugData.TraceHitColor, TraceDebugData.DrawTime);
-
-			TraceResult.Broadcast(TraceHitResult);
+			if (UKismetSystemLibrary::SphereTraceSingle(this, TraceStart, TraceEnd, TraceRadius, TraceTypeQuery, false, ActorFilter, TraceDebugData.DrawDebugType, TraceHitResult, false, TraceDebugData.TraceColor, TraceDebugData.TraceHitColor, TraceDebugData.DrawTime))
+			{
+				TraceResult.Broadcast(TraceHitResult);
+			}
 		}
 	}
 	EndTask();

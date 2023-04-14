@@ -18,7 +18,7 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitDamageBlock : public UAbilityT
 	FGenericGameplayTaskDelegate OnDamageBlocked;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_WaitDamageBlock* WaitDamageBlock(UGameplayAbility* InOwningAbility, class UIDASC_Base* InTargetASC, TSubclassOf<UDamageType> InDamageTypeClass);
+	static UIDAbilityTask_WaitDamageBlock* WaitDamageBlock(UGameplayAbility* InOwningAbility, class UIDASC_Base* InTargetASC, TSubclassOf<UDamageType> InDamageTypeClass, const bool bOnce = true);
 	
 //~ Begin Common
 protected:
@@ -31,6 +31,8 @@ protected:
 
 	FScriptDelegate OnDamageBlockedScriptDelegate;
 
-	class UIDASC_Base* TargetASC;
+	UPROPERTY()
+	TObjectPtr<class UIDASC_Base> TargetASC;
+	bool bOnce;
 	TSubclassOf<UDamageType> DamageTypeClass;
 };

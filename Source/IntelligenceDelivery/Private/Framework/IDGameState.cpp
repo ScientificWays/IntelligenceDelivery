@@ -571,24 +571,23 @@ void AIDGameState::OnCharacterReceivedDamage(AController* InTargetController, AI
 	}
 	if (InInstigatorCharacter)
 	{
-		AIDPlayerState* InstigatorPlayerState = Cast<AIDPlayerState>(InInstigatorCharacter->GetPlayerState());
-
-		check(InstigatorPlayerState);
-
-		if (InTargetCharacter == InInstigatorCharacter)
+		if (AIDPlayerState* InstigatorPlayerState = Cast<AIDPlayerState>(InInstigatorCharacter->GetPlayerState()))
 		{
-			InstigatorPlayerState->AddStatValue(TEXT("SelfDamage"), InReceivedDamage);
-		}
-		else
-		{
-			const FName& CharacterDamageType = FName(InTargetCharacter->GetCharacterType().ToString() + TEXT("Damage"));
+			if (InTargetCharacter == InInstigatorCharacter)
+			{
+				InstigatorPlayerState->AddStatValue(TEXT("SelfDamage"), InReceivedDamage);
+			}
+			else
+			{
+				const FName& CharacterDamageType = FName(InTargetCharacter->GetCharacterType().ToString() + TEXT("Damage"));
 
-			InstigatorPlayerState->AddStatValue(CharacterDamageType, InReceivedDamage);
+				InstigatorPlayerState->AddStatValue(CharacterDamageType, InReceivedDamage);
 
-			const FName& TeamDamageType = InTargetCharacter->GetTeamIdentity().TeamName == InInstigatorCharacter->GetTeamIdentity().TeamName
-				? TEXT("FriendlyDamage") : TEXT("EnemyDamage");
+				const FName& TeamDamageType = InTargetCharacter->GetTeamIdentity().TeamName == InInstigatorCharacter->GetTeamIdentity().TeamName
+					? TEXT("FriendlyDamage") : TEXT("EnemyDamage");
 
-			InstigatorPlayerState->AddStatValue(TeamDamageType, InReceivedDamage);
+				InstigatorPlayerState->AddStatValue(TeamDamageType, InReceivedDamage);
+			}
 		}
 	}
 }

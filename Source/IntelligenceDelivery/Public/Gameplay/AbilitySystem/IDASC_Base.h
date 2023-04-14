@@ -77,25 +77,25 @@ public:
 	UPROPERTY(Category = "Damage", BlueprintAssignable)
 	FOnDamageEventSignature OnDamageBlocked;
 
-	void TakeDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
+	void ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
 protected:
 	virtual bool TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
-	virtual void PostTakeDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) {};
+	virtual void PostReceiveDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) {};
 //~ End Damage
 
 //~ Begin Shove
 public:
 	
 	UPROPERTY(Category = "Shove", BlueprintAssignable)
-	FOnShoveEventSignature OnShoveTaken;
+	FOnShoveEventSignature OnShoveReceived;
 
 	UPROPERTY(Category = "Shove", BlueprintAssignable)
 	FOnShoveEventSignature OnShoveBlocked;
 
-	void TakeShove(float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC);
+	void ReceiveShove(float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC);
 protected:
 	virtual bool TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC);
-	virtual void PostTakeShove(const bool bBlocked, float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC) {};
+	virtual void PostReceiveShove(const bool bBlocked, float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC) {};
 //~ End Shove
 
 //~ Begin ViewTarget
@@ -233,6 +233,7 @@ protected:
 	FGameplayTag BlockAttackMeleeTag;
 	FGameplayTag BlockAttackShoveTag;
 	FGameplayTag DurationTag;
+	FGameplayTag CancelStumbleReceiveTag;
 	FGameplayTag CancelReloadInputPressTag;
 //~ End Tags
 };

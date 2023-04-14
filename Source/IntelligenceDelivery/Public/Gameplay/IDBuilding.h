@@ -24,10 +24,10 @@ public:
 
 	AIDBuilding();
 	
-//~ Begin UObject Interface
+//~ Begin Replication
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-//~ End UObject Interface
+	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
 
 //~ Begin Initialize
 protected:
@@ -56,7 +56,7 @@ protected:
 	virtual float TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) override; // AActor
 
 	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
-	class UIDASC_Building* AbilitySystemComponent;
+	class UIDASC_Building* BuildingASC;
 
 	UPROPERTY(Category = "AbilitySystem", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<class UIDAttributeSet_Base> AttributeSetClass;

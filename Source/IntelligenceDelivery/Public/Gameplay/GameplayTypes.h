@@ -328,26 +328,26 @@ struct FMeleeData : public FTableRowBase
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Swing", EditDefaultsOnly, BlueprintReadOnly)
 	float SwingDamage;
 
-	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "Swing", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
 	float SwingRange;
 
-	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Swing", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float PreSwingDelay;
 
-	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Swing", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float SwingDuration;
 
-	UPROPERTY(Category = "Common", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Swing", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float PostSwingDelay;
 	
-	UPROPERTY(Category = Shoot, EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Swing", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float SwingImpactImpulseScale = 1.0f;
 	
-	UPROPERTY(Category = "Patterns", EditDefaultsOnly, BlueprintReadOnly)
-	TArray<FMeleePatternData> PatternArray;
+	UPROPERTY(Category = "Swing", EditDefaultsOnly, BlueprintReadOnly)
+	TArray<FMeleePatternData> SwingPatternArray;
 	
 	UPROPERTY(Category = "Block", EditDefaultsOnly, BlueprintReadOnly)
 	FMeleeBlockData BlockData;

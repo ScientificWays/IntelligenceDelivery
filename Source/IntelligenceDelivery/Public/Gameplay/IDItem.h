@@ -45,31 +45,31 @@ protected:
 public:
 	const FInventoryItem& GetItem() const { return Item; }
 
-	UFUNCTION(Category = Item, BlueprintCallable)
+	UFUNCTION(Category = "Item", BlueprintCallable)
 	void SetItem(const FInventoryItem& InItem);
 	
 	const bool IsUnlimitedPickup() const { return bUnlimitedPickup; }
 
-	UFUNCTION(Category = Item, BlueprintCallable)
+	UFUNCTION(Category = "Item", BlueprintCallable)
 	void SetUnlimitedPickup(const bool InValue) { bUnlimitedPickup = InValue; }
 
 	void OnPickUp();
 	
-	UPROPERTY(Category = Item, BlueprintAssignable)
+	UPROPERTY(Category = "Item", BlueprintAssignable)
 	FDefaultEventSignature OnPickUpDelegate;
 
 protected:
 
-	UFUNCTION(Category = Item, BlueprintCallable)
+	UFUNCTION(Category = "Item", BlueprintCallable)
 	void UpdateItem();
 	
-	UFUNCTION(Category = Item, BlueprintCallable)
+	UFUNCTION(Category = "Item", BlueprintCallable)
 	void UpdateItemHintWidget();
 
-	UPROPERTY(Category = Item, BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
+	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
 	FInventoryItem Item;
 
-	UPROPERTY(Category = Item, BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
+	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
 	bool bUnlimitedPickup;
 //~ End Item
 

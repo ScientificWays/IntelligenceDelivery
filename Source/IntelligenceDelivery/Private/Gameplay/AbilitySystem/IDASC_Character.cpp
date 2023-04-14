@@ -207,7 +207,7 @@ void UIDASC_Character::OnAirControlChanged(const FOnAttributeChangeData& InData)
 //~ End Attributes
 
 //~ Begin Damage
-void UIDASC_Character::PostTakeDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) // UIDASC_Base
+void UIDASC_Character::PostReceiveDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) // UIDASC_Base
 {
 	check(GetOwnerRole() == ENetRole::ROLE_Authority);
 
@@ -530,7 +530,7 @@ void UIDASC_Character::TryDropItem(ESlotType InSlotType)
 	{
 		return;
 	}
-	OnDropItemDelegate.Broadcast(FInventoryItem());
+	OnDropItemDelegate.Broadcast(SampleItem);
 
 	SetInventoryItem(InSlotType, FInventoryItem());
 }

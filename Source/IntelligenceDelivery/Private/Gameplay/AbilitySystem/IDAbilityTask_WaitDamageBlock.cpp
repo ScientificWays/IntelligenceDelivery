@@ -4,11 +4,12 @@
 
 #include "Gameplay/AbilitySystem/IDASC_Base.h"
 
-UIDAbilityTask_WaitDamageBlock* UIDAbilityTask_WaitDamageBlock::WaitDamageBlock(UGameplayAbility* InOwningAbility, UIDASC_Base* InTargetASC, TSubclassOf<UDamageType> InDamageTypeClass)
+UIDAbilityTask_WaitDamageBlock* UIDAbilityTask_WaitDamageBlock::WaitDamageBlock(UGameplayAbility* InOwningAbility, UIDASC_Base* InTargetASC, TSubclassOf<UDamageType> InDamageTypeClass, const bool bOnce)
 {
 	UIDAbilityTask_WaitDamageBlock* OutTaskObject = NewAbilityTask<UIDAbilityTask_WaitDamageBlock>(InOwningAbility);
 
 	OutTaskObject->TargetASC = InTargetASC;
+	OutTaskObject->bOnce = bOnce;
 	OutTaskObject->DamageTypeClass = InDamageTypeClass;
 
 	return OutTaskObject;
@@ -36,6 +37,9 @@ void UIDAbilityTask_WaitDamageBlock::OnDamageBlockedCallback(float InDamage, TSu
 	{
 		OnDamageBlocked.Broadcast();
 
-		EndTask();
+		if (bOnce)
+		{
+			EndTask();
+		}
 	}
 }
