@@ -125,16 +125,16 @@ struct FCharacterMontageData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UAnimMontage> FirstPersonMontage;
 	
-	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UAnimMontage> ThirdPersonMontage;
 	
-	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UAnimMontage> FirstPersonActiveItemMontage;
 	
-	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UAnimMontage> ThirdPersonActiveItemMontage;
 	
 	UPROPERTY(Category = "Shake", EditAnywhere, BlueprintReadWrite)
@@ -146,7 +146,7 @@ struct FBuildingMontageData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UAnimMontage> MeshMontage;
 };
 
@@ -301,6 +301,15 @@ struct FMeleeBlockData
 {
 	GENERATED_BODY()
 		
+	UPROPERTY(Category = "Toggle", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float EnterEffectDelay = 0.0f;
+	
+	UPROPERTY(Category = "Toggle", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float EnterPoseDelay = 0.2f;
+	
+	UPROPERTY(Category = "Toggle", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float LeavePoseDelay = 0.25f;
+	
 	UPROPERTY(Category = "Parry", EditDefaultsOnly, BlueprintReadOnly)
 	FCharacterMontageData ParryMontageData;
 	
@@ -314,7 +323,7 @@ struct FMeleeBlockData
 	TArray<FMeleePatternData> RipostePatternArray;
 	
 	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float RiposteActivationMaxDelay;
+	float RiposteActivationMaxDelay = 0.5f;
 	
 	UPROPERTY(Category = "Riposte", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayEffect> RiposteOwnerEffect;
