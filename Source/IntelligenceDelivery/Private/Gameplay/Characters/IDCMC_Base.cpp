@@ -16,9 +16,10 @@ UIDCMC_Base::UIDCMC_Base()
 
 	SetWalkableFloorAngle(50.0f);
 	
-//~ Begin Repulsion
+//~ Begin Character Movement: Physics Interaction
+	RepulsionForce = 2000.0f;
 	RepulsionCharacterScale = 0.1f;
-//~ End Repulsion
+//~ End Character Movement: Physics Interaction
 	
 //~ Begin Impact
 	ImpactFXVelocityThreshold = 200.0f;
@@ -75,7 +76,7 @@ void UIDCMC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActor
 }
 //~ End Tick
 
-//~ Begin Repulsion
+//~ Begin Character Movement: Physics Interaction
 void UIDCMC_Base::ApplyRepulsionForce(float InDeltaTime) // UCharacterMovementComponent
 {
 	if (UpdatedPrimitive && RepulsionForce > 0.0f && IDCharacterOwner != nullptr)
@@ -192,7 +193,7 @@ void UIDCMC_Base::ApplyRepulsionForce(float InDeltaTime) // UCharacterMovementCo
 		}
 	}
 }
-//~ End Repulsion
+//~ End Character Movement: Physics Interaction
 
 //~ Begin Movement
 void UIDCMC_Base::OnMovementModeChanged(EMovementMode InPreviousMovementMode, uint8 InPreviousCustomMode) // UCharacterMovementComponent
