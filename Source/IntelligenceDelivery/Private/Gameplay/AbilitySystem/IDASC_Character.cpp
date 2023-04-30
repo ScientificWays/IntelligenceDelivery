@@ -90,6 +90,7 @@ void UIDASC_Character::BeginPlay() // UActorComponent
 		const FGameStateClassData& GameStateClassData = IDGameState->GetClassData();
 
 		SetInputAbilities(EIDAbilityInputID::Interact, { GameStateClassData.InteractAbilityClass });
+		SetInputAbilities(EIDAbilityInputID::Walk, { GameStateClassData.WalkAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Sprint, { GameStateClassData.SprintAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Jump, { GameStateClassData.JumpAbilityClass, GameStateClassData.ClingAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Crouch, { GameStateClassData.CrouchAbilityClass });

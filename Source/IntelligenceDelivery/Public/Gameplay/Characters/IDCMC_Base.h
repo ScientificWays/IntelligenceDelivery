@@ -32,13 +32,13 @@ protected:
 	void TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) override; // UActorComponent
 //~ End Tick
 
-//~ Begin Repulsion
+//~ Begin Character Movement: Physics Interaction
 protected:
 	void ApplyRepulsionForce(float InDeltaTime) override; // UCharacterMovementComponent
 
-	UPROPERTY(Category = Repulsion, EditDefaultsOnly, BlueprintReadWrite)
+	UPROPERTY(Category = "Character Movement: Physics Interaction", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
 	float RepulsionCharacterScale;
-//~ End Repulsion
+//~ End Character Movement: Physics Interaction
 
 //~ Begin Movement
 protected:
@@ -93,10 +93,10 @@ public:
 	//UFUNCTION(Category = "Ladder", BlueprintCallable)
 	//float GetLadderInputRightValue() const { return LadderInputRightValue; }
 	
-	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ForceUnits = "cm/s"))
 	float LadderMovementVerticalSpeed; // Units/sec
 
-	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ForceUnits = "cm/s"))
 	float LadderMovementHorizontalSpeed; // Units/sec
 
 	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
@@ -119,7 +119,7 @@ public:
 	UFUNCTION(Category = "Cling", BlueprintCallable)
 	bool IsClinging() const;
 
-	UPROPERTY(Category = "Cling", EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Cling", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ForceUnits = "cm/s"))
 	float ClingedMovementHorizontalSpeed; // Units/sec
 
 	UPROPERTY(Category = "Cling", EditAnywhere, BlueprintReadWrite)
