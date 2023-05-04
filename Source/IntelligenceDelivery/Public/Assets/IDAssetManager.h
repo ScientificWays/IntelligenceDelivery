@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/FrameworkTypes.h"
+#include "Framework/Types_Lobby.h"
 
 #include "IDAssetManager.generated.h"
 

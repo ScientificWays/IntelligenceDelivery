@@ -2,7 +2,7 @@
 
 #include "Gameplay/AbilitySystem/IDAbilitySystemGlobals.h"
 
-#include "Gameplay/GameplayTypes.h"
+#include "Gameplay/Types_Gameplay.h"
 
 FGameplayAbilityActorInfo* UIDAbilitySystemGlobals::AllocAbilityActorInfo() const
 {

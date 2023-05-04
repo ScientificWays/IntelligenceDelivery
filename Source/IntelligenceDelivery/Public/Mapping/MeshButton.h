@@ -6,7 +6,7 @@
 
 #include "Mapping/MappingActor_Base.h"
 
-#include "Framework/DelegateTypes.h"
+#include "Framework/Types_Delegates.h"
 
 #include "Interfaces/InteractInterface.h"
 

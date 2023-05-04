@@ -6,6 +6,8 @@
 
 #include "Gameplay/AbilitySystem/IDASC_Base.h"
 
+#include "Animation/Types_Animation.h"
+
 #include "IDASC_Character.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDropItemSignature, const FInventoryItem&, InItem);

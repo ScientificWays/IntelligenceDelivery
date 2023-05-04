@@ -4,10 +4,10 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/GameplayTypes.h"
+#include "Gameplay/Types_Inventory.h"
 
-#include "Framework/DelegateTypes.h"
-#include "Framework/FrameworkTypes.h"
+#include "Framework/Types_Teams.h"
+#include "Framework/Types_Delegates.h"
 
 #include "IDASC_Base.generated.h"
 

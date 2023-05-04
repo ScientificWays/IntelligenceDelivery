@@ -5,7 +5,7 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDPlayerState.h"
 
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/AI/IDAIFunctionLibrary.h"
 #include "Gameplay/AI/IDAIPerceptionComponent.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"

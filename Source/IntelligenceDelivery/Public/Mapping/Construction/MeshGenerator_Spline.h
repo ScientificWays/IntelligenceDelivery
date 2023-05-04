@@ -4,8 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/FrameworkTypes.h"
-
 #include "MeshGenerator_Spline.generated.h"
 
 USTRUCT(BlueprintType)

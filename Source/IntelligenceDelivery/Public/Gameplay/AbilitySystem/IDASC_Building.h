@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/AbilitySystem/IDASC_Base.h"
 
 #include "IDASC_Building.generated.h"

@@ -7,7 +7,7 @@
 #include "Framework/IDPlayerController.h"
 #include "Framework/Analyst.h"
 
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/AI/IDAIPerceptionComponent.h"
 #include "Gameplay/AI/Tactics/IDTacticMeta.h"

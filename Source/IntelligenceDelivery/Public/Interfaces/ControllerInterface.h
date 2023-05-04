@@ -4,8 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/GameplayTypes.h"
-#include "Framework/FrameworkTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
+#include "Framework/Types_Framework.h"
 
 #include "ControllerInterface.generated.h"
 

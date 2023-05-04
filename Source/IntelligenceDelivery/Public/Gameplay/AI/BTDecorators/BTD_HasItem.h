@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/GameplayTypes.h"
+#include "Gameplay/Types_Inventory.h"
 
 #include "BTD_HasItem.generated.h"
 

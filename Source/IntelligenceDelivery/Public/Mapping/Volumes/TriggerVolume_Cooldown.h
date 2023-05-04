@@ -4,8 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/DelegateTypes.h"
-//#include "Framework/FrameworkTypes.h"
+#include "Framework/Types_Delegates.h"
 
 #include "TriggerVolume_Cooldown.generated.h"
 

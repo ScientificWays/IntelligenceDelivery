@@ -4,10 +4,10 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/DelegateTypes.h"
-#include "Framework/FrameworkTypes.h"
+#include "Framework/Types_Lobby.h"
+#include "Framework/Types_Delegates.h"
 
-#include "Network/NetworkTypes.h"
+#include "Network/Types_Network.h"
 
 #include "IDGameInstance.generated.h"
 

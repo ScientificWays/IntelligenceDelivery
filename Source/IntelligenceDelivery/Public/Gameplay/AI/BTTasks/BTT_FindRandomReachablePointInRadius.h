@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/GameplayTypes.h"
+#include "Gameplay/Types_Gameplay.h"
 
 #include "BTT_FindRandomReachablePointInRadius.generated.h"
 

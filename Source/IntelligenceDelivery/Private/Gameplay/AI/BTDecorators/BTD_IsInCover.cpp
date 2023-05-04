@@ -2,7 +2,7 @@
 
 #include "Gameplay/AI/BTDecorators/BTD_IsInCover.h"
 
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/AI/IDCrowdManager.h"
 

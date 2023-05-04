@@ -196,7 +196,7 @@ void ANonPlayableCharacter::InitNPCAnimationData()
 
 		check(ThirdPersonAnimInstance);
 
-		ThirdPersonAnimInstance->SetStaticAnimationData(NPCTypeData->ThirdPersonStaticAnimationData);
+		ThirdPersonAnimInstance->SetStaticAnimationData(NPCTypeData->ThirdPersonCharacterStaticAnimationData);
 	}
 }
 //~ End Animation

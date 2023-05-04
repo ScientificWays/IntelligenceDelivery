@@ -4,11 +4,10 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Mapping/MappingTypes.h"
+#include "Mapping/Types_Mapping.h"
 #include "Mapping/MappingActor_Base.h"
 
-#include "Framework/DelegateTypes.h"
-//#include "Framework/FrameworkTypes.h"
+#include "Framework/Types_Delegates.h"
 
 #include "Interfaces/InteractInterface.h"
 

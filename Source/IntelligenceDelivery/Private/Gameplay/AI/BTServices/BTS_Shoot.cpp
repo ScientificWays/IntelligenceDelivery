@@ -2,10 +2,10 @@
 
 #include "Gameplay/AI/BTServices/BTS_Shoot.h"
 
-#include "Framework/IDGameMode.h"
 #include "Framework/Analyst.h"
+#include "Framework/IDGameMode.h"
 
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/AbilitySystem/IDASC_Base.h"
 

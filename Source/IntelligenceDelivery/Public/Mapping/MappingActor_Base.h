@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/DelegateTypes.h"
+#include "Framework/Types_Delegates.h"
 
 #include "MappingActor_Base.generated.h"
 

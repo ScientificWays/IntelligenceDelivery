@@ -4,8 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/FrameworkTypes.h"
-
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
 #include "PlayableCharacter.generated.h"
