@@ -2,7 +2,7 @@
 
 #include "Gameplay/Characters/IDCMC_Base.h"
 
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
 #include "Framework/IDGameState.h"

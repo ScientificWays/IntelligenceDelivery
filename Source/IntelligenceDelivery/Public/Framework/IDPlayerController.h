@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/DelegateTypes.h"
+#include "Framework/Types_Delegates.h"
 
 #include "Interfaces/TeamInterface.h"
 #include "Interfaces/InteractInterface.h" // Included for struct FInteractData

@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/FrameworkTypes.h"
+#include "Framework/Types_Framework.h"
 
 #include "AddonInfoDataAsset.generated.h"
 

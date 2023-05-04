@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/ArchitectTypes.h"
+#include "Framework/Types_Architect.h"
 
 #include "Procedural/GeneratedDetailActor.h"
 

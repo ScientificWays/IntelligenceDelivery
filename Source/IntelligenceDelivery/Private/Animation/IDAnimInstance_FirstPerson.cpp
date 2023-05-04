@@ -40,3 +40,33 @@ void UIDAnimInstance_FirstPerson::NativeInitializeAnimation() // UAnimInstance
 	OwnerCharacter = Cast<AIDCharacter_Base>(GetOwningActor());
 }
 //~ End Initialize
+
+//~ Begin Static
+void UIDAnimInstance_FirstPerson::SetStaticAnimationData(const FFirstPersonStaticAnimationData& InStaticAnimationData)
+{
+	CurrentStaticAnimationData = InStaticAnimationData;
+
+	K2_OnUpdateStaticAnimationData();
+}
+
+void UIDAnimInstance_FirstPerson::ResetToDefaultStaticAnimationData()
+{
+	SetStaticAnimationData(DefaultStaticAnimationData);
+}
+
+void UIDAnimInstance_FirstPerson::SetUseAlternativeBasePose(const bool bUseAlternative, const float InBlendTime)
+{
+	bUseAlternativeBasePose = bUseAlternative;
+
+	CurrentAlternativeBasePoseBlendTime = InBlendTime;
+
+	K2_OnUpdateUseAlternativeBasePose();
+}
+
+void UIDAnimInstance_FirstPerson::SetEnableIdleAnimation(const bool bEnableIdle)
+{
+	bEnableIdleAnimation = bEnableIdle;
+
+	K2_OnUpdateEnableIdleAnimation();
+}
+//~ End Static

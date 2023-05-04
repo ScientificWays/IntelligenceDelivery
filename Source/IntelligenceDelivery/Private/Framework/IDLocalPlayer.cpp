@@ -4,6 +4,7 @@
 
 #include "Framework/IDGameState.h"
 #include "Framework/IDGameInstance.h"
+#include "Framework/Types_Framework.h"
 #include "Framework/IDPlayerController.h"
 
 #include "UI/IDHUDWidget.h"

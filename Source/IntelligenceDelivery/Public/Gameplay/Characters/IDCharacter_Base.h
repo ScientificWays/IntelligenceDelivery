@@ -4,9 +4,10 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/GameplayTypes.h"
+#include "Gameplay/Types_Gameplay.h"
+#include "Gameplay/Types_Materials.h"
 
-#include "Framework/DelegateTypes.h"
+#include "Framework/Types_Delegates.h"
 
 #include "Interfaces/TeamInterface.h"
 #include "Interfaces/InteractInterface.h"
@@ -273,10 +274,16 @@ protected:
 public:
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
-	virtual class UIDAnimInstance_FirstPerson* GetFirstPersonAnimInstance() const;
+	class UIDAnimInstance_FirstPerson* GetFirstPersonAnimInstance() const;
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
-	virtual class UIDAnimInstance_ThirdPerson* GetThirdPersonAnimInstance() const;
+	class UIDAnimInstance_ThirdPerson* GetThirdPersonAnimInstance() const;
+	
+	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	class UIDAnimInstance_Item* GetFirstPersonActiveItemAnimInstance() const;
+	
+	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	class UIDAnimInstance_Item* GetThirdPersonActiveItemAnimInstance() const;
 //~ End Animation
 
 //~ Begin Vehicle

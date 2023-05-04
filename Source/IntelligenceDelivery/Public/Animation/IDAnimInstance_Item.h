@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/GameplayTypes.h"
+#include "Animation/Types_Animation.h"
 
 #include "IDAnimInstance_Item.generated.h"
 

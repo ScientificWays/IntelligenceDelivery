@@ -36,3 +36,26 @@ void UIDAnimInstance_ThirdPerson::NativeInitializeAnimation() // UAnimInstance
 	OwnerCharacter = Cast<AIDCharacter_Base>(GetOwningActor());
 }
 //~ End Initialize
+
+//~ Begin Static
+void UIDAnimInstance_ThirdPerson::SetStaticAnimationData(const FThirdPersonStaticAnimationData& InStaticAnimationData)
+{
+	CurrentStaticAnimationData = InStaticAnimationData;
+
+	K2_OnUpdateStaticAnimationData();
+}
+
+void UIDAnimInstance_ThirdPerson::ResetToDefaultStaticAnimationData()
+{
+	SetStaticAnimationData(DefaultStaticAnimationData);
+}
+
+void UIDAnimInstance_ThirdPerson::SetUseAlternativeBasePose(const bool bUseAlternative, const float InBlendTime)
+{
+	bUseAlternativeBasePose = bUseAlternative;
+
+	CurrentAlternativeBasePoseBlendTime = InBlendTime;
+
+	K2_OnUpdateUseAlternativeBasePose();
+}
+//~ End Static

@@ -2,7 +2,7 @@
 
 #include "Gameplay/AI/BTServices/BTS_TakeRelevantAIGridPoint.h"
 
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/AI/IDCrowdManager.h"
 

@@ -924,7 +924,7 @@ void APlayableCharacter::UpdateOcclusionOutlineVisibility()
 
 			const FTeamIdentity& CharacterTeamIdentity = GetTeamIdentity();
 
-			if (IDGameState->K2_ShowTeamBasedOcclusionOutline(LocalPlayerTeamIdentity, CharacterTeamIdentity, OcclusionOutlineID))
+			if (IDGameState->K2_GetTeamBasedOcclusionOutline(LocalPlayerTeamIdentity, CharacterTeamIdentity, OcclusionOutlineID))
 			{
 				GetThirdPersonMesh()->SetRenderCustomDepth(true);
 

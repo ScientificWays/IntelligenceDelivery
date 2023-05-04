@@ -4,9 +4,9 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 
-#include "Framework/FrameworkTypes.h"
+#include "Framework/Types_Framework.h"
 
 #include "Interfaces/TeamInterface.h"
 

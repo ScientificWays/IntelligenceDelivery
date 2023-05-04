@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/GameplayTypes.h"
+#include "Animation/Types_Animation.h"
 
 #include "IDAnimInstance_ThirdPerson.generated.h"
 
@@ -23,7 +23,12 @@ public:
 //~ Begin Editor
 #if WITH_EDITOR
 	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
-#endif // WITH_EDITOR	
+#endif // WITH_EDITOR
+	
+#if WITH_EDITORONLY_DATA
+	//virtual bool PCV_ShouldWarnAboutNodesNotUsingFastPath() const override { return true; } // UAnimInstance
+	//virtual bool PCV_ShouldNotifyAboutNodesNotUsingFastPath() const override { return true; } // UAnimInstance
+#endif // WITH_EDITORONLY_DATA
 //~ End Editor
 
 //~ Begin Initialize
@@ -33,20 +38,29 @@ protected:
 	
 //~ Begin Static
 public:
-
-	UFUNCTION(Category = "Static", BlueprintCallable)
-	void SetStaticAnimationData(const FThirdPersonStaticAnimationData& InStaticAnimationData) { CurrentStaticAnimationData = InStaticAnimationData; }
-
-	UFUNCTION(Category = "Static", BlueprintCallable)
-	void ResetToDefaultStaticAnimationData() { CurrentStaticAnimationData = DefaultStaticAnimationData; }
-
+	void SetStaticAnimationData(const FThirdPersonStaticAnimationData& InStaticAnimationData);
+	void ResetToDefaultStaticAnimationData();
+	void SetUseAlternativeBasePose(const bool bUseAlternative, const float InBlendTime);
+	
+	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateStaticAnimationData"))
+	void K2_OnUpdateStaticAnimationData();
+	
+	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateUseAlternativeBasePose"))
+	void K2_OnUpdateUseAlternativeBasePose();
+	
 protected:
 
-	UPROPERTY(Category = "Static", BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditAnywhere, BlueprintReadOnly)
 	FThirdPersonStaticAnimationData CurrentStaticAnimationData;
 
-	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", EditAnywhere, BlueprintReadOnly)
 	FThirdPersonStaticAnimationData DefaultStaticAnimationData;
+	
+	UPROPERTY(Category = "Static", EditAnywhere, BlueprintReadOnly)
+	bool bUseAlternativeBasePose;
+
+	UPROPERTY(Category = "Static", EditAnywhere, BlueprintReadOnly)
+	float CurrentAlternativeBasePoseBlendTime;
 //~ End Static
 
 //~ Begin Cached

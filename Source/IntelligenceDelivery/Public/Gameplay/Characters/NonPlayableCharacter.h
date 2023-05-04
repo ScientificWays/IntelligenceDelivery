@@ -4,8 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/FrameworkTypes.h"
-
+#include "Gameplay/Types_NPC.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
 #include "NonPlayableCharacter.generated.h"

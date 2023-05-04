@@ -13,6 +13,7 @@
 #include "Framework/IDPlayerController.h"
 
 #include "Animation/IDAnimInstance_Item.h"
+#include "Animation/AnimationFunctionLibrary.h"
 #include "Animation/IDAnimInstance_FirstPerson.h"
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 
@@ -800,7 +801,9 @@ void UIDASC_Character::UpdateThirdPersonInactiveItemMesh(int32 InSlotIndex)
 
 		InventorySlot.InactiveItemMesh->SetStaticMesh(ItemData->StaticMesh);
 
-		InventorySlot.InactiveItemMesh->AttachToComponent(OwnerCharacter->GetThirdPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), ItemData->ThirdPersonInactiveAttachmentSocket);
+		InventorySlot.InactiveItemMesh->AttachToComponent(OwnerCharacter->GetThirdPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), ItemData->ThirdPersonInactiveAttachmentBone);
+
+		InventorySlot.InactiveItemMesh->SetRelativeTransform(ItemData->ThirdPersonInactiveAttachmentTransform);
 	}
 }
 
@@ -959,58 +962,8 @@ void UIDASC_Character::OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex
 
 	const FItemData* ActiveItemData = GetItemCacheBySlotIndex(ToSlotIndex).ItemData;
 
-	if (UIDAnimInstance_FirstPerson* FistPersonAnimInstance = OwnerCharacter->GetFirstPersonAnimInstance())
-	{
-		FistPersonAnimInstance->StopAllMontages(0.0f);
+	UAnimationFunctionLibrary::SetCharacterStaticAnimationData(OwnerCharacter, ActiveItemData);
 
-		if (ActiveItemData)
-		{
-			FistPersonAnimInstance->SetStaticAnimationData(ActiveItemData->FirstPersonArmsStaticAnimationData);
-		}
-		else
-		{
-			FistPersonAnimInstance->ResetToDefaultStaticAnimationData();
-		}
-	}
-	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = OwnerCharacter->GetThirdPersonAnimInstance())
-	{
-		ThirdPersonAnimInstance->StopAllMontages(0.0f);
-
-		if (ActiveItemData)
-		{
-			ThirdPersonAnimInstance->SetStaticAnimationData(ActiveItemData->ThirdPersonArmsStaticAnimationData);
-		}
-		else
-		{
-			ThirdPersonAnimInstance->ResetToDefaultStaticAnimationData();
-		}
-	}
-	if (UIDAnimInstance_Item* FirstPersonItemAnimInstance = GetFirstPersonActiveItemAnimInstance())
-	{
-		//FirstPersonItemAnimInstance->StopAllMontages(0.0f);
-
-		if (ActiveItemData)
-		{
-			FirstPersonItemAnimInstance->SetStaticAnimationData(ActiveItemData->FirstPersonItemStaticAnimationData);
-		}
-		else
-		{
-			FirstPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
-		}
-	}
-	if (UIDAnimInstance_Item* ThirdPersonItemAnimInstance = GetThirdPersonActiveItemAnimInstance())
-	{
-		//ThirdPersonItemAnimInstance->StopAllMontages(0.0f);
-
-		if (ActiveItemData)
-		{
-			ThirdPersonItemAnimInstance->SetStaticAnimationData(ActiveItemData->ThirdPersonItemStaticAnimationData);
-		}
-		else
-		{
-			ThirdPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
-		}
-	}
 	if (GetOwnerRole() == ENetRole::ROLE_Authority)
 	{
 		TryRemoveAbility(UsePrimaryAbilityHandle);
@@ -1253,7 +1206,7 @@ float UIDASC_Character::PlayReplicatedAnimation(const FCharacterMontageData_Repl
 			}
 		}
 	}
-	else 
+	if (true)
 	{
 		if (MontageData.ThirdPersonMontage)
 		{

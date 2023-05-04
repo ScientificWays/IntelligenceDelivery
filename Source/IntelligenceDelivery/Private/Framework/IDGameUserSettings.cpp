@@ -2,6 +2,8 @@
 
 #include "Framework/IDGameUserSettings.h"
 
+#include "Framework/Types_Framework.h"
+
 UIDGameUserSettings* UIDGameUserSettings::GetIDGameUserSettings()
 {
 	return Cast<UIDGameUserSettings>(GEngine->GetGameUserSettings());
@@ -28,15 +30,15 @@ void UIDGameUserSettings::SetToDefaults()
 	{
 		AspectRatio = EAspectRatioType::Square;
 	}
-	else if (FMath::IsNearlyEqual(RealAspectRatio, 4.0 / 3.0))
+	else if (FMath::IsNearlyEqual(RealAspectRatio, 4.0 / 3.0, 0.1))
 	{
 		AspectRatio = EAspectRatioType::FourThree;
 	}
-	else if (FMath::IsNearlyEqual(RealAspectRatio, 16.0 / 9.0))
+	else if (FMath::IsNearlyEqual(RealAspectRatio, 16.0 / 9.0, 0.1))
 	{
 		AspectRatio = EAspectRatioType::SixteenNine;
 	}
-	else if (FMath::IsNearlyEqual(RealAspectRatio, 16.0 / 10.0))
+	else if (FMath::IsNearlyEqual(RealAspectRatio, 16.0 / 10.0, 0.1))
 	{
 		AspectRatio = EAspectRatioType::SixteenTen;
 	}

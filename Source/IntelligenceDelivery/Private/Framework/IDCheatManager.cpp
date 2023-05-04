@@ -2,7 +2,7 @@
 
 #include "Framework/IDCheatManager.h"
 
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/PlayableCharacter.h"

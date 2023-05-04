@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/FrameworkTypes.h"
+#include "Framework/Types_Teams.h"
 
 #include "TeamInterface.generated.h"
 

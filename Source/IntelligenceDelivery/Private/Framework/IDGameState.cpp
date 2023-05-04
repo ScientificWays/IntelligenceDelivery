@@ -515,7 +515,7 @@ APlayableCharacter* AIDGameState::GetPlayerCharacterFromRandomTeamUniqueSlot(con
 	return FilteredCharacters.Num() > 0 ? TArray_Random(FilteredCharacters) : nullptr;
 }
 
-bool AIDGameState::K2_ShowTeamBasedOcclusionOutline_Implementation(const FTeamIdentity& InObserverTeamIdentity, const FTeamIdentity& InTargetTeamIdentity, int32& OutOutlineID) const
+bool AIDGameState::K2_GetTeamBasedOcclusionOutline_Implementation(const FTeamIdentity& InObserverTeamIdentity, const FTeamIdentity& InTargetTeamIdentity, int32& OutOutlineID) const
 {
 	if (InObserverTeamIdentity.TeamName == InTargetTeamIdentity.TeamName)
 	{

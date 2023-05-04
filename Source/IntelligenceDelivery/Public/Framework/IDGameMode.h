@@ -4,10 +4,10 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/DelegateTypes.h"
-#include "Framework/FrameworkTypes.h"
+#include "Framework/Types_Framework.h"
+#include "Framework/Types_Delegates.h"
 
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/AI/Tactics/IDTacticMeta.h"
 
 #include "IDGameMode.generated.h"

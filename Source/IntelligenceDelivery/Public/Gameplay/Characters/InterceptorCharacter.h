@@ -4,7 +4,10 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Gameplay/Types_Inventory.h"
 #include "Gameplay/Characters/PlayableCharacter.h"
+
+#include "Animation/Types_Animation.h"
 
 #include "InterceptorCharacter.generated.h"
 

@@ -7,6 +7,7 @@
 
 #include "Gameplay/IDPreview.h"
 #include "Gameplay/IDBuilding.h"
+#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/IDDamageType_Melee.h"
 #include "Gameplay/IDDamageType_Bullet.h"
 #include "Gameplay/GameplayFunctionLibrary.h"

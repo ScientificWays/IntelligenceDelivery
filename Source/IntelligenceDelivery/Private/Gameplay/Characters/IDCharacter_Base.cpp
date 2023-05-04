@@ -537,6 +537,16 @@ UIDAnimInstance_ThirdPerson* AIDCharacter_Base::GetThirdPersonAnimInstance() con
 {
 	return GetThirdPersonMesh() ? Cast<UIDAnimInstance_ThirdPerson>(GetThirdPersonMesh()->GetAnimInstance()) : nullptr;
 }
+
+UIDAnimInstance_Item* AIDCharacter_Base::GetFirstPersonActiveItemAnimInstance() const
+{
+	return CharacterASC->GetFirstPersonActiveItemAnimInstance();
+}
+
+UIDAnimInstance_Item* AIDCharacter_Base::GetThirdPersonActiveItemAnimInstance() const
+{
+	return CharacterASC->GetThirdPersonActiveItemAnimInstance();
+}
 //~ End Animation
 
 //~ Begin Vehicle

@@ -1,0 +1,16 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "Types_Delegates.generated.h"
+
+UDELEGATE()
+DECLARE_DYNAMIC_DELEGATE(FDefaultCallbackSignature);
+
+UDELEGATE()
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDefaultEventSignature);
+
+UDELEGATE()
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FMovementInputEventSignature, float, InDeltaTime, float, InForwardValue, float, InRightValue);

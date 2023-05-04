@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/FrameworkTypes.h"
+#include "Gameplay/Types_Materials.h"
 
 #include "FrameworkFunctionLibrary.generated.h"
 

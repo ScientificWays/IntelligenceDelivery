@@ -5,7 +5,7 @@
 #include "Framework/IDGameState.h"
 
 #include "Gameplay/IDItem.h"
-#include "Gameplay/GameplayTypes.h"
+//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
