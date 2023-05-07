@@ -91,6 +91,36 @@ void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Bas
 	}
 }
 
+void UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(AIDCharacter_Base* InCharacter, const bool bUseHolster, const float InBlendTime, const bool bFirstPerson, const bool bThirdPerson)
+{
+	if (InCharacter == nullptr)
+	{
+		return;
+	}
+	if (bFirstPerson)
+	{
+		if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = InCharacter->GetFirstPersonAnimInstance())
+		{
+			FirstPersonAnimInstance->SetUseHolsterStaticAnimationData(bUseHolster, InBlendTime);
+		}
+		if (UIDAnimInstance_Item* FirstPersonActiveItemAnimInstance = InCharacter->GetFirstPersonActiveItemAnimInstance())
+		{
+			FirstPersonActiveItemAnimInstance->SetUseHolsterStaticAnimationData(bUseHolster, InBlendTime);
+		}
+	}
+	if (bThirdPerson)
+	{
+		if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = InCharacter->GetThirdPersonAnimInstance())
+		{
+			ThirdPersonAnimInstance->SetUseHolsterStaticAnimationData(bUseHolster, InBlendTime);
+		}
+		if (UIDAnimInstance_Item* ThirdPersonActiveItemAnimInstance = InCharacter->GetThirdPersonActiveItemAnimInstance())
+		{
+			ThirdPersonActiveItemAnimInstance->SetUseHolsterStaticAnimationData(bUseHolster, InBlendTime);
+		}
+	}
+}
+
 void UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(AIDCharacter_Base* InCharacter, const bool bUseAlternative, const float InBlendTime, const bool bFirstPerson, const bool bThirdPerson)
 {
 	if (InCharacter == nullptr)
@@ -121,15 +151,33 @@ void UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(AIDCharacter_
 	}
 }
 
-void UAnimationFunctionLibrary::ToggleCharacterEnableFirstPersonIdleAnimation(AIDCharacter_Base* InCharacter, const bool bEnableIdle)
+void UAnimationFunctionLibrary::ToggleCharacterEnableIdleAnimation(AIDCharacter_Base* InCharacter, const bool bEnable, const bool bFirstPerson, const bool bThirdPerson)
 {
 	if (InCharacter == nullptr)
 	{
 		return;
 	}
-	if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = InCharacter->GetFirstPersonAnimInstance())
+	if (bFirstPerson)
 	{
-		FirstPersonAnimInstance->SetEnableIdleAnimation(bEnableIdle);
+		if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = InCharacter->GetFirstPersonAnimInstance())
+		{
+			FirstPersonAnimInstance->SetEnableIdleAnimation(bEnable);
+		}
+		if (UIDAnimInstance_Item* FirstPersonActiveItemAnimInstance = InCharacter->GetFirstPersonActiveItemAnimInstance())
+		{
+			FirstPersonActiveItemAnimInstance->SetEnableIdleAnimation(bEnable);
+		}
+	}
+	if (bThirdPerson)
+	{
+		if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = InCharacter->GetThirdPersonAnimInstance())
+		{
+			ThirdPersonAnimInstance->SetEnableIdleAnimation(bEnable);
+		}
+		if (UIDAnimInstance_Item* ThirdPersonActiveItemAnimInstance = InCharacter->GetThirdPersonActiveItemAnimInstance())
+		{
+			ThirdPersonActiveItemAnimInstance->SetEnableIdleAnimation(bEnable);
+		}
 	}
 }
 //~ End Static

@@ -7,21 +7,11 @@ UIDAnimInstance_Item::UIDAnimInstance_Item()
 
 }
 
-//~ Begin Editor
-#if WITH_EDITOR
-void UIDAnimInstance_Item::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+//~ Begin Static
+void UIDAnimInstance_Item::SetStaticAnimationData(const FItemStaticAnimationData& InStaticAnimationData)
 {
-	Super::PostEditChangeProperty(InPropertyChangedEvent);
+	CurrentStaticAnimationData = InStaticAnimationData;
 
-	if (InPropertyChangedEvent.Property)
-	{
-		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
-
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(UIDAnimInstance_Item, DefaultStaticAnimationData))
-		{
-			ResetToDefaultStaticAnimationData();
-		}
-	}
+	K2_OnUpdateStaticAnimationData();
 }
-#endif // WITH_EDITOR
-//~ End Editor
+//~ End Static

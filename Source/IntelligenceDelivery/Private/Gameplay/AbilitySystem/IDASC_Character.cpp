@@ -292,8 +292,14 @@ void UIDASC_Character::SetInventoryDisable(const bool bNewState)
 		{
 			if (const FItemData* ActiveItemData = GetItemCacheBySlotType(ESlotType::Active).ItemData)
 			{
-				TryPlayAnimation(0, {ActiveItemData->HolsterMontageData, ActiveItemData->HolsterDuration * 0.5f, 0.0f});
+				float HolsterDuration = ActiveItemData->HolsterDuration * 0.5f;
 
+				UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, true, HolsterDuration);
+
+				if (HolsterDuration > 0.0f)
+				{
+					TryPlayAnimation(0, { ActiveItemData->HolsterMontageData, HolsterDuration, 0.0f });
+				}
 				CancelAbilities(&AbilityItemTag.GetSingleTagContainer());
 			}
 		}
@@ -896,7 +902,18 @@ bool UIDASC_Character::HolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
 	}
 	if (const FItemData* ActiveItemData = GetItemCacheBySlotType(ESlotType::Active).ItemData)
 	{
-		TryPlayAnimation(0, { ActiveItemData->HolsterMontageData, ActiveItemData->HolsterDuration, 0.0f });
+		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
+
+		check(AttributeSet);
+
+		float HolsterDuration = ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul();
+
+		UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, true, HolsterDuration);
+
+		if (HolsterDuration > 0.0f)
+		{
+			TryPlayAnimation(0, { ActiveItemData->HolsterMontageData, HolsterDuration, 0.0f });
+		}
 	}
 	ServerHolsterAndSwitchActiveItem(InSlotIndex);
 
@@ -918,18 +935,29 @@ void UIDASC_Character::ServerHolsterAndSwitchActiveItem_Implementation(int32 InS
 
 		check(AttributeSet);
 
-		TryPlayAnimation(0, { ActiveItemData->HolsterMontageData, ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul(), 0.0f });
+		float HolsterDuration = ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul();
 
-		UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul());
+		UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, true, HolsterDuration);
 
-		FTimerManager& TimerManager = GetWorld()->GetTimerManager();
+		if (HolsterDuration > 0.0f)
+		{
+			TryPlayAnimation(0, { ActiveItemData->HolsterMontageData, HolsterDuration, 0.0f });
 
-		check(!TimerManager.TimerExists(HolsterDelayHandle));
+			UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, HolsterDuration);
 
-		TimerManager.SetTimer(HolsterDelayHandle, FTimerDelegate::CreateLambda([this, InSlotIndex]
+			FTimerManager& TimerManager = GetWorld()->GetTimerManager();
+
+			check(!TimerManager.TimerExists(HolsterDelayHandle));
+
+			TimerManager.SetTimer(HolsterDelayHandle, FTimerDelegate::CreateLambda([this, InSlotIndex]
+			{
+				ServerSwitchActiveItem(InSlotIndex);
+			}), HolsterDuration, false);
+		}
+		else
 		{
 			ServerSwitchActiveItem(InSlotIndex);
-		}), ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul(), false);
+		}
 	}
 	else
 	{
@@ -985,9 +1013,14 @@ void UIDASC_Character::OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex
 
 		float EquipDuration = ActiveItemData->EquipDuration / AttributeSet->GetItemSwitchSpeedMul();
 
-		TryPlayAnimation(0, { ActiveItemData->EquipMontageData, EquipDuration, 0.0f });
+		UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, false, EquipDuration * 0.5f);
 
-		UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, EquipDuration * 0.75f);
+		if (EquipDuration > 0.0f)
+		{
+			TryPlayAnimation(0, { ActiveItemData->EquipMontageData, EquipDuration, 0.0f });
+
+			UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(this, EquipDuration * 0.75f);
+		}
 	}
 	OnSwitchActiveItemDelegate.Broadcast();
 }
@@ -1100,7 +1133,10 @@ void UIDASC_Character::DisableScopeMaterialUpdate()
 //~ Begin Animation
 void UIDASC_Character::TryPlayAnimation(int32 InSlotIndex, const FCharacterMontageData_Replicated& InReplicatedData)
 {
-	MulticastPlayAnimation(InSlotIndex, InReplicatedData);
+	if (InReplicatedData.TimeMul != 0.0f)
+	{
+		MulticastPlayAnimation(InSlotIndex, InReplicatedData);
+	}
 }
 
 void UIDASC_Character::TryStopActiveAnimation(int32 InSlotIndex, float InBlendOutTime)
