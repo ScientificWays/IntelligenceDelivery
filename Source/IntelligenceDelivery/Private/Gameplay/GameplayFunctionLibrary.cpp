@@ -684,7 +684,7 @@ TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTar
 
 				UKismetSystemLibrary::LineTraceSingle(InWorldContextObject, InLocation, SampleLocation, TraceTypeQuery_Interact, false, {}, InTraceDebugData.DrawDebugType, CheckHitResult, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
 
-				if (CheckHitResult.GetActor() == SampleActor)
+				if (CheckHitResult.GetActor() == nullptr || CheckHitResult.GetActor() == SampleActor)
 				{
 					OutInterface = TargetInteractInterface;
 
