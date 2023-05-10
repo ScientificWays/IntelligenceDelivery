@@ -29,5 +29,8 @@ public:
 
 	UFUNCTION(Category = "Static", BlueprintCallable, BlueprintCosmetic)
 	static void ToggleCharacterEnableIdleAnimation(class AIDCharacter_Base* InCharacter, const bool bEnable, const bool bFirstPerson = true, const bool bThirdPerson = true);
+	
+	UFUNCTION(Category = "Static", BlueprintCallable, BlueprintCosmetic)
+	static void ToggleCharacterHideUpperBody(class AIDCharacter_Base* InCharacter, const bool bHide);
 //~ End Static
 };

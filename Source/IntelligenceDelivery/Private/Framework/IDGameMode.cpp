@@ -52,6 +52,9 @@ AIDGameMode::AIDGameMode()
 	bDelayedGameStart = false;
 	bGameHasStarted = false;
 
+	bDisableBlueprintCharacterSpawn_PlayerCharacters = false;
+	bDisableBlueprintCharacterSpawn_NonPlayerCharacters = false;
+
 	MaxNPCs = 30;
 
 	NPCSpawnLimitShortPeriod = 10;
@@ -65,6 +68,8 @@ AIDGameMode::AIDGameMode()
 		{ELoudEventType::VehicleBump, 0.2f},
 		{ELoudEventType::Environment, 0.5f}
 	};
+
+	bAIDisabled = false;
 }
 
 //~ Begin Editor
@@ -341,6 +346,17 @@ void AIDGameMode::RespawnTeamUniqueSlotPlayerCharacters(const FName& InTeamName,
 			}
 		}
 	}
+}
+
+APlayableCharacter* AIDGameMode::K2_SpawnNewPlayerCharacter(const TSubclassOf<APlayableCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName, const bool bOverrideTransform, FVector InOverrideLocation, FRotator InOverrideRotation)
+{
+	if (bDisableBlueprintCharacterSpawn_PlayerCharacters)
+	{
+		UE_LOG(LogServer, Log, TEXT("K2_SpawnNewPlayerCharacter() suppressed (bDisableBlueprintCharacterSpawn_PlayerCharacters == true)"));
+
+		return nullptr;
+	}
+	return SpawnNewPlayerCharacter(InPlayerCharacterClass, InTeamIdentity, InOverrideBotName, bOverrideTransform, InOverrideLocation, InOverrideRotation);
 }
 
 APlayableCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlayableCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName, const bool bOverrideTransform, FVector InOverrideLocation, FRotator InOverrideRotation)
@@ -847,6 +863,12 @@ void AIDGameMode::HandlePlayerCharacterDie(APlayableCharacter* InPlayerCharacter
 		}
 	}
 }
+
+void AIDGameMode::DisableBlueprintCharacterSpawn(bool bPlayerCharacters, bool bNonPlayerCharacters)
+{
+	bDisableBlueprintCharacterSpawn_PlayerCharacters = bPlayerCharacters;
+	bDisableBlueprintCharacterSpawn_NonPlayerCharacters = bNonPlayerCharacters;
+}
 //~ End Characters
 
 //~ Begin Items
@@ -884,6 +906,17 @@ bool AIDGameMode::K2_CanCharacterUseSupplyBag_Implementation(AIDCharacter_Base* 
 //~ End Items
 
 //~ Begin NPCs
+bool AIDGameMode::K2_SpawnNPC(const FName& InNPCType, const FVector& InLocation, const FRotator& InRotation)
+{
+	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
+	{
+		UE_LOG(LogServer, Log, TEXT("K2_SpawnNPC() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
+
+		return nullptr;
+	}
+	return SpawnNPC(InNPCType, InLocation, InRotation);
+}
+
 bool AIDGameMode::SpawnNPC(const FName& InNPCType, const FVector& InLocation, const FRotator& InRotation)
 {
 	if (NPCSet.Num() == MaxNPCs)
@@ -920,13 +953,24 @@ bool AIDGameMode::SpawnNPC(const FName& InNPCType, const FVector& InLocation, co
 	}
 }
 
-void AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints)
+int32 AIDGameMode::K2_SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints)
+{
+	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
+	{
+		UE_LOG(LogServer, Log, TEXT("K2_SpawnNPCSquad() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
+
+		return 0;
+	}
+	return SpawnNPCSquad(InNPCType, InSquadSize, InSpawnPointFilterTags, InMaxSpawnPoints);
+}
+
+int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints)
 {
 	if (InNPCType.IsNone())
 	{
 		UE_LOG(LogAnalyst, Error, TEXT("SpawnNPCSquad() NPC type is none!"));
 
-		return;
+		return 0;
 	}
 	TArray<AMappingActor_Base*> EnabledSpawnActorArray;
 
@@ -936,7 +980,7 @@ void AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize,
 	{
 		UE_LOG(LogServer, Warning, TEXT("SpawnNPCSquad() no AMapPointSpawn actors found at all!"));
 
-		return;
+		return 0;
 	}
 	TArray<AMappingActor_Base*> SquadPointSpawnArray;
 
@@ -957,7 +1001,7 @@ void AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize,
 	{
 		UE_LOG(LogServer, Warning, TEXT("SpawnNPCSquad() no AMapPointSpawn actors for NPC type %s found!"), *InNPCType.ToString());
 
-		return;
+		return 0;
 	}
 	TArray<AMappingActor_Base*> FilteredSquadSpawnPoints = K2_FilterSquadSpawnPoints(InNPCType, SquadPointSpawnArray);
 
@@ -965,20 +1009,25 @@ void AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize,
 	{
 		UE_LOG(LogServer, Warning, TEXT("SpawnNPCSquad() no AMapPointSpawn actors after filtering!"));
 
-		return;
+		return 0;
 	}
+	int32 SpawnedNum = 0;
+
 	for (int32 SampleIndex = 0; SampleIndex < InSquadSize; ++SampleIndex)
 	{
 		AMappingActor_Base* SampleSpawnPoint = SquadPointSpawnArray[SampleIndex % SquadPointSpawnArray.Num()];
 
-		SpawnNPC(InNPCType, SampleSpawnPoint->GetActorLocation(), SampleSpawnPoint->GetActorRotation());
-
+		if (SpawnNPC(InNPCType, SampleSpawnPoint->GetActorLocation(), SampleSpawnPoint->GetActorRotation()))
+		{
+			++SpawnedNum;
+		}
 		if (NPCSet.Num() == MaxNPCs)
 		{
 			break;
 		}
 		check(NPCSet.Num() < MaxNPCs);
 	}
+	return SpawnedNum;
 }
 
 void AIDGameMode::BeginForcedNPCAssault()

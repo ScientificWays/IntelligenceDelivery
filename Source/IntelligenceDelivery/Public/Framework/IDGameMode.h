@@ -118,7 +118,8 @@ public:
 	UFUNCTION(Category = "Spawning", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", Keywords = "create"))
 	void RespawnTeamUniqueSlotPlayerCharacters(const FName& InTeamName, const bool bDeadOnly = false);
 	
-	UFUNCTION(Category = "Spawning", BlueprintCallable, meta = (AutoCreateRefTerm = "InPlayerCharacterClass, InTeamIdentity", Keywords = "create"))
+	UFUNCTION(Category = "Spawning", BlueprintCallable, meta = (DisplayName = "SpawnNewPlayerCharacter", AutoCreateRefTerm = "InPlayerCharacterClass, InTeamIdentity", Keywords = "create"))
+	class APlayableCharacter* K2_SpawnNewPlayerCharacter(const TSubclassOf<APlayableCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
 	class APlayableCharacter* SpawnNewPlayerCharacter(const TSubclassOf<APlayableCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
 	
 protected:
@@ -151,6 +152,17 @@ protected:
 	
 	UPROPERTY(Category = "Spawning", BlueprintReadOnly)
 	TMap<AController*, FTimerHandle> RespawnDelayHandleMap;
+	
+	UFUNCTION(Exec, Category = "Spawning | Debug", BlueprintCallable)
+	void DisableBlueprintCharacterSpawn(bool bPlayerCharacters, bool bNonPlayerCharacters);
+
+protected:
+
+	UPROPERTY(Category = "Spawning | Debug", EditDefaultsOnly)
+	bool bDisableBlueprintCharacterSpawn_PlayerCharacters;
+
+	UPROPERTY(Category = "Spawning | Debug", EditDefaultsOnly)
+	bool bDisableBlueprintCharacterSpawn_NonPlayerCharacters;
 //~ End Spawning
 
 //~ Begin Teams
@@ -244,11 +256,13 @@ public:
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	int32 GetRegisteredNPCNum() const { return NPCSet.Num(); }
 
-	UFUNCTION(Category = "NPCs", BlueprintCallable)
+	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPC"))
+	bool K2_SpawnNPC(const FName& InNPCType, const FVector& InLocation, const FRotator& InRotation);
 	bool SpawnNPC(const FName& InNPCType, const FVector& InLocation, const FRotator& InRotation);
 	
-	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (AutoCreateRefTerm = "InNPCType"))
-	void SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints = 10);
+	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPCSquad", AutoCreateRefTerm = "InNPCType"))
+	int32 K2_SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints = 10);
+	int32 SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints = 10);
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	bool IsNPCAssaultForced() const { return bNPCAssaultForced; }
@@ -368,7 +382,7 @@ public:
 		return bAIDisabled;
 	}
 
-	UFUNCTION(Exec, Category = "AI", BlueprintCallable)
+	UFUNCTION(Exec, Category = "AI | Debug", BlueprintCallable)
 	void SetAIDisabled(bool bDisabled);
 
 	UFUNCTION(Category = "AI", BlueprintCallable)
@@ -376,7 +390,7 @@ public:
 
 protected:
 
-	UPROPERTY(Category = "AI", EditDefaultsOnly)
+	UPROPERTY(Category = "AI | Debug", EditDefaultsOnly)
 	bool bAIDisabled;
 
 	UPROPERTY(Category = "AI", EditDefaultsOnly)

@@ -18,6 +18,7 @@
 #include "Gameplay/Characters/FirstPersonSpringArmComponent.h"
 
 #include "Animation/IDAnimInstance_FirstPerson.h"
+#include "Animation/IDAnimInstance_ThirdPerson.h"
 
 //#include "Assets/MapDataAsset.h"
 
@@ -63,9 +64,17 @@ APlayableCharacter::APlayableCharacter(const FObjectInitializer& InObjectInitial
 	FirstPersonMesh->SetOnlyOwnerSee(true);
 	FirstPersonMesh->bCastDynamicShadow = false;
 	FirstPersonMesh->CastShadow = false;
-	FirstPersonMesh->SetRelativeLocation(FVector(0.0f, 0.0f, 0.0f));
-	FirstPersonMesh->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f));
+	FirstPersonMesh->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, 0.0f), FRotator(0.0f, -90.0f, 0.0f));
 	FirstPersonMesh->SetupAttachment(FirstPersonSpringArm);
+
+	FirstPersonLegsMesh = CreateDefaultSubobject<UFirstPersonMeshComponent>(TEXT("FirstPersonLegsMesh"));
+	FirstPersonLegsMesh->SetOnlyOwnerSee(true);
+	FirstPersonLegsMesh->bCastDynamicShadow = false;
+	FirstPersonLegsMesh->CastShadow = false;
+	FirstPersonLegsMesh->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, 0.0f), FRotator(0.0f, -90.0f, 0.0f));
+	FirstPersonLegsMesh->SetupAttachment(GetCapsuleComponent());
+
+	FirstPersonLegsOffset = FVector(-32.0f, 0.0f, 0.0f);
 
 	FlashlightComponent = CreateDefaultSubobject<USpotLightComponent>(TEXT("FlashlightComponent"));
 	FlashlightComponent->SetVisibility(false);
@@ -173,6 +182,10 @@ void APlayableCharacter::PostInitializeComponents() // AActor
 	if (ForcedOutlinePostProcessMaterial)
 	{
 		CameraComponent->PostProcessSettings.AddBlendable(ForcedOutlinePostProcessMaterial.Get(), 1.0f);
+	}
+	if (UIDAnimInstance_ThirdPerson* FirstPersonLegsAnimInstance = GetFirstPersonLegsAnimInstance())
+	{
+		FirstPersonLegsAnimInstance->SetHideUpperBody(true);
 	}
 	CharacterASC->RegisterGameplayTagEvent(FGameplayTag::RequestGameplayTag(FName("State.Aiming")), EGameplayTagEventType::NewOrRemoved).AddUObject<UFirstPersonSpringArmComponent>(FirstPersonSpringArm, &UFirstPersonSpringArmComponent::OnAimingTagChanged);
 }
@@ -330,19 +343,29 @@ void APlayableCharacter::BecomeViewTarget(APlayerController* InPlayerController)
 	{
 		LocalViewingPlayerController = Cast<AIDPlayerController>(InPlayerController);
 	}
-	check(CharacterASC);
+	check(GetThirdPersonMesh());
+	GetThirdPersonMesh()->AddRelativeLocation(FirstPersonLegsOffset);
 
+	check(FirstPersonLegsMesh);
+	FirstPersonLegsMesh->AddRelativeLocation(FirstPersonLegsOffset);
+
+	check(CharacterASC);
 	CharacterASC->NotifyBecomeViewTarget(InPlayerController);
 }
 
 void APlayableCharacter::EndViewTarget(APlayerController* InPlayerController) // AActor
 {
-	check(CharacterASC);
-
 	if (InPlayerController == LocalViewingPlayerController)
 	{
 		LocalViewingPlayerController = nullptr;
 	}
+	check(GetThirdPersonMesh());
+	GetThirdPersonMesh()->AddRelativeLocation(-FirstPersonLegsOffset);
+
+	check(FirstPersonLegsMesh);
+	FirstPersonLegsMesh->AddRelativeLocation(-FirstPersonLegsOffset);
+
+	check(CharacterASC);
 	CharacterASC->NotifyEndViewTarget(InPlayerController);
 
 	Super::EndViewTarget(InPlayerController);
@@ -742,6 +765,13 @@ void APlayableCharacter::SetSkinType(ECharacterSkinType InType)
 	}
 }
 //~ End Skin
+
+//~ Begin Animation
+UIDAnimInstance_ThirdPerson* APlayableCharacter::GetFirstPersonLegsAnimInstance() const
+{
+	return GetFirstPersonLegsMesh() ? Cast<UIDAnimInstance_ThirdPerson>(GetFirstPersonLegsMesh()->GetAnimInstance()) : nullptr;
+}
+//~ Begin Animation
 
 //~ Begin AI
 //~ End AI

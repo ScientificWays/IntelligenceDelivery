@@ -180,4 +180,16 @@ void UAnimationFunctionLibrary::ToggleCharacterEnableIdleAnimation(AIDCharacter_
 		}
 	}
 }
+
+void UAnimationFunctionLibrary::ToggleCharacterHideUpperBody(AIDCharacter_Base* InCharacter, const bool bHide)
+{
+	if (InCharacter == nullptr)
+	{
+		return;
+	}
+	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = InCharacter->GetThirdPersonAnimInstance())
+	{
+		ThirdPersonAnimInstance->SetHideUpperBody(bHide);
+	}
+}
 //~ End Static
