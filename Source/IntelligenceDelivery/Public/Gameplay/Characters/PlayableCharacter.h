@@ -214,22 +214,33 @@ protected:
 	UPROPERTY(Category = "Jump | Land", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
 	float LandShakeMaxScale;
 //~ End Jump
-
-//~ Begin Skin
-public:
-	virtual void SetSkinType(ECharacterSkinType InType) override;
-//~ End Skin
-
+	
 //~ Begin Meshes
+public:
+
+	UFUNCTION(Category = "Meshes", BlueprintCallable)
+	virtual USkeletalMeshComponent* GetFirstPersonLegsMesh() const { return FirstPersonLegsMesh; }
+
 protected:
 	class UFirstPersonMeshComponent* GetFirstPersonMesh() const override { return FirstPersonMesh; } // AIDCharacter_Base
+	
+	UPROPERTY(Category = "Meshes", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<class UFirstPersonSpringArmComponent> FirstPersonSpringArm;
 
 	UPROPERTY(Category = "Meshes", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UFirstPersonMeshComponent> FirstPersonMesh;
 
 	UPROPERTY(Category = "Meshes", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<class UFirstPersonSpringArmComponent> FirstPersonSpringArm;
+	TObjectPtr<USkeletalMeshComponent> FirstPersonLegsMesh;
+
+	UPROPERTY(Category = "Meshes", EditDefaultsOnly, BlueprintReadOnly)
+	FVector FirstPersonLegsOffset;
 //~ End Meshes
+
+//~ Begin Skin
+public:
+	virtual void SetSkinType(ECharacterSkinType InType) override;
+//~ End Skin
 
 //~ Begin AI
 public:
@@ -398,6 +409,11 @@ protected:
 //~ End Incap
 	
 //~ Begin Animation
+public:
+
+	UFUNCTION(Category = "Animation", BlueprintCallable)
+	class UIDAnimInstance_ThirdPerson* GetFirstPersonLegsAnimInstance() const;
+
 protected:
 
 	UPROPERTY(Category = "Animation", EditAnywhere, BlueprintReadOnly)

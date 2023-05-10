@@ -89,7 +89,12 @@ void UIDCheatManager::Spawn(FString InTypeString, FString InNameString, FString 
 					return;
 				}
 			}
-			if (CharacterType == TEXT("Player"))
+			if (CharacterType == TEXT("Player")
+				|| CharacterType == TEXT("PC")
+				|| CharacterType == TEXT("Playable")
+				|| CharacterType == TEXT("PlayableCharacter")
+				|| CharacterType == TEXT("Agent")
+				|| CharacterType == TEXT("Interceptor"))
 			{
 				if (const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable)
 				{
@@ -103,7 +108,9 @@ void UIDCheatManager::Spawn(FString InTypeString, FString InNameString, FString 
 					}
 				}
 			}
-			else if (CharacterType == TEXT("NPC"))
+			else if (CharacterType == TEXT("NPC")
+				|| CharacterType == TEXT("NonPlayable")
+				|| CharacterType == TEXT("NonPlayableCharacter"))
 			{
 				if (const UDataTable* NPCTypeDataTable = IDGameState->GetClassData().NPCTypeDataTable)
 				{

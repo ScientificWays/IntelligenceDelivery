@@ -4,7 +4,7 @@
 
 UIDAnimInstance_ThirdPerson::UIDAnimInstance_ThirdPerson()
 {
-
+	bHideUpperBody = false;
 }
 
 //~ Begin Static
@@ -13,5 +13,12 @@ void UIDAnimInstance_ThirdPerson::SetStaticAnimationData(const FThirdPersonStati
 	CurrentStaticAnimationData = InStaticAnimationData;
 
 	K2_OnUpdateStaticAnimationData();
+}
+
+void UIDAnimInstance_ThirdPerson::SetHideUpperBody(const bool bHide)
+{
+	bHideUpperBody = bHide;
+
+	K2_OnUpdateHideUpperBody();
 }
 //~ End Static

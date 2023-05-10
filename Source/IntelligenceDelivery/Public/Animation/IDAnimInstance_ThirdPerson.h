@@ -24,6 +24,10 @@ public:
 public:
 	virtual void ResetToDefaultStaticAnimationData() override { SetStaticAnimationData(DefaultStaticAnimationData); }
 	void SetStaticAnimationData(const FThirdPersonStaticAnimationData& InStaticAnimationData);
+	void SetHideUpperBody(const bool bHide);
+	
+	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateHideUpperBody"))
+	void K2_OnUpdateHideUpperBody();
 	
 protected:
 
@@ -32,5 +36,8 @@ protected:
 
 	UPROPERTY(Category = "Static", EditAnywhere, BlueprintReadOnly)
 	FThirdPersonStaticAnimationData DefaultStaticAnimationData;
+	
+	UPROPERTY(Category = "Static", EditAnywhere, BlueprintReadOnly)
+	bool bHideUpperBody;
 //~ End Static
 };
