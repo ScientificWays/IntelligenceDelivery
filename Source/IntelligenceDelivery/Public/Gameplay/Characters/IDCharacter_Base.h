@@ -166,10 +166,10 @@ protected:
 protected:
 	FScriptDelegate SpawnDropItemScriptDelegate;
 	
-	UFUNCTION(Category = "AbilitySystem", BlueprintNativeEvent, meta = (DisplayName = "OnPickupItem"))
+	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnPickupItem"))
 	void K2_OnPickupItem(const FInventoryItem& InItem);
 
-	UFUNCTION(Category = "AbilitySystem", BlueprintNativeEvent, meta = (DisplayName = "OnDropItem"))
+	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnDropItem"))
 	void K2_OnDropItem(const FInventoryItem& InItem);
 //~ End Inventory
 

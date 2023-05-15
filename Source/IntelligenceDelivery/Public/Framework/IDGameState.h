@@ -120,7 +120,7 @@ protected:
 	UFUNCTION()
 	virtual void OnRep_TeamDataArray();
 //~ End Teams
-	
+
 //~ Begin Flashlight
 public:
 

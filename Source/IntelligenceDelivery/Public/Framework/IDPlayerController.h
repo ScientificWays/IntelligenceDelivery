@@ -255,25 +255,25 @@ protected:
 //~ Begin ClassSelect
 public:
 	
-	UFUNCTION(Category = ClassSelect, BlueprintCallable)
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable)
 	const TArray<FName>& GetClassSelectArray() const;
 	
-	UFUNCTION(Category = ClassSelect, BlueprintCallable)
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable)
 	void SetClassSelectArray(const TArray<FName>& InArray);
 	
-	UFUNCTION(Category = ClassSelect, BlueprintCallable)
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable)
 	TSubclassOf<class APlayableCharacter> GetSelectedCharacterClass_RespawnOverride() const;
 	
-	UFUNCTION(Category = ClassSelect, BlueprintCallable)
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable)
 	void SetSelectedCharacterClass_RespawnOverride(TSubclassOf<class APlayableCharacter> InClass);
 	
-	UFUNCTION(Category = ClassSelect, BlueprintCallable)
+	UFUNCTION(Exec, Category = "ClassSelect", BlueprintCallable)
 	void TryRespawnAsClass(const FName& InClassName);
 	
-	UFUNCTION(Category = ClassSelect, BlueprintCallable)
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable)
 	bool TrySelectClass(int32 InIndex);
 	
-	UPROPERTY(Category = ClassSelect, BlueprintAssignable)
+	UPROPERTY(Category = "ClassSelect", BlueprintAssignable)
 	FDefaultEventSignature OnClassSelectArrayChanged;
 
 protected:

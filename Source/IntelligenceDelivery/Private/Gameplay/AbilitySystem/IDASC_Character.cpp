@@ -470,7 +470,7 @@ bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem)
 
 	if (!NewItemData)
 	{
-		UE_LOG(LogServer, Error, TEXT("%s TryPickUpItem() invalid item name"), *GetName());
+		UE_LOG(LogServer, Error, TEXT("%s TryGiveItem() invalid item name"), *GetName());
 
 		return false;
 	}

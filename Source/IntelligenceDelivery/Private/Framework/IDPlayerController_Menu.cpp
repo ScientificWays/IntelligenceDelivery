@@ -44,6 +44,10 @@ void AIDPlayerController_Menu::SetPlayer(UPlayer* InPlayer) // APlayerController
 	check(IDLocalPlayer);
 
 	IDLocalPlayer->UpdateWidgetSet(false);
+
+	IDLocalPlayer->LoadPlayerMappedInputs();
+
+	IDLocalPlayer->ApplyPlayerMappedInputs();
 }
 //~ End Player
 

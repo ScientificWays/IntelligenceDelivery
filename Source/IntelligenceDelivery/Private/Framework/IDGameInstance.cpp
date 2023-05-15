@@ -12,13 +12,14 @@
 
 UIDGameInstance::UIDGameInstance()
 {
+//~ Begin Session
 	OnCreateSessionCompleteDelegate = FOnCreateSessionCompleteDelegate::CreateUObject(this, &UIDGameInstance::OnCreateSessionComplete);
 
 	OnStartSessionCompleteDelegate = FOnStartSessionCompleteDelegate::CreateUObject(this, &UIDGameInstance::OnStartSessionComplete);
-
 	OnFindSessionsCompleteDelegate = FOnFindSessionsCompleteDelegate::CreateUObject(this, &UIDGameInstance::OnFindSessionsComplete);
 
 	OnSessionUserInviteAcceptedDelegate = FOnSessionUserInviteAcceptedDelegate::CreateUObject(this, &UIDGameInstance::OnSessionUserInviteAccepted);
+//~ End Session
 }
 
 void UIDGameInstance::Init()
