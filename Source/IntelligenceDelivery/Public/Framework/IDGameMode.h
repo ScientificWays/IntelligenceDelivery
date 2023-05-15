@@ -105,14 +105,14 @@ protected:
 	
 //~ Begin Spawning
 public:
-
+	
 	UFUNCTION(Category = "Spawning", BlueprintCallable)
 	bool TryRespawnPlayer(AController* InController);
 	
 	UFUNCTION(Category = "Spawning", BlueprintCallable)
 	void TryRespawnAllPlayerCharacters(const bool bDeadOnly = false);
 	
-	UFUNCTION(Category = "Spawning", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", Keywords = "create"))
+	UFUNCTION(Exec, Category = "Spawning", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", Keywords = "create"))
 	void RespawnTeamPlayerCharacters(const FName& InTeamName, const bool bDeadOnly = false);
 	
 	UFUNCTION(Category = "Spawning", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", Keywords = "create"))
@@ -221,7 +221,7 @@ public:
 	UFUNCTION(Category = "Characters", BlueprintCallable)
 	void ReviveIncappedPlayerCharacters();
 	
-	UFUNCTION(Category = "Characters", BlueprintCallable)
+	UFUNCTION(Exec, Category = "Characters", BlueprintCallable)
 	void UnGhostAllPlayerCharacters(const bool bBotsOnly);
 
 	UFUNCTION(Category = "Characters", BlueprintCallable)

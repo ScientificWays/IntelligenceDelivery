@@ -8,6 +8,7 @@
 #include "Framework/IDPlayerState.h"
 #include "Framework/IDPlayerController.h"
 
+#include "Gameplay/Types_NPC.h"
 #include "Gameplay/IDVehicle.h"
 #include "Gameplay/AI/IDCrowdManager.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
@@ -230,6 +231,85 @@ void APlayableCharacter::Destroyed() // AActor
 	Super::Destroyed();
 }
 //~ End Initialize
+
+//~ Begin Commands
+void APlayableCharacter::Give(FName InItemName)
+{
+	CharacterASC->ServerTryGiveItem({ InItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, InItemName) });
+}
+
+void APlayableCharacter::Spawn(FName InCharacterType, FName InClassName, FName InCharacterTeam)
+{
+	if (IDGameMode == nullptr)
+	{
+		return;
+	}
+	FVector SpawnLocation = FVector::ZeroVector;
+
+	FHitResult TraceHitResult;
+
+	FVector TraceStart, TraceEnd;
+
+	FRotator PawnRotation;
+
+	GetActorEyesViewPoint(TraceStart, PawnRotation);
+
+	TraceEnd = TraceStart + (PawnRotation.Vector() * 1000.0f);
+
+	TArray<AActor*> TraceFilter = { this };
+
+	EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::ForDuration;
+
+	if (UKismetSystemLibrary::CapsuleTraceSingle(this, TraceStart, TraceEnd, 34.0f, 90.0f, ETraceTypeQuery::TraceTypeQuery1, false, TraceFilter, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Blue, FLinearColor::Red, 10.0f))
+	{
+		SpawnLocation = TraceHitResult.Location;
+	}
+	else
+	{
+		return;
+	}
+	if (InCharacterType == TEXT("Player")
+		|| InCharacterType == TEXT("PC")
+		|| InCharacterType == TEXT("Playable")
+		|| InCharacterType == TEXT("PlayableCharacter")
+		|| InCharacterType == TEXT("Agent")
+		|| InCharacterType == TEXT("Interceptor"))
+	{
+		if (const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable)
+		{
+			const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InClassName, FString());
+
+			APlayableCharacter* SpawnedCharacter = IDGameMode->SpawnNewPlayerCharacter(ClassData->PlayerCharacterClass, InCharacterTeam.IsNone() ? FDefaultTeams::None : InCharacterTeam, FString(), true, SpawnLocation, FRotator::ZeroRotator);
+
+			if (SpawnedCharacter->IsInGhostMode())
+			{
+				SpawnedCharacter->SetGhostMode(false);
+			}
+		}
+	}
+	else if (InCharacterType == TEXT("NPC")
+		|| InCharacterType == TEXT("NonPlayable")
+		|| InCharacterType == TEXT("NonPlayableCharacter"))
+	{
+		if (const UDataTable* NPCTypeDataTable = IDGameState->GetClassData().NPCTypeDataTable)
+		{
+			if (const FNPCTypeData* NPCData = NPCTypeDataTable->FindRow<FNPCTypeData>(InClassName, FString()))
+			{
+				IDGameMode->SpawnNPC(InClassName, SpawnLocation, FRotator::ZeroRotator);
+			}
+		}
+	}
+}
+
+void APlayableCharacter::SpawnSquad(FName InSquadType, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints)
+{
+	if (IDGameMode == nullptr)
+	{
+		return;
+	}
+	IDGameMode->SpawnNPCSquad(InSquadType, InSquadSize, { InSpawnPointTag }, InMaxSpawnPoints);
+}
+//~ End Commands
 
 //~ Begin Interact
 void APlayableCharacter::SetInteractData(const FInteractData& InInteractData)

@@ -37,6 +37,19 @@ protected:
 	virtual void Tick(float InDeltaTime) override; // AActor
 	virtual void Destroyed() override; // AActor
 //~ End Initialize
+
+//~ Begin Commands
+public:
+
+	UFUNCTION(Exec)
+	void Give(FName InItemName);
+	
+	UFUNCTION(Exec)
+	void Spawn(FName InCharacterType, FName InClassName, FName InTeam);
+	
+	UFUNCTION(Exec)
+	void SpawnSquad(FName InSquadType, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints);
+//~ End Commands
 	
 //~ Begin Interact
 public:

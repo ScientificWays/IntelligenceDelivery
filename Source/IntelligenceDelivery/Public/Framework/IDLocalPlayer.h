@@ -25,6 +25,7 @@ protected:
 	virtual void PlayerAdded(UGameViewportClient* InViewportClient, int32 InControllerID) override; // Initialize
 	virtual void PlayerAdded(UGameViewportClient* InViewportClient, FPlatformUserId InUserId) override; // Initialize
 	virtual bool SpawnPlayActor(const FString& URL, FString& OutError, UWorld* InWorld) override; // Initialize
+	virtual void PostPlayerAdded();
 //~ End Initialize
 	
 //~ Begin UI
@@ -100,11 +101,44 @@ protected:
 	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
 	TObjectPtr<class UIDHUDWidget> HUDWidget;
 //~ End UI
+	
+//~ Begin Input
+public:
+	
+	UFUNCTION(Category = "Input", BlueprintCallable)
+	const TMap<FName, FKey> GetPlayerMappedInputs() { return PlayerMappedInputs; }
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, meta = (AutoCreateRefTerm = "InName, InKey"))
+	void AddPlayerMappedInput(const FName& InName, const FKey& InKey);
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, meta = (AutoCreateRefTerm = "InName"))
+	void RemovePlayerMappedInput(const FName& InName);
+	
+	UFUNCTION(Category = "Input", BlueprintCallable)
+	void RemoveAllPlayerMappedInputs();
+	
+	UFUNCTION(Category = "Input", BlueprintCallable)
+	bool LoadPlayerMappedInputs();
+	
+	UFUNCTION(Category = "Input", BlueprintCallable)
+	bool SavePlayerMappedInputs();
+	
+	UFUNCTION(Category = "Input", BlueprintCallable)
+	bool ApplyPlayerMappedInputs();
+
+protected:
+	
+	UPROPERTY()
+	TMap<FName, FKey> PlayerMappedInputs;
+	
+	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	FString PlayerMappedInputsSlotName;
+//~ End Input
 
 //~ Begin Cached
 protected:
 	
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	UPROPERTY()
 	TObjectPtr<class UIDGameInstance> IDGameInstance;
 //~ End Cached
 };

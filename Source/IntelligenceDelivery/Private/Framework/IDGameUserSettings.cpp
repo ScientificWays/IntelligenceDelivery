@@ -11,7 +11,7 @@ UIDGameUserSettings* UIDGameUserSettings::GetIDGameUserSettings()
 
 UIDGameUserSettings::UIDGameUserSettings()
 {
-
+	
 }
 
 //~ Begin General

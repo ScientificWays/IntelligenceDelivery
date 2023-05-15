@@ -5,6 +5,7 @@
 #include "Gameplay/AI/IDAIFunctionLibrary.h"
 
 #include "Framework/IDGameState.h"
+#include "Framework/Types_Teams.h"
 
 UBTS_FindBestNinjaTarget::UBTS_FindBestNinjaTarget()
 {

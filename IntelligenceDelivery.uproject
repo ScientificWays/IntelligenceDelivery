@@ -15,7 +15,8 @@
 				"UMG",
 				"NavigationSystem",
 				"ChaosVehicles",
-				"DeveloperSettings"
+				"DeveloperSettings",
+				"EnhancedInput"
 			]
 		},
 		{

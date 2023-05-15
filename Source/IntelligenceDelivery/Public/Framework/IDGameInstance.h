@@ -26,62 +26,65 @@ public:
 
 	UIDGameInstance();
 
-	//~ Begin UGameInstance Interface
-	virtual void Init() override;
-	virtual void Shutdown() override;
-	//~ End UGameInstance Interface
+//~ Begin Initialize
+protected:
+	virtual void Init() override; // UGameInstance
+	virtual void Shutdown() override; // UGameInstance
+//~ End Initialize
 
-	UFUNCTION(BlueprintCallable)
+//~ Begin Session
+public:
+
+	UFUNCTION(Category = "Session", BlueprintCallable)
 	void CreateSession(APlayerController* InPlayerController, int32 PublicConnections = 100, int32 PrivateConnections = 0, bool bUseLAN = false, bool bDedicatedServer = false, bool bAllowInvites = true, bool bAllowJoinInProgress = true, bool bIsDedicatedServer = false, bool bUsesPresence = true, bool bAllowJoinViaPresence = true, bool bAllowJoinViaPresenceFriendsOnly = false, bool bAntiCheatProtected = false, bool bUsesStats = false, bool bShouldAdvertise = true);
 
+protected:
 	void OnCreateSessionComplete(FName SessionName, bool bWasSuccessful);
-
 	void OnStartSessionComplete(FName SessionName, bool bWasSuccessful);
 
-	UFUNCTION(BlueprintImplementableEvent, meta = (DisplayName = "CreateSessionCallback"))
+	UFUNCTION(Category = "Session", BlueprintImplementableEvent, meta = (DisplayName = "CreateSessionCallback"))
 	void K2_CreateSessionCallback(const FString& InOwningUserName, bool bWasSuccessful);
 
 	FOnCreateSessionCompleteDelegate OnCreateSessionCompleteDelegate;
-
 	FOnStartSessionCompleteDelegate OnStartSessionCompleteDelegate;
 
 	FDelegateHandle OnCreateSessionCompleteDelegateHandle;
-
 	FDelegateHandle OnStartSessionCompleteDelegateHandle;
 
+public:
+
 	// Searches for advertised sessions with the default online subsystem and includes an array of filters
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(Category = "Session", BlueprintCallable)
 	void FindSessions(APlayerController* InPlayerController, int32 InMaxResults = 100, bool bUseLAN = false, bool bUsePresence = true, bool bEmptyServersOnly = false, bool bNonEmptyServersOnly = false, bool bSecureServersOnly = false, int32 InMinSlotsAvailable = 0);
 
+protected:
 	// Internal callback when the session search completes, calls out to the public success/failure callbacks
 	void OnFindSessionsComplete(bool bWasSuccessful);
 
-	UFUNCTION(BlueprintImplementableEvent, meta = (DisplayName = "FindSessionsCallback"))
+	UFUNCTION(Category = "Session", BlueprintImplementableEvent, meta = (DisplayName = "FindSessionsCallback"))
 	void K2_FindSessionsCallback(const TArray<FBlueprintSessionResult>& InFindResult);
 
 	bool bRunSecondSearch;
-
 	bool bIsOnSecondSearch;
 
 	// Object to track search results
 	TSharedPtr<FOnlineSessionSearch> SearchObject;
-
 	TSharedPtr<FOnlineSessionSearch> SearchObjectDedicated;
 
 	FOnFindSessionsCompleteDelegate OnFindSessionsCompleteDelegate;
-
 	FDelegateHandle OnFindSessionsCompleteDelegateHandle;
 
 	void OnSessionUserInviteAccepted(const bool bWasSuccessful, int32 InLocalPlayer, TSharedPtr<const FUniqueNetId> InPersonInviting, const FOnlineSessionSearchResult& InSessionToJoin);
 
-	UFUNCTION(BlueprintImplementableEvent, meta = (DisplayName = "OnSessionUserInviteAccepted"))
+	UFUNCTION(Category = "Session", BlueprintImplementableEvent, meta = (DisplayName = "OnSessionUserInviteAccepted"))
 	void K2_OnSessionUserInviteAccepted(int32 InLocalPlayerNum, const FBlueprintSessionResult& InSessionToJoin);
 
 	FOnSessionUserInviteAcceptedDelegate OnSessionUserInviteAcceptedDelegate;
-
 	FDelegateHandle OnSessionUserInviteAcceptedDelegateHandle;
 
-	APlayerController* SessionPlayerController;
+	UPROPERTY()
+	TObjectPtr<APlayerController> SessionPlayerController;
+//~ End Session
 	
 //~ Begin GameMode
 public:

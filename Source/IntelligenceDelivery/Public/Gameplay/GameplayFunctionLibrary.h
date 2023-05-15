@@ -250,5 +250,8 @@ public:
 
 	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (AutoCreateRefTerm = "InOptions"))
 	static void RemoveEnhancedInputMappingContextFrom(APlayerController* InPlayerController, const UInputMappingContext* InMappingContext, const FModifyContextOptions& InOptions = FModifyContextOptions());
+	
+	//UFUNCTION(Category = "Input", BlueprintCallable, BlueprintPure, BlueprintCosmetic)
+	//static void GetAllPlayerMappableActionKeyMappingsFromConfig(UPlayerMappableInputConfig* InConfig, TArray<FEnhancedActionKeyMapping>& OutMappings);
 //~ End Input
 };

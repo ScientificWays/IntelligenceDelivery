@@ -12,11 +12,13 @@
 #include "UI/IDMenuWidget.h"
 #include "UI/IDLobbyWidget.h"
 
-#include "Framework/IDGameState.h"
+#include "Input/IDSave_PlayerMappedInputs.h"
 
 UIDLocalPlayer::UIDLocalPlayer()
 {
-
+//~ Begin Input
+	PlayerMappedInputsSlotName = TEXT("PlayerMappedInputs");
+//~ End Input
 }
 
 //~ Begin Initialize
@@ -24,15 +26,18 @@ void UIDLocalPlayer::PlayerAdded(UGameViewportClient* InViewportClient, int32 In
 {
 	Super::PlayerAdded(InViewportClient, InControllerID);
 
-	IDGameInstance = Cast<UIDGameInstance>(GetGameInstance());
-
-	check(IDGameInstance);
+	PostPlayerAdded();
 }
 
 void UIDLocalPlayer::PlayerAdded(UGameViewportClient* InViewportClient, FPlatformUserId InUserId) // Initialize
 {
 	Super::PlayerAdded(InViewportClient, InUserId);
 
+	PostPlayerAdded();
+}
+
+void UIDLocalPlayer::PostPlayerAdded()
+{
 	IDGameInstance = Cast<UIDGameInstance>(GetGameInstance());
 
 	check(IDGameInstance);
@@ -210,3 +215,59 @@ T* UIDLocalPlayer::CreateWidgetObject(const TSubclassOf<T>& InClass)
 	return NewWidget;
 }
 //~ End UI
+
+//~ Begin Input
+void UIDLocalPlayer::AddPlayerMappedInput(const FName& InName, const FKey& InKey)
+{
+	PlayerMappedInputs.Add(InName, InKey);
+}
+
+void UIDLocalPlayer::RemovePlayerMappedInput(const FName& InName)
+{
+	PlayerMappedInputs.Remove(InName);
+}
+
+void UIDLocalPlayer::RemoveAllPlayerMappedInputs()
+{
+	PlayerMappedInputs.Empty();
+}
+
+bool UIDLocalPlayer::LoadPlayerMappedInputs()
+{
+	USaveGame* SaveGameObject = UGameplayStatics::LoadGameFromSlot(PlayerMappedInputsSlotName, 0);
+
+	if (UIDSave_PlayerMappedInputs* PlayerMappedInputsSaveObject = Cast<UIDSave_PlayerMappedInputs>(SaveGameObject))
+	{
+		PlayerMappedInputs = PlayerMappedInputsSaveObject->PlayerMappedInputs;
+
+		return true;
+	}
+	return false;
+}
+
+bool UIDLocalPlayer::SavePlayerMappedInputs()
+{
+	if (UIDSave_PlayerMappedInputs* PlayerMappedInputsSaveObject = NewObject<UIDSave_PlayerMappedInputs>(GetTransientPackage(), UIDSave_PlayerMappedInputs::StaticClass()))
+	{
+		PlayerMappedInputsSaveObject->PlayerMappedInputs = PlayerMappedInputs;
+
+		return UGameplayStatics::SaveGameToSlot(PlayerMappedInputsSaveObject, PlayerMappedInputsSlotName, 0);
+	}
+	return false;
+}
+
+bool UIDLocalPlayer::ApplyPlayerMappedInputs()
+{
+	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+	{
+		Subsystem->RemoveAllPlayerMappedKeys();
+
+		for (const TPair<FName, FKey> SampleMappedInput : PlayerMappedInputs)
+		{
+			Subsystem->AddPlayerMappedKey(SampleMappedInput.Key, SampleMappedInput.Value);
+		}
+		return true;
+	}
+	return false;
+}
+//~ End Input

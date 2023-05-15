@@ -196,18 +196,27 @@ bool UGameplayFunctionLibrary::TryGiveItemToCharacter(AIDCharacter_Base* InChara
 TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWorldContextObject, const FName& InItemName)
 {
 	UWorld* World = InWorldContextObject->GetWorld();
-
 	check(World);
 
 	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
 
-	check(IDGameState);
-
-	TArray<int32> OutExtraData;
-
+	if (IDGameState == nullptr)
+	{
+		return TArray<int32>();
+	}
 	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+
+	if (ItemDataTable == nullptr)
+	{
+		return TArray<int32>();
+	}
 	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItemName, FString());
-	check(ItemData);
+
+	if (ItemData == nullptr)
+	{
+		return TArray<int32>();
+	}
+	TArray<int32> OutExtraData;
 
 	switch (ItemData->ItemType)
 	{
@@ -1321,4 +1330,21 @@ void UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(APlayerCont
 		}
 	}
 }
+
+/*void UGameplayFunctionLibrary::GetAllPlayerMappableActionKeyMappingsFromConfig(UPlayerMappableInputConfig* InConfig, TArray<FEnhancedActionKeyMapping>& OutMappings)
+{
+	OutMappings.Empty();
+
+	const TMap<TObjectPtr<UInputMappingContext>, int32>& ContextWithPriorityMap = InConfig->GetMappingContexts();
+
+	for (const TPair<TObjectPtr<UInputMappingContext>, int32>& SampleContextWithPriority : ContextWithPriorityMap)
+	{
+		const TArray<FEnhancedActionKeyMapping>& SampleMappingArray = SampleContextWithPriority.Key->GetMappings();
+		
+		for (const FEnhancedActionKeyMapping& SampleMapping : SampleMappingArray)
+		{
+			OutMappings.Add(SampleMapping);
+		}
+	}
+}*/
 //~ End Input
