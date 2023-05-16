@@ -14,6 +14,7 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCooldownInfoChangedSignature, class UIDGA_Base*, InAbility);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOnDamageEventSignature, float, InDamage, TSubclassOf<UDamageType>, InDamageTypeClass, AController*, InInstigator, AActor*, InSource);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnShoveEventSignature, float, InDuration, TSubclassOf<UGameplayEffect>, InStumbleEffect, class UIDASC_Character*, InShovingASC);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInputEventSignature, int32, InInputID);
 
 /**
  * 
@@ -184,9 +185,23 @@ protected:
 //~ End Abilities
 
 //~ Begin Input
+public:
+	
+	UFUNCTION(Category = "Input", BlueprintCallable)
+	bool IsInputPressed(int32 InInputID) const;
+	
+	UPROPERTY(Category = "Input", BlueprintAssignable)
+	FOnInputEventSignature OnInputPressedDelegate;
+	
+	UPROPERTY(Category = "Input", BlueprintAssignable)
+	FOnInputEventSignature OnInputReleasedDelegate;
+
 protected:
 	void AbilityLocalInputPressed(int32 InInputID) override; // UAbilitySystemComponent
 	void AbilityLocalInputReleased(int32 InInputID) override; // UAbilitySystemComponent
+
+	UPROPERTY()
+	TSet<int32> PressedInputSet;
 //~ End Input
 
 //~ Begin Preview

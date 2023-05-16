@@ -275,8 +275,16 @@ bool UIDASC_Base::TryRemoveAbility(const FGameplayAbilitySpecHandle& InHandle)
 //~ End Abilities
 
 //~ Begin Input
+bool UIDASC_Base::IsInputPressed(int32 InInputID) const
+{
+	return PressedInputSet.Contains(InInputID);
+}
+
 void UIDASC_Base::AbilityLocalInputPressed(int32 InInputID) // UAbilitySystemComponent
 {
+	PressedInputSet.Add(InInputID);
+	OnInputPressedDelegate.Broadcast(InInputID);
+
 	if (InInputID == static_cast<int32>(EIDAbilityInputID::Reload))
 	{
 		CancelAbilities(&CancelReloadInputPressTag.GetSingleTagContainer());
@@ -286,6 +294,9 @@ void UIDASC_Base::AbilityLocalInputPressed(int32 InInputID) // UAbilitySystemCom
 
 void UIDASC_Base::AbilityLocalInputReleased(int32 InInputID) // UAbilitySystemComponent
 {
+	PressedInputSet.Remove(InInputID);
+	OnInputReleasedDelegate.Broadcast(InInputID);
+
 	Super::AbilityLocalInputReleased(InInputID);
 }
 //~ End Input

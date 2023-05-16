@@ -98,19 +98,16 @@ public:
 	void SetMouseInputScale(float InValue) { MouseInputScale = InValue; }
 	
 	UPROPERTY(Category = "Input", BlueprintAssignable)
-	FDefaultEventSignature OnForwardInputPressedDelegate;
+	FDefaultEventSignature OnForwardInputActiveDelegate;
 	
 	UPROPERTY(Category = "Input", BlueprintAssignable)
-	FDefaultEventSignature OnBackwardInputPressedDelegate;
+	FDefaultEventSignature OnBackwardInputActiveDelegate;
 	
 	UPROPERTY(Category = "Input", BlueprintAssignable)
-	FDefaultEventSignature OnRightInputPressedDelegate;
+	FDefaultEventSignature OnRightInputActiveDelegate;
 	
 	UPROPERTY(Category = "Input", BlueprintAssignable)
-	FDefaultEventSignature OnLeftInputPressedDelegate;
-	
-	UPROPERTY(Category = "Input", BlueprintAssignable)
-	FDefaultEventSignature OnJumpInputPressedDelegate;
+	FDefaultEventSignature OnLeftInputActiveDelegate;
 	
 protected:
 	void SetupPlayerInputComponent(UInputComponent* InInputComponent) override; // APawn

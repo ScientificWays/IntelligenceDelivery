@@ -4,7 +4,7 @@
 
 UIDAbilityTask_TraceAdvanced* UIDAbilityTask_TraceAdvanced::TraceAdvanced(UGameplayAbility* InOwningAbility, bool bMulti, bool bHitActorOnce, FVector InStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilter)
 {
-	UIDAbilityTask_TraceAdvanced* OutTaskObject = NewAbilityTask<UIDAbilityTask_TraceAdvanced>(InOwningAbility);
+	ThisClass* OutTaskObject = NewAbilityTask<ThisClass>(InOwningAbility);
 
 	OutTaskObject->bTraceMulti = bMulti;
 	OutTaskObject->bHitActorOnce = bHitActorOnce;
