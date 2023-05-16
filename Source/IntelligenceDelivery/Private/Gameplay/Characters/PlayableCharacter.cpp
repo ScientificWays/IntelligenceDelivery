@@ -504,7 +504,7 @@ void APlayableCharacter::SetupPlayerInputComponent(UInputComponent* InInputCompo
 	}
 	if (WalkAction)
 	{
-		EnhancedInputComponent->BindAction(WalkAction, ETriggerEvent::Started, this, &APlayableCharacter::InputWalkPressed);
+		EnhancedInputComponent->BindAction(WalkAction, ETriggerEvent::Started, this, &ThisClass::InputWalkPressed);
 		EnhancedInputComponent->BindAction(WalkAction, ETriggerEvent::Completed, this, &APlayableCharacter::InputWalkReleased);
 	}
 	if (ShoveAction)
@@ -565,19 +565,19 @@ void APlayableCharacter::InputHorizontalMovement(const FInputActionInstance& InA
 	}
 	if (MoveForwardValue > 0.0f)
 	{
-		OnForwardInputPressedDelegate.Broadcast();
+		OnForwardInputActiveDelegate.Broadcast();
 	}
 	else if (MoveForwardValue < 0.0f)
 	{
-		OnBackwardInputPressedDelegate.Broadcast();
+		OnBackwardInputActiveDelegate.Broadcast();
 	}
 	if (MoveRightValue > 0.0f)
 	{
-		OnRightInputPressedDelegate.Broadcast();
+		OnRightInputActiveDelegate.Broadcast();
 	}
 	else if (MoveRightValue < 0.0f)
 	{
-		OnLeftInputPressedDelegate.Broadcast();
+		OnLeftInputActiveDelegate.Broadcast();
 	}
 }
 
@@ -608,8 +608,6 @@ void APlayableCharacter::InputUseSecondaryReleased()
 void APlayableCharacter::InputJumpPressed()
 {
 	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Jump));
-
-	OnJumpInputPressedDelegate.Broadcast();
 }
 
 void APlayableCharacter::InputJumpReleased()

@@ -92,7 +92,6 @@ void AIDCharacter_Base::PostInitializeComponents() // AActor
 	CharacterASC->RegisterGameplayTagEvent(FGameplayTag::RequestGameplayTag(FName("State.Capturing")), EGameplayTagEventType::NewOrRemoved).AddUObject(this, &AIDCharacter_Base::OnCapturingTagChanged);
 
 	CharacterASC->RegisterGameplayTagEvent(FGameplayTag::RequestGameplayTag(FName("State.Clinging")), EGameplayTagEventType::NewOrRemoved).AddUObject(this, &AIDCharacter_Base::OnClingingTagChanged);
-
 }
 
 void AIDCharacter_Base::BeginPlay() // AActor

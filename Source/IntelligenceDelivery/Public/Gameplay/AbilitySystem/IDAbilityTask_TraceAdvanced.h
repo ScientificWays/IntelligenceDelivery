@@ -24,13 +24,13 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_TraceAdvanced : public UAbilityTas
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", AutoCreateRefTerm = "InTraceDebugData, InActorFilter", BlueprintInternalUseOnly = "true"))
 	static UIDAbilityTask_TraceAdvanced* TraceAdvanced(UGameplayAbility* InOwningAbility, bool bMulti, bool bHitActorOnce, FVector InStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilter);
 
+//~ Begin Initialize
 protected:
+	virtual void Activate() override; // UGameplayTask
+	virtual void OnDestroy(bool bAbilityIsEnding) override; // UGameplayTask
+//~ End Initialize
 
-	//~ Begin UGameplayTask Interface
-	virtual void Activate() override;
-	virtual void OnDestroy(bool bAbilityIsEnding) override;
-	//~ End UGameplayTask Interface
-
+//~ Begin Trace
 	bool bTraceMulti;
 	bool bHitActorOnce;
 
@@ -47,4 +47,5 @@ protected:
 	float MaxRange;
 
 	TArray<AActor*> ActorFilter;
+//~ End Trace
 };
