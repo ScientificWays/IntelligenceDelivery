@@ -6,13 +6,15 @@
 
 #include "Framework/Types_Lobby.h"
 
+#include "Assets/IDDataAsset_Base.h"
+
 #include "GameModeDataAsset.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UGameModeDataAsset : public UPrimaryDataAsset
+class INTELLIGENCEDELIVERY_API UGameModeDataAsset : public UIDDataAsset_Base
 {
 	GENERATED_BODY()
 
@@ -20,18 +22,14 @@ public:
 
 	UGameModeDataAsset();
 	
-//~ Begin Info
+//~ Begin Lobby
 public:
-
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
-	FText DisplayName;
+	UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1", ClampMax = "128"))
+	int32 MaxPlayerNum = 1;
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly, meta = (AssetBundles = "Menu"))
-	TSoftObjectPtr<UTexture2D> Icon;
-
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
-	FString UniqueName;
-//~ End Info
+	UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly)
+	bool bAllowSpectators = true;
+//~ End Lobby
 	
 //~ Begin Teams
 public:
@@ -42,7 +40,7 @@ public:
 //~ Begin Classes
 public:
 
-	UPROPERTY(Category = Classes, EditDefaultsOnly, BlueprintReadOnly, meta = (AssetBundles = "Game"))
+	UPROPERTY(Category = "Classes", EditDefaultsOnly, BlueprintReadOnly, meta = (AssetBundles = "Game"))
 	TSoftClassPtr<class AIDGameMode> GameModeAsset;
 //~ End Classes
 };

@@ -7,11 +7,13 @@
 #include "Framework/IDPlayerController.h"
 #include "Framework/IDPhysicsCollisionHandler.h"
 
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Assets/IDAssetManager.h"
 #include "Assets/ConfigDataAsset.h"
 #include "Assets/GameModeDataAsset.h"
+
+#include "Widgets/IDWidgetSubsystem.h"
 
 AIDGameState::AIDGameState()
 {
@@ -40,26 +42,26 @@ void AIDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
 //~ Begin Teams
-	DOREPLIFETIME(AIDGameState, TeamDataArray);
+	DOREPLIFETIME(ThisClass, TeamDataArray);
 //~ End Teams
 
 //~ Begin Phases
-	DOREPLIFETIME(AIDGameState, CurrentPhase);
+	DOREPLIFETIME(ThisClass, CurrentPhase);
 //~ End Phases
 	
 //~ Begin PopUp
-	DOREPLIFETIME(AIDGameState, PopUpInfo);
+	DOREPLIFETIME(ThisClass, PopUpInfo);
 //~ End PopUp
 	
 //~ Begin GhostMode
-	DOREPLIFETIME(AIDGameState, bGhostModeLocked);
+	DOREPLIFETIME(ThisClass, bGhostModeLocked);
 //~ End GhostMode
 	
-//~ Begin DataAssets
-	DOREPLIFETIME(AIDGameState, GameModeDataAsset);
-	DOREPLIFETIME(AIDGameState, ConfigDataAsset);
-	DOREPLIFETIME(AIDGameState, bMarathon);
-//~ End DataAssets
+//~ Begin SessionSettings
+	DOREPLIFETIME(ThisClass, GameModeDataAsset);
+	DOREPLIFETIME(ThisClass, ConfigDataAsset);
+	DOREPLIFETIME(ThisClass, bMarathon);
+//~ End SessionSettings
 }
 
 void AIDGameState::PostInitializeComponents() // AActor
@@ -72,74 +74,134 @@ void AIDGameState::PostInitializeComponents() // AActor
 	{
 		return;
 	}
-	for (TActorIterator<AIDPlayerController> SamplePlayerController(World); SamplePlayerController; ++SamplePlayerController)
+	UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
+	check(IDGameInstance);
+
+	const FIDGameSettings& GameSettings = IDGameInstance->TransientGameSettings;
+
+	if (GameSettings.GameModeDataAsset && GameSettings.ConfigDataAsset)
 	{
-		if (SamplePlayerController->IsLocalPlayerController())
-		{
-			SetLocalPlayerController(*SamplePlayerController);
+		GameModeDataAsset = GameSettings.GameModeDataAsset;
 
-			break;
-		}
-	}
-	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
+		ConfigDataAsset = GameSettings.ConfigDataAsset;
 
-	if (IDAssetManager.RelevantLobbySettings.GameModeDataAsset && IDAssetManager.RelevantLobbySettings.ConfigDataAsset)
-	{
-		GameModeDataAsset = IDAssetManager.RelevantLobbySettings.GameModeDataAsset;
-
-		ConfigDataAsset = IDAssetManager.RelevantLobbySettings.ConfigDataAsset;
-
-		bMarathon = IDAssetManager.RelevantLobbySettings.bMarathon;
+		bMarathon = GameSettings.bMarathon;
 	}
 	if (UIDPhysicsCollisionHandler* IDPhysicsCollisionHandler = Cast<UIDPhysicsCollisionHandler>(World->PhysicsCollisionHandler))
 	{
 		IDPhysicsCollisionHandler->SetIDGameState(this);
 	}
-	/*UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
+}
+//~ End Initialize
 
-	check(IDGameInstance);
+//~ Begin Game
+void AIDGameState::HandleBeginPlay() // AGameStateBase
+{
+	Super::HandleBeginPlay();
 
-	IDGameInstance->OnLoadGame.Broadcast();*/
+	OnMatchStarted.Broadcast();
 }
 
 void AIDGameState::BeginPlay()
 {
 	Super::BeginPlay();
 
-	
+	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	{
+		if (SamplePlayerController->IsLocalController())
+		{
+			SamplePlayerController->UpdateWidgetSetAsGameSet();
+		}
+	}
 }
-//~ End Initialize
 
-//~ Begin PlayerState
+void AIDGameState::HandleEndGame()
+{
+
+
+	OnMatchEnded.Broadcast();
+}
+
+void AIDGameState::OnRep_ReplicatedHasBegunPlay() // AGameStateBase
+{
+	Super::OnRep_ReplicatedHasBegunPlay();
+
+	if (bReplicatedHasBegunPlay && !HasAuthority())
+	{
+		OnMatchStarted.Broadcast();
+	}
+}
+//~ End Game
+
+//~ Begin Players
+void AIDGameState::SetLocalPlayerController(AIDPlayerController* InPlayerController)
+{
+	if (LocalPlayerController)
+	{
+		UE_LOG(LogServer, Warning, TEXT("SetLocalPlayerController() LocalPlayerController already exist as %s, reassigning with %s"), *LocalPlayerController->GetName(), *InPlayerController->GetName());
+	}
+	LocalPlayerController = InPlayerController;
+}
+
 void AIDGameState::AddPlayerState(APlayerState* InPlayerState) // AGameStateBase
 {
 	Super::AddPlayerState(InPlayerState);
 
-	UpdateLocalTeamHUDInfo();
+	/*if (APlayerController* PlayerController = InPlayerState->GetPlayerController())
+	{
+		if (PlayerController->IsLocalController())
+		{
+			if (LocalPlayerState)
+			{
+				UE_LOG(LogServer, Warning, TEXT("AddPlayerState() LocalPlayerState already exist as %s, reassigning with %s"), *LocalPlayerState->GetName(), *InPlayerState->GetName());
+			}
+			LocalPlayerState = Cast<AIDPlayerState>(InPlayerState);
+		}
+	}*/
+	UIDWidgetSubsystem::NotifyPlayerStateArrayChanged();
 }
 
 void AIDGameState::RemovePlayerState(APlayerState* InPlayerState) // AGameStateBase
 {
 	Super::RemovePlayerState(InPlayerState);
 
-	UpdateLocalTeamHUDInfo();
+	if (GetWorld()->bIsTearingDown)
+	{
+		return;
+	}
+	UIDWidgetSubsystem::NotifyPlayerStateArrayChanged();
 }
-//~ End PlayerState
+//~ End Players
 
 //~ Begin Teams
-void AIDGameState::GetTeamPlayerInfo(AIDPlayerState* InPlayerState, FTeamPlayerInfo& OutInfo) const
+const FLobbyTeamData& AIDGameState::GetLobbyTeamData(const FName& InTeamName) const
+{
+	if (GameModeDataAsset)
+	{
+		for (const FLobbyTeamData& SampleLobbyTeamData : GameModeDataAsset->TeamDataArray)
+		{
+			if (SampleLobbyTeamData.TeamName == InTeamName)
+			{
+				return SampleLobbyTeamData;
+			}
+		}
+	}
+	return FDefaultLobbyTeamData::None;
+}
+
+/*void AIDGameState::GetTeamPlayerInfo(AIDPlayerState* InPlayerState, FTeamPlayerInfo& OutInfo) const
 {
 	AIDPlayerController* SamplePlayerController = InPlayerState->GetOwner<AIDPlayerController>();
 
 	OutInfo = { SamplePlayerController ? SamplePlayerController->IsLocalController() : false,
 		InPlayerState->GetTeamIdentity().UniqueSlotIndex != INDEX_NONE,
-		InPlayerState->IsAlive(),
+		InPlayerState->IsAliveCharacter(),
 		InPlayerState->GetLastRelevantCharacterClass(),
 		InPlayerState->GetPlayerCharacter(),
 		InPlayerState };
-}
+}*/
 
-void AIDGameState::GetTeamPlayerInfoArray(const FName& InTeamName, TArray<FTeamPlayerInfo>& OutArray, const bool bLocalPlayerFirst) const
+/*void AIDGameState::GetTeamPlayerInfoArray(const FName& InTeamName, TArray<FTeamPlayerInfo>& OutArray, const bool bLocalPlayerFirst) const
 {
 	OutArray.Empty();
 
@@ -147,14 +209,11 @@ void AIDGameState::GetTeamPlayerInfoArray(const FName& InTeamName, TArray<FTeamP
 
 	for (const FUniqueSlot& SampleUniqueSlot : UniqueSlotArray)
 	{
-		APlayableCharacter* SamplePlayerCharacter = SampleUniqueSlot.PlayerCharacter;
+		APlayerCharacter* SamplePlayerCharacter = SampleUniqueSlot.PlayerCharacter;
 
-		AIDPlayerController* SamplePlayerController = SampleUniqueSlot.PlayerController;
+		AIDPlayerState* SamplePlayerState = SampleUniqueSlot.PlayerState;
 
-		AIDPlayerState* SamplePlayerState = SamplePlayerCharacter ? SamplePlayerCharacter->GetPlayerState<AIDPlayerState>()
-			: (SamplePlayerController ? SamplePlayerController->GetPlayerState<AIDPlayerState>() : nullptr);
-
-		FTeamPlayerInfo SampleInfo = { SamplePlayerController ? SamplePlayerController->IsLocalController() : false,
+		FTeamPlayerInfo SampleInfo = { SamplePlayerState->IsLocalPlayerState(),
 			true,
 			SamplePlayerCharacter != nullptr && !SamplePlayerCharacter->IsZeroHealth(),
 			SampleUniqueSlot.PlayerCharacterClass,
@@ -189,7 +248,7 @@ void AIDGameState::GetTeamPlayerInfoArray(const FName& InTeamName, TArray<FTeamP
 			OutArray.Add(SampleInfo);
 		}
 	}
-}
+}*/
 
 const FTeamData& AIDGameState::GetTeamData(const FName& InTeamName) const
 {
@@ -200,7 +259,7 @@ const FTeamData& AIDGameState::GetTeamData(const FName& InTeamName) const
 			return SampleTeamData;
 		}
 	}
-	checkNoEntry();
+	checkf(false, TEXT("GetTeamData() called for unknown TeamName (%s)"), *InTeamName.ToString());
 
 	return FDefaultTeamData::None;
 }
@@ -214,7 +273,7 @@ FTeamData& AIDGameState::GetTeamDataEditable(const FName& InTeamName)
 			return SampleTeamData;
 		}
 	}
-	checkNoEntry();
+	checkf(false, TEXT("GetTeamDataEditable() called for unknown TeamName (%s)"), *InTeamName.ToString());
 
 	return FDefaultTeamData::NoneEditable;
 }
@@ -222,14 +281,12 @@ FTeamData& AIDGameState::GetTeamDataEditable(const FName& InTeamName)
 const TArray<FUniqueSlot>& AIDGameState::GetTeamUniqueSlotArray(const FName& InTeamName) const
 {
 	const FTeamData& TeamData = GetTeamData(InTeamName);
-
 	return TeamData.UniqueSlotArray;
 }
 
 const FUniqueSlot& AIDGameState::GetTeamUniqueSlot(const FTeamIdentity& InTeamIdentity) const
 {
 	const TArray<FUniqueSlot>& UniqueSlotArray = GetTeamUniqueSlotArray(InTeamIdentity.TeamName);
-
 	check(UniqueSlotArray.IsValidIndex(InTeamIdentity.UniqueSlotIndex));
 
 	return UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
@@ -240,17 +297,16 @@ FUniqueSlot& AIDGameState::GetTeamUniqueSlotEditable(const FTeamIdentity& InTeam
 	FTeamData& TeamData = GetTeamDataEditable(InTeamIdentity.TeamName);
 
 	TArray<FUniqueSlot>& UniqueSlotArray = TeamData.UniqueSlotArray;
-
 	check(UniqueSlotArray.IsValidIndex(InTeamIdentity.UniqueSlotIndex));
 
 	return UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
 }
 
-void AIDGameState::GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayableCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly) const
+void AIDGameState::GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly) const
 {
 	OutPlayerCharacterArray.Empty();
 
-	for (TActorIterator<APlayableCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
+	for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
 	{
 		const FTeamIdentity& SampleTeamIdentity = SamplePlayerCharacter->GetTeamIdentity();
 
@@ -266,7 +322,7 @@ void AIDGameState::GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<A
 	}
 }
 
-void AIDGameState::GetTeamUniqueSlotPlayerCharacterArray(const FName& InTeamName, TArray<APlayableCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly) const
+void AIDGameState::GetTeamUniqueSlotPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly) const
 {
 	OutPlayerCharacterArray.Empty();
 
@@ -296,7 +352,7 @@ void AIDGameState::GetTeamFreeUniqueSlotIndexArray(const FName& InTeamName, TArr
 	{
 		const FUniqueSlot& SampleUniqueSlot = UniqueSlotArray[SampleIndex];
 
-		if (!SampleUniqueSlot.PlayerController)
+		if (!SampleUniqueSlot.PlayerState)
 		{
 			OutArray.Add(SampleIndex);
 		}
@@ -346,12 +402,41 @@ void AIDGameState::GetTeamPlayerStateArray(const FName& InTeamName, TArray<AIDPl
 			}
 		}
 	}
+	// Sort unique slot index ascending but make non-unique slots last 
+	OutArray.Sort([](const AIDPlayerState& InFirst, const AIDPlayerState& InSecond)
+	{
+		int32 FirstUniqueSlotIndex = InFirst.GetTeamIdentity().UniqueSlotIndex;
+		int32 SecondUniqueSlotIndex = InSecond.GetTeamIdentity().UniqueSlotIndex;
+		
+		return FirstUniqueSlotIndex != INDEX_NONE && FirstUniqueSlotIndex < SecondUniqueSlotIndex;
+	});
+}
+
+void AIDGameState::GetTeamUniqueSlotPlayerStateArray(const FName& InTeamName, TArray<AIDPlayerState*>& OutPlayerStateArray, const bool bHumansOnly) const
+{
+	OutPlayerStateArray.Empty();
+
+	const FTeamData& TeamData = GetTeamData(InTeamName);
+
+	for (const FUniqueSlot& SampleUniqueSlot : TeamData.UniqueSlotArray)
+	{
+		AIDPlayerState* SamplePlayerState = SampleUniqueSlot.PlayerState ? SampleUniqueSlot.PlayerState : SampleUniqueSlot.BotPlayerState;
+
+		if (!SamplePlayerState)
+		{
+			continue;
+		}
+		if (bHumansOnly && SamplePlayerState->IsABot())
+		{
+			continue;
+		}
+		OutPlayerStateArray.Add(SamplePlayerState);
+	}
 }
 
 int32 AIDGameState::GetTeamHumanPlayerNum(const FName& InTeamName) const
 {
 	TArray<AIDPlayerController*> PlayerControllerArray;
-
 	GetTeamPlayerControllerArray(InTeamName, PlayerControllerArray);
 
 	return PlayerControllerArray.Num();
@@ -365,7 +450,7 @@ void AIDGameState::GetTeamWithLeastHumanPlayers(FName& OutTeamName, const bool b
 
 	for (const FTeamData& TeamData : TeamDataArray)
 	{
-		if (bNoSpectatorTeam && TeamData.TeamName == FDefaultTeams::Spectator)
+		if (bNoSpectatorTeam && TeamData.TeamName == FDefaultTeams::Spectators)
 		{
 			continue;
 		}
@@ -395,7 +480,7 @@ void AIDGameState::FilterTeamsHumanPlayers(TArray<FName>& OutTeamNameArray, cons
 	{
 		const FName& SampleTeamName = SampleTeamData.TeamName;
 
-		if (bNoSpectatorTeam && SampleTeamName == FDefaultTeams::Spectator)
+		if (bNoSpectatorTeam && SampleTeamName == FDefaultTeams::Spectators)
 		{
 			continue;
 		}
@@ -430,7 +515,7 @@ void AIDGameState::FilterTeamsFillPercentage(TArray<FName>& OutTeamNameArray, co
 	{
 		const FName& SampleTeamName = SampleTeamData.TeamName;
 
-		if (bNoSpectatorTeam && SampleTeamName == FDefaultTeams::Spectator)
+		if (bNoSpectatorTeam && SampleTeamName == FDefaultTeams::Spectators)
 		{
 			continue;
 		}
@@ -477,7 +562,7 @@ bool AIDGameState::CanPlayerJoinTeam(AIDPlayerController* InPlayerController, co
 	{
 		const FUniqueSlot& UniqueSlot = GetTeamUniqueSlot(InTeamIdentity);
 
-		if (UniqueSlot.PlayerController != nullptr)
+		if (UniqueSlot.PlayerState != nullptr)
 		{
 			UE_LOG(LogServer, Log, TEXT("CanPlayerJoinTeam() %s can't join team %s: unique slot occupied"), *InPlayerController->GetName(), *InTeamIdentity.TeamName.ToString());
 
@@ -498,15 +583,15 @@ bool AIDGameState::K2_CanPlayerJoinTeam_Implementation(AIDPlayerController* InPl
 	return true;
 }
 
-APlayableCharacter* AIDGameState::GetPlayerCharacterFromRandomTeamUniqueSlot(const FName& InTeamName, const bool bHumansOnly) const
+APlayerCharacter* AIDGameState::GetPlayerCharacterFromRandomTeamUniqueSlot(const FName& InTeamName, const bool bHumansOnly) const
 {
 	const TArray<FUniqueSlot>& UniqueSlotArray = GetTeamData(InTeamName).UniqueSlotArray;
 
-	TArray<APlayableCharacter*> FilteredCharacters;
+	TArray<APlayerCharacter*> FilteredCharacters;
 
 	for (const FUniqueSlot& SampleUniqueSlot : UniqueSlotArray)
 	{
-		if (bHumansOnly && !SampleUniqueSlot.PlayerController)
+		if (bHumansOnly && !SampleUniqueSlot.PlayerState)
 		{
 			continue;
 		}
@@ -523,7 +608,7 @@ bool AIDGameState::K2_GetTeamBasedOcclusionOutline_Implementation(const FTeamIde
 
 		return true;
 	}
-	else if (InObserverTeamIdentity.TeamName == FDefaultTeams::Spectator)
+	else if (InObserverTeamIdentity.TeamName == FDefaultTeams::Spectators)
 	{
 		OutOutlineID = 1;
 
@@ -541,7 +626,7 @@ void AIDGameState::OnRep_TeamDataArray()
 {
 	OnTeamDataChanged.Broadcast();
 
-	UpdateLocalTeamHUDInfo();
+	UIDWidgetSubsystem::NotifyPlayerInfoChanged(nullptr);
 }
 //~ End Teams
 
@@ -896,6 +981,30 @@ float AIDGameState::K2_GetBoneDamageMultiplier_Implementation(const FName& InTar
 }
 //~ End Damage
 
+//~ Begin Interact
+bool AIDGameState::K2_CanCharacterPickupItem_Implementation(AIDCharacter_Base* InCharacter, AIDItem* InItem) const
+{
+	return true;
+}
+
+bool AIDGameState::K2_CanCharacterUseSupplyBag_Implementation(AIDCharacter_Base* InCharacter, AIDSupplyBag* InSupplyBag) const
+{
+	return true;
+}
+//~ End Interact
+
+//~ Begin Vehicles
+bool AIDGameState::K2_CanCharacterEnterVehicle_Implementation(AIDCharacter_Base* InCharacter, AIDVehicle* InVehicle) const
+{
+	return true;
+}
+
+bool AIDGameState::K2_CanCharacterLeaveVehicle_Implementation(AIDCharacter_Base* InCharacter, AIDVehicle* InVehicle) const
+{
+	return true;
+}
+//~ End Vehicles
+
 //~ Begin Phases
 void AIDGameState::SetCurrentPhase(const FName& InNewPhase)
 {
@@ -913,16 +1022,6 @@ void AIDGameState::OnRep_CurrentPhase()
 //~ End Phases
 
 //~ Begin UI
-void AIDGameState::UpdateLocalTeamHUDInfo(APlayableCharacter* InPlayerCharacter)
-{
-	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this, InPlayerCharacter]
-	{
-		if (LocalPlayerController)
-		{
-			LocalPlayerController->OnTeamHUDInfoChanged.Broadcast(InPlayerCharacter ? InPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr);
-		}
-	}));
-}
 //~ End UI
 
 //~ Begin PopUp

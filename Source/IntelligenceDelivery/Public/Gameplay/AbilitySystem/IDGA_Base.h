@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-//#include "Gameplay/Types_Gameplay.h"
+#include "Framework/Types_Delegates.h"
 
 #include "IDGA_Base.generated.h"
 
@@ -72,27 +72,33 @@ protected:
 	class UAbilityTask_WaitDelay* DelayedEndAbilityTask;
 
 	bool bDelayedReplicateEndAbility;
-
 	bool bDelayedWasCancelled;
 //~ End Extentions
 
 //~ Begin Info
-public:
+protected:
 
-	UFUNCTION(BlueprintCallable)
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UTexture2D> AbilityImage;
+//~ End Info
+
+//~ Begin Cooldown
+public:
+	
+	UFUNCTION(Category = "Cooldown", BlueprintCallable)
 	float GetLastUpdatedCooldownTimeLeft() const { return LastUpdatedCooldownTimeLeft; }
+
+	UPROPERTY(Category = "Cooldown", BlueprintAssignable)
+	FDefaultEventSignature OnCooldownInfoChanged;
 
 protected:
 
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(Category = "Cooldown", BlueprintCallable)
 	void SetCurrentCooldownInfo(float InCooldownTimeLeft);
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Info")
-	TObjectPtr<UTexture2D> AbilityIcon;
 
 	UPROPERTY()
 	float LastUpdatedCooldownTimeLeft;
-//~ End Info
+//~ End Cooldown
 
 //~ Begin Cached
 protected:

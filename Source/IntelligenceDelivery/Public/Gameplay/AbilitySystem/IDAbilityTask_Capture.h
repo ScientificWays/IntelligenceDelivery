@@ -21,7 +21,7 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_Capture : public UAbilityTask
 	FGenericGameplayTaskDelegate OnFail;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_Capture* TryCapture(UGameplayAbility* InOwningAbility, class APlayableCharacter* InCapturingPlayerCharacter, class APlayableCharacter* InCapturedPlayerCharacter, const FName& InAttachmentSocket, TSubclassOf<UGameplayEffect> InCheckCaptureEffect, float InCapturePriority, bool bInNotIncappedOnly);
+	static UIDAbilityTask_Capture* TryCapture(UGameplayAbility* InOwningAbility, class APlayerCharacter* InCapturingPlayerCharacter, class APlayerCharacter* InCapturedPlayerCharacter, const FName& InAttachmentSocket, TSubclassOf<UGameplayEffect> InCheckCaptureEffect, float InCapturePriority, bool bInNotIncappedOnly);
 
 protected:
 
@@ -30,9 +30,9 @@ protected:
 	virtual void OnDestroy(bool bAbilityIsEnding) override;
 	//~ End UGameplayTask Interface
 
-	class APlayableCharacter* CapturingPlayerCharacter;
+	class APlayerCharacter* CapturingPlayerCharacter;
 
-	class APlayableCharacter* CapturedPlayerCharacter;
+	class APlayerCharacter* CapturedPlayerCharacter;
 
 	FName AttachmentSocket;
 

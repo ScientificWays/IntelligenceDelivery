@@ -107,7 +107,6 @@ bool AMeshMovable_Base::TryReceiveInteractFrom(TScriptInterface<IInteractInterfa
 		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 		{
 			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
 			check(IDGameState);
 
 			if (IDGameState->K2_CanCharacterUseMovableMesh(SourceCharacter, this))
@@ -119,7 +118,6 @@ bool AMeshMovable_Base::TryReceiveInteractFrom(TScriptInterface<IInteractInterfa
 				else
 				{
 					OutInteractDuration = InteractDuration;
-
 					return true;
 				}
 			}

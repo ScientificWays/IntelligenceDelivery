@@ -32,16 +32,16 @@ protected:
 public:
 	
 	UFUNCTION(Category = "UI", BlueprintCallable)
-	class UIDMenuWidget* GetMenuWidget() const { return MenuWidget; }
+	class UIDWidget_Menu* GetMenuWidget() const { return MenuWidget; }
 
 	UFUNCTION(Category = "UI", BlueprintCallable)
-	class UIDLobbyWidget* GetLobbyWidget() const { return LobbyWidget; }
+	class UIDWidget_Lobby* GetLobbyWidget() const { return LobbyWidget; }
 
 	UFUNCTION(Category = "UI", BlueprintCallable)
-	class UIDGameWidget* GetGameWidget() const { return GameWidget; }
+	class UIDWidget_Game* GetGameWidget() const { return GameWidget; }
 	
 	UFUNCTION(Category = "UI", BlueprintCallable)
-	class UIDHUDWidget* GetHUDWidget() const { return HUDWidget; }
+	class UIDWidget_HUD* GetHUDWidget() const { return HUDWidget; }
 	
 	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
 	void UpdateWidgetSet(const bool bGameSet);
@@ -75,31 +75,37 @@ public:
 	
 	UPROPERTY(Category = "UI", BlueprintAssignable)
 	FDefaultEventSignature OnMenuWidgetClose;
+
+	UPROPERTY(Category = "GameMode", BlueprintAssignable)
+	FDefaultEventSignature PostCreateGameUI;
+
+	UPROPERTY(Category = "GameMode", BlueprintAssignable)
+	FDefaultEventSignature PostCreateMainMenuUI;
 	
 protected:
 	template<class T>
 	T* CreateWidgetObject(const TSubclassOf<T>& InClass);
 
 	UPROPERTY(Category = "UI", EditDefaultsOnly)
-	TSubclassOf<class UIDMenuWidget> MenuWidgetClass;
+	TSubclassOf<class UIDWidget_Menu> MenuWidgetClass;
 	
 	UPROPERTY(Category = "UI", EditDefaultsOnly)
-	TSubclassOf<class UIDLobbyWidget> LobbyWidgetClass;
+	TSubclassOf<class UIDWidget_Lobby> LobbyWidgetClass;
 
 	UPROPERTY(Category = "UI", EditDefaultsOnly)
-	TSubclassOf<class UIDGameWidget> GameWidgetClass;
+	TSubclassOf<class UIDWidget_Game> GameWidgetClass;
 	
 	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
-	TObjectPtr<class UIDMenuWidget> MenuWidget;
+	TObjectPtr<class UIDWidget_Menu> MenuWidget;
 	
 	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
-	TObjectPtr<class UIDLobbyWidget> LobbyWidget;
+	TObjectPtr<class UIDWidget_Lobby> LobbyWidget;
 	
 	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
-	TObjectPtr<class UIDGameWidget> GameWidget;
+	TObjectPtr<class UIDWidget_Game> GameWidget;
 
 	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
-	TObjectPtr<class UIDHUDWidget> HUDWidget;
+	TObjectPtr<class UIDWidget_HUD> HUDWidget;
 //~ End UI
 	
 //~ Begin Input

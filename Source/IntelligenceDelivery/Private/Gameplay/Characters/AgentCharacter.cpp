@@ -6,7 +6,6 @@
 #include "Framework/IDPlayerController.h"
 
 #include "Gameplay/GameplayFunctionLibrary.h"
-#include "Gameplay/AbilitySystem/IDAttributeSet_Character.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 
 AAgentCharacter::AAgentCharacter()
@@ -16,8 +15,8 @@ AAgentCharacter::AAgentCharacter()
 
 	CharacterType = TEXT("Agent");
 
-	AverageSpeedHealthThreshold = 40.0f;
-	SlowSpeedHealthThreshold = 20.0f;
+	AverageHealthThreshold = 40.0f;
+	LowHealthThreshold = 20.0f;
 
 	IncapMaxNum = 3;
 }
@@ -56,46 +55,45 @@ void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
 	{
 		return;
 	}
-	const UIDAttributeSet_Character* AttributeSet = CharacterASC->GetAttributeSet<UIDAttributeSet_Character>();
-
-	check(AttributeSet);
-
-	float CurrentHealth = AttributeSet->GetHealth();
-
-	if (CurrentHealth == 0.0f || bIncapped)
+	if (CachedHealth == 0.0f || bIncapped)
 	{
-		HealthStateColor = FLinearColor(0.5f, 0.0f, 0.0f, 0.5f);
+		HealthStateColor = FLinearColor(0.5f, 0.0f, 0.0f, 1.0f);
 
 		return;
 	}
-	float NewMoveSpeedMul = 1.0f;
+	TSubclassOf<UGameplayEffect> NewHealthBasedEffectClass = nullptr;
 
-	//UCharacterMovementComponent* BaseCMC = GetCharacterMovement();
-
-	if (CurrentHealth < AverageSpeedHealthThreshold)
+	if (CachedHealth < AverageHealthThreshold)
 	{
-		if (CurrentHealth < SlowSpeedHealthThreshold)
+		if (CachedHealth < LowHealthThreshold)
 		{
 			HealthStateColor = FLinearColor::Red;
-
-			NewMoveSpeedMul = 0.25f;
+			NewHealthBasedEffectClass = LowHealthThresholdEffectClass;
 		}
 		else
 		{
 			HealthStateColor = FLinearColor::Yellow;
-
-			NewMoveSpeedMul = 0.5f;
+			NewHealthBasedEffectClass = AverageHealthThresholdEffectClass;
 		}
 	}
 	else
 	{
 		HealthStateColor = FLinearColor::Green;
-
-		NewMoveSpeedMul = 1.0f;
+		NewHealthBasedEffectClass = NormalHealthThresholdEffectClass;
 	}
-	if (HasAuthority() && NewMoveSpeedMul != AttributeSet->GetMoveSpeedMul())
+	if (NewHealthBasedEffectClass != CurrentHealthBasedEffectClass)
 	{
-		CharacterASC->SetNumericAttributeBase(AttributeSet->GetMoveSpeedMulAttribute(), NewMoveSpeedMul);
+		if (CurrentHealthBasedGameplayEffectHandle.IsValid())
+		{
+			CharacterASC->RemoveActiveGameplayEffect(CurrentHealthBasedGameplayEffectHandle);
+		}
+		if (NewHealthBasedEffectClass)
+		{
+			FGameplayEffectSpecHandle NewHealthBasedEffectHandle = CharacterASC->MakeOutgoingSpec(NewHealthBasedEffectClass, 1.0f, CharacterASC->MakeEffectContext());
+			CurrentHealthBasedGameplayEffectHandle = CharacterASC->ApplyGameplayEffectSpecToSelf(*NewHealthBasedEffectHandle.Data);
+
+			CurrentHealthBasedEffectClass = NewHealthBasedEffectClass;
+		}
 	}
 }
 //~ End Health

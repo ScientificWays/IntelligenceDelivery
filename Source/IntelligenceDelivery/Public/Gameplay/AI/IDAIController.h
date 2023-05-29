@@ -51,7 +51,6 @@ public:
 public:
 	const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
 	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
-	const bool IsEnemy(AController* InController) const override; // ITeamInterface
 //~ End Team
 
 //~ Begin AI

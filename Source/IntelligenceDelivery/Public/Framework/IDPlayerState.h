@@ -22,36 +22,38 @@ public:
 
 	AIDPlayerState();
 
-//~ Begin Initialize
+//~ Begin General
+public:
+
+	UFUNCTION(Category = "General", BlueprintCallable)
+	bool IsLocalPlayerState() const;
+	
+protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void ClientInitialize(AController* InController) override; // APlayerState
 	virtual void CopyProperties(APlayerState* ToPlayerState) override; // APlayerState
 	virtual void SwapProperties(AIDPlayerState* WithIDPlayerState);
-	
+
 	UFUNCTION()
-	void OnPawnSetCallback(APlayerState* InPlayer, APawn* InNewPawn, APawn* InOldPawn);
-//~ End Initialize
+	void OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNewPawn, APawn* InOldPawn);
+//~ End General
 	
 //~ Begin Team
 public:
 	const FTeamIdentity& GetTeamIdentity() const { return TeamIdentity; } // ITeamInterface
-	const bool IsEnemy(AController* InController) const override; // ITeamInterface
-	//const bool GetRejoinTeam() const { return bRejoinTeam; }
 	
-	UFUNCTION(Category = Pawn, BlueprintCallable)
+	UFUNCTION(Category = "Team", BlueprintCallable)
 	void SetTeamIdentity(const FTeamIdentity& InTeamIdentity);
 	
 	//UFUNCTION(Category = Pawn, BlueprintCallable)
 	//void SetRejoinTeam(const bool bNewRejoinTeam);
 
 protected:
+	void OnSetTeamIdentity();
 
-	UPROPERTY(ReplicatedUsing = OnRep_TeamIdentity)
+	UPROPERTY(ReplicatedUsing = "OnRep_TeamIdentity")
 	FTeamIdentity TeamIdentity;
-
-	//UPROPERTY()
-	//bool bRejoinTeam;
 
 	UFUNCTION()
 	virtual void OnRep_TeamIdentity();
@@ -60,22 +62,22 @@ protected:
 //~ Begin Pawn
 public:
 
-	UFUNCTION(Category = Pawn, BlueprintCallable)
-	bool IsAlive() const;
+	UFUNCTION(Category = "Pawn", BlueprintCallable)
+	bool IsAliveCharacter() const;
 	
-	UFUNCTION(Category = Pawn, BlueprintCallable)
-	class APlayableCharacter* GetPlayerCharacter() const;
+	UFUNCTION(Category = "Pawn", BlueprintCallable)
+	class APlayerCharacter* GetPlayerCharacter() const;
 
-	UFUNCTION(Category = Pawn, BlueprintCallable)
-	TSubclassOf<class APlayableCharacter> GetLastRelevantCharacterClass() const;
+	UFUNCTION(Category = "Pawn", BlueprintCallable)
+	TSubclassOf<class APlayerCharacter> GetLastRelevantCharacterClass() const;
 
-	UFUNCTION(Category = Pawn, BlueprintCallable)
+	UFUNCTION(Category = "Pawn", BlueprintCallable)
 	void TrySetLastRelevantCharacterClassFromPawn(APawn* InPawn);
 
 protected:
 
-	UPROPERTY()
-	TSubclassOf<class APlayableCharacter> LastRelevantCharacterClass;
+	UPROPERTY(Transient)
+	TSubclassOf<class APlayerCharacter> LastRelevantCharacterClass;
 //~ End Pawn
 	
 //~ Begin PopUp

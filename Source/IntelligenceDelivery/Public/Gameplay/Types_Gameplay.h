@@ -75,16 +75,7 @@ struct FCharacterClassData : public FTableRowBase
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "Class", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<class APlayableCharacter> PlayerCharacterClass;
-		
-	UPROPERTY(Category = "Appearance", EditDefaultsOnly, BlueprintReadOnly)
-	FText DisplayName;
-		
-	UPROPERTY(Category = "Appearance", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UTexture2D> DisplayIconAlive;
-		
-	UPROPERTY(Category = "Appearance", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UTexture2D> DisplayIconDead;
+	TSubclassOf<class APlayerCharacter> PlayerCharacterClass = nullptr;
 };
 
 namespace FDefaultCharacterClassData
@@ -98,16 +89,16 @@ struct FIntelligenceData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Intelligence", EditDefaultsOnly, BlueprintReadOnly)
-	float ExtraAttackPriority;
+	float ExtraAttackPriority = 1.0f;
 
 	UPROPERTY(Category = "Intelligence", EditDefaultsOnly, BlueprintReadOnly)
-	float DamageBlockPercentage;
+	float DamageBlockPercentage = 0.5f;
 
 	UPROPERTY(Category = "Intelligence", EditDefaultsOnly, BlueprintReadOnly)
-	float DroppedChargeDamage;
+	float DroppedChargeDamage = 10.0f;
 
 	UPROPERTY(Category = "Intelligence", EditDefaultsOnly, BlueprintReadOnly)
-	float UnlockTime;
+	float UnlockTime = 1.0f;
 };
 
 USTRUCT(BlueprintType)

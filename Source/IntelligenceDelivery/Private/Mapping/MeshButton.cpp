@@ -60,13 +60,11 @@ bool AMeshButton::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> In
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
 		check(IDGameState);
 
 		if (IDGameState->K2_CanCharacterUseButton(UsingCharacter, this))
 		{
 			OutInteractDuration = InteractDuration;
-
 			return true;
 		}
 	}

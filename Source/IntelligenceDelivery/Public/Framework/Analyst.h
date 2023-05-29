@@ -8,6 +8,8 @@
 
 #include "Analyst.generated.h"
 
+DECLARE_LOG_CATEGORY_EXTERN(LogAnalyst, Log, All);
+
 DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE_TwoParams(FAnalystOnLoudnessExcessSignature, AAnalyst, OnLoudnessExcess, ELoudEventType, InLoudEventType, const FVector&, InLoudLocation);
 
 USTRUCT(BlueprintType)
@@ -78,10 +80,10 @@ public:
 	float GetNPCCounterResetTimeLeft() const { return NPCCounterResetTimeLeft; }
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
-	void OnNPCSpawn(class ANonPlayableCharacter* InCharacter);
+	void OnNPCSpawn(class ANonPlayerCharacter* InCharacter);
 
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
-	void OnNPCDie(class ANonPlayableCharacter* InCharacter);
+	void OnNPCDie(class ANonPlayerCharacter* InCharacter);
 
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void GetRelevantDefenceHints(TArray<ASquadHint_Defence*>& OutDefenceTargetArray);
@@ -129,7 +131,7 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Mood", BlueprintCallable)
-	float GetPlayerMoodValuePreAdjust(class APlayableCharacter* InPlayerCharacter) const;
+	float GetPlayerMoodValuePreAdjust(class APlayerCharacter* InPlayerCharacter) const;
 //~ End Mood
 
 //~ Begin Loudness
@@ -209,13 +211,13 @@ public:
 
 	// OutArray: [0] - Most early and possible location, further descending
 	UFUNCTION(Category = "Path", BlueprintCallable)
-	void GetNextPossibleGroupLocationArray(const TArray<APlayableCharacter*>& InGroupActorArray, float InDisplacementLength, TArray<FVector>& OutLocationArray);
+	void GetNextPossibleGroupLocationArray(const TArray<APlayerCharacter*>& InGroupActorArray, float InDisplacementLength, TArray<FVector>& OutLocationArray);
 	
 	UFUNCTION(Category = "Path", BlueprintCallable)
-	FVector GetGroupCenter(const TArray<APlayableCharacter*>& InGroupActorArray);
+	FVector GetGroupCenter(const TArray<APlayerCharacter*>& InGroupActorArray);
 
 	UFUNCTION(Category = "Path", BlueprintCallable)
-	FVector GetCurrentGroupMovingDirection(const TArray<APlayableCharacter*>& InGroupActorArray);
+	FVector GetCurrentGroupMovingDirection(const TArray<APlayerCharacter*>& InGroupActorArray);
 
 protected:
 	

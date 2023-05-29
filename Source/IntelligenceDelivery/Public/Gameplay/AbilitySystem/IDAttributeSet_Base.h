@@ -36,17 +36,17 @@ protected:
 //~ Begin Attributes
 public:
 
-	UPROPERTY(ReplicatedUsing = OnRep_Health, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_Health", BlueprintReadOnly)
 	FGameplayAttributeData Health;
-	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Base, Health)
+	ATTRIBUTE_ACCESSORS(ThisClass, Health)
 
-	UPROPERTY(ReplicatedUsing = OnRep_MaxHealth, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_MaxHealth", BlueprintReadOnly)
 	FGameplayAttributeData MaxHealth;
-	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Base, MaxHealth)
+	ATTRIBUTE_ACCESSORS(ThisClass, MaxHealth)
 
-	UPROPERTY(ReplicatedUsing = OnRep_Health, BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_Health", BlueprintReadOnly)
 	FGameplayAttributeData EvasionChance;
-	ATTRIBUTE_ACCESSORS(UIDAttributeSet_Base, EvasionChance)
+	ATTRIBUTE_ACCESSORS(ThisClass, EvasionChance)
 //~ End Attributes
 
 //~ Begin Replication

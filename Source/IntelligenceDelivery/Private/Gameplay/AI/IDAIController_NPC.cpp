@@ -2,7 +2,7 @@
 
 #include "Gameplay/AI/IDAIController_NPC.h"
 
-#include "Gameplay/Characters/NonPlayableCharacter.h"
+#include "Gameplay/Characters/NonPlayerCharacter.h"
 
 AIDAIController_NPC::AIDAIController_NPC()
 {

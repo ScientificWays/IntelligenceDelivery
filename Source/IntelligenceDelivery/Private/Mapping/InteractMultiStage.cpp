@@ -74,7 +74,6 @@ bool AInteractMultiStage::TryReceiveInteractFrom(TScriptInterface<IInteractInter
 		if (InteractCurrentStage < InteractSubTaskNum && K2_CanInteract(UsingCharacter))
 		{
 			OutInteractDuration = InteractSubTaskDuration;
-
 			return true;
 		}
 	}

@@ -2,10 +2,10 @@
 
 #include "Gameplay/AbilitySystem/IDAbilityTask_Capture.h"
 
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 
-UIDAbilityTask_Capture* UIDAbilityTask_Capture::TryCapture(UGameplayAbility* InOwningAbility, APlayableCharacter* InCapturingPlayerCharacter, APlayableCharacter* InCapturedPlayerCharacter, const FName& InAttachmentSocket, TSubclassOf<UGameplayEffect> InCheckCaptureEffect, float InCapturePriority, bool bInNotIncappedOnly)
+UIDAbilityTask_Capture* UIDAbilityTask_Capture::TryCapture(UGameplayAbility* InOwningAbility, APlayerCharacter* InCapturingPlayerCharacter, APlayerCharacter* InCapturedPlayerCharacter, const FName& InAttachmentSocket, TSubclassOf<UGameplayEffect> InCheckCaptureEffect, float InCapturePriority, bool bInNotIncappedOnly)
 {
 	UIDAbilityTask_Capture* OutTaskObject = NewAbilityTask<UIDAbilityTask_Capture>(InOwningAbility);
 

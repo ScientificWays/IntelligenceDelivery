@@ -26,7 +26,7 @@ public:
 	//void K2_OnPhaseChanged(const FName& FromPhase, const FName& ToPhase);
 
 	UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerCharacterSpawn"))
-	void K2_OnPlayerCharacterSpawn(class APlayableCharacter* InPlayerCharacter);
+	void K2_OnPlayerCharacterSpawn(class APlayerCharacter* InPlayerCharacter);
 //~ End Events
 	
 //~ Begin CharacterSkin

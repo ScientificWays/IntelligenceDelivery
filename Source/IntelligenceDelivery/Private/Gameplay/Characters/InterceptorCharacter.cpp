@@ -139,7 +139,7 @@ void AInterceptorCharacter::InitializeAnimationData()
 //~ End Type
 
 //~ Begin GhostMode
-void AInterceptorCharacter::PostGhostModeChanged() // APlayableCharacter
+void AInterceptorCharacter::PostGhostModeChanged() // APlayerCharacter
 {
 	if (HasAuthority())
 	{

@@ -42,7 +42,7 @@ public:
 	TArray<FGameplayTag> IgnoreActorsWithTags;
 
 	UPROPERTY(EditAnywhere, Category = "Settings")
-	FName PriorityTeamName = FDefaultTeams::Agent;
+	FName PriorityTeamName = FDefaultTeams::Agents;
 
 	UPROPERTY(EditAnywhere, Category = "Settings")
 	float NotPriorityTeamsCheckedRadius = 10e15;

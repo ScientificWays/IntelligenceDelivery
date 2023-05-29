@@ -4,14 +4,14 @@
 
 #include "Framework/Types_Framework.h"
 
+UIDGameUserSettings::UIDGameUserSettings()
+{
+
+}
+
 UIDGameUserSettings* UIDGameUserSettings::GetIDGameUserSettings()
 {
 	return Cast<UIDGameUserSettings>(GEngine->GetGameUserSettings());
-}
-
-UIDGameUserSettings::UIDGameUserSettings()
-{
-	
 }
 
 //~ Begin General
@@ -19,10 +19,10 @@ void UIDGameUserSettings::SetToDefaults()
 {
 	Super::SetToDefaults();
 	
-//~ Begin Lobby
-	LobbyCreateSettings = FLobbySettings();
-//~ End Lobby
-	
+//~ Begin Session
+	DefaultSessionSettings = FIDSessionSettings();
+//~ End Session
+
 //~ Begin Resolution
 	double RealAspectRatio = (double)DesiredScreenWidth / (double)DesiredScreenHeight;
 
@@ -45,7 +45,6 @@ void UIDGameUserSettings::SetToDefaults()
 	else
 	{
 		DesiredScreenWidth = 1280;
-
 		DesiredScreenHeight = 720;
 
 		AspectRatio = EAspectRatioType::SixteenNine;
@@ -54,15 +53,10 @@ void UIDGameUserSettings::SetToDefaults()
 
 //~ Begin Audio
 	MasterVolume = 1.0f;
-
 	GameVolume = 1.0f;
-
 	MusicVolume = 1.0f;
-
 	UIVolume = 1.0f;
-
 	MediaVolume = 1.0f;
-
 	VOIPVolume = 1.0f;
 //~ End Audio
 }
@@ -77,13 +71,9 @@ void UIDGameUserSettings::ApplyNonResolutionSettings()
 void UIDGameUserSettings::ApplyAudioSettings()
 {
 	UGameplayStatics::SetSoundMixClassOverride(this, MasterSoundMix, MasterSoundClass, MasterVolume, 1.0f, 1.0f, false);
-
 	UGameplayStatics::SetSoundMixClassOverride(this, MasterSoundMix, GameSoundClass, GameVolume, 1.0f, 1.0f, false);
-
 	UGameplayStatics::SetSoundMixClassOverride(this, MasterSoundMix, MusicSoundClass, MusicVolume, 1.0f, 1.0f, false);
-
 	UGameplayStatics::SetSoundMixClassOverride(this, MasterSoundMix, UISoundClass, UIVolume, 1.0f, 1.0f, false);
-
 	UGameplayStatics::SetSoundMixClassOverride(this, MasterSoundMix, MediaSoundClass, MediaVolume, 1.0f, 1.0f, false);
 }
 
@@ -117,7 +107,6 @@ void UIDGameUserSettings::TrySetFromName(const FName& InSetting, const FString& 
 		if (ParsedData.Num() == 2)
 		{
 			int32 ParsedWidth = FCString::Atoi(*ParsedData[0]);
-
 			int32 ParsedHeght = FCString::Atoi(*ParsedData[1]);
 
 			SetScreenResolution({ ParsedWidth, ParsedHeght });
@@ -224,7 +213,6 @@ void UIDGameUserSettings::GetDesktopResolutionInverted(double& OutX, double& Out
 	FIntPoint DesktopResolution = GetDesktopResolution();
 
 	OutX = 1.0 / (double)DesktopResolution.X;
-
 	OutY = 1.0 / (double)DesktopResolution.Y;
 }
 

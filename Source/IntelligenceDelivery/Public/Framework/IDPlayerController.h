@@ -4,20 +4,17 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Gameplay/Types_Interact.h"
+
 #include "Framework/Types_Delegates.h"
 
 #include "Interfaces/TeamInterface.h"
-#include "Interfaces/InteractInterface.h" // Included for struct FInteractData
 #include "Interfaces/ControllerInterface.h"
 
 #include "IDPlayerController.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTryJoinTeamSignature, bool, bSuccess);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFlashSignature, float, InDuration);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPlayerCharacterChangedSignature, class APlayableCharacter*, InNewPlayerCharacter);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInventoryWidgetChangedSignature, int32, InSpecificSlotIndex);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTeamHUDInfoChangedSignature, class AIDPlayerState*, InTargetPlayerState);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInteractDataChangedSignature, const FInteractData&, InInteractData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTryJoinTeamSignature, bool, bSuccess);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FFlashSignature, float, InDuration);
 
 /**
  * 
@@ -135,23 +132,26 @@ protected:
 	void OnCharacterInputBlockWidgetNumUpdate();
 	
 	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
-	TSet<UUserWidget*> CursorShowWidgetSet;
+	TSet<TObjectPtr<UUserWidget>> CursorShowWidgetSet;
 	
 	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
-	TSet<UUserWidget*> GameCommonInputBlockWidgetSet;
+	TSet<TObjectPtr<UUserWidget>> GameCommonInputBlockWidgetSet;
 	
 	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
-	TSet<UUserWidget*> CharacterInputBlockWidgetSet;
+	TSet<TObjectPtr<UUserWidget>> CharacterInputBlockWidgetSet;
 //~ End Input
 
-//~ Begin UI
+//~ Begin Widgets
 public:
 	
-	UFUNCTION(Category = "UI", BlueprintCallable)
+	UFUNCTION(Category = "Widgets", BlueprintCallable)
 	bool GetHUDWidgetVisibility() const { return bHUDVisible; }
 
-	UFUNCTION(Category = "UI", BlueprintCallable)
+	UFUNCTION(Category = "Widgets", BlueprintCallable)
 	void SetHUDWidgetVisibility(const bool bVisible);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable)
+	void UpdateWidgetSetAsGameSet();
 
 	void TryUpdateHUDWidgetVisibility();
 protected:
@@ -161,7 +161,7 @@ protected:
 
 	UFUNCTION()
 	virtual void OnRep_HUDVisible();
-//~ End UI
+//~ End Widgets
 
 //~ Begin Camera
 public:
@@ -172,8 +172,8 @@ public:
 protected:
 	void SpawnPlayerCameraManager() override; // APlayerController
 
-	UPROPERTY()
-	class AIDPlayerCameraManager* IDPlayerCameraManager;
+	UPROPERTY(Transient)
+	TObjectPtr<class AIDPlayerCameraManager> IDPlayerCameraManager;
 //~ End Camera
 
 //~ Begin Interact
@@ -181,7 +181,7 @@ protected:
 	void InteractFocusUpdate();
 
 	UPROPERTY(Category = "Interact", BlueprintReadOnly)
-	TScriptInterface<IInteractInterface> InteractLocalFocusTarget;
+	TScriptInterface<class IInteractInterface> InteractLocalFocusTarget;
 
 	FTimerHandle InteractFocusUpdateHandle;
 //~ End Interact
@@ -195,13 +195,12 @@ public:
 public:
 	const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
 	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
-	const bool IsEnemy(AController* InController) const override; // ITeamInterface
 
 	UFUNCTION(Category = Team, BlueprintCallable)
 	bool TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
 	
 	UPROPERTY(Category = Team, BlueprintAssignable)
-	FOnTryJoinTeamSignature OnTryJoinTeam;
+	FTryJoinTeamSignature OnTryJoinTeam;
 
 protected:
 	
@@ -209,21 +208,12 @@ protected:
 	void ServerTryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
 //~ End Team
 	
-//~ Begin Events
+//~ Begin Character
 public:
 
 	UPROPERTY(Category = "Events", BlueprintAssignable)
-	FOnPlayerCharacterChangedSignature OnPlayerCharacterChanged;
-
-	UPROPERTY(Category = "Events", BlueprintAssignable)
-	FOnInventoryWidgetChangedSignature OnInventoryWidgetChanged;
-
-	UPROPERTY(Category = "Events", BlueprintAssignable)
-	FOnTeamHUDInfoChangedSignature OnTeamHUDInfoChanged;
-
-	UPROPERTY(Category = "Events", BlueprintAssignable)
-	FOnInteractDataChangedSignature OnInteractDataChanged;
-//~ End Events
+	FDefaultEventSignature OnCharacterChanged;
+//~ End Character
 	
 //~ Begin AI
 public:
@@ -231,21 +221,8 @@ public:
 protected:
 
 	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
-	class UIDAIPerceptionComponent* IDAIPerceptionComponent;
+	TObjectPtr<class UIDAIPerceptionComponent> IDAIPerceptionComponent;
 //~ End AI
-
-//~ Begin Cached
-public:
-
-	UPROPERTY(Category = "Cached", Transient, VisibleAnywhere, BlueprintReadWrite)
-	TObjectPtr<class UAISenseConfig_Sight> SightConfig;
-	
-	//UPROPERTY(Category = "Cached", Transient, BlueprintReadOnly)
-	//class UIDGameInstance* IDGameInstance;
-	
-	UPROPERTY(Category = "Cached", Transient, BlueprintReadOnly)
-	TObjectPtr<class APlayableCharacter> PlayerCharacter;
-//~ End Cached
 
 //~ Begin Restart
 protected:
@@ -262,10 +239,10 @@ public:
 	void SetClassSelectArray(const TArray<FName>& InArray);
 	
 	UFUNCTION(Category = "ClassSelect", BlueprintCallable)
-	TSubclassOf<class APlayableCharacter> GetSelectedCharacterClass_RespawnOverride() const;
+	TSubclassOf<class APlayerCharacter> GetSelectedCharacterClass_RespawnOverride() const;
 	
 	UFUNCTION(Category = "ClassSelect", BlueprintCallable)
-	void SetSelectedCharacterClass_RespawnOverride(TSubclassOf<class APlayableCharacter> InClass);
+	void SetSelectedCharacterClass_RespawnOverride(TSubclassOf<class APlayerCharacter> InClass);
 	
 	UFUNCTION(Exec, Category = "ClassSelect", BlueprintCallable)
 	void TryRespawnAsClass(const FName& InClassName);
@@ -285,7 +262,7 @@ protected:
 	TArray<FName> ClassSelectArray;
 
 	UPROPERTY(Transient)
-	TSubclassOf<class APlayableCharacter> SelectedCharacterClass_RespawnOverride;
+	TSubclassOf<class APlayerCharacter> SelectedCharacterClass_RespawnOverride;
 
 	UFUNCTION()
 	virtual void OnRep_ClassSelectArray();
@@ -298,7 +275,7 @@ public:
 	void ClientApplyFlash(float InDuration);
 	
 	UPROPERTY(Category = Flash, BlueprintAssignable)
-	FOnFlashSignature OnFlash;
+	FFlashSignature OnFlash;
 //~ End Flash
 	
 //~ Begin PopUp
@@ -313,4 +290,14 @@ protected:
 	UFUNCTION(Category = PopUp, BlueprintCallable)
 	void PopUpSkip();
 //~ End PopUp
+
+//~ Begin Cached
+public:
+
+	UPROPERTY(Category = "Cached", Transient, VisibleAnywhere, BlueprintReadWrite)
+	TObjectPtr<class UAISenseConfig_Sight> SightConfig;
+	
+	UPROPERTY(Category = "Cached", Transient, BlueprintReadOnly)
+	TObjectPtr<class APlayerCharacter> PlayerCharacter;
+//~ End Cached
 };

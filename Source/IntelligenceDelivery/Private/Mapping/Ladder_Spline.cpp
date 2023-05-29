@@ -112,7 +112,6 @@ bool ALadder_Spline::TryReceiveInteractFrom(TScriptInterface<IInteractInterface>
 	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
 		check(IDGameState);
 
 		if (SourceCharacter->GetActiveLadder() == this
@@ -122,7 +121,6 @@ bool ALadder_Spline::TryReceiveInteractFrom(TScriptInterface<IInteractInterface>
 			if (bEnabled)
 			{
 				OutInteractDuration = InteractDuration;
-
 				return true;
 			}
 			else

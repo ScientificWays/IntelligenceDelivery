@@ -53,10 +53,10 @@ struct FCityBuildingPlan : public FTableRowBase
 	GENERATED_BODY()
 
 	UPROPERTY(EditDefaultsOnly)
-	int32 Length;
+	int32 Length = 0;
 
 	UPROPERTY(EditDefaultsOnly)
-	TArray<FString> TypeVariantArray;
+	TArray<FString> TypeVariantArray = TArray<FString>();
 };
 
 USTRUCT(BlueprintType)
@@ -65,16 +65,16 @@ struct FConnectionData : public FTableRowBase
 	GENERATED_BODY()
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	FString BaseType;
+	FString BaseType = FString();
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	FTransform ActorExtraTransform;
+	FTransform ActorExtraTransform = FTransform();
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (Bitmask, BitmaskEnum = "ECorridorConnectionBitmask"))
-	uint8 EmptyRequiredBitmask;
+	uint8 EmptyRequiredBitmask = 0u;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (Bitmask, BitmaskEnum = "ECorridorConnectionBitmask"))
-	uint8 ConnectionRequiredBitmask;
+	uint8 ConnectionRequiredBitmask = 0u;
 };
 
 USTRUCT(BlueprintType)
@@ -82,29 +82,14 @@ struct FCityRoadInfo
 {
 	GENERATED_BODY()
 
-	UPROPERTY()
-	int32 TopSideCoord;
-
-	UPROPERTY()
-	int32 TopSideLength;
-
-	UPROPERTY()
-	int32 RightSideCoord;
-
-	UPROPERTY()
-	int32 RightSideLength;
-
-	UPROPERTY()
-	int32 BottomSideCoord;
-
-	UPROPERTY()
-	int32 BottomSideLength;
-
-	UPROPERTY()
-	int32 LeftSideCoord;
-
-	UPROPERTY()
-	int32 LeftSideLength;
+	int32 TopSideCoord = 0;
+	int32 TopSideLength = 0;
+	int32 RightSideCoord = 0;
+	int32 RightSideLength = 0;
+	int32 BottomSideCoord = 0;
+	int32 BottomSideLength = 0;
+	int32 LeftSideCoord = 0;
+	int32 LeftSideLength = 0;
 };
 
 USTRUCT(BlueprintType)
@@ -113,7 +98,7 @@ struct FSquareInfoCity
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly)
-	FCityRoadInfo RoadInfo;
+	FCityRoadInfo RoadInfo = FCityRoadInfo();
 };
 
 USTRUCT(BlueprintType)
@@ -121,17 +106,10 @@ struct FTunnelRoadInfo
 {
 	GENERATED_BODY()
 
-	UPROPERTY()
-	bool bHorizontalOriented;
-
-	UPROPERTY()
-	int32 StraightRoadCoord;
-
-	UPROPERTY()
-	FIntPoint UpperTangentRoadStartEndCoords;
-
-	UPROPERTY()
-	FIntPoint LowerTangentRoadStartEndCoords;
+	bool bHorizontalOriented = false;
+	int32 StraightRoadCoord = 0;
+	FIntPoint UpperTangentRoadStartEndCoords = FIntPoint();
+	FIntPoint LowerTangentRoadStartEndCoords = FIntPoint();
 };
 
 USTRUCT(BlueprintType)
@@ -139,29 +117,14 @@ struct FCorridorInfo
 {
 	GENERATED_BODY()
 
-	UPROPERTY()
-	int32 TopSideFourthCoord;
-
-	UPROPERTY()
-	bool bTopSideAboveRoad;
-
-	UPROPERTY()
-	int32 RightSideFourthCoord;
-
-	UPROPERTY()
-	bool bRightSideAboveRoad;
-
-	UPROPERTY()
-	int32 BottomSideFourthCoord;
-
-	UPROPERTY()
-	bool bBottomSideAboveRoad;
-
-	UPROPERTY()
-	int32 LeftSideFourthCoord;
-
-	UPROPERTY()
-	bool bLeftSideAboveRoad;
+	int32 TopSideFourthCoord = 0;
+	bool bTopSideAboveRoad = false;
+	int32 RightSideFourthCoord = 0;
+	bool bRightSideAboveRoad = false;
+	int32 BottomSideFourthCoord = 0;
+	bool bBottomSideAboveRoad = false;
+	int32 LeftSideFourthCoord = 0;
+	bool bLeftSideAboveRoad = false;
 };
 
 USTRUCT(BlueprintType)
@@ -170,10 +133,10 @@ struct FSquareInfoTunnel
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly)
-	FTunnelRoadInfo RoadInfo;
+	FTunnelRoadInfo RoadInfo = FTunnelRoadInfo();
 
 	UPROPERTY(BlueprintReadOnly)
-	FCorridorInfo CorridorInfo;
+	FCorridorInfo CorridorInfo = FCorridorInfo();
 };
 
 USTRUCT(BlueprintType)
@@ -182,16 +145,16 @@ struct FAreaTypeData : public FTableRowBase
 	GENERATED_BODY()
 
 	UPROPERTY(EditDefaultsOnly)
-	TSubclassOf<class AAreaSquareBase> AreaSquareClass;
+	TSubclassOf<class AAreaSquareBase> AreaSquareClass = nullptr;
 
 	UPROPERTY(EditDefaultsOnly)
-	TSubclassOf<class AAreaSquareBase> AreaSquareFinaleClass;
+	TSubclassOf<class AAreaSquareBase> AreaSquareFinaleClass = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	FIntPoint AreaMinMaxSizeX;
+	FIntPoint AreaMinMaxSizeX = FIntPoint();
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	FIntPoint AreaMinMaxSizeY;
+	FIntPoint AreaMinMaxSizeY = FIntPoint();
 };
 
 USTRUCT(BlueprintType)
@@ -200,7 +163,7 @@ struct FProceduralActorTypeData : public FTableRowBase
 	GENERATED_BODY()
 
 	UPROPERTY(EditDefaultsOnly)
-	TArray<TSubclassOf<class AGeneratedDetailActor>> ActorVariantArray;
+	TArray<TSubclassOf<class AGeneratedDetailActor>> ActorVariantArray = TArray<TSubclassOf<class AGeneratedDetailActor>>();
 };
 
 USTRUCT(BlueprintType)
@@ -209,13 +172,13 @@ struct FSafeZoneActorData
 	GENERATED_BODY()
 
 	UPROPERTY(EditDefaultsOnly)
-	TSubclassOf<class ASafeZoneActor> SafeZoneClass;
+	TSubclassOf<class ASafeZoneActor> SafeZoneClass = nullptr;
 
 	UPROPERTY(EditDefaultsOnly)
-	bool bBlockSide;
+	bool bBlockSide = false;
 
 	UPROPERTY(EditDefaultsOnly)
-	bool bOnRoad;
+	bool bOnRoad = false;
 };
 
 USTRUCT(BlueprintType)
@@ -224,7 +187,7 @@ struct FSafeZoneTypeData : public FTableRowBase
 	GENERATED_BODY()
 
 	UPROPERTY(EditDefaultsOnly)
-	TArray<FSafeZoneActorData> SafeZoneActorDataArray;
+	TArray<FSafeZoneActorData> SafeZoneActorDataArray = TArray<FSafeZoneActorData>();
 };
 
 USTRUCT(BlueprintType)
@@ -233,13 +196,13 @@ struct FSquareMapInfo
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly)
-	FIntPoint Size;
+	FIntPoint Size = FIntPoint();
 
 	UPROPERTY(BlueprintReadOnly)
-	FIntPoint CurrentSafezoneCoords;
+	FIntPoint CurrentSafezoneCoords = FIntPoint();
 
 	UPROPERTY(BlueprintReadOnly)
-	FIntPoint NextSafezoneCoords;
+	FIntPoint NextSafezoneCoords = FIntPoint();
 };
 
 USTRUCT(BlueprintType)
@@ -248,32 +211,32 @@ struct FSquareInfo
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly)
-	bool bFinale;
+	bool bFinale = false;
 
 	UPROPERTY(BlueprintReadOnly)
-	FIntPoint Coords;
+	FIntPoint Coords = FIntPoint();
 
 	UPROPERTY(BlueprintReadOnly)
-	int32 Seed;
+	int32 Seed = 0;
 
 	UPROPERTY(BlueprintReadOnly)
-	class AAreaSquareBase* AreaSquareActor;
+	TObjectPtr<class AAreaSquareBase> AreaSquareActor = nullptr;
 
 	UPROPERTY(BlueprintReadOnly)
-	FSafeZoneActorData SafeZoneActorData;
+	FSafeZoneActorData SafeZoneActorData = FSafeZoneActorData();
 
 	UPROPERTY(BlueprintReadOnly)
-	int32 SafeZonePlacementDirection;
+	int32 SafeZonePlacementDirection = 0;
 
 	UPROPERTY(BlueprintReadOnly)
-	int32 NextResolveDirection;
+	int32 NextResolveDirection = 0;
 
 	UPROPERTY(BlueprintReadOnly)
-	class AAreaSquareBase* NextAreaSquare;
+	TObjectPtr<class AAreaSquareBase> NextAreaSquare = nullptr;
 
 	UPROPERTY(BlueprintReadOnly)
-	int32 PreviousResolveDirection;
+	int32 PreviousResolveDirection = 0;
 
 	UPROPERTY(BlueprintReadOnly)
-	class AAreaSquareBase* PreviousAreaSquare;
+	TObjectPtr<class AAreaSquareBase> PreviousAreaSquare = nullptr;
 };

@@ -4,8 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/Types_Lobby.h"
-
 #include "IDAssetManager.generated.h"
 
 /**
@@ -31,11 +29,4 @@ public:
 protected:
 	void ScanPrimaryAssetTypesFromConfig() override; // UAssetManager
 //~ End Paths
-
-//~ Begin Lobby
-public:
-
-	UPROPERTY()
-	FLobbySettings RelevantLobbySettings;
-//~ End Lobby
 };

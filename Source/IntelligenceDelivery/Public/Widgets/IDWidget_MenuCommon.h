@@ -1,0 +1,61 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "IDWidget_MenuCommon.generated.h"
+
+/**
+ * 
+ */
+UCLASS()
+class INTELLIGENCEDELIVERY_API UIDWidget_MenuCommon : public UUserWidget
+{
+	GENERATED_BODY()
+		
+//~ Begin Initialize
+protected:
+	virtual void NativeOnInitialized() override; // UUserWidget
+	
+	UFUNCTION()
+	void UpdateAsGameWidget();
+
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "UpdateAsGameWidget"))
+	void K2_UpdateAsGameWidget();
+
+	UFUNCTION()
+	void UpdateAsMainMenuWidget();
+	
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "UpdateAsMainMenuWidget"))
+	void K2_UpdateAsMainMenuWidget();
+	
+	UPROPERTY(Category = "Initialize", BlueprintReadOnly)
+	bool bInMainMenu;
+
+	FScriptDelegate UpdateAsGameWidgetDelegate;
+	FScriptDelegate UpdateAsMainMenuWidgetDelegate;
+//~ End Initialize
+
+//~ Begin Cached
+protected:
+	
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class UIDGameInstance> IDGameInstance;
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class AIDGameState> IDGameState;
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class AIDGameState_MainMenu> IDGameState_MainMenu;
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class UIDLocalPlayer> IDLocalPlayer;
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class AIDPlayerController> IDPlayerController;
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class AIDPlayerController_MainMenu> IDPlayerController_MainMenu;
+//~ End Cached
+};

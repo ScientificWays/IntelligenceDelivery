@@ -123,6 +123,6 @@ protected:
 protected:
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	TObjectPtr<class AIDGameMode> IDGameMode;
+	TObjectPtr<class AIDGameState> IDGameState;
 //~ End Cached
 };

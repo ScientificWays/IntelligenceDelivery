@@ -27,6 +27,5 @@ public:
 //~ Begin Team
 public:
 	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
-	const bool IsEnemy(AController* InController) const override; // ITeamInterface
 //~ End Team
 };
