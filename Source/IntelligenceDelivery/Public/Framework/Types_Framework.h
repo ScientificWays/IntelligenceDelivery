@@ -81,88 +81,88 @@ struct FGameStateClassData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Characters", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<class ANonPlayableCharacter> NonPlayableCharacterClass;
+	TSubclassOf<class ANonPlayerCharacter> NonPlayerCharacterClass = nullptr;
 
 	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> DamageEffectClass;
+	TSubclassOf<UGameplayEffect> DamageEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> HealthRestoreEffectClass;
+	TSubclassOf<UGameplayEffect> HealthRestoreEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> BlockItemEffectClass;
+	TSubclassOf<UGameplayEffect> BlockItemEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> BlockAllEffectClass;
+	TSubclassOf<UGameplayEffect> BlockAllEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> IncapEffectClass;
+	TSubclassOf<UGameplayEffect> IncapEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> ReviveEffectClass;
+	TSubclassOf<UGameplayEffect> ReviveEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> GhostModeEffectClass;
+	TSubclassOf<UGameplayEffect> GhostModeEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> JumpAbilityClass;
+	TSubclassOf<UGameplayAbility> JumpAbilityClass = nullptr;
 
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> CrouchAbilityClass;
+	TSubclassOf<UGameplayAbility> CrouchAbilityClass = nullptr;
 	
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> InteractAbilityClass;
+	TSubclassOf<UGameplayAbility> InteractAbilityClass = nullptr;
 
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> ReloadAbilityClass;
+	TSubclassOf<UGameplayAbility> ReloadAbilityClass = nullptr;
 	
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> SprintAbilityClass;
+	TSubclassOf<UGameplayAbility> SprintAbilityClass = nullptr;
 	
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> WalkAbilityClass;
+	TSubclassOf<UGameplayAbility> WalkAbilityClass = nullptr;
 	
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> ShoveAbilityClass;
+	TSubclassOf<UGameplayAbility> ShoveAbilityClass = nullptr;
 	
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> DropAbilityClass;
+	TSubclassOf<UGameplayAbility> DropAbilityClass = nullptr;
 	
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> FlashlightAbilityClass;
+	TSubclassOf<UGameplayAbility> FlashlightAbilityClass = nullptr;
 	
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> LadderAbilityClass;
+	TSubclassOf<UGameplayAbility> LadderAbilityClass = nullptr;
 	
 	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<UGameplayAbility> ClingAbilityClass;
-
-	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UDataTable> CharacterClassDataTable;
+	TSubclassOf<UGameplayAbility> ClingAbilityClass = nullptr;
 
 	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UDataTable> NPCTypeDataTable;
+	TObjectPtr<UDataTable> CharacterClassDataTable = nullptr;
 
 	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UDataTable> ItemDataTable;
+	TObjectPtr<UDataTable> NPCTypeDataTable = nullptr;
 
 	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UDataTable> FirearmDataTable;
+	TObjectPtr<UDataTable> ItemDataTable = nullptr;
 
 	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UDataTable> MeleeDataTable;
+	TObjectPtr<UDataTable> FirearmDataTable = nullptr;
 
 	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UDataTable> ThrowableDataTable;
+	TObjectPtr<UDataTable> MeleeDataTable = nullptr;
 
 	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UDataTable> ConsumableDataTable;
+	TObjectPtr<UDataTable> ThrowableDataTable = nullptr;
+
+	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UDataTable> ConsumableDataTable = nullptr;
 	
 	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UDataTable> PlaceableDataTable;
+	TObjectPtr<UDataTable> PlaceableDataTable = nullptr;
 
 	UPROPERTY(Category = "Items", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<class AIDItem> ItemClass;
+	TSubclassOf<class AIDItem> ItemClass = nullptr;
 };
 
 USTRUCT(BlueprintType)
@@ -170,17 +170,20 @@ struct FUniqueSlot
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = UniqueSlot, BlueprintReadOnly)
-	TSubclassOf<class APlayableCharacter> PlayerCharacterClass;
+	UPROPERTY(Category = "UniqueSlot", BlueprintReadOnly)
+	TSubclassOf<class APlayerCharacter> PlayerCharacterClass = nullptr;
 
-	UPROPERTY(Category = UniqueSlot, BlueprintReadOnly)
-	class APlayableCharacter* PlayerCharacter;
+	UPROPERTY(Category = "UniqueSlot", BlueprintReadOnly)
+	TObjectPtr<class APlayerCharacter> PlayerCharacter = nullptr;
+	
+	UPROPERTY(Category = "UniqueSlot", BlueprintReadOnly)
+	TObjectPtr<class AIDPlayerState> PlayerState = nullptr;
 
-	UPROPERTY(Category = UniqueSlot/*, NotReplicated*/, BlueprintReadOnly)
-	class AIDPlayerController* PlayerController;
+	//UPROPERTY(Category = "UniqueSlot"/*, NotReplicated*/, BlueprintReadOnly)
+	//TObjectPtr<class AIDPlayerController> PlayerController = nullptr;
 
-	//UPROPERTY(Category = UniqueSlot, BlueprintReadOnly)
-	//class AIDPlayerState* BotPlayerState;
+	UPROPERTY(Category = "UniqueSlot", BlueprintReadOnly)
+	TObjectPtr<class AIDPlayerState> BotPlayerState = nullptr;
 };
 
 namespace FDefaultUniqueSlot
@@ -194,13 +197,13 @@ struct FTeamData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	FName TeamName;
+	FName TeamName = NAME_None;
 	
-	UPROPERTY(Category = UniqueSlots, BlueprintReadOnly)
-	TArray<FUniqueSlot> UniqueSlotArray;
+	UPROPERTY(Category = "Players", BlueprintReadOnly)
+	TArray<FUniqueSlot> UniqueSlotArray = TArray<FUniqueSlot>();
 	
-	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	int32 MaxHumanPlayers;
+	UPROPERTY(Category = "Players", BlueprintReadOnly)
+	int32 MaxHumanPlayers = 0;
 
 	FTeamData(const FName& InTeamName = FName(), int32 InUniqueSlotNum = 0, int32 InMaxHumanPlayers = INDEX_NONE) : TeamName(InTeamName), MaxHumanPlayers(InMaxHumanPlayers)
 	{
@@ -211,33 +214,32 @@ struct FTeamData
 namespace FDefaultTeamData
 {
 	static const FTeamData None = FTeamData();
-
 	static FTeamData NoneEditable = FTeamData();
 }
 
-USTRUCT(BlueprintType)
+/*USTRUCT(BlueprintType)
 struct FTeamPlayerInfo
 {
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	bool bLocalPlayer;
+	bool bLocalPlayer = false;
 		
 	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	bool bUniqueSlot;
+	bool bUniqueSlot = false;
 		
 	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	bool bAlive;
+	bool bAlive = false;
 		
 	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	TSubclassOf<class APlayableCharacter> RelevantPlayerCharacterClass;
+	TSubclassOf<class APlayerCharacter> RelevantPlayerCharacterClass = nullptr;
 		
 	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	class APlayableCharacter* PlayerCharacter;
+	TObjectPtr<class APlayerCharacter> PlayerCharacter = nullptr;
 
 	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	class AIDPlayerState* PlayerState;
-};
+	TObjectPtr<class AIDPlayerState> PlayerState = nullptr;
+};*/
 
 USTRUCT(BlueprintType)
 struct FStageData
@@ -248,7 +250,7 @@ struct FStageData
 	//TArray<class AMapPointSpawn*> SpawnActorArray;
 
 	UPROPERTY(BlueprintReadWrite)
-	class ASafeAreaVolume* SafeAreaActor;
+	TObjectPtr<class ASafeAreaVolume> SafeAreaActor;
 };
 
 USTRUCT(BlueprintType)
@@ -257,10 +259,10 @@ struct FStatInfo
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly)
-	FName StatType;
+	FName StatType = NAME_None;
 
 	UPROPERTY(BlueprintReadOnly)
-	float StatValue;
+	float StatValue = 0.0f;
 };
 
 USTRUCT(BlueprintType)
@@ -269,10 +271,10 @@ struct FPopUpInfo
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly)
-	FName Type;
+	FName Type = NAME_None;
 
 	UPROPERTY(BlueprintReadOnly)
-	TArray<FName> AffectedTeamArray;
+	TArray<FName> AffectedTeamArray = TArray<FName>();
 };
 
 USTRUCT(BlueprintType)
@@ -281,10 +283,10 @@ struct FProceduralData
 	GENERATED_BODY()
 
 	UPROPERTY(EditDefaultsOnly)
-	int32 Seed;
+	int32 Seed = 0;
 
 	UPROPERTY(EditDefaultsOnly)
-	TArray<FName> StageOverrideList;
+	TArray<FName> StageOverrideList = TArray<FName>();
 };
 
 USTRUCT(BlueprintType)

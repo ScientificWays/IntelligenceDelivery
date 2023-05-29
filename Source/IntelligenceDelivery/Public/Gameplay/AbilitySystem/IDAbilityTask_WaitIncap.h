@@ -18,7 +18,7 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitIncap : public UAbilityTask
 	FGenericGameplayTaskDelegate OnIncap;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_WaitIncap* WaitIncap(UGameplayAbility* InOwningAbility, class APlayableCharacter* InPlayerCharacter);
+	static UIDAbilityTask_WaitIncap* WaitIncap(UGameplayAbility* InOwningAbility, class APlayerCharacter* InPlayerCharacter);
 
 protected:
 
@@ -32,5 +32,5 @@ protected:
 
 	FScriptDelegate OnIncapScriptDelegate;
 
-	class APlayableCharacter* PlayerCharacter;
+	class APlayerCharacter* PlayerCharacter;
 };

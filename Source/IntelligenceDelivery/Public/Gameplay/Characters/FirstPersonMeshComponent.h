@@ -35,10 +35,8 @@ protected:
 	
 //~ Begin Cached
 protected:
-    UPROPERTY()
-    class AIDPlayerController* LocalPlayerController;
 
-    UPROPERTY()
-    class AIDPlayerCameraManager* LocalPlayerCameraManager;
+	UPROPERTY(Transient)
+	TObjectPtr<class AIDPlayerCameraManager> PlayerCameraManager;
 //~ End Cached
 };

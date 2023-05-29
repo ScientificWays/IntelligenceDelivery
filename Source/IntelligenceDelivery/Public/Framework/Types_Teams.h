@@ -9,9 +9,9 @@
 namespace FDefaultTeams
 {
 	const FName None = FName(TEXT("None"));
-	const FName Agent = FName(TEXT("Agent"));
-	const FName Interceptor = FName(TEXT("Interceptor"));
-	const FName Spectator = FName(TEXT("Spectator"));
+	const FName Agents = FName(TEXT("Agents"));
+	const FName Interceptors = FName(TEXT("Interceptors"));
+	const FName Spectators = FName(TEXT("Spectators"));
 }
 
 USTRUCT(BlueprintType)
@@ -20,10 +20,10 @@ struct FTeamIdentity
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadWrite)
-	FName TeamName;
+	FName TeamName = NAME_None;
 
 	UPROPERTY(BlueprintReadWrite)
-	int32 UniqueSlotIndex;
+	int32 UniqueSlotIndex = INDEX_NONE;
 
 	FTeamIdentity(const FName& InTeamName = FName(), int32 InUniqueSlotIndex = INDEX_NONE) : TeamName(InTeamName), UniqueSlotIndex(InUniqueSlotIndex) {}
 
@@ -41,6 +41,5 @@ struct FTeamIdentity
 namespace FDefaultTeamIdentity
 {
 	const FTeamIdentity None = FTeamIdentity(FDefaultTeams::None, INDEX_NONE);
-
-	const FTeamIdentity Spectator = FTeamIdentity(FDefaultTeams::Spectator, INDEX_NONE);
+	const FTeamIdentity Spectators = FTeamIdentity(FDefaultTeams::Spectators, INDEX_NONE);
 }

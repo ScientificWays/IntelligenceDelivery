@@ -15,7 +15,6 @@
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 #include "Gameplay/Characters/FirstPersonMeshComponent.h"
-#include "Gameplay/AbilitySystem/IDAttributeSet_Character.h"
 
 #include "Animation/IDAnimInstance_FirstPerson.h"
 #include "Animation/IDAnimInstance_ThirdPerson.h"
@@ -41,6 +40,8 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 
 	CharacterType = TEXT("Generic");
+	CharacterDisplayName = FText();
+	//CharacterClass = NAME_None;
 
 	CharacterASC = CreateDefaultSubobject<UIDASC_Character>(TEXT("CharacterASC"));
 	CharacterASC->SetIsReplicated(true);
@@ -49,8 +50,8 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 	NavigationInvokerComponent = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavigationInvokerComponent"));
 	NavigationInvokerComponent->SetGenerationRadii(5000.0f, 7000.0f);
 
-	SpawnDropItemScriptDelegate.BindUFunction(this, TEXT("K2_OnDropItem"));
-	CharacterASC->OnDropItemDelegate.Add(SpawnDropItemScriptDelegate);
+	OnDropItemScriptDelegate.BindUFunction(this, TEXT("K2_OnDropItem"));
+	CharacterASC->OnDropItemDelegate.Add(OnDropItemScriptDelegate);
 
 	FallDamageMinVelocity = 1200.0f;
 	FallDamageInitial = 1.0f;
@@ -99,23 +100,21 @@ void AIDCharacter_Base::BeginPlay() // AActor
 	Super::BeginPlay();
 
 	IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
 	check(IDGameState);
 
 	if (HasAuthority())
 	{
 		IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
-
 		check(IDGameMode);
 
 		CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-
 		check(CrowdManager);
+
+		SetupDefaultGameplayEffects();
 
 		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
 		{
 			UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-
 			check(CrowdManager);
 
 			CrowdManager->TryAddCrowdPawn(this);
@@ -126,10 +125,7 @@ void AIDCharacter_Base::BeginPlay() // AActor
 			}
 		}));
 	}
-	SetupDefaultGameplayEffects();
-
-	UpdateHealthBasedState();
-
+	OnHealthChanged(CachedHealth);
 	UpdateLocalTeamBasedData();
 }
 
@@ -143,6 +139,26 @@ void AIDCharacter_Base::Tick(float InDeltaTime) // AActor
 	}
 }
 //~ End Initialize
+
+//~ Begin View
+void AIDCharacter_Base::BecomeViewTarget(APlayerController* InPlayerController) // AActor
+{
+	if (InPlayerController->IsLocalController())
+	{
+		LocalViewingPlayer = Cast<AIDPlayerController>(InPlayerController);
+	}
+	Super::BecomeViewTarget(InPlayerController);
+}
+
+void AIDCharacter_Base::EndViewTarget(APlayerController* InPlayerController) // AActor
+{
+	if (InPlayerController == LocalViewingPlayer)
+	{
+		LocalViewingPlayer = nullptr;
+	}
+	Super::EndViewTarget(InPlayerController);
+}
+//~ End View
 
 //~ Begin Interact
 void AIDCharacter_Base::SetInteractData(const FInteractData& InInteractData) // IInteractInterface
@@ -163,23 +179,6 @@ const FTeamIdentity& AIDCharacter_Base::GetTeamIdentity() const // ITeamInterfac
 
 	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
 }
-
-const bool AIDCharacter_Base::IsEnemy(AController* InController) const // ITeamInterface
-{
-	if (TScriptInterface<ITeamInterface> CheckedTeamInterface = InController)
-	{
-		const FTeamIdentity& CheckedTeamIdentity = CheckedTeamInterface->GetTeamIdentity();
-
-		if (CheckedTeamIdentity.TeamName != FDefaultTeams::Spectator && CheckedTeamIdentity.TeamName != FDefaultTeams::None)
-		{
-			if (GetTeamIdentity().TeamName != CheckedTeamIdentity.TeamName)
-			{
-				return true;
-			}
-		}
-	}
-	return false;
-}
 //~ End Team
 
 //~ Begin Controller
@@ -197,7 +196,7 @@ void AIDCharacter_Base::NotifyControllerChanged() // APawn
 
 		CharacterASC->InitAbilityActorInfo(NewController, this);
 
-		UpdateHealthBasedState();
+		//UpdateHealthBasedState();
 	}
 	else
 	{
@@ -223,7 +222,6 @@ void AIDCharacter_Base::PossessedBy(AController* InController) // APawn
 	BotController = Cast<AIDAIController>(InController);
 
 	UpdateSkinTypeFromLevelScriptActor();
-
 	UpdateLocalTeamBasedData();
 }
 
@@ -328,22 +326,9 @@ void AIDCharacter_Base::OnCapturingTagChanged(const FGameplayTag InCallbackTag, 
 //~ End AbilitySystem
 
 //~ Begin Health
-bool AIDCharacter_Base::IsFullHealth() const // ICharacterInterface
+bool AIDCharacter_Base::IsFullHealth() const
 {
-	const UIDAttributeSet_Character* AttributeSet = CharacterASC->GetAttributeSet<UIDAttributeSet_Character>();
-
-	check(AttributeSet);
-
-	return AttributeSet->GetHealth() == AttributeSet->GetMaxHealth();
-}
-
-bool AIDCharacter_Base::IsZeroHealth() const // ICharacterInterface
-{
-	const UIDAttributeSet_Character* AttributeSet = CharacterASC->GetAttributeSet<UIDAttributeSet_Character>();
-
-	check(AttributeSet);
-
-	return AttributeSet->GetHealth() == 0.0f;
+	return CachedHealth == CachedMaxHealth;
 }
 
 void AIDCharacter_Base::SetHealth(float InNewHealth)
@@ -363,11 +348,13 @@ float AIDCharacter_Base::TakeDamage(float InDamageAmount, FDamageEvent const& In
 
 void AIDCharacter_Base::OnHealthChanged(float InNewHealth)
 {
+	CachedHealth = InNewHealth;
+
 	if (!IDGameState)
 	{
 		return;
 	}
-	if (InNewHealth == 0.0f)
+	if (CachedHealth == 0.0f)
 	{
 		if (HasAuthority())
 		{
@@ -375,6 +362,11 @@ void AIDCharacter_Base::OnHealthChanged(float InNewHealth)
 		}
 	}
 	UpdateHealthBasedState();
+}
+
+void AIDCharacter_Base::OnMaxHealthChanged(float InNewMaxHealth)
+{
+	CachedMaxHealth = InNewMaxHealth;
 }
 
 void AIDCharacter_Base::OnDie()
@@ -553,7 +545,7 @@ bool AIDCharacter_Base::TryEnterVehicle(AIDVehicle* InVehicle)
 {
 	check(HasAuthority());
 
-	check(IDGameMode);
+	check(IDGameMode && IDGameState);
 
 	if (ActiveVehicle)
 	{
@@ -561,7 +553,7 @@ bool AIDCharacter_Base::TryEnterVehicle(AIDVehicle* InVehicle)
 
 		return false;
 	}
-	if (!IDGameMode->K2_CanCharacterEnterVehicle(this, InVehicle))
+	if (!IDGameState->K2_CanCharacterEnterVehicle(this, InVehicle))
 	{
 		UE_LOG(LogServer, Log, TEXT("TryEnterVehicle() %s can't enter vehicle %s because gamemode prevents"), *GetName(), *InVehicle->GetName());
 
@@ -582,7 +574,7 @@ bool AIDCharacter_Base::TryLeaveVehicle()
 {
 	check(HasAuthority());
 
-	check(IDGameMode);
+	check(IDGameMode && IDGameState);
 
 	if (!ActiveVehicle)
 	{
@@ -590,7 +582,7 @@ bool AIDCharacter_Base::TryLeaveVehicle()
 
 		return false;
 	}
-	if (!IDGameMode->K2_CanCharacterLeaveVehicle(this, ActiveVehicle))
+	if (!IDGameState->K2_CanCharacterLeaveVehicle(this, ActiveVehicle))
 	{
 		UE_LOG(LogServer, Log, TEXT("TryEnterVehicle() %s can't leave vehicle %s because gamemode prevents"), *GetName(), *ActiveVehicle->GetName());
 

@@ -5,9 +5,9 @@
 //#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
-#include "Gameplay/Characters/NonPlayableCharacter.h"
+#include "Gameplay/Characters/NonPlayerCharacter.h"
 //#include "Gameplay/Characters/InterceptorCharacter.h"
 
 #include "Framework/IDGameMode.h"

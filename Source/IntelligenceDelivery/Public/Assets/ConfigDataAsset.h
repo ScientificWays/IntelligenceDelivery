@@ -6,13 +6,15 @@
 
 #include "Framework/Types_Framework.h"
 
+#include "Assets/IDDataAsset_Base.h"
+
 #include "ConfigDataAsset.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UConfigDataAsset : public UPrimaryDataAsset
+class INTELLIGENCEDELIVERY_API UConfigDataAsset : public UIDDataAsset_Base
 {
 	GENERATED_BODY()
 
@@ -25,15 +27,6 @@ public:
 	
 	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
 	EConfigType Type;
-	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
-	FText DisplayName;
-	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
-	FString UniqueName;
-	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly, meta = (AssetBundles = "Menu"))
-	TSoftObjectPtr<UTexture2D> Icon;
 
 	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "Type == EConfigType::GameMode"))
 	TSet<FString> SupportedGameModes;
@@ -42,7 +35,7 @@ public:
 //~ Begin Config
 public:
 
-	UPROPERTY(Category = Config, EditDefaultsOnly, BlueprintReadOnly)
-	TMap<FString, FString> ConfigKeyValues;
+	UPROPERTY(Category = "Config", EditDefaultsOnly, BlueprintReadOnly)
+	TMap<FName, FString> KeyValuesMap;
 //~ End Config
 };

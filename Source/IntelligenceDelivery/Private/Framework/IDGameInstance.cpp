@@ -2,10 +2,10 @@
 
 #include "Framework/IDGameInstance.h"
 
-#include "Framework/IDGameState_Menu.h"
+#include "Framework/IDGameState_MainMenu.h"
 
 #include "Gameplay/GameplayFunctionLibrary.h"
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Assets/IDAssetManager.h"
 #include "Assets/GameModeDataAsset.h"
@@ -54,7 +54,7 @@ void UIDGameInstance::Shutdown()
 	Super::Shutdown();
 }
 
-void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32 InPublicConnections, int32 InPrivateConnections, bool bUseLAN, bool bDedicatedServer, bool bAllowInvites, bool bAllowJoinInProgress, bool bIsDedicatedServer, bool bUsesPresence, bool bAllowJoinViaPresence, bool bAllowJoinViaPresenceFriendsOnly, bool bAntiCheatProtected, bool bUsesStats, bool bShouldAdvertise)
+void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32 InPublicConnections, int32 InPrivateConnections, const FIDSessionSettings& InSessionSettings)
 {
 	SessionPlayerController = InPlayerController;
 
@@ -64,7 +64,7 @@ void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32
 
 	if (Helper.IsValid())
 	{
-		auto Sessions = Helper.OnlineSub->GetSessionInterface();
+		IOnlineSessionPtr Sessions = Helper.OnlineSub->GetSessionInterface();
 
 		if (Sessions.IsValid())
 		{
@@ -73,38 +73,32 @@ void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32
 			FOnlineSessionSettings Settings;
 
 			Settings.NumPublicConnections = InPublicConnections;
-
 			Settings.NumPrivateConnections = InPrivateConnections;
+			Settings.bShouldAdvertise = InSessionSettings.bShouldAdvertise;
+			Settings.bAllowJoinInProgress = InSessionSettings.bAllowJoinInProgress;
+			Settings.bIsLANMatch = InSessionSettings.bIsLANMatch;
+			Settings.bIsDedicated = InSessionSettings.bIsDedicated;
+			Settings.bUsesStats = InSessionSettings.bUsesStats;
+			Settings.bAllowInvites = InSessionSettings.bAllowInvites;
+			Settings.bUsesPresence = InSessionSettings.bUsesPresence;
+			Settings.bAllowJoinViaPresence = InSessionSettings.bAllowJoinViaPresence;
+			Settings.bAllowJoinViaPresenceFriendsOnly = InSessionSettings.bAllowJoinViaPresenceFriendsOnly;
+			Settings.bAntiCheatProtected = InSessionSettings.bAntiCheatProtected;
+			Settings.bUseLobbiesIfAvailable = InSessionSettings.bUseLobbiesIfAvailable;
+			Settings.bUseLobbiesVoiceChatIfAvailable = InSessionSettings.bUseLobbiesVoiceChatIfAvailable;
 
-			Settings.bShouldAdvertise = bShouldAdvertise;
+			check(!InSessionSettings.bIsDedicated || !InSessionSettings.bUsesPresence);
 
-			Settings.bAllowJoinInProgress = bAllowJoinInProgress;
-
-			Settings.bIsLANMatch = bUseLAN;
-
-			Settings.bAllowJoinViaPresence = bAllowJoinViaPresence;
-
-			Settings.bIsDedicated = bDedicatedServer;
-
-			Settings.bUsesPresence = bUsesPresence;
-
-			Settings.bAllowJoinViaPresenceFriendsOnly = bAllowJoinViaPresenceFriendsOnly;
-
-			Settings.bAntiCheatProtected = bAntiCheatProtected;
-
-			Settings.bUsesStats = bUsesStats;
-
-			Settings.bShouldAdvertise = bShouldAdvertise;
-
-			Settings.bAllowInvites = bAllowInvites;
-
-			check(!bDedicatedServer || !bUsesPresence);
-
-			if (!bDedicatedServer)
+			if (!InSessionSettings.bIsDedicated)
 			{
 				if (SessionPlayerController && Helper.UserID.IsValid())
 				{
-					Sessions->CreateSession(*Helper.UserID, NAME_GameSession, Settings);
+					bool bSuccess = Sessions->CreateSession(*Helper.UserID, NAME_GameSession, Settings);
+
+					if (!bSuccess)
+					{
+						FFrame::KismetExecutionMessage(TEXT("CreateSession returned false"), ELogVerbosity::Error);
+					}
 				}
 				else
 				{
@@ -113,36 +107,35 @@ void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32
 					Sessions->ClearOnCreateSessionCompleteDelegate_Handle(OnCreateSessionCompleteDelegateHandle);
 
 					// Fail immediately
-					K2_CreateSessionCallback(FString(), /*bWasSuccessful =*/ false);
+					K2_StartSessionCallback(FString(), /*bWasSuccessful =*/ false);
 				}
 			}
 			else
 			{
 				Sessions->CreateSession(0, NAME_GameSession, Settings);
 			}
-			// K2_CreateSessionCallback will get called, nothing more to do now
+			// K2_StartSessionCallback will get called, nothing more to do now
 			return;
 		}
 		else
 		{
-			FFrame::KismetExecutionMessage(TEXT("Sessions not supported by Online Subsystem"), ELogVerbosity::Warning);
+			FFrame::KismetExecutionMessage(TEXT("Sessions not supported by Online Subsystem"), ELogVerbosity::Error);
 		}
 	}
 	else
 	{
-		K2_CreateSessionCallback(FString(), /*bWasSuccessful =*/ false);
+		K2_StartSessionCallback(FString(), false);
 	}
 }
 
 void UIDGameInstance::OnCreateSessionComplete(FName SessionName, bool bWasSuccessful)
 {
 	FOnlineSubsystemBPCallHelperExposed Helper(TEXT("CreateSessionCallback"), GetWorld());
-
 	Helper.QueryIDFromPlayerController(SessionPlayerController);
 
 	if (Helper.IsValid())
 	{
-		auto Sessions = Helper.OnlineSub->GetSessionInterface();
+		IOnlineSessionPtr Sessions = Helper.OnlineSub->GetSessionInterface();
 
 		if (Sessions.IsValid())
 		{
@@ -161,28 +154,34 @@ void UIDGameInstance::OnCreateSessionComplete(FName SessionName, bool bWasSucces
 	}
 	if (!bWasSuccessful)
 	{
-		K2_CreateSessionCallback(FString(), bWasSuccessful);
+		K2_StartSessionCallback(FString(), false);
 	}
 }
 
 void UIDGameInstance::OnStartSessionComplete(FName SessionName, bool bWasSuccessful)
 {
 	FOnlineSubsystemBPCallHelperExposed Helper(TEXT("StartSessionCallback"), GetWorld());
-
 	Helper.QueryIDFromPlayerController(SessionPlayerController);
-
 	check(Helper.IsValid());
 
-	auto Sessions = Helper.OnlineSub->GetSessionInterface();
-
+	IOnlineSessionPtr Sessions = Helper.OnlineSub->GetSessionInterface();
 	check(Sessions.IsValid());
 
 	Sessions->ClearOnStartSessionCompleteDelegate_Handle(OnStartSessionCompleteDelegateHandle);
 
-	K2_CreateSessionCallback(Sessions->GetNamedSession(SessionName)->OwningUserName, bWasSuccessful);
+	/*if (bWasSuccessful)
+	{
+		FOnlineSessionSettings* SessionSettings = Sessions->GetSessionSettings(SessionName);
+
+		if (!ServerTravelToLobbyMap(!SessionSettings->bIsDedicated, SessionSettings->bIsLANMatch))
+		{
+			FFrame::KismetExecutionMessage(TEXT("Failed to travel to lobby map"), ELogVerbosity::Error);
+		}
+	}*/
+	K2_StartSessionCallback(Sessions->GetNamedSession(SessionName)->OwningUserName, bWasSuccessful);
 }
 
-void UIDGameInstance::FindSessions(APlayerController* InPlayerController, int32 InMaxResults, bool bUseLAN, bool bUsePresence, bool bEmptyServersOnly, bool bNonEmptyServersOnly, bool bSecureServersOnly, int32 InMinSlotsAvailable)
+void UIDGameInstance::FindSessions(APlayerController* InPlayerController, int32 InMaxResults, bool bIsLANMatch, bool bUsePresence, bool bEmptyServersOnly, bool bNonEmptyServersOnly, bool bSecureServersOnly, int32 InMinSlotsAvailable)
 {
 	SessionPlayerController = InPlayerController;
 
@@ -192,7 +191,7 @@ void UIDGameInstance::FindSessions(APlayerController* InPlayerController, int32 
 
 	if (Helper.IsValid())
 	{
-		auto Sessions = Helper.OnlineSub->GetSessionInterface();
+		IOnlineSessionPtr Sessions = Helper.OnlineSub->GetSessionInterface();
 
 		if (Sessions.IsValid())
 		{
@@ -202,7 +201,7 @@ void UIDGameInstance::FindSessions(APlayerController* InPlayerController, int32 
 
 			SearchObject->MaxSearchResults = InMaxResults;
 
-			SearchObject->bIsLanQuery = bUseLAN;
+			SearchObject->bIsLanQuery = bIsLANMatch;
 
 			// Search either with setting or do not consider it at all
 			if (bUsePresence)
@@ -247,7 +246,7 @@ void UIDGameInstance::OnFindSessionsComplete(bool bWasSuccessful)
 
 	if (!bRunSecondSearch && Helper.IsValid())
 	{
-		auto Sessions = Helper.OnlineSub->GetSessionInterface();
+		IOnlineSessionPtr Sessions = Helper.OnlineSub->GetSessionInterface();
 
 		if (Sessions.IsValid())
 		{
@@ -323,7 +322,7 @@ void UIDGameInstance::OnFindSessionsComplete(bool bWasSuccessful)
 
 		bIsOnSecondSearch = true;
 
-		auto Sessions = Helper.OnlineSub->GetSessionInterface();
+		IOnlineSessionPtr Sessions = Helper.OnlineSub->GetSessionInterface();
 
 		Sessions->FindSessions(*Helper.UserID, SearchObjectDedicated.ToSharedRef());
 	}
@@ -353,27 +352,30 @@ void UIDGameInstance::OnSessionUserInviteAccepted(const bool bWasSuccessful, int
 }
 
 //~ Begin Lobby
-bool UIDGameInstance::IsInLobby() const
+/*bool UIDGameInstance::ServerTravelToLobbyMap(const bool bListenServer, const bool bIsLANMatch)
 {
-	if (UWorld* World = GetWorld())
-	{
-		if (AIDGameState_Menu* IDGameState_Menu = World->GetGameState<AIDGameState_Menu>())
-		{
-			return IDGameState_Menu->IsInLobby();
-		}
-	}
-	return false;
-}
+	FString CombinedExtraArgs;
 
-void UIDGameInstance::UpdateRelevantTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray)
+	if (bListenServer)
+	{
+		CombinedExtraArgs += TEXT("?listen");
+	}
+	if (bIsLANMatch)
+	{
+		CombinedExtraArgs += TEXT("?bIsLanMatch");
+	}
+	return GetWorld()->ServerTravel(LobbyMapAsset.GetLongPackageName() + CombinedExtraArgs, true);
+}*/
+
+void UIDGameInstance::UpdateTransientTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray)
 {
-	RelevantTeamUniqueSlotClassDataArray.Empty(LobbyTeamSlotDataArray.Num());
+	TransientTeamUniqueSlotClassDataArray.Empty(LobbyTeamSlotDataArray.Num());
 
 	for (const FLobbyTeamSlotData& SampleSlotData : LobbyTeamSlotDataArray)
 	{
-		FLobbyTeamUniqueSlotClassData& NewClassData = RelevantTeamUniqueSlotClassDataArray.Add_GetRef(FLobbyTeamUniqueSlotClassData(SampleSlotData.TeamName));
+		FLobbyTeamUniqueSlotClassData& NewClassData = TransientTeamUniqueSlotClassDataArray.Add_GetRef(FLobbyTeamUniqueSlotClassData(SampleSlotData.TeamName));
 		
-		for (const FLobbyUniqueSlot& SampleUniqueSlot : SampleSlotData.UniqueSlotArray)
+		for (const FLobbySlot_Unique& SampleUniqueSlot : SampleSlotData.UniqueSlotArray)
 		{
 			NewClassData.PlayerCharacterClassArray.Add(SampleUniqueSlot.PlayerCharacterClass);
 		}
@@ -381,11 +383,11 @@ void UIDGameInstance::UpdateRelevantTeamUniqueSlotClassDataArray(const TArray<FL
 }
 //~ End Lobby
 
-//~ Begin GameMode
+//~ Begin Game
 void UIDGameInstance::ReturnToMainMenu() // UGameInstance
 {
 	Super::ReturnToMainMenu();
 
 
 }
-//~ End GameMode
+//~ End Game

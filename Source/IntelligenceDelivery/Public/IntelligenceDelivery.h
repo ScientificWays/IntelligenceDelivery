@@ -110,6 +110,8 @@
 #include "EnvironmentQuery/EnvQueryTypes.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "Animation/AimOffsetBlendSpace1D.h"
+//#include "Subsystems/LocalPlayerSubsystem.h"
+#include "Subsystems/GameInstanceSubsystem.h"
 #include "Perception/AISenseConfig_Hearing.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "EnvironmentQuery/EnvQueryContext.h"
@@ -130,8 +132,6 @@
 
 DECLARE_LOG_CATEGORY_EXTERN(LogServer, Log, All);
 DECLARE_LOG_CATEGORY_EXTERN(LogGameplay, Log, All);
-DECLARE_LOG_CATEGORY_EXTERN(LogAI, Log, All);
-DECLARE_LOG_CATEGORY_EXTERN(LogAnalyst, Log, All);
 DECLARE_LOG_CATEGORY_EXTERN(LogProcedural, Log, All);
 
 #define MASK_Override(Mask, Flags)				(Mask = Flags)

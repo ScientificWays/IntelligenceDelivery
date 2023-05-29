@@ -9,6 +9,8 @@
 
 #include "Gameplay/Characters/InterceptorCharacter.h"
 
+#include "Widgets/IDWidgetSubsystem.h"
+
 AIDPlayerState::AIDPlayerState()
 {
 	TeamIdentity = FDefaultTeamIdentity::None;
@@ -16,7 +18,16 @@ AIDPlayerState::AIDPlayerState()
 	
 }
 
-//~ Begin Initialize
+//~ Begin General
+bool AIDPlayerState::IsLocalPlayerState() const
+{
+	if (AController* OwnerController = GetOwningController())
+	{
+		return OwnerController->IsLocalController();
+	}
+	return false;
+}
+
 void AIDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -31,92 +42,62 @@ void AIDPlayerState::PostInitializeComponents() // AActor
 	Super::PostInitializeComponents();
 
 	FScriptDelegate OnPawnSetDelegate;
-
 	OnPawnSetDelegate.BindUFunction(this, TEXT("OnPawnSetCallback"));
 	
 	OnPawnSet.Add(OnPawnSetDelegate);
 }
 
-void AIDPlayerState::ClientInitialize(AController* InController)
+void AIDPlayerState::ClientInitialize(AController* InController) // APlayerState
 {
 	Super::ClientInitialize(InController);
 
-	OnRep_TeamIdentity();
+	OnSetTeamIdentity();
 }
 
-void AIDPlayerState::CopyProperties(APlayerState* ToPlayerState)
+void AIDPlayerState::CopyProperties(APlayerState* ToPlayerState) // APlayerState
 {
 	Super::CopyProperties(ToPlayerState);
 
 	AIDPlayerState* ToIDPlayerState = Cast<AIDPlayerState>(ToPlayerState);
 
-	ToIDPlayerState->SetTeamIdentity(TeamIdentity);
-
-	//ToIDPlayerState->SetRejoinTeam(bRejoinTeam);
-
+	ToIDPlayerState->SetTeamIdentity(GetTeamIdentity());
 	ToIDPlayerState->OverridePlayerStats(PlayerStats);
 }
 
 void AIDPlayerState::SwapProperties(AIDPlayerState* WithIDPlayerState)
 {
 	Swap(TeamIdentity, WithIDPlayerState->TeamIdentity);
-
-	//Swap(bRejoinTeam, WithIDPlayerState->bRejoinTeam);
-
-	OnRep_TeamIdentity();
-
-	WithIDPlayerState->OnRep_TeamIdentity();
+	OnSetTeamIdentity();
+	WithIDPlayerState->OnSetTeamIdentity();
 
 	Swap(PlayerStats, WithIDPlayerState->PlayerStats);
 
 	ForceNetUpdate();
 }
 
-void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayer, APawn* InNewPawn, APawn* InOldPawn)
+void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNewPawn, APawn* InOldPawn)
 {
-	TrySetLastRelevantCharacterClassFromPawn(InNewPawn); // Will not set if InNewPawn is nullptr or not APlayableCharacter
+	TrySetLastRelevantCharacterClassFromPawn(InNewPawn); // Will not set if InNewPawn is nullptr or not APlayerCharacter
+
+	UIDWidgetSubsystem::NotifyPlayerInfoChanged(this);
 }
-//~ End Initialize
+//~ End General
 
 //~ Begin Team
-const bool AIDPlayerState::IsEnemy(AController* InController) const // ITeamInterface
-{
-	if (TScriptInterface<ITeamInterface> CheckedTeamInterface = InController)
-	{
-		const FTeamIdentity& CheckedTeamIdentity = CheckedTeamInterface->GetTeamIdentity();
-
-		if (CheckedTeamIdentity.TeamName != FDefaultTeams::Spectator && CheckedTeamIdentity.TeamName != FDefaultTeams::None)
-		{
-			if (GetTeamIdentity().TeamName != CheckedTeamIdentity.TeamName)
-			{
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
 void AIDPlayerState::SetTeamIdentity(const FTeamIdentity& InTeamIdentity)
 {
 	TeamIdentity = InTeamIdentity;
-
-	OnRep_TeamIdentity();
-
-	ForceNetUpdate();
+	
+	OnSetTeamIdentity();
 }
 
-/*void AIDPlayerState::SetRejoinTeam(const bool bNewRejoinTeam)
-{
-	bRejoinTeam = bNewRejoinTeam;
-}*/
-
-void AIDPlayerState::OnRep_TeamIdentity()
+void AIDPlayerState::OnSetTeamIdentity()
 {
 	if (AIDPlayerController* IDPlayerController = Cast<AIDPlayerController>(GetOwner()))
 	{
 		if (IDPlayerController->IsLocalController())
 		{
-			for (TActorIterator<APlayableCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
+			for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
 			{
 				SamplePlayerCharacter->UpdateLocalTeamBasedData();
 			}
@@ -126,15 +107,21 @@ void AIDPlayerState::OnRep_TeamIdentity()
 			}
 		}
 	}
+	ForceNetUpdate();
+}
+
+void AIDPlayerState::OnRep_TeamIdentity()
+{
+	OnSetTeamIdentity();
 }
 //~ End Team
 
 //~ Begin Pawn
-bool AIDPlayerState::IsAlive() const
+bool AIDPlayerState::IsAliveCharacter() const
 {
 	if (AIDCharacter_Base* Character = GetPawn<AIDCharacter_Base>())
 	{
-		return !Character->IsZeroHealth();
+		return Character->GetHealth() > 0.0f;
 	}
 	else
 	{
@@ -142,19 +129,19 @@ bool AIDPlayerState::IsAlive() const
 	}
 }
 
-APlayableCharacter* AIDPlayerState::GetPlayerCharacter() const
+APlayerCharacter* AIDPlayerState::GetPlayerCharacter() const
 {
-	return GetPawn<APlayableCharacter>();
+	return GetPawn<APlayerCharacter>();
 }
 
-TSubclassOf<APlayableCharacter> AIDPlayerState::GetLastRelevantCharacterClass() const
+TSubclassOf<APlayerCharacter> AIDPlayerState::GetLastRelevantCharacterClass() const
 {
 	return LastRelevantCharacterClass;
 }
 
 void AIDPlayerState::TrySetLastRelevantCharacterClassFromPawn(APawn* InPawn)
 {
-	if (APlayableCharacter* PlayerCharacter = Cast<APlayableCharacter>(InPawn))
+	if (APlayerCharacter* PlayerCharacter = Cast<APlayerCharacter>(InPawn))
 	{
 		LastRelevantCharacterClass = PlayerCharacter->GetClass();
 	}

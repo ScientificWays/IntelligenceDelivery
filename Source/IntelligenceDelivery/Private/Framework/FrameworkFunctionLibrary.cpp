@@ -8,7 +8,7 @@
 #include "Framework/IDPlayerController.h"
 
 #include "Gameplay/AI/IDAIController.h"
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Mapping/MapSettings.h"
 #include "Mapping/MapPointSpawn.h"
@@ -33,22 +33,6 @@ void UFrameworkFunctionLibrary::Reset()
 	SafeAreaActorArray.Empty();
 }
 //~ End Initialize
-
-//~ Begin State
-bool UFrameworkFunctionLibrary::IsClient(const UObject* InWorldContextObject)
-{
-	UWorld* World = GEngine->GetWorldFromContextObject(InWorldContextObject, EGetWorldErrorMode::Assert);
-
-	return World->IsNetMode(ENetMode::NM_Client);
-}
-
-bool UFrameworkFunctionLibrary::IsListenServer(const UObject* InWorldContextObject)
-{
-	UWorld* World = GEngine->GetWorldFromContextObject(InWorldContextObject, EGetWorldErrorMode::Assert);
-
-	return World->IsNetMode(ENetMode::NM_ListenServer);
-}
-//~ End State
 
 //~ Begin Arrays
 int32 UFrameworkFunctionLibrary::GetRandomIndexFromWeightArray(const TArray<float>& InArray)

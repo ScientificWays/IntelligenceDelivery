@@ -26,10 +26,10 @@ class INTELLIGENCEDELIVERY_API ITeamInterface
 public:
 
 //~ Begin Team
-	UFUNCTION(Category = Team, BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Team", BlueprintCallable, meta = (GetByRef))
 	virtual const FTeamIdentity& GetTeamIdentity() const = 0;
 
-	UFUNCTION(Category = Team, BlueprintCallable, meta = (GetByRef))
-	virtual const bool IsEnemy(AController* InController) const = 0;
+	UFUNCTION(Category = "Team", BlueprintCallable)
+	virtual const bool IsEnemy(AController* InController) const;
 //~ End Team
 };

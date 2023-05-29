@@ -2,9 +2,9 @@
 
 #include "Gameplay/AbilitySystem/IDAbilityTask_WaitInput_Move.h"
 
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
-UIDAbilityTask_WaitInput_Move* UIDAbilityTask_WaitInput_Move::WaitInput_Move(UGameplayAbility* InOwningAbility, APlayableCharacter* InOwnerPlayerCharacter, bool bTriggerOnForward, bool bTriggerOnBackward, bool bTriggerOnRight, bool bTriggerOnLeft, bool bOnce)
+UIDAbilityTask_WaitInput_Move* UIDAbilityTask_WaitInput_Move::WaitInput_Move(UGameplayAbility* InOwningAbility, APlayerCharacter* InOwnerPlayerCharacter, bool bTriggerOnForward, bool bTriggerOnBackward, bool bTriggerOnRight, bool bTriggerOnLeft, bool bOnce)
 {
 	ThisClass* OutTaskObject = NewAbilityTask<ThisClass>(InOwningAbility);
 

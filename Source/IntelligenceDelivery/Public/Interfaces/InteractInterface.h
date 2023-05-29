@@ -4,30 +4,9 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Gameplay/Types_Interact.h"
+
 #include "InteractInterface.generated.h"
-
-USTRUCT(BlueprintType)
-struct FInteractData
-{
-	GENERATED_BODY()
-
-	UPROPERTY(Category = "Interact", Transient, BlueprintReadOnly)
-	AActor* SourceActor;
-
-	UPROPERTY(Category = "Interact", Transient, BlueprintReadOnly)
-	AActor* TargetActor;
-
-	UPROPERTY(Category = "Interact", Transient, BlueprintReadOnly)
-	float StartTime;
-
-	UPROPERTY(Category = "Interact", Transient, BlueprintReadOnly)
-	float FinishTime;
-};
-
-namespace FDefaultInteractData
-{
-	const FInteractData Invalid = FInteractData();
-}
 
 // This class does not need to be modified.
 UINTERFACE(MinimalAPI, BlueprintType, meta = (CannotImplementInterfaceInBlueprint))

@@ -97,7 +97,7 @@ protected:
 public:
 
 	UFUNCTION(Category = "Outline", BlueprintCallable)
-	void SetHintWidgetClass(const TSubclassOf<class UItemHintWidget>& InHintWidgetClass);
+	void SetHintWidgetClass(const TSubclassOf<class UIDWidget_ItemHint>& InHintWidgetClass);
 
 protected:
 

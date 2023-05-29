@@ -15,7 +15,6 @@ FPrimaryAssetType UIDAssetManager::ConfigDataAssetType = FPrimaryAssetType(TEXT(
 UIDAssetManager& UIDAssetManager::Get()
 {
 	UIDAssetManager* IDAssetManager = Cast<UIDAssetManager>(GEngine->AssetManager);
-
 	check(IDAssetManager);
 
 	return *IDAssetManager;
@@ -42,11 +41,8 @@ void UIDAssetManager::ScanPrimaryAssetTypesFromConfig()
 			continue;
 		}
 		ScanPathForPrimaryAssets(GameModeDataAssetType, TEXT("/") + SamplePlugin->GetName(), UGameModeDataAsset::StaticClass(), false, false, false);
-
 		ScanPathForPrimaryAssets(AddonInfoDataAssetType, TEXT("/") + SamplePlugin->GetName(), UAddonInfoDataAsset::StaticClass(), false, false, false);
-
 		ScanPathForPrimaryAssets(MapDataAssetType, TEXT("/") + SamplePlugin->GetName(), UMapDataAsset::StaticClass(), false, false, false);
-
 		ScanPathForPrimaryAssets(ConfigDataAssetType, TEXT("/") + SamplePlugin->GetName(), UConfigDataAsset::StaticClass(), false, false, false);
 	}
 	PopBulkScanning();

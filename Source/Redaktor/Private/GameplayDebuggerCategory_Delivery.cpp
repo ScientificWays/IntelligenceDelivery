@@ -8,7 +8,7 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "DebugRenderSceneProxy.h"
 
@@ -36,7 +36,7 @@ void FGameplayDebuggerCategory_Delivery::CollectData(APlayerController* InPlayer
 	{
 		return;
 	}
-	if (APlayableCharacter* LocalPlayerCharacter = InPlayerController->GetPawn<APlayableCharacter>())
+	if (APlayerCharacter* LocalPlayerCharacter = InPlayerController->GetPawn<APlayerCharacter>())
 	{
 		LocalMoodValue = LocalPlayerCharacter->GetMoodValue();
 		//LocalMoodValue = NPCCounterResetTimeLeft;
@@ -47,9 +47,9 @@ void FGameplayDebuggerCategory_Delivery::CollectData(APlayerController* InPlayer
 	{
 		return;
 	}
-	TArray<APlayableCharacter*> InterceptorCharacterArray;
+	TArray<APlayerCharacter*> InterceptorCharacterArray;
 
-	IDGameState->GetTeamPlayerCharacterArray(FDefaultTeams::Interceptor, InterceptorCharacterArray);
+	IDGameState->GetTeamPlayerCharacterArray(FDefaultTeams::Interceptors, InterceptorCharacterArray);
 
 	CurrentInterceptorNum = InterceptorCharacterArray.Num();
 

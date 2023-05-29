@@ -6,7 +6,7 @@
 #include "Gameplay/Characters/IDCharacter_Base.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 
-#include "Framework/IDGameMode.h"
+#include "Framework/IDGameState.h"
 
 AIDVehicle::AIDVehicle()
 {
@@ -27,12 +27,8 @@ void AIDVehicle::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	if (HasAuthority())
-	{
-		IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
-
-		check(IDGameMode);
-	}
+	IDGameState = GetWorld()->GetGameState<AIDGameState>();
+	check(IDGameState);
 }
 //~ End Initialize
 
@@ -48,7 +44,7 @@ bool AIDVehicle::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 		// Leave vehicle
 		if (AIDVehicle* CharacterActiveVehicle = SourceCharacter->GetActiveVehicle())
 		{
-			if (IDGameMode->K2_CanCharacterLeaveVehicle(SourceCharacter, this))
+			if (IDGameState->K2_CanCharacterLeaveVehicle(SourceCharacter, this))
 			{
 				if (CharacterActiveVehicle == this)
 				{
@@ -61,7 +57,7 @@ bool AIDVehicle::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 		// Enter vehicle
 		else
 		{
-			if (IDGameMode->K2_CanCharacterEnterVehicle(SourceCharacter, this))
+			if (IDGameState->K2_CanCharacterEnterVehicle(SourceCharacter, this))
 			{
 				OutInteractDuration = EnterDelay;
 

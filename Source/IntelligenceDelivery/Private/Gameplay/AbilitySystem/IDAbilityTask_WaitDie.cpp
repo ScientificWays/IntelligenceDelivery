@@ -2,9 +2,9 @@
 
 #include "Gameplay/AbilitySystem/IDAbilityTask_WaitDie.h"
 
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
-UIDAbilityTask_WaitDie* UIDAbilityTask_WaitDie::WaitDie(UGameplayAbility* InOwningAbility, APlayableCharacter* InPlayerCharacter)
+UIDAbilityTask_WaitDie* UIDAbilityTask_WaitDie::WaitDie(UGameplayAbility* InOwningAbility, APlayerCharacter* InPlayerCharacter)
 {
 	UIDAbilityTask_WaitDie* OutTaskObject = NewAbilityTask<UIDAbilityTask_WaitDie>(InOwningAbility);
 
