@@ -7,13 +7,13 @@ public class IntelligenceDelivery : ModuleRules
 	public IntelligenceDelivery(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-		
-		PublicIncludePaths.AddRange(new string[]
+
+		PublicIncludePaths.AddRange(
+		new string[]
 		{
-			
+			"IntelligenceDelivery"
 		});
-				
-		
+
 		PrivateIncludePaths.AddRange(new string[]
 		{
 			
@@ -22,9 +22,9 @@ public class IntelligenceDelivery : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
 			"Core",
-            //"CoreUObject",
+			//"CoreUObject",
 			//"Engine",
-            "NetCore",
+			"NetCore",
 			"PhysicsCore",
 			"EngineSettings",
 			"AudioExtensions",
@@ -37,26 +37,26 @@ public class IntelligenceDelivery : ModuleRules
 			"GameplayTags",
 			"GameplayTasks",
 			"AIModule",
-            "Navmesh",
-            "NavigationSystem",
+			"Navmesh",
+			"NavigationSystem",
 			"Niagara",
 			"OnlineSubsystem",
-            "OnlineSubsystemUtils",
-            "Networking",
-            "Steamworks",
-            "ChaosVehicles",
+			"OnlineSubsystemUtils",
+			"Networking",
+			"Steamworks",
+			"ChaosVehicles",
 		});
 
-        PrivateDependencyModuleNames.AddRange(new string[]
-        {
-            "CoreUObject",
-            "Engine",
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			"CoreUObject",
+			"Engine",
 		});
 
-        DynamicallyLoadedModuleNames.AddRange(new string[]
-        {
-            "OnlineSubsystemNull",
-            "OnlineSubsystemSteam",
+		DynamicallyLoadedModuleNames.AddRange(new string[]
+		{
+			"OnlineSubsystemNull",
+			"OnlineSubsystemSteam",
 		});
 	}
 }

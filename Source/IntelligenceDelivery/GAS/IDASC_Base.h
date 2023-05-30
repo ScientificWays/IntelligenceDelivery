@@ -1,0 +1,247 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "Gameplay/Types_Inventory.h"
+
+#include "Framework/Types_Teams.h"
+#include "Framework/Types_Delegates.h"
+
+#include "IDASC_Base.generated.h"
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOnDamageEventSignature, float, InDamage, TSubclassOf<UDamageType>, InDamageTypeClass, AController*, InInstigator, AActor*, InSource);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnShoveEventSignature, float, InDuration, TSubclassOf<UGameplayEffect>, InStumbleEffect, class UIDASC_Character*, InShovingASC);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInputEventSignature, int32, InInputID);
+
+/**
+ * 
+ */
+UCLASS(Abstract)
+class INTELLIGENCEDELIVERY_API UIDASC_Base : public UAbilitySystemComponent
+{
+	GENERATED_BODY()
+	
+public:
+
+	UIDASC_Base();
+	
+//~ Begin Initialize
+public:
+	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
+protected:
+	virtual void OnRegister() override; // UActorComponent
+	virtual void BeginPlay() override; // UActorComponent
+//~ End Initialize
+	
+//~ Begin Team
+public:
+	virtual const FTeamIdentity& GetTeamIdentity() const { return FDefaultTeamIdentity::None; }
+//~ End Team
+	
+//~ Begin Replication
+protected:
+	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
+
+//~ Begin Attributes
+public:
+	template<class T>
+	const T* GetAttributeSet() { return Cast<const T>(InitializedAttributeSet); }
+
+	UFUNCTION(Category = "Attributes", BlueprintCallable)
+	void SetHealthAttribute(float InNewHealth);
+
+protected:
+
+	UPROPERTY(Category = "Attributes", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<class UIDAttributeSet_Base> AttributeSetClass;
+
+	virtual void OnHealthChanged(const FOnAttributeChangeData& InData);
+	virtual void OnMaxHealthChanged(const FOnAttributeChangeData& InData);
+
+	FDelegateHandle HealthChangedDelegateHandle;
+	FDelegateHandle MaxHealthChangedDelegateHandle;
+private:
+
+	UPROPERTY()
+	TObjectPtr<const UAttributeSet> InitializedAttributeSet;
+//~ End Attributes
+	
+//~ Begin Damage
+public:
+	
+	UPROPERTY(Category = "Damage", BlueprintAssignable)
+	FOnDamageEventSignature OnDamageTaken;
+
+	UPROPERTY(Category = "Damage", BlueprintAssignable)
+	FOnDamageEventSignature OnDamageBlocked;
+
+	void ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
+protected:
+	virtual bool TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
+	virtual void PostReceiveDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) {};
+//~ End Damage
+
+//~ Begin Shove
+public:
+	
+	UPROPERTY(Category = "Shove", BlueprintAssignable)
+	FOnShoveEventSignature OnShoveReceived;
+
+	UPROPERTY(Category = "Shove", BlueprintAssignable)
+	FOnShoveEventSignature OnShoveBlocked;
+
+	void ReceiveShove(float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC);
+protected:
+	virtual bool TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC);
+	virtual void PostReceiveShove(const bool bBlocked, float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC) {};
+//~ End Shove
+
+//~ Begin ViewTarget
+public:
+	virtual void NotifyBecomeViewTarget(APlayerController* InPlayerController) {}
+	virtual void NotifyEndViewTarget(APlayerController* InPlayerController) {}
+//~ End ViewTarget
+
+//~ Begin Firearm
+public:
+	
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	float GetLastFirearmShootTime() const { return LastFirearmShootTime; }
+	
+	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
+	virtual void GetShootLocationAndRotation(FVector& OutLocation, FRotator& OutRotation);
+	
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	virtual const FFirearmData& GetRelevantFirearmData() const { return FDefaultFirearmData::Empty; }
+	
+	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
+	virtual void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) {}
+
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	virtual void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) {}
+
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	virtual float GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const;
+	
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	virtual void OnShoot();
+	
+	UPROPERTY(Category = "Firearm", BlueprintAssignable)
+	FDefaultEventSignature OnShootDelegate;
+
+protected:
+	
+	UPROPERTY()
+	float LastFirearmShootTime;
+//~ End Firearm
+	
+//~ Begin Tracers
+public:
+
+	UFUNCTION(Category = "Tracers", BlueprintCallable)
+	virtual FVector GetTracerShootMuzzleFlashLocation() const;
+
+	UFUNCTION(Category = "Tracers", BlueprintCallable)
+	void TryCreateTracerShootFX(const TArray<FVector>& InImpactPoints);
+
+protected:
+
+	UFUNCTION(NetMulticast, Unreliable, BlueprintCosmetic)
+	void MulticastTracerShootFX(const TArray<FVector>& InImpactPoints);
+//~ End Tracers
+
+//~ Begin Abilities
+public:
+
+	UFUNCTION(Category = "Abilities", BlueprintCallable)
+	void GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<class UIDGA_Base*>& OutAbilityArray) const;
+	
+	UFUNCTION(Category = "Abilities", BlueprintCallable, BlueprintAuthorityOnly)
+	void InitStaticAbilities(TSubclassOf<UGameplayAbility> InAbilityPrimaryClass, TSubclassOf<UGameplayAbility> InAbilitySecondaryClass, TSubclassOf<UGameplayAbility> InAbilityReloadClass);
+
+	UFUNCTION(Category = "Abilities", BlueprintCallable)
+	void SetInputAbilities(const EIDAbilityInputID InInputID, TArray<TSubclassOf<UGameplayAbility>> InAbilityArray);
+
+	UFUNCTION(Category = "Abilities", BlueprintCallable)
+	FGameplayAbilitySpecHandle AddInputAbility(const EIDAbilityInputID InInputID, TSubclassOf<UGameplayAbility> InAbilityClass);
+	
+	UFUNCTION(Category = "Abilities", BlueprintCallable, meta = (AutoCreateRefTerm = "InWithTags, InWithoutTags"))
+	void TryCancelAbilitiesByTag(const FGameplayTagContainer& InWithTags, const FGameplayTagContainer& InWithoutTags, UGameplayAbility* InIgnoreInstance = nullptr);
+
+	UFUNCTION(Category = "Abilities", BlueprintCallable, meta = (KeyWords = "ClearAbility"))
+	bool TryRemoveAbility(const FGameplayAbilitySpecHandle& InHandle);
+
+protected:
+	FGameplayAbilitySpecHandle UsePrimaryAbilityHandle;
+	FGameplayAbilitySpecHandle UseSecondaryAbilityHandle;
+	FGameplayAbilitySpecHandle ReloadAbilityHandle;
+//~ End Abilities
+
+//~ Begin Effects
+public:
+	
+	UFUNCTION(Category = "Effects", BlueprintCallable)
+	FActiveGameplayEffectHandle TryApplyGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, float InDuration = -1.0f, float InLevel = 1.0f);
+//~ End Effects
+
+//~ Begin Input
+public:
+	
+	UFUNCTION(Category = "Input", BlueprintCallable)
+	bool IsInputPressed(int32 InInputID) const;
+	
+	UPROPERTY(Category = "Input", BlueprintAssignable)
+	FOnInputEventSignature OnInputPressedDelegate;
+	
+	UPROPERTY(Category = "Input", BlueprintAssignable)
+	FOnInputEventSignature OnInputReleasedDelegate;
+
+protected:
+	void AbilityLocalInputPressed(int32 InInputID) override; // UAbilitySystemComponent
+	void AbilityLocalInputReleased(int32 InInputID) override; // UAbilitySystemComponent
+
+	UPROPERTY()
+	TSet<int32> PressedInputSet;
+//~ End Input
+
+//~ Begin Preview
+public:
+	
+	class AIDPreview* GetPreviewActor() const { return PreviewActor; }
+	
+	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
+	bool SetPreviewActor(TSubclassOf<class AIDPreview> InPreviewActorClass, float InInitialYawOffset);
+	
+	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
+	bool ResetPreviewActor();
+	
+protected:
+
+	UPROPERTY(Category = "Preview", Replicated, BlueprintReadOnly)
+	class AIDPreview* PreviewActor;
+//~ End Preview
+
+//~ Begin Cached
+public:
+
+	UFUNCTION(Category = "Cached", BlueprintCallable)
+	AController* GetOwnerController() const { return OwnerController; }
+	
+	UFUNCTION(Category = "Cached", BlueprintCallable)
+	class AIDPlayerController* GetOwnerPlayerController() const { return OwnerPlayerController; }
+
+protected:
+	
+	UPROPERTY()
+	TObjectPtr<class AIDGameState> IDGameState;
+
+	UPROPERTY()
+	TObjectPtr<AController> OwnerController;
+
+	UPROPERTY()
+	TObjectPtr<class AIDPlayerController> OwnerPlayerController;
+//~ End Cached
+};

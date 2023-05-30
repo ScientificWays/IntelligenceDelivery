@@ -1,0 +1,70 @@
+// Scientific Ways
+
+#include "Mapping/ItemSpawn.h"
+
+#include "Framework/IDGameState.h"
+#include "Framework/FrameworkFunctionLibrary.h"
+
+#include "Gameplay/IDItem.h"
+#include "Gameplay/GameplayFunctionLibrary.h"
+
+#include "Mapping/MappingFunctionLibrary.h"
+
+AItemSpawn::AItemSpawn(const FObjectInitializer& InObjectInitializer)
+	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
+{
+	PreviewMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PreviewMeshComponent"));
+
+	if (PreviewMeshComponent)
+	{
+		PreviewMeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		PreviewMeshComponent->Mobility = EComponentMobility::Static;
+		RootComponent = PreviewMeshComponent;
+	}
+	bRemoveSpawnerAfterSpawn = true;
+}
+
+//~ Begin Editor
+#if WITH_EDITOR
+void AItemSpawn::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent)
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+		
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
+
+//~ Begin Initialize
+void AItemSpawn::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (bSpawnOnBeginPlay)
+	{
+		SpawnItem();
+	}
+}
+
+void AItemSpawn::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+	
+}
+
+void AItemSpawn::SpawnItem()
+{
+	UGameplayFunctionLibrary::SpawnItem(this, GetActorTransform(), FInventoryItem(ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)), bSimulatePhysics, bUnlimitedPickup);
+
+	if (bRemoveSpawnerAfterSpawn)
+	{
+		Destroy();
+	}
+}
+//~ End Initialize
