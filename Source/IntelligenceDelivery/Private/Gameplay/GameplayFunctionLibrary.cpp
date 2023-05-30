@@ -12,9 +12,9 @@
 #include "Gameplay/IDDamageType_Melee.h"
 #include "Gameplay/IDDamageType_Bullet.h"
 #include "Gameplay/AbilitySystem/IDGA_Base.h"
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
-#include "Gameplay/Characters/NonPlayableCharacter.h"
+#include "Gameplay/Characters/NonPlayerCharacter.h"
 #include "Gameplay/AbilitySystem/IDAttributeSet_Character.h"
 
 #include "Camera/IDPlayerCameraManager.h"
@@ -61,7 +61,7 @@ bool UGameplayFunctionLibrary::HasTeamLOS(const UObject* InWorldContextObject, c
 //~ End Teams
 
 //~ Begin Characters
-bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharacters(AVolume* InVolume, TArray<APlayableCharacter*> InPlayerCharacterArray)
+bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharacters(AVolume* InVolume, TArray<APlayerCharacter*> InPlayerCharacterArray)
 {
 	if (InVolume == nullptr)
 	{
@@ -69,7 +69,7 @@ bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharacters(AVolume* InVolum
 	}
 	bool bAllInside = true;
 
-	for (APlayableCharacter* SampleCharacter : InPlayerCharacterArray)
+	for (APlayerCharacter* SampleCharacter : InPlayerCharacterArray)
 	{
 		if (!InVolume->IsOverlappingActor(SampleCharacter))
 		{
@@ -308,11 +308,11 @@ void UGameplayFunctionLibrary::GetItemActorArray(const UObject* InWorldContextOb
 	}
 }
 
-int32 UGameplayFunctionLibrary::GetCharacterItemCount(const FName& InItemName, TArray<APlayableCharacter*> InPlayerCharacterArray)
+int32 UGameplayFunctionLibrary::GetCharacterItemCount(const FName& InItemName, TArray<APlayerCharacter*> InPlayerCharacterArray)
 {
 	int32 OutItemCount = 0;
 
-	for (APlayableCharacter* SamplePlayerCharacter : InPlayerCharacterArray)
+	for (APlayerCharacter* SamplePlayerCharacter : InPlayerCharacterArray)
 	{
 		UIDASC_Character* CharacterASC = SamplePlayerCharacter->GetCharacterASC();
 
@@ -385,11 +385,9 @@ FActiveGameplayEffectHandle UGameplayFunctionLibrary::ApplyBlockItemGameplayEffe
 	if (InASC == nullptr)
 	{
 		UE_LOG(LogServer, Error, TEXT("Static ApplyBlockAllGameplayEffect() was called with InASC == nullptr. Why?"));
-
 		return FActiveGameplayEffectHandle();
 	}
 	AIDGameState* IDGameState = InASC->GetWorld()->GetGameState<AIDGameState>();
-
 	check(IDGameState);
 
 	TSubclassOf<UGameplayEffect> BlockItemEffectClass = IDGameState->GetClassData().BlockItemEffectClass;
@@ -397,11 +395,9 @@ FActiveGameplayEffectHandle UGameplayFunctionLibrary::ApplyBlockItemGameplayEffe
 	if (BlockItemEffectClass == nullptr)
 	{
 		UE_LOG(LogServer, Error, TEXT("GameState BlockItemEffectClass was nullptr when static ApplyBlockItemGameplayEffect() was called!"));
-
 		return FActiveGameplayEffectHandle();
 	}
 	FGameplayEffectSpecHandle BlockAllEffectHandle = InASC->MakeOutgoingSpec(BlockItemEffectClass, 1.0f, InASC->MakeEffectContext());
-
 	BlockAllEffectHandle.Data->SetSetByCallerMagnitude(FGameplayTag::RequestGameplayTag(FName("Data.Duration")), InDuration);
 
 	return InASC->ApplyGameplayEffectSpecToSelf(*BlockAllEffectHandle.Data);
@@ -410,7 +406,6 @@ FActiveGameplayEffectHandle UGameplayFunctionLibrary::ApplyBlockItemGameplayEffe
 FGameplayEffectSpecHandle& UGameplayFunctionLibrary::SetGameplayEffectPeriod(FGameplayEffectSpecHandle& InEffectHandle, float InNewPeriod)
 {
 	InEffectHandle.Data->Period = InNewPeriod;
-
 	return InEffectHandle;
 }
 
@@ -609,13 +604,11 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWorldContextObj
 	if (InTargetInteractInterface->TryReceiveInteractFrom(InSourceInteractInterface, InteractDuration))
 	{
 		UWorld* World = InWorldContextObject->GetWorld();
-
 		check(World);
 
 		float TimeSeconds = World->GetTimeSeconds();
 
 		InSourceInteractInterface->SetInteractData({Cast<AActor>(InSourceInteractInterface.GetObject()), Cast<AActor>(InTargetInteractInterface.GetObject()), TimeSeconds, TimeSeconds + InteractDuration});
-
 		InTargetInteractInterface->SetInteractData(InSourceInteractInterface->GetInteractData());
 
 		return true;
@@ -1347,4 +1340,24 @@ void UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(APlayerCont
 		}
 	}
 }*/
+
+void UGameplayFunctionLibrary::GetActionMappedKeyDisplayName(APlayerController* InPlayerController, const UInputAction* InInputAction, FText& OutDisplayName)
+{
+	if (InPlayerController == nullptr)
+	{
+		return;
+	}
+	if (ULocalPlayer* LocalPlayer = InPlayerController->GetLocalPlayer())
+	{
+		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+		{
+			TArray<FKey> MappedKeys = Subsystem->QueryKeysMappedToAction(InInputAction);
+
+			if (MappedKeys.Num() > 0)
+			{
+				OutDisplayName = MappedKeys[0].GetDisplayName();
+			}
+		}
+	}
+}
 //~ End Input

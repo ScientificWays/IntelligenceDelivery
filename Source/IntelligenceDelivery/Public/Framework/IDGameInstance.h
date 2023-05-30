@@ -7,12 +7,11 @@
 #include "Framework/Types_Lobby.h"
 #include "Framework/Types_Delegates.h"
 
-#include "Network/Types_Network.h"
+#include "Online/Types_Online.h"
 
 #include "IDGameInstance.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnReceiveLogMessageSignature, FText, InMessage, FLinearColor, InColor);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCurrentLobbyTypeChangedSignature, ELobbyType, InType);
 
 /**
  * 
@@ -36,14 +35,14 @@ protected:
 public:
 
 	UFUNCTION(Category = "Session", BlueprintCallable)
-	void CreateSession(APlayerController* InPlayerController, int32 PublicConnections = 100, int32 PrivateConnections = 0, bool bUseLAN = false, bool bDedicatedServer = false, bool bAllowInvites = true, bool bAllowJoinInProgress = true, bool bIsDedicatedServer = false, bool bUsesPresence = true, bool bAllowJoinViaPresence = true, bool bAllowJoinViaPresenceFriendsOnly = false, bool bAntiCheatProtected = false, bool bUsesStats = false, bool bShouldAdvertise = true);
+	void CreateSession(APlayerController* InPlayerController, int32 PublicConnections, int32 PrivateConnections, const FIDSessionSettings& InSessionSettings);
 
 protected:
 	void OnCreateSessionComplete(FName SessionName, bool bWasSuccessful);
 	void OnStartSessionComplete(FName SessionName, bool bWasSuccessful);
 
-	UFUNCTION(Category = "Session", BlueprintImplementableEvent, meta = (DisplayName = "CreateSessionCallback"))
-	void K2_CreateSessionCallback(const FString& InOwningUserName, bool bWasSuccessful);
+	UFUNCTION(Category = "Session", BlueprintImplementableEvent, meta = (DisplayName = "StartSessionCallback"))
+	void K2_StartSessionCallback(const FString& InOwningUserName, bool bWasSuccessful);
 
 	FOnCreateSessionCompleteDelegate OnCreateSessionCompleteDelegate;
 	FOnStartSessionCompleteDelegate OnStartSessionCompleteDelegate;
@@ -55,7 +54,7 @@ public:
 
 	// Searches for advertised sessions with the default online subsystem and includes an array of filters
 	UFUNCTION(Category = "Session", BlueprintCallable)
-	void FindSessions(APlayerController* InPlayerController, int32 InMaxResults = 100, bool bUseLAN = false, bool bUsePresence = true, bool bEmptyServersOnly = false, bool bNonEmptyServersOnly = false, bool bSecureServersOnly = false, int32 InMinSlotsAvailable = 0);
+	void FindSessions(APlayerController* InPlayerController, int32 InMaxResults = 100, bool bIsLANMatch = false, bool bUsePresence = true, bool bEmptyServersOnly = false, bool bNonEmptyServersOnly = false, bool bSecureServersOnly = false, int32 InMinSlotsAvailable = 0);
 
 protected:
 	// Internal callback when the session search completes, calls out to the public success/failure callbacks
@@ -74,6 +73,13 @@ protected:
 	FOnFindSessionsCompleteDelegate OnFindSessionsCompleteDelegate;
 	FDelegateHandle OnFindSessionsCompleteDelegateHandle;
 
+public:
+	
+	UFUNCTION(Category = "Session", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "LeaveSession"))
+	void K2_LeaveSession(APlayerController* InPlayerController);
+
+protected:
+
 	void OnSessionUserInviteAccepted(const bool bWasSuccessful, int32 InLocalPlayer, TSharedPtr<const FUniqueNetId> InPersonInviting, const FOnlineSessionSearchResult& InSessionToJoin);
 
 	UFUNCTION(Category = "Session", BlueprintImplementableEvent, meta = (DisplayName = "OnSessionUserInviteAccepted"))
@@ -86,33 +92,30 @@ protected:
 	TObjectPtr<APlayerController> SessionPlayerController;
 //~ End Session
 	
-//~ Begin GameMode
+//~ Begin Game
 public:
 
-	UFUNCTION(Category = "GameMode", BlueprintCallable)
+	UFUNCTION(Category = "Game", BlueprintCallable)
 	virtual void ReturnToMainMenu() override; // UGameInstance
-
-	UPROPERTY(Category = "GameMode", BlueprintAssignable)
-	FDefaultEventSignature OnLoadMenu;
-
-	UPROPERTY(Category = "GameMode", BlueprintAssignable)
-	FDefaultEventSignature OnLoadGame;
-//~ End GameMode
+//~ End Game
 
 //~ Begin Lobby
 public:
+
+	//UFUNCTION(Category = "Lobby", BlueprintCallable)
+	//bool ServerTravelToLobbyMap(const bool bListenServer, const bool bIsLANMatch);
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	bool IsInLobby() const;
+	void UpdateTransientTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray);
 	
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	void UpdateRelevantTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray);
-	
-	UPROPERTY(Category = "Lobby", BlueprintAssignable)
-	FOnCurrentLobbyTypeChangedSignature OnCurrentLobbyTypeChanged;
-	
-	UPROPERTY()
-	TArray<FLobbyTeamUniqueSlotClassData> RelevantTeamUniqueSlotClassDataArray;
+	//UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly)
+	//TSoftObjectPtr<UWorld> LobbyMapAsset;
+
+	UPROPERTY(Transient)
+	FIDGameSettings TransientGameSettings;
+
+	UPROPERTY(Transient)
+	TArray<FLobbyTeamUniqueSlotClassData> TransientTeamUniqueSlotClassDataArray;
 //~ End Lobby
 
 //~ Begin Addons
@@ -136,4 +139,18 @@ public:
 	UPROPERTY(Category = "Log", BlueprintCallable, BlueprintAssignable)
 	FOnReceiveLogMessageSignature OnReceiveLogMessage;
 //~ End Log
+
+//~ Begin Online
+public:
+	UTexture2D** GetUserAvatarPtrFromCacheMap(int InDescriptor) { return UserAvatarCacheMap.Find(InDescriptor); }
+
+	void AddUserAvatarToCacheMap(int InDescriptor, UTexture2D* InAvatar) { UserAvatarCacheMap.Add(InDescriptor, InAvatar); }
+	void RemoveUserAvatarFromCacheMap(int InDescriptor) { UserAvatarCacheMap.Remove(InDescriptor); }
+
+	void ResetUserAvatarCacheMap() { UserAvatarCacheMap.Empty(); }
+protected:
+
+	UPROPERTY()
+	TMap<int, UTexture2D*> UserAvatarCacheMap;
+//~ End Online
 };

@@ -24,7 +24,7 @@ void UBTS_FindNearestHumanPlayer::TickNode(UBehaviorTreeComponent& OwnerComponen
 
 		if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
 		{
-			const FTeamData& AgentTeamData = IDGameState->GetTeamData(FDefaultTeams::Agent);
+			const FTeamData& AgentTeamData = IDGameState->GetTeamData(FDefaultTeams::Agents);
 
 			AActor* CurrentNearestTeammate = UIDAIFunctionLibrary::GetNearestHumanPlayer(OwnerPawn, AgentTeamData.UniqueSlotArray);
 

@@ -116,9 +116,6 @@ public:
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	void UpdateRelevantItemArray();
 	
-	UPROPERTY(Category = "Info", BlueprintAssignable)
-	FDefaultEventSignature OnUpdateRelevantItemArrayDelegate;
-
 protected:
 
 	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
@@ -131,6 +128,7 @@ protected:
 //~ Begin Attributes
 protected:
 	virtual void OnHealthChanged(const FOnAttributeChangeData& InData) override; // UIDASC_Base
+	virtual void OnMaxHealthChanged(const FOnAttributeChangeData& InData) override; // UIDASC_Base
 	virtual void OnMaxWalkSpeedChanged(const FOnAttributeChangeData& InData);
 	virtual void OnMaxWalkSpeedCrouchedChanged(const FOnAttributeChangeData& InData);
 	virtual void OnMaxAccelerationChanged(const FOnAttributeChangeData& InData);
@@ -294,6 +292,7 @@ public:
 	virtual void InputItemSwitchScroll(const FInputActionInstance& InActionInstance);
 	virtual void InputItemSwitchDirect(const FInputActionInstance& InActionInstance);
 protected:
+	//FName ClientLastActiveItemName;
 	
 	UFUNCTION()
 	bool HolsterActiveItemAndRequestSwitch(int32 InSlotIndex);
@@ -302,10 +301,10 @@ protected:
 	void ServerHolsterAndSwitchActiveItem(int32 InSlotIndex);
 
 	UFUNCTION()
-	void ServerSwitchActiveItem(int32 InSlotIndex);
+	void SwitchActiveItem(int32 InSlotIndex);
 	
 	UFUNCTION(/*Category = "Inventory", BlueprintCallable*/)
-	void OnSwitchActiveItem(int32 ToSlotIndex, int32 FromSlotIndex);
+	void OnSwitchActiveItem();
 //~ End ItemSwitch
 
 //~ Begin Aim
@@ -474,8 +473,8 @@ public:
 	class AIDCharacter_Base* GetOwnerCharacter() const { return OwnerCharacter; }
 
 protected:
-
-	UPROPERTY()
+	
+	UPROPERTY(Transient)
 	TObjectPtr<class AIDCharacter_Base> OwnerCharacter;
 //~ End Cached
 

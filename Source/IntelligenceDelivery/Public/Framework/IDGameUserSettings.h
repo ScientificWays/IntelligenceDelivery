@@ -31,7 +31,7 @@ public:
 
 	UFUNCTION(Category = "General", BlueprintCallable)
 	void ApplyAudioSettings();
-
+	
 	UFUNCTION(Category = "General", BlueprintCallable, meta = (AutoCreateRefTerm = "InSetting, InValue"))
 	void TrySetFromName(const FName& InSetting, const FString& InValue);
 	
@@ -39,20 +39,41 @@ public:
 	FDefaultEventSignature OnSetFromName;
 //~ End General
 
-//~ Begin Lobby
+//~ Begin Session
 public:
 	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (GetByRef))
-	const FLobbySettings& GetLobbyCreateSettings() const { return LobbyCreateSettings; }
+	UFUNCTION(Category = "Session", BlueprintCallable, meta = (GetByRef))
+	const FIDSessionSettings& GetDefaultSessionSettings() const { return DefaultSessionSettings; }
+	
+protected:
 
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	void SetLobbyCreateSettings(const FLobbySettings& InSettings) { LobbyCreateSettings = InSettings; }
+	UPROPERTY(Config)
+	FIDSessionSettings DefaultSessionSettings;
+//~ End Session
+
+//~ Begin Progress
+/*public:
+	
+	UFUNCTION(Category = "Progress", BlueprintCallable, meta = (GetByRef))
+	const TSet<FName>& GetCompletedMapSet() { return CompletedMapSet; }
+	
+	UFUNCTION(Category = "Progress", BlueprintCallable)
+	void AddToCompletedMapSet(const FName& InMapName) { CompletedMapSet.Add(InMapName); }
+	
+	UFUNCTION(Category = "Progress", BlueprintCallable)
+	void RemoveFromCompletedMapSet(const FName& InMapName) { CompletedMapSet.Remove(InMapName); }
+	
+	UFUNCTION(Category = "Progress", BlueprintCallable)
+	void ResetCompletedMapSet() { CompletedMapSet.Reset(); }
+	
+	UFUNCTION(Category = "Progress", BlueprintCallable)
+	void SaveCompletedMapSet();
 
 protected:
 
 	UPROPERTY(Config)
-	FLobbySettings LobbyCreateSettings;
-//~ End Lobby
+	TSet<FName> CompletedMapSet;*/
+//~ End Progress
 
 //~ Begin Resolution
 public:

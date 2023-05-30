@@ -2,9 +2,9 @@
 
 #include "Gameplay/AbilitySystem/IDAbilityTask_WaitIncap.h"
 
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
-UIDAbilityTask_WaitIncap* UIDAbilityTask_WaitIncap::WaitIncap(UGameplayAbility* InOwningAbility, APlayableCharacter* InPlayerCharacter)
+UIDAbilityTask_WaitIncap* UIDAbilityTask_WaitIncap::WaitIncap(UGameplayAbility* InOwningAbility, APlayerCharacter* InPlayerCharacter)
 {
 	UIDAbilityTask_WaitIncap* OutTaskObject = NewAbilityTask<UIDAbilityTask_WaitIncap>(InOwningAbility);
 

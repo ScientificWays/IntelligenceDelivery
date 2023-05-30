@@ -2,8 +2,9 @@
 
 #include "Framework/IDWorldSettings.h"
 
+#include "Framework/IDGameInstance.h"
+
 #include "Assets/MapDataAsset.h"
-#include "Assets/IDAssetManager.h"
 
 AIDWorldSettings::AIDWorldSettings()
 {
@@ -28,11 +29,12 @@ void AIDWorldSettings::PostInitializeComponents() // AActor
 	{
 		return;
 	}
-	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
+	UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
+	check(IDGameInstance);
 
-	if (IDAssetManager.RelevantLobbySettings.MapDataAsset)
+	if (IDGameInstance->TransientGameSettings.MapDataAsset)
 	{
-		MapDataAsset = IDAssetManager.RelevantLobbySettings.MapDataAsset;
+		MapDataAsset = IDGameInstance->TransientGameSettings.MapDataAsset;
 	}
 }
 //~ End Initialize

@@ -11,6 +11,7 @@
 #include "Gameplay/IDDamageType_Melee.h"
 #include "Gameplay/IDDamageType_Bullet.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/AbilitySystem/IDGA_Base.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 #include "Gameplay/AbilitySystem/IDAttributeSet_Base.h"
 
@@ -49,16 +50,15 @@ void UIDASC_Base::OnRegister() // UActorComponent
 	if (GetWorld() && GetWorld()->IsGameWorld())
 	{
 		IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
 		check(IDGameState);
 
 		InitializedAttributeSet = GetOrCreateAttributeSubobject(AttributeSetClass);
 
 		const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
-
 		check(AttributeSet);
 
 		HealthChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetHealthAttribute()).AddUObject(this, &UIDASC_Base::OnHealthChanged);
+		MaxHealthChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxHealthAttribute()).AddUObject(this, &UIDASC_Base::OnMaxHealthChanged);
 	}
 }
 
@@ -88,11 +88,15 @@ void UIDASC_Base::OnHealthChanged(const FOnAttributeChangeData& InData)
 	
 }
 
+void UIDASC_Base::OnMaxHealthChanged(const FOnAttributeChangeData& InData)
+{
+
+}
+
 void UIDASC_Base::SetHealthAttribute(float InNewHealth)
 {
 	// TODO: apply effect which sets health to InNewHealth instead
 	const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
-
 	check(AttributeSet);
 
 	SetNumericAttributeBase(AttributeSet->GetHealthAttribute(), InNewHealth);
@@ -221,6 +225,25 @@ void UIDASC_Base::MulticastTracerShootFX_Implementation(const TArray<FVector>& I
 //~ End Tracers
 
 //~ Begin Abilities
+void UIDASC_Base::GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<UIDGA_Base*>& OutAbilityArray) const
+{
+	//ABILITYLIST_SCOPE_LOCK();
+
+	OutAbilityArray.Empty();
+
+	for (const FGameplayAbilitySpec& SampleSpec : ActivatableAbilities.Items)
+	{
+		if (SampleSpec.InputID != static_cast<int32>(InInputID))
+		{
+			continue;
+		}
+		if (UIDGA_Base* SampleAbility = Cast<UIDGA_Base>(SampleSpec.Ability))
+		{
+			OutAbilityArray.Add(SampleAbility);
+		}
+	}
+}
+
 void UIDASC_Base::InitStaticAbilities(TSubclassOf<UGameplayAbility> InAbilityPrimaryClass, TSubclassOf<UGameplayAbility> InAbilitySecondaryClass, TSubclassOf<UGameplayAbility> InAbilityReloadClass)
 {
 	TryRemoveAbility(UsePrimaryAbilityHandle);

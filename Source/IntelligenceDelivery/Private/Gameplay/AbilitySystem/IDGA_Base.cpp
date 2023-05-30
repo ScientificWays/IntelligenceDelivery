@@ -6,6 +6,8 @@
 
 #include "Framework/IDPlayerController.h"
 
+#include "Widgets/IDWidgetSubsystem.h"
+
 UIDGA_Base::UIDGA_Base()
 {
 	TArray<FGameplayTag> BlockTags = { FGameplayTag::RequestGameplayTag(FName("Effect.BlockActivation.All")), FGameplayTag::RequestGameplayTag(FName("State.Ghost")), FGameplayTag::RequestGameplayTag(FName("State.Stumbled")), FGameplayTag::RequestGameplayTag(FName("State.Captured")) };
@@ -13,17 +15,13 @@ UIDGA_Base::UIDGA_Base()
 	ActivationBlockedTags.AppendTags(FGameplayTagContainer::CreateFromArray(BlockTags));
 
 	ReplicationPolicy = EGameplayAbilityReplicationPolicy::ReplicateYes;
-
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalPredicted;
-
 	NetSecurityPolicy = EGameplayAbilityNetSecurityPolicy::ServerOnlyTermination;
-
 	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
 
 	bServerRespectsRemoteAbilityCancellation = false;
 
 	bNoCooldownIfCancelled = false;
-
 	PostEndCooldown = 0.0f;
 }
 
@@ -33,15 +31,12 @@ void UIDGA_Base::SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHandle, 
 	Super::SetCurrentActorInfo(InHandle, InActorInfo);
 
 	OwnerPawn = Cast<APawn>(InActorInfo->AvatarActor);
-
 	check(OwnerPawn);
 	
 	OwnerASC = Cast<UIDASC_Base>(InActorInfo->AbilitySystemComponent);
-
 	check(OwnerASC);
 
 	OwnerPlayerController = Cast<AIDPlayerController>(InActorInfo->PlayerController);
-
 	//check(OwnerPlayerController);
 }
 //~ End ActorInfo
@@ -103,7 +98,6 @@ void UIDGA_Base::EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGa
 		if (PostEndCooldown > 0.0f)
 		{
 			bDelayedReplicateEndAbility = bReplicateEndAbility;
-
 			bDelayedWasCancelled = bWasCancelled;
 
 			for (int32 SampleIndex = ActiveTasks.Num() - 1; SampleIndex >= 0 && ActiveTasks.Num() > 0; --SampleIndex)
@@ -120,9 +114,7 @@ void UIDGA_Base::EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGa
 			K2_OnAbilityEndWithCooldown(PostEndCooldown);
 
 			DelayedEndAbilityTask = UAbilityTask_WaitDelay::WaitDelay(this, PostEndCooldown);
-
 			DelayedEndAbilityTask->OnFinish.AddDynamic(this, &UIDGA_Base::DelayedEndAbility);
-
 			DelayedEndAbilityTask->ReadyForActivation();
 		}
 		else
@@ -137,7 +129,6 @@ void UIDGA_Base::EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGa
 bool UIDGA_Base::IsInputPressed() const
 {
 	FGameplayAbilitySpec* AbilitySpec = GetCurrentAbilitySpec();
-
 	return AbilitySpec && AbilitySpec->InputPressed;
 }
 //~ End Input
@@ -149,11 +140,16 @@ void UIDGA_Base::DelayedEndAbility()
 }
 //~ End Extentions
 
-//~ Begin Info
+//~ Begin Cooldown
 void UIDGA_Base::SetCurrentCooldownInfo(float InCooldownTimeLeft)
 {
 	LastUpdatedCooldownTimeLeft = InCooldownTimeLeft;
 
-	OwnerASC->OnCooldownInfoChanged.Broadcast(this);
+	OnCooldownInfoChanged.Broadcast();
+
+	if (OwnerPawn->IsLocallyControlled())
+	{
+		UIDWidgetSubsystem::NotifyLocalCooldownInfoChanged();
+	}
 }
-//~ End Info
+//~ End Cooldown

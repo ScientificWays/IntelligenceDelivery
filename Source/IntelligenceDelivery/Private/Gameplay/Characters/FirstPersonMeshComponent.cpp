@@ -2,9 +2,6 @@
 
 #include "Gameplay/Characters/FirstPersonMeshComponent.h"
 
-#include "Framework/IDGameState.h"
-#include "Framework/IDPlayerController.h"
-
 #include "Camera/IDPlayerCameraManager.h"
 
 static TAutoConsoleVariable<float> CVarFOVFPS(
@@ -23,14 +20,7 @@ void UFirstPersonMeshComponent::BeginPlay() // UActorComponent
 {
 	Super::BeginPlay();
 
-	if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
-	{
-		LocalPlayerController = IDGameState->GetLocalPlayerController();
-
-		check(LocalPlayerController);
-
-		LocalPlayerCameraManager = LocalPlayerController->GetIDPlayerCameraManager();
-	}
+	PlayerCameraManager = Cast<AIDPlayerCameraManager>(UGameplayStatics::GetPlayerCameraManager(this, 0));
 }
 //~ End Initialize
 
@@ -38,19 +28,19 @@ void UFirstPersonMeshComponent::BeginPlay() // UActorComponent
 FMatrix UFirstPersonMeshComponent::GetRenderMatrix() const // UPrimitiveComponent
 {
 	// Source: https://sahildhanju.com/posts/render-first-person-fov/
-	if (LocalPlayerController == nullptr || LocalPlayerCameraManager == nullptr)
+	if (PlayerCameraManager == nullptr)
 	{
 		return Super::GetRenderMatrix();
 	}
-	const float WorldFOV = LocalPlayerCameraManager->GetFOVAngle();
+	const float WorldFOV = PlayerCameraManager->GetFOVAngle();
 
-	const float FirstPersonFOV = CVarFOVFPS.GetValueOnGameThread() * (WorldFOV / LocalPlayerCameraManager->DefaultFOV);
+	const float FirstPersonFOV = CVarFOVFPS.GetValueOnGameThread() * (WorldFOV / PlayerCameraManager->DefaultFOV);
 
 	FVector ViewOrigin;
 
 	FRotator ViewRotation;
 
-	LocalPlayerController->GetPlayerViewPoint(ViewOrigin, ViewRotation);
+	PlayerCameraManager->GetCameraViewPoint(ViewOrigin, ViewRotation);
 
 	const float WorldHalfFOVRadians = FMath::DegreesToRadians(FMath::Max(0.001f, WorldFOV)) * 0.5f;
 

@@ -18,7 +18,7 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitInput_Move : public UAbilityTa
 	FGenericGameplayTaskDelegate OnTriggerInput;
 	
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_WaitInput_Move* WaitInput_Move(UGameplayAbility* InOwningAbility, class APlayableCharacter* InOwnerPlayerCharacter, bool bTriggerOnForward = true, bool bTriggerOnBackward = true, bool bTriggerOnRight = true, bool bTriggerOnLeft = true, bool bOnce = true);
+	static UIDAbilityTask_WaitInput_Move* WaitInput_Move(UGameplayAbility* InOwningAbility, class APlayerCharacter* InOwnerPlayerCharacter, bool bTriggerOnForward = true, bool bTriggerOnBackward = true, bool bTriggerOnRight = true, bool bTriggerOnLeft = true, bool bOnce = true);
 
 //~ Begin Initialize
 protected:
@@ -30,7 +30,7 @@ protected:
 protected:
 
 	UPROPERTY()
-	TObjectPtr<class APlayableCharacter> OwnerPlayerCharacter;
+	TObjectPtr<class APlayerCharacter> OwnerPlayerCharacter;
 
 	bool bTriggerOnForward;
 	bool bTriggerOnBackward;

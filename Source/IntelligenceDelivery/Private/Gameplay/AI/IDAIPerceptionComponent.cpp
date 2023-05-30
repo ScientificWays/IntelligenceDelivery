@@ -29,9 +29,9 @@ void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutAct
 
 	for (int i = 0; i < AllPerceivedActorArray.Num(); i++)
 	{
-		if (APlayableCharacter* LikePlayableCharacter = Cast<APlayableCharacter>(AllPerceivedActorArray[i]))
+		if (APlayerCharacter* LikePlayerCharacter = Cast<APlayerCharacter>(AllPerceivedActorArray[i]))
 		{
-			UIDASC_Character* PerceivedCharacterASC = LikePlayableCharacter->GetCharacterASC();
+			UIDASC_Character* PerceivedCharacterASC = LikePlayerCharacter->GetCharacterASC();
 
 			bool HasExeptingTag = false;
 
@@ -54,7 +54,7 @@ void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutAct
 
 		FName CheckedTeam = CheckedTeamInterface->GetTeamIdentity().TeamName;
 
-		if (CheckedTeam == FDefaultTeams::Spectator) continue;
+		if (CheckedTeam == FDefaultTeams::Spectators) continue;
 
 		if (InIDAIPerceptionParams.bOnlyEnemy && OwnerTeam == CheckedTeam) continue;
 

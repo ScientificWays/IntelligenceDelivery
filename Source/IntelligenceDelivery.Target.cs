@@ -10,5 +10,7 @@ public class IntelligenceDeliveryTarget : TargetRules
 		Type = TargetType.Game;
 		DefaultBuildSettings = BuildSettingsVersion.V2;
 		ExtraModuleNames.Add("IntelligenceDelivery");
-	}
+
+		bUsesSteam = true;
+    }
 }

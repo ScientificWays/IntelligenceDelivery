@@ -39,6 +39,6 @@ public:
 	static void GetMapDataAssets(TArray<class UMapDataAsset*>& OutArray, class UGameModeDataAsset* InGameModeFilter);
 	
 	UFUNCTION(Category = Addons, BlueprintCallable)
-	static void GetConfigDataAssets(TArray<class UConfigDataAsset*>& OutArray, const bool bFilterByType, const EConfigType InFilterType, class UGameModeDataAsset* InGameModeFilter);
+	static void GetConfigDataAssets(TArray<class UConfigDataAsset*>& OutArray, const bool bFilterByType, const EConfigType InConfigType, class UGameModeDataAsset* InGameModeFilter);
 //~ End Addons
 };

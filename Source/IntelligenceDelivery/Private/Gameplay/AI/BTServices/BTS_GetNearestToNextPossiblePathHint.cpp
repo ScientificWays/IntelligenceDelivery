@@ -6,7 +6,7 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Mapping/NavHint.h"
 
@@ -35,13 +35,13 @@ void UBTS_GetNearestToNextPossiblePathHint::TickNode(UBehaviorTreeComponent& Own
 
 		if (IDGameState && IDGameMode)
 		{
-			const FTeamData& AgentTeamData = IDGameState->GetTeamData(FDefaultTeams::Agent);
+			const FTeamData& AgentTeamData = IDGameState->GetTeamData(FDefaultTeams::Agents);
 
 			AAnalyst* Analyst = IDGameMode->GetAnalyst();
 
-			TArray<APlayableCharacter*> PlayerCharacterArray;
+			TArray<APlayerCharacter*> PlayerCharacterArray;
 
-			IDGameState->GetTeamUniqueSlotPlayerCharacterArray(FDefaultTeams::Agent, PlayerCharacterArray, true);
+			IDGameState->GetTeamUniqueSlotPlayerCharacterArray(FDefaultTeams::Agents, PlayerCharacterArray, true);
 
 			TArray<AActor*> AllHintActorArray;
 

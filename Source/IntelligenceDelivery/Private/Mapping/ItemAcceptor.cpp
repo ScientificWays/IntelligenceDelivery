@@ -30,7 +30,6 @@ bool AItemAcceptor::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> 
 		if (Item == nullptr && K2_CanAcceptItem(ActiveItem))
 		{
 			OutInteractDuration = InteractDuration;
-
 			return true;
 		}
 	}

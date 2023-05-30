@@ -5,8 +5,8 @@
 #include "Async/Async.h"
 
 #include "Gameplay/GameplayFunctionLibrary.h"
-#include "Gameplay/Characters/PlayableCharacter.h"
-#include "Gameplay/Characters/NonPlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
+#include "Gameplay/Characters/NonPlayerCharacter.h"
 #include "Gameplay/AI/IDAIController.h"
 
 #include "Framework/IDGameMode.h"
@@ -14,6 +14,8 @@
 
 #include "Mapping/PathNode.h"
 #include "Mapping/SquadHint_Defence.h"
+
+DEFINE_LOG_CATEGORY(LogAnalyst);
 
 AAnalyst::AAnalyst()
 {
@@ -104,12 +106,12 @@ void AAnalyst::Tick(float InDeltaTime) // AActor
 //~ End Initialize
 
 //~ Begin NPCs
-void AAnalyst::OnNPCSpawn(ANonPlayableCharacter* InCharacter)
+void AAnalyst::OnNPCSpawn(ANonPlayerCharacter* InCharacter)
 {
 	++NPCSpawnedRecently;
 }
 
-void AAnalyst::OnNPCDie(ANonPlayableCharacter* InCharacter)
+void AAnalyst::OnNPCDie(ANonPlayerCharacter* InCharacter)
 {
 	++NPCDiedRecently;
 }
@@ -222,7 +224,7 @@ void AAnalyst::FreeDefenceTarget(APawn* InInquiringPawn)
 //~ End NPCs
 
 //~ Begin Mood
-float AAnalyst::GetPlayerMoodValuePreAdjust(APlayableCharacter* InPlayerCharacter) const
+float AAnalyst::GetPlayerMoodValuePreAdjust(APlayerCharacter* InPlayerCharacter) const
 {
 	return 0.0f;
 }
@@ -358,7 +360,7 @@ void AAnalyst::GetTraceImpactPointsAhead(TArray<FVector>& OutImpactPointArray, c
 }
 
 // OutArray: [0] - Most early and possible location, further descending 
-void AAnalyst::GetNextPossibleGroupLocationArray(const TArray<APlayableCharacter*>& InGroupActorArray, float InDisplacementLength, TArray<FVector>& OutLocationArray)
+void AAnalyst::GetNextPossibleGroupLocationArray(const TArray<APlayerCharacter*>& InGroupActorArray, float InDisplacementLength, TArray<FVector>& OutLocationArray)
 {
 	OutLocationArray.Empty();
 
@@ -439,7 +441,7 @@ void AAnalyst::GetNextPossibleGroupLocationArray(const TArray<APlayableCharacter
 	}
 }
 
-FVector AAnalyst::GetGroupCenter(const TArray<APlayableCharacter*>& InGroupActorArray)
+FVector AAnalyst::GetGroupCenter(const TArray<APlayerCharacter*>& InGroupActorArray)
 {
 	FVector OutGroupCenter = FVector::ZeroVector;
 
@@ -450,11 +452,11 @@ FVector AAnalyst::GetGroupCenter(const TArray<APlayableCharacter*>& InGroupActor
 	return (OutGroupCenter / (InGroupActorArray.Num() != 0 ? InGroupActorArray.Num() : 1));
 }
 
-FVector AAnalyst::GetCurrentGroupMovingDirection(const TArray<APlayableCharacter*>& InGroupCharacterArray)
+FVector AAnalyst::GetCurrentGroupMovingDirection(const TArray<APlayerCharacter*>& InGroupCharacterArray)
 {
 	FVector OutDirection = FVector::ZeroVector;
 
-	for (APlayableCharacter* GroupCharacter : InGroupCharacterArray)
+	for (APlayerCharacter* GroupCharacter : InGroupCharacterArray)
 	{
 		OutDirection += GroupCharacter->GetMovementComponent()->Velocity;
 	}

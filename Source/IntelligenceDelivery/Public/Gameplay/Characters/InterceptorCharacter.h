@@ -5,7 +5,7 @@
 #include "IntelligenceDelivery.h"
 
 #include "Gameplay/Types_Inventory.h"
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Animation/Types_Animation.h"
 
@@ -15,7 +15,7 @@
 * 
 */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AInterceptorCharacter : public APlayableCharacter
+class INTELLIGENCEDELIVERY_API AInterceptorCharacter : public APlayerCharacter
 {
 	GENERATED_BODY()
 
@@ -40,8 +40,8 @@ protected:
 //~ Begin Info
 public:
 	
-	UFUNCTION(Category = "Info", BlueprintCallable, meta = (GetByRef))
-	const FName& GetInterceptorClassName() const { return InterceptorClassName; }
+	//UFUNCTION(Category = "Info", BlueprintCallable, meta = (GetByRef))
+	//const FName& GetInterceptorClassName() const { return InterceptorClassName; }
 	
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	bool IsSupportInterceptor() const { return bBossInterceptor; }
@@ -51,8 +51,8 @@ public:
 
 protected:
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly)
-	FName InterceptorClassName;
+	//UPROPERTY(Category = "Info", EditDefaultsOnly)
+	//FName InterceptorClassName;
 
 	UPROPERTY(Category = "Info", EditDefaultsOnly)
 	bool bSupportInterceptor;
@@ -107,6 +107,6 @@ protected:
 	
 //~ Begin GhostMode
 protected:
-	void PostGhostModeChanged() override; // APlayableCharacter
+	void PostGhostModeChanged() override; // APlayerCharacter
 //~ End GhostMode
 };

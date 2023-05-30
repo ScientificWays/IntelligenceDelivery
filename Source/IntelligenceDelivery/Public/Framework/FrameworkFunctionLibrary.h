@@ -16,22 +16,16 @@ class INTELLIGENCEDELIVERY_API UFrameworkFunctionLibrary : public UBlueprintFunc
 {
 	GENERATED_BODY()
 
+//~ Begin Initialize
 public:
 
-//~ Begin Initialize
 	UFUNCTION(Category = "Initialize", BlueprintCallable)
 	static void Reset();
 //~ End Initialize
 
-//~ Begin State
-	UFUNCTION(Category = "State", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
-	static bool IsClient(const UObject* InWorldContextObject);
-
-	UFUNCTION(Category = "State", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
-	static bool IsListenServer(const UObject* InWorldContextObject);
-//~ End State
-
 //~ Begin Arrays
+public:
+
 	UFUNCTION(Category = "Arrays", BlueprintCallable, BlueprintPure)
 	static int32 GetRandomIndexFromWeightArray(const TArray<float>& InArray);
 	
@@ -43,11 +37,15 @@ public:
 //~ Begin Arrays
 
 //~ Begin Mapping
+public:
+
 	UFUNCTION(Category = "Mapping", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
 	static void InitMappingActors(const UObject* InWorldContextObject);
 //~ End Mapping
 
 //~ Begin Input
+public:
+
 	UFUNCTION(Category = "Input", BlueprintCallable)
 	static void ReloadInputConfig();
 
@@ -65,11 +63,14 @@ public:
 //~ End Input
 
 //~ Begin Materials
+public:
+
 	UFUNCTION(Category = Materials, BlueprintCallable)
 	static float GetMaterialScalarParameterValue(UMaterialInterface* InMaterialInterface, FName InParameterName, EMaterialParameterAssociation InParameterAssociation);
 //~ End Materials
 
 //~ Begin Editor
+public:
 #if WITH_EDITOR
 	static void CheckStaticMeshFullOverlap(UStaticMeshComponent* InStaticMeshComponent);
 	static void TryFixStaticMeshDynamicMaterial(UStaticMeshComponent* InStaticMeshComponent);
@@ -82,10 +83,9 @@ public:
 //~ End Editor
 
 //~ Begin Cached
+public:
 	static class AMapSettings* MapSettingsActor;
-
 	static TArray<class AMapPointSpawn*> SpawnActorArray;
-
 	static TArray<class ASafeAreaVolume*> SafeAreaActorArray;
 //~ End Cached
 };

@@ -18,7 +18,7 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitDie : public UAbilityTask
 	FGenericGameplayTaskDelegate OnDie;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_WaitDie* WaitDie(UGameplayAbility* InOwningAbility, class APlayableCharacter* InPlayerCharacter);
+	static UIDAbilityTask_WaitDie* WaitDie(UGameplayAbility* InOwningAbility, class APlayerCharacter* InPlayerCharacter);
 
 protected:
 
@@ -32,5 +32,5 @@ protected:
 
 	FScriptDelegate OnDieScriptDelegate;
 
-	class APlayableCharacter* PlayerCharacter;
+	class APlayerCharacter* PlayerCharacter;
 };
