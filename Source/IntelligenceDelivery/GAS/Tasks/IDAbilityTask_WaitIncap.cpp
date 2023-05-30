@@ -1,0 +1,37 @@
+// Scientific Ways
+
+#include "GAS/Tasks/IDAbilityTask_WaitIncap.h"
+
+#include "Gameplay/Characters/PlayerCharacter.h"
+
+UIDAbilityTask_WaitIncap* UIDAbilityTask_WaitIncap::WaitIncap(UGameplayAbility* InOwningAbility, APlayerCharacter* InPlayerCharacter)
+{
+	UIDAbilityTask_WaitIncap* OutTaskObject = NewAbilityTask<UIDAbilityTask_WaitIncap>(InOwningAbility);
+
+	OutTaskObject->PlayerCharacter = InPlayerCharacter;
+
+	return OutTaskObject;
+}
+
+void UIDAbilityTask_WaitIncap::Activate()
+{
+	OnIncapScriptDelegate.BindUFunction(this, TEXT("OnIncapCallback"));
+
+	PlayerCharacter->OnIncappedDelegate.Add(OnIncapScriptDelegate);
+
+	Super::Activate();
+}
+
+void UIDAbilityTask_WaitIncap::OnDestroy(bool bAbilityIsEnding)
+{
+	PlayerCharacter->OnIncappedDelegate.Remove(OnIncapScriptDelegate);
+
+	Super::OnDestroy(bAbilityIsEnding);
+}
+
+void UIDAbilityTask_WaitIncap::OnIncapCallback()
+{
+	OnIncap.Broadcast();
+
+	EndTask();
+}
