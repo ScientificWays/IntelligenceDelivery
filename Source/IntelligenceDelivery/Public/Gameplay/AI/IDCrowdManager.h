@@ -161,20 +161,34 @@ struct FCrowdPawnAndAIGridPointLinkData : public FLinkData<FCrowdPawnData*, FAIG
 	//UPROPERTY(BlueprintReadOnly)
 	//bool bPathExists;
 
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY()
 	bool bCoveredFrom; // AIGridPoint Covered From CrowdPawn
 
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY()
 	bool bCoveredFor; // AIGridPoint Covered For CrowdPawn;
 
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY()
 	bool bTaken; // AIGridPoint taken by CrowdPawn
 
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY()
 	EBattlefieldZoneType BattlefieldZoneType;
 
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY()
 	float LastBattlefieldZoneTypeChangeTime;
+};
+
+struct FCrowdTeamAndCrowdPawnLinkData : public FLinkData<FCrowdTeamData*, FCrowdPawnData*>
+{
+	FCrowdTeamAndCrowdPawnLinkData() {}
+
+	FCrowdTeamAndCrowdPawnLinkData(FCrowdTeamData* InCrowdTeamData, FCrowdPawnData* InCrowdPawnData) : FLinkData(InCrowdTeamData, InCrowdPawnData) {}
+
+	// Link Metadata
+	UPROPERTY()
+	FVector CrowdPawnLastSeenLocation;
+
+	UPROPERTY()
+	float CrowdPawnLastSeenLocationRecordTime;
 };
 
 UENUM()
@@ -471,6 +485,19 @@ protected:
 
 	//TFuture<bool> CrowdPawnAndAIGridPointLinkDataUpdateFuture;
 // CrowdPawn + AIGrid // End
+
+// CrowdTeam + CrowdPawn // Begin
+public: 
+
+	void TryUpdateCrowdTeamContactData(FName InTeamName, APawn* InContactCrowdPawn);
+
+	FVector GetNearestLastSeenEnemyLocation(APawn* InInquiringPawn);
+
+protected:
+
+	TArray<FCrowdTeamAndCrowdPawnLinkData*> CrowdTeamAndCrowdPawnLinkDataArray;
+
+// CrowdPawn + CrowdPawn // End
 
 // Tactics // Begin
 public:
