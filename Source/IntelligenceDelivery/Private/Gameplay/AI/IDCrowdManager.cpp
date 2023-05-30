@@ -806,7 +806,10 @@ void UIDCrowdManager::TryUpdateCrowdPawnData()
 
 			CrowdPawnData->ViewLocation = CrowdPawnData->Vertex->GetPawnViewLocation();
 
-			CrowdPawnData->ViewDirection = CrowdPawnData->Vertex->GetController()->GetControlRotation().Vector();
+			if (CrowdPawnData->Vertex->GetController())
+			{
+				CrowdPawnData->ViewDirection = CrowdPawnData->Vertex->GetController()->GetControlRotation().Vector();
+			}
 		}
 	}
 }
@@ -1345,58 +1348,6 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 	});
 }
 
-//void UIDCrowdManager::UpdateCrowdPawnAndAIGridPointLinkPathFindingResults()
-//{
-//	UWorld* World = GetWorld();
-//
-//	APawn* CrowdPawn = nullptr;
-//
-//	FVector AIGridPoint;
-//
-//	FVector CrowdPawnLocation;
-//
-//	ANavigationData* NavigationData = nullptr;
-//
-//	NavSystem->SetNavigationOctreeLock(true);
-//
-//	for (FCrowdPawnAndAIGridPointLinkData& CrowdPawnAndAIGridPointLinkData : AsyncCrowdPawnAndAIGridPointLinkDataArray)
-//	{
-//		CrowdPawnLocation = CrowdPawnAndAIGridPointLinkData.FirstVertex->Location;
-//
-//		AIGridPoint = CrowdPawnAndAIGridPointLinkData.SecondVertex->Vertex;
-//
-//		if (FMath::Square(Settings->FindPathIfAIGridPointCloserThan) > (AIGridPoint - CrowdPawnLocation).SizeSquared())
-//		{
-//			CrowdPawn = CrowdPawnAndAIGridPointLinkData.FirstVertex->Vertex;
-//
-//			if (!CrowdPawn || CrowdPawn->IsPendingKillPending()) continue;
-//
-//			CrowdPawn->AddToRoot();
-//
-//			NavigationData = NavSystem->GetNavDataForProps(FNavAgentProperties::DefaultProperties, CrowdPawnLocation);
-//
-//			if (!NavigationData) NavigationData = NavSystem->GetDefaultNavDataInstance();
-//
-//			FPathFindingQuery Query(CrowdPawn, *NavigationData, CrowdPawnLocation, AIGridPoint);
-//
-//			Query.SetAllowPartialPaths(false);
-//
-//			ensure(CrowdPawn);
-//			
-//			ensure(!CrowdPawn->IsPendingKillPending());
-//
-//			CrowdPawnAndAIGridPointLinkData.bPathExists = NavSystem->TestPathSync(Query, EPathFindingMode::Hierarchical);
-//
-//			CrowdPawn->RemoveFromRoot();
-//		}
-//		else
-//		{
-//			CrowdPawnAndAIGridPointLinkData.bPathExists = false;
-//		}
-//	}
-//	NavSystem->SetNavigationOctreeLock(false);
-//}
-
 void UIDCrowdManager::UpdateAIGridPointsCoverageFromCrowdPawns()
 {
 	UWorld* World = GetWorld();
@@ -1569,6 +1520,53 @@ FVector UIDCrowdManager::GetNearestToLocationCrowdPawnLocation(FVector InLocatio
 	return OutLocation;
 }
 // CrowdPawn + AIGrid // End
+
+// CrowdTeam + CrowdPawn // Begin
+void UIDCrowdManager::TryUpdateCrowdTeamContactData(FName InTeamName, APawn* InContactCrowdPawn)
+{
+	for (FCrowdTeamAndCrowdPawnLinkData* CrowdTeamAndCrowdPawnLinkData : CrowdTeamAndCrowdPawnLinkDataArray)
+	{
+		if (CrowdTeamAndCrowdPawnLinkData->SecondVertex->Vertex == InContactCrowdPawn && CrowdTeamAndCrowdPawnLinkData->FirstVertex->Vertex == InTeamName)
+		{
+			CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastSeenLocation = InContactCrowdPawn->GetPawnViewLocation();
+
+			CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastSeenLocationRecordTime = GetWorld()->GetTimeSeconds();
+		}
+	}
+}
+
+FVector UIDCrowdManager::GetNearestLastSeenEnemyLocation(APawn* InInquiringPawn)
+{
+	FVector OutNearestLocation = FVector::ZeroVector;
+
+	if (TScriptInterface<ITeamInterface> TeamInterface = InInquiringPawn)
+	{
+		FVector InquiringPawnLocation = InInquiringPawn->GetActorLocation();
+
+		FName InquiringTeamName = TeamInterface->GetTeamIdentity().TeamName;
+
+		float CurrSquaredDistance = NULL;
+
+		float MinSquaradDistance = FLT_MAX;
+
+		for (FCrowdTeamAndCrowdPawnLinkData* CrowdTeamAndCrowdPawnLinkData : CrowdTeamAndCrowdPawnLinkDataArray)
+		{
+			if (CrowdTeamAndCrowdPawnLinkData->FirstVertex->Vertex == InquiringTeamName)
+			{
+				CurrSquaredDistance = (CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastSeenLocation - InquiringPawnLocation).SizeSquared();
+
+				if (CurrSquaredDistance < MinSquaradDistance)
+				{
+					OutNearestLocation = CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastSeenLocation;
+
+					MinSquaradDistance = CurrSquaredDistance;
+				}
+			}
+		}
+	}
+	return OutNearestLocation;
+}
+// CrowdPawn + CrowdPawn // End
 
 // Tactics // Begin
 void UIDCrowdManager::AddTactic(TSubclassOf<AIDTacticMeta>& InTacticClass)
