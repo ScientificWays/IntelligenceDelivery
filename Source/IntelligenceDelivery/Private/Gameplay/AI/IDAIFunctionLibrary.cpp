@@ -4,7 +4,7 @@
 
 #include "Gameplay/AI/IDAIController.h"
 #include "Gameplay/AI/IDAIPerceptionComponent.h"
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 
 #include "Framework/IDPlayerController.h"
@@ -17,13 +17,9 @@ AActor* UIDAIFunctionLibrary::GetNearestHumanPlayer(AActor* InOwnerActor, const 
 
 	for (int32 i = 0; i < InPlayerSlotArray.Num(); i++)
 	{
-		if (InPlayerSlotArray[i].PlayerController != nullptr)
+		if (InPlayerSlotArray[i].PlayerCharacter && InPlayerSlotArray[i].PlayerCharacter->IsPlayerControlled())
 		{
-			if (!InPlayerSlotArray[i].PlayerCharacter) continue;
-
-			const auto Controller = InPlayerSlotArray[i].PlayerController;
-
-			const auto Teammate = Cast<AActor>(Controller->GetPawn());
+			const auto Teammate = InPlayerSlotArray[i].PlayerCharacter;
 
 			float CurrentDistance = InOwnerActor->GetDistanceTo(Teammate);
 

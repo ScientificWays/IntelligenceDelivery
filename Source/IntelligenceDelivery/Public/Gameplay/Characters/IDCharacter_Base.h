@@ -35,7 +35,21 @@ protected:
 	virtual void BeginPlay() override; // AActor
 	virtual void Tick(float InDeltaTime) override; // AActor
 //~ End Initialize
+	
+//~ Begin View
+public:
 
+	UFUNCTION(Category = "View", BlueprintCallable)
+	class AIDPlayerController* GetLocalViewingPlayer() const { return LocalViewingPlayer; }
+
+protected:
+	void BecomeViewTarget(APlayerController* InPlayerController) override; // AActor
+	void EndViewTarget(APlayerController* InPlayerController) override; // AActor
+
+	UPROPERTY(Category = "View", BlueprintReadOnly)
+	TObjectPtr<class AIDPlayerController> LocalViewingPlayer;
+//~ End View
+	
 //~ Begin Interact
 public:
 	virtual const FInteractData& GetInteractData() const override { return ReplicatedInteractData; } // IInteractInterface
@@ -55,16 +69,24 @@ public:
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	virtual bool IsPlayerCharacter() const { return false; }
 
-	UFUNCTION(Category = "Info", BlueprintCallable)
-	virtual const FName& GetCharacterType() const { return CharacterType; }
-	
-	UFUNCTION(Category = "Info", BlueprintCallable)
+	const FName& GetCharacterType() const { return CharacterType; }
+	const FText& GetCharacterDisplayName() const { return CharacterDisplayName; }
+	UTexture2D* GetCharacterImage() const { return CharacterImage; }
+	UTexture2D* GetCharacterImageDead() const { return CharacterImageDead; }
 	const FString& GetCharacterBotName() const { return CharacterBotName; }
-	
 protected:
 	
 	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
 	FName CharacterType;
+	
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	FText CharacterDisplayName;
+	
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UTexture2D> CharacterImage;
+	
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UTexture2D> CharacterImageDead;
 	
 	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
 	FString CharacterBotName;
@@ -73,7 +95,6 @@ protected:
 //~ Begin Team
 public:
 	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
-	const bool IsEnemy(AController* InController) const override; // ITeamInterface
 
 	UFUNCTION(Category = "Team", BlueprintCallable)
 	virtual void UpdateLocalTeamBasedData() {};
@@ -142,12 +163,15 @@ protected:
 
 //~ Begin Health
 public:
+	
+	UFUNCTION(Category = "Health", BlueprintCallable)
+	FLinearColor GetHealthStateColor() const { return HealthStateColor; }
+	
+	UFUNCTION(Category = "Health", BlueprintCallable)
+	float GetHealth() const { return CachedHealth; }
 
 	UFUNCTION(Category = "Health", BlueprintCallable)
 	bool IsFullHealth() const;
-
-	UFUNCTION(Category = "Health", BlueprintCallable)
-	bool IsZeroHealth() const;
 
 	UFUNCTION(Category = "Health", BlueprintCallable)
 	void SetHealth(float InNewHealth);
@@ -158,13 +182,18 @@ public:
 protected:
 	virtual float TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) override; // AActor
 	virtual void OnHealthChanged(float InNewHealth);
+	virtual void OnMaxHealthChanged(float InNewMaxHealth);
 	virtual void UpdateHealthBasedState() {};
 	virtual void OnDie();
+
+	float CachedHealth;
+	float CachedMaxHealth;
+	FLinearColor HealthStateColor;
 //~ End Health
 
 //~ Begin Inventory
 protected:
-	FScriptDelegate SpawnDropItemScriptDelegate;
+	FScriptDelegate OnDropItemScriptDelegate;
 	
 	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnPickupItem"))
 	void K2_OnPickupItem(const FInventoryItem& InItem);
@@ -292,10 +321,10 @@ public:
 	UFUNCTION(Category = "Vehicle", BlueprintCallable)
 	class AIDVehicle* GetActiveVehicle() const { return ActiveVehicle; }
 
-	UFUNCTION(Category = "Vehicle", BlueprintCallable)
+	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintAuthorityOnly)
 	bool TryEnterVehicle(class AIDVehicle* InVehicle);
 
-	UFUNCTION(Category = "Vehicle", BlueprintCallable)
+	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintAuthorityOnly)
 	bool TryLeaveVehicle();
 
 protected:

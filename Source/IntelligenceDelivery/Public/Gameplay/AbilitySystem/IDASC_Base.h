@@ -11,7 +11,6 @@
 
 #include "IDASC_Base.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCooldownInfoChangedSignature, class UIDGA_Base*, InAbility);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOnDamageEventSignature, float, InDamage, TSubclassOf<UDamageType>, InDamageTypeClass, AController*, InInstigator, AActor*, InSource);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnShoveEventSignature, float, InDuration, TSubclassOf<UGameplayEffect>, InStumbleEffect, class UIDASC_Character*, InShovingASC);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInputEventSignature, int32, InInputID);
@@ -60,9 +59,10 @@ protected:
 	TSubclassOf<class UIDAttributeSet_Base> AttributeSetClass;
 
 	virtual void OnHealthChanged(const FOnAttributeChangeData& InData);
+	virtual void OnMaxHealthChanged(const FOnAttributeChangeData& InData);
 
 	FDelegateHandle HealthChangedDelegateHandle;
-
+	FDelegateHandle MaxHealthChangedDelegateHandle;
 private:
 
 	UPROPERTY()
@@ -104,13 +104,6 @@ public:
 	virtual void NotifyBecomeViewTarget(APlayerController* InPlayerController) {}
 	virtual void NotifyEndViewTarget(APlayerController* InPlayerController) {}
 //~ End ViewTarget
-
-//~ Begin Info
-public:
-
-	UPROPERTY(Category = "Info", BlueprintAssignable)
-	FOnCooldownInfoChangedSignature OnCooldownInfoChanged;
-//~ End Info
 
 //~ Begin Firearm
 public:
@@ -162,6 +155,9 @@ protected:
 
 //~ Begin Abilities
 public:
+
+	UFUNCTION(Category = "Abilities", BlueprintCallable)
+	void GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<class UIDGA_Base*>& OutAbilityArray) const;
 	
 	UFUNCTION(Category = "Abilities", BlueprintCallable, BlueprintAuthorityOnly)
 	void InitStaticAbilities(TSubclassOf<UGameplayAbility> InAbilityPrimaryClass, TSubclassOf<UGameplayAbility> InAbilitySecondaryClass, TSubclassOf<UGameplayAbility> InAbilityReloadClass);

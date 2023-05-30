@@ -32,7 +32,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure)
-	static bool IsVolumeOverlappingAllCharacters(AVolume* InVolume, TArray<class APlayableCharacter*> InPlayerCharacterArray);
+	static bool IsVolumeOverlappingAllCharacters(AVolume* InVolume, TArray<class APlayerCharacter*> InPlayerCharacterArray);
 
 	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure)
 	static bool IsCharacterInsideWall(ACharacter* InCharacter);
@@ -60,7 +60,7 @@ public:
 	static TArray<int32> GetExtraDataForItem(const UObject* InWorldContextObject, const FName& InItemName);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InItemName"))
-	static int32 GetCharacterItemCount(const FName& InItemName, TArray<class APlayableCharacter*> InPlayerCharacterArray);
+	static int32 GetCharacterItemCount(const FName& InItemName, TArray<class APlayerCharacter*> InPlayerCharacterArray);
 
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InFilterItemName, InFilterItemClass"))
 	static void GetItemActorArray(const UObject* InWorldContextObject, const FName& InFilterItemName, const TSubclassOf<class AIDItem>& InFilterItemClass, TArray<class AIDItem*>& OutItemArray);
@@ -253,5 +253,8 @@ public:
 	
 	//UFUNCTION(Category = "Input", BlueprintCallable, BlueprintPure, BlueprintCosmetic)
 	//static void GetAllPlayerMappableActionKeyMappingsFromConfig(UPlayerMappableInputConfig* InConfig, TArray<FEnhancedActionKeyMapping>& OutMappings);
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, BlueprintPure)
+	static void GetActionMappedKeyDisplayName(APlayerController* InPlayerController, const UInputAction* InInputAction, FText& OutDisplayName);
 //~ End Input
 };

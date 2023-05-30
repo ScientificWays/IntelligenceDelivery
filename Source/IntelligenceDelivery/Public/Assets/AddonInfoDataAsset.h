@@ -6,13 +6,15 @@
 
 #include "Framework/Types_Framework.h"
 
+#include "Assets/IDDataAsset_Base.h"
+
 #include "AddonInfoDataAsset.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UAddonInfoDataAsset : public UPrimaryDataAsset
+class INTELLIGENCEDELIVERY_API UAddonInfoDataAsset : public UIDDataAsset_Base
 {
 	GENERATED_BODY()
 
@@ -20,16 +22,10 @@ public:
 
 	UAddonInfoDataAsset();
 	
-//~ Begin Menu
+//~ Begin Info
 public:
 	
-	UPROPERTY(Category = "Menu", EditDefaultsOnly, BlueprintReadOnly)
-	FText DisplayName;
-	
-	UPROPERTY(Category = "Menu", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
 	EAddonType Type;
-
-	UPROPERTY(Category = "Menu", EditDefaultsOnly, BlueprintReadOnly)
-	TSoftObjectPtr<UTexture2D> Icon;
-//~ End Menu
+//~ End Info
 };

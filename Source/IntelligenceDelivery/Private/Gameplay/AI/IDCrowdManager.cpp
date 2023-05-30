@@ -685,7 +685,7 @@ void UIDCrowdManager::TryAddCrowdPawn(APawn* InPawn)
 	{
 		const FTeamIdentity& TeamIdentity = TeamInterface->GetTeamIdentity();
 
-		if (TeamIdentity.TeamName == FDefaultTeams::Spectator) return;
+		if (TeamIdentity.TeamName == FDefaultTeams::Spectators) return;
 
 		for (const FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 		{

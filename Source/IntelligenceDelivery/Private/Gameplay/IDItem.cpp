@@ -8,7 +8,7 @@
 #include "Gameplay/Characters/IDCharacter_Base.h"
 #include "Gameplay/AbilitySystem/IDASC_Character.h"
 
-#include "UI/ItemHintWidget.h"
+#include "Widgets/IDWidget_ItemHint.h"
 
 AIDItem::AIDItem()
 {
@@ -60,7 +60,6 @@ void AIDItem::BeginPlay() // AActor
 	if (HasAuthority())
 	{
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
-
 		check(IDGameMode);
 
 		IDGameMode->K2_OnItemSpawn(this);
@@ -75,7 +74,6 @@ void AIDItem::Destroyed() // AActor
 		if (HasAuthority())
 		{
 			AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
-
 			check(IDGameMode);
 
 			IDGameMode->K2_OnItemDestroyed(this);
@@ -90,14 +88,12 @@ bool AIDItem::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSour
 {
 	if (AIDCharacter_Base* PickingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+		check(IDGameState);
 
-		check(IDGameMode);
-
-		if (IDGameMode->K2_CanCharacterPickupItem(PickingCharacter, this))
+		if (IDGameState->K2_CanCharacterPickupItem(PickingCharacter, this))
 		{
 			OutInteractDuration = 0.0f;
-
 			return true;
 		}
 	}
@@ -110,11 +106,10 @@ bool AIDItem::TryFinishReceiveInteract(const bool bWasCancelled) // IInteractInt
 	{
 		if (!bWasCancelled)
 		{
-			AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+			check(IDGameState);
 
-			check(IDGameMode);
-
-			if (IDGameMode->K2_CanCharacterPickupItem(PickingCharacter, this))
+			if (IDGameState->K2_CanCharacterPickupItem(PickingCharacter, this))
 			{
 				UIDASC_Character* PickingCharacterASC = PickingCharacter->GetCharacterASC();
 
@@ -186,7 +181,7 @@ void AIDItem::UpdateItem()
 
 void AIDItem::UpdateItemHintWidget()
 {
-	if (UItemHintWidget* HintWidget = Cast<UItemHintWidget>(HintWidgetComponent->GetWidget()))
+	if (UIDWidget_ItemHint* HintWidget = Cast<UIDWidget_ItemHint>(HintWidgetComponent->GetWidget()))
 	{
 		HintWidget->SetItem(Item);
 	}
@@ -208,7 +203,7 @@ void AIDItem::OnRep_StaticMesh()
 //~ End Mesh
 
 //~ Begin Hint
-void AIDItem::SetHintWidgetClass(const TSubclassOf<UItemHintWidget>& InHintWidgetClass)
+void AIDItem::SetHintWidgetClass(const TSubclassOf<UIDWidget_ItemHint>& InHintWidgetClass)
 {
 	if (InHintWidgetClass)
 	{

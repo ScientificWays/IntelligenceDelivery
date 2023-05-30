@@ -29,13 +29,13 @@ struct FOutlineData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Outline", EditDefaultsOnly, BlueprintReadOnly)
-	EOutlineType OutlineType;
+	EOutlineType OutlineType = EOutlineType::None;
 
 	UPROPERTY(Category = "Outline", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "OutlineType != EOutlineType::None"))
-	FLinearColor OutlineColor;
+	FLinearColor OutlineColor = FLinearColor::White;
 
-	UPROPERTY(Category = "Outline", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "OutlineType != EOutlineType::None", ClampMin = "0.0"))
-	float OutlineWidth;
+	UPROPERTY(Category = "Outline", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "OutlineType != EOutlineType::None", ClampMin = "0.001"))
+	float OutlineWidth = 1.0f;
 };
 
 namespace FDefaultOutlineData
@@ -49,7 +49,7 @@ struct FPrimitiveMaterialData
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "Material", BlueprintReadWrite)
-	TArray<TObjectPtr<UMaterialInterface>> MaterialArray;
+	TArray<TObjectPtr<UMaterialInterface>> MaterialArray = TArray<TObjectPtr<UMaterialInterface>>();
 };
 
 USTRUCT(BlueprintType)
@@ -58,13 +58,13 @@ struct FGeometryMaterialData
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = Materials, Transient, EditInstanceOnly)
-	FVector TextureSize;
+	FVector TextureSize = FVector(500.0f, 500.0f, 500.0f);
 
 	UPROPERTY(Category = Materials, Transient, EditInstanceOnly)
-	FVector TextureOffset;
+	FVector TextureOffset = FVector(0.0f, 0.0f, 0.0f);
 
 	UPROPERTY(Category = Materials, Transient, EditInstanceOnly, meta = (ClampMin = "-180.0", ClampMax = "180.0"))
-	float TextureRotation;
+	float TextureRotation = 0.0f;
 };
 
 namespace FDefaultGeometryMaterialData

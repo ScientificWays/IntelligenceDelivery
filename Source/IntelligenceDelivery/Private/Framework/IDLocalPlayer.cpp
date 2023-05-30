@@ -7,10 +7,10 @@
 #include "Framework/Types_Framework.h"
 #include "Framework/IDPlayerController.h"
 
-#include "UI/IDHUDWidget.h"
-#include "UI/IDGameWidget.h"
-#include "UI/IDMenuWidget.h"
-#include "UI/IDLobbyWidget.h"
+#include "Widgets/IDWidget_HUD.h"
+#include "Widgets/IDWidget_Game.h"
+#include "Widgets/IDWidget_Menu.h"
+#include "Widgets/IDWidget_Lobby.h"
 
 #include "Input/IDSave_PlayerMappedInputs.h"
 
@@ -56,13 +56,12 @@ bool UIDLocalPlayer::SpawnPlayActor(const FString& InURL, FString& OutError, UWo
 //~ Begin UI
 void UIDLocalPlayer::UpdateWidgetSet(const bool bGameSet)
 {
-	if (MenuWidget)
+	if (MenuWidget) // Keep menu widget between maps
 	{
 		MenuWidget->SetPlayerContext(FLocalPlayerContext(this, GetWorld()));
 
-		// Menu widget gets removed when it's not seamless travel, so always re-add it manually
+		// Menu widget gets removed from screen when it's not seamless travel, so always re-add it manually
 		MenuWidget->RemoveFromParent();
-
 		MenuWidget->AddToViewport(ZOrder_Menu);
 	}
 	else
@@ -77,7 +76,7 @@ void UIDLocalPlayer::UpdateWidgetSet(const bool bGameSet)
 
 		CreateHUDWidget();
 
-		IDGameInstance->OnLoadGame.Broadcast();
+		PostCreateGameUI.Broadcast();
 	}
 	else
 	{
@@ -87,7 +86,7 @@ void UIDLocalPlayer::UpdateWidgetSet(const bool bGameSet)
 
 		CreateLobbyWidget();
 
-		IDGameInstance->OnLoadMenu.Broadcast();
+		PostCreateMainMenuUI.Broadcast();
 	}
 }
 
@@ -97,7 +96,7 @@ void UIDLocalPlayer::CreateMenuWidget()
 
 	if (MenuWidgetClass)
 	{
-		MenuWidget = CreateWidgetObject<UIDMenuWidget>(MenuWidgetClass);
+		MenuWidget = CreateWidgetObject<UIDWidget_Menu>(MenuWidgetClass);
 
 		check(MenuWidget);
 
@@ -119,7 +118,7 @@ void UIDLocalPlayer::CreateLobbyWidget()
 
 	if (LobbyWidgetClass)
 	{
-		LobbyWidget = CreateWidgetObject<UIDLobbyWidget>(LobbyWidgetClass);
+		LobbyWidget = CreateWidgetObject<UIDWidget_Lobby>(LobbyWidgetClass);
 
 		check(LobbyWidget);
 
@@ -141,7 +140,7 @@ void UIDLocalPlayer::CreateGameWidget()
 
 	if (GameWidgetClass)
 	{
-		GameWidget = CreateWidgetObject<UIDGameWidget>(GameWidgetClass);
+		GameWidget = CreateWidgetObject<UIDWidget_Game>(GameWidgetClass);
 
 		check(GameWidget);
 
@@ -181,9 +180,9 @@ void UIDLocalPlayer::CreateHUDWidget()
 	{
 		return;
 	}
-	if (TSubclassOf<UIDHUDWidget> HUDWidgetClass = IDGameState->K2_GetHUDWidgetClassForPlayer(IDPlayerController))
+	if (TSubclassOf<UIDWidget_HUD> HUDWidgetClass = IDGameState->K2_GetHUDWidgetClassForPlayer(IDPlayerController))
 	{
-		HUDWidget = CreateWidgetObject<UIDHUDWidget>(HUDWidgetClass);
+		HUDWidget = CreateWidgetObject<UIDWidget_HUD>(HUDWidgetClass);
 
 		check(HUDWidget);
 

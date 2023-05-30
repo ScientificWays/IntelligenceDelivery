@@ -1,0 +1,178 @@
+// Scientific Ways
+
+#include "Framework/IDGameMode_MainMenu.h"
+
+#include "Framework/IDPlayerState.h"
+#include "Framework/IDGameInstance.h"
+#include "Framework/IDGameState_MainMenu.h"
+#include "Framework/IDPlayerController_MainMenu.h"
+
+#include "Mapping/MapPointSpawn.h"
+
+#include "Assets/MapDataAsset.h"
+#include "Assets/GameModeDataAsset.h"
+
+AIDGameMode_MainMenu::AIDGameMode_MainMenu()
+{
+
+}
+
+//~ Begin Initialize
+void AIDGameMode_MainMenu::InitGame(const FString& InMapName, const FString& InOptions, FString& InOutErrorMessage) // AGameModeBase
+{
+	Super::InitGame(InMapName, InOptions, InOutErrorMessage);
+
+	
+}
+
+void AIDGameMode_MainMenu::PostInitializeComponents() // AActor
+{
+	Super::PostInitializeComponents();
+
+	if (!GetWorld() || !GetWorld()->IsGameWorld())
+	{
+		return;
+	}
+	IDGameInstance = GetGameInstance<UIDGameInstance>();
+	check(IDGameInstance);
+
+	IDGameState_MainMenu = Cast<AIDGameState_MainMenu>(GameState);
+	check(IDGameState_MainMenu);
+
+	/*if (IsNetMode(ENetMode::NM_ListenServer)) // Has option "listen"
+	{
+		IDGameState_MainMenu->OpenLobby(ELobbyType_D::MultiplayerNew);
+	}
+	else if (IsNetMode(ENetMode::NM_Standalone))
+	{
+		if (UGameplayStatics::HasOption(OptionsString, TEXT("single")))
+		{
+			IDGameState_MainMenu->OpenLobby(ELobbyType_D::SingleplayerNew);
+		}
+		else if (UGameplayStatics::HasOption(OptionsString, TEXT("find")))
+		{
+			IDGameState_MainMenu->OpenLobby(ELobbyType_D::MultiplayerFind);
+		}
+	}*/
+}
+
+void AIDGameMode_MainMenu::PostLogin(APlayerController* InPlayerController) // AGameModeBase
+{
+	Super::PostLogin(InPlayerController);
+
+
+}
+
+AActor* AIDGameMode_MainMenu::ChoosePlayerStart_Implementation(AController* InController) // AGameModeBase
+{
+	TArray<AMapPointSpawn*> MapPointSpawnArray;
+
+	for (TActorIterator<AMapPointSpawn> SamplePointSpawn(GetWorld()); SamplePointSpawn; ++SamplePointSpawn)
+	{
+		if (SamplePointSpawn->IsEnabled())
+		{
+			MapPointSpawnArray.Add(*SamplePointSpawn);
+		}
+	}
+	if (MapPointSpawnArray.Num() > 0)
+	{
+		return TArray_Random(MapPointSpawnArray);
+	}
+	return Super::ChoosePlayerStart_Implementation(InController);
+}
+//~ End Initialize
+
+//~ Begin Travel
+void AIDGameMode_MainMenu::ProcessServerTravel(const FString& InURL, bool bAbsolute) // AGameModeBase
+{
+	Super::ProcessServerTravel(InURL, bAbsolute);
+
+
+}
+//~ End Travel
+
+//~ Begin Spawning
+void AIDGameMode_MainMenu::HandleStartingNewPlayer_Implementation(APlayerController* InPlayerController) // AGameModeBase
+{
+	//AIDPlayerState* IDPlayerState = InPlayerController->GetPlayerState<AIDPlayerState>();
+
+	//IDPlayerState->SetTeamIdentity(FDefaultTeamIdentity::None);
+
+	HandlePlayerJoinLobby(Cast<AIDPlayerController_MainMenu>(InPlayerController));
+}
+//~ End Spawning
+
+//~ Begin Lobby
+void AIDGameMode_MainMenu::HandlePlayerJoinLobby(AIDPlayerController_MainMenu* InPlayerController)
+{
+	check(InPlayerController);
+
+	const TArray<FLobbyTeamSlotData>& SlotDataArray = IDGameState_MainMenu->GetLobbyTeamSlotDataArray();
+
+	for (const FLobbyTeamSlotData& SampleSlotData : SlotDataArray)
+	{
+		int32 NewSlotIndex = IDGameState_MainMenu->GetLobbyTeamFreeUniqueSlotIndex(SampleSlotData.TeamName);
+		
+		if (NewSlotIndex != INDEX_NONE)
+		{
+			const bool bSuccess = InPlayerController->TryJoinTeam({ SampleSlotData.TeamName, NewSlotIndex });
+
+			check(bSuccess);
+
+			break;
+		}
+		NewSlotIndex = IDGameState_MainMenu->GetLobbyTeamFreeCommonSlotIndex(SampleSlotData.TeamName);
+
+		if (NewSlotIndex != INDEX_NONE)
+		{
+			const bool bSuccess = InPlayerController->TryJoinTeam({ SampleSlotData.TeamName, INDEX_NONE });
+
+			check(bSuccess);
+
+			break;
+		}
+	}
+}
+
+void AIDGameMode_MainMenu::OnPlayerJoinTeam(AIDPlayerState* InIDPlayerState, const FTeamIdentity& InTeamIdentity)
+{
+	check(InIDPlayerState && InIDPlayerState->GetTeamIdentity() == FDefaultTeamIdentity::None && IDGameState_MainMenu->IsTeamJoinable(InTeamIdentity));
+
+	FLobbyTeamSlotData& TeamSlotData = IDGameState_MainMenu->GetLobbyTeamSlotDataEditable(InTeamIdentity.TeamName);
+
+	FLobbySlot& LobbySlotRef = InTeamIdentity.UniqueSlotIndex == INDEX_NONE ? IDGameState_MainMenu->GetLobbyTeamFreeCommonSlotEditable(InTeamIdentity.TeamName) : TeamSlotData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
+
+	check(LobbySlotRef.IDPlayerState == nullptr);
+
+	LobbySlotRef.IDPlayerState = InIDPlayerState;
+
+	InIDPlayerState->SetTeamIdentity(InTeamIdentity);
+
+	//InIDPlayerState->SetRejoinTeam(true);
+
+	IDGameState_MainMenu->OnLobbyTeamSlotDataArrayChanged.Broadcast();
+}
+
+void AIDGameMode_MainMenu::OnPlayerLeaveTeam(AIDPlayerState* InIDPlayerState, const FTeamIdentity& InTeamIdentity)
+{
+	check(InIDPlayerState && InIDPlayerState->GetTeamIdentity() == InTeamIdentity);
+
+	if (InTeamIdentity == FDefaultTeamIdentity::None)
+	{
+		return;
+	}
+	FLobbyTeamSlotData& TeamSlotData = IDGameState_MainMenu->GetLobbyTeamSlotDataEditable(InTeamIdentity.TeamName);
+
+	FLobbySlot& LobbySlotRef = InTeamIdentity.UniqueSlotIndex == INDEX_NONE ? IDGameState_MainMenu->GetLobbyPlayerCommonSlotEditable(InIDPlayerState) : TeamSlotData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
+
+	check(InIDPlayerState == LobbySlotRef.IDPlayerState);
+
+	LobbySlotRef.IDPlayerState = nullptr;
+
+	InIDPlayerState->SetTeamIdentity(FDefaultTeamIdentity::None);
+
+	//InIDPlayerState->SetRejoinTeam(false);
+
+	IDGameState_MainMenu->OnLobbyTeamSlotDataArrayChanged.Broadcast();
+}
+//~ End Lobby

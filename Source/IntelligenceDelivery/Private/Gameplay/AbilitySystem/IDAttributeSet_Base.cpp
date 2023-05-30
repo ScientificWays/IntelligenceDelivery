@@ -7,6 +7,8 @@
 UIDAttributeSet_Base::UIDAttributeSet_Base()
 {
 	InitEvasionChance(0.0f);
+	//InitHealth(100.0f);
+	//InitMaxHealth(100.0f);
 }
 
 //~ Begin Overrides
@@ -54,22 +56,22 @@ void UIDAttributeSet_Base::PostGameplayEffectExecute(const FGameplayEffectModCal
 //~ Begin Replication
 void UIDAttributeSet_Base::OnRep_Health(const FGameplayAttributeData& InOldHealth)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UIDAttributeSet_Base, Health, InOldHealth);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, Health, InOldHealth);
 
-
+	
 }
 
 
 void UIDAttributeSet_Base::OnRep_MaxHealth(const FGameplayAttributeData& InOldMaxHealth)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UIDAttributeSet_Base, MaxHealth, InOldMaxHealth);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MaxHealth, InOldMaxHealth);
 
 
 }
 
 void UIDAttributeSet_Base::OnRep_EvasionChance(const FGameplayAttributeData& InOldEvasionChance)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UIDAttributeSet_Base, EvasionChance, InOldEvasionChance);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, EvasionChance, InOldEvasionChance);
 
 
 }

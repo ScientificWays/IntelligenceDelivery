@@ -2,7 +2,6 @@
 
 #include "Gameplay/IDSupplyBag.h"
 
-#include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
 #include "Gameplay/Characters/IDCharacter_Base.h"
@@ -152,14 +151,12 @@ bool AIDSupplyBag::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> I
 {
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+		check(IDGameState);
 
-		check(IDGameMode);
-
-		if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacter) && IDGameMode->K2_CanCharacterUseSupplyBag(UsingCharacter, this))
+		if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacter) && IDGameState->K2_CanCharacterUseSupplyBag(UsingCharacter, this))
 		{
 			OutInteractDuration = InteractDelay;
-
 			return true;
 		}
 	}
@@ -172,11 +169,10 @@ bool AIDSupplyBag::TryFinishReceiveInteract(const bool bWasCancelled)
 	{
 		if (!bWasCancelled)
 		{
-			AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+			check(IDGameState);
 
-			check(IDGameMode);
-
-			if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacter) && IDGameMode->K2_CanCharacterUseSupplyBag(UsingCharacter, this))
+			if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacter) && IDGameState->K2_CanCharacterUseSupplyBag(UsingCharacter, this))
 			{
 				HandleCharacterUse(UsingCharacter);
 			}

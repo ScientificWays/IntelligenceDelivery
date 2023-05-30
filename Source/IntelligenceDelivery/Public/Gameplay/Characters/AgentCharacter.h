@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/Characters/PlayableCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "AgentCharacter.generated.h"
 
@@ -29,7 +29,7 @@
 *                                             \/
 */
 UCLASS()
-class AAgentCharacter : public APlayableCharacter
+class AAgentCharacter : public APlayerCharacter
 {
 	GENERATED_BODY()
 
@@ -47,16 +47,29 @@ protected:
 //~ Begin Health
 protected:
 	virtual void UpdateHealthBasedState() override; // AIDCharacter_Base
+	
+	UPROPERTY(Category = "Health", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayEffect> NormalHealthThresholdEffectClass;
+
+	UPROPERTY(Category = "Health", EditDefaultsOnly, BlueprintReadOnly)
+	float AverageHealthThreshold;
+	
+	UPROPERTY(Category = "Health", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayEffect> AverageHealthThresholdEffectClass;
+
+	UPROPERTY(Category = "Health", EditDefaultsOnly, BlueprintReadOnly)
+	float LowHealthThreshold;
+	
+	UPROPERTY(Category = "Health", EditDefaultsOnly, BlueprintReadOnly)
+	TSubclassOf<UGameplayEffect> LowHealthThresholdEffectClass;
+
+private:
+	FActiveGameplayEffectHandle CurrentHealthBasedGameplayEffectHandle;
+
+	UPROPERTY()
+	TSubclassOf<UGameplayEffect> CurrentHealthBasedEffectClass;
 //~ End Health
 
-//~ Begin Movement
-	UPROPERTY(Category = Movement, EditDefaultsOnly, BlueprintReadOnly)
-	float AverageSpeedHealthThreshold;
-
-	UPROPERTY(Category = Movement, EditDefaultsOnly, BlueprintReadOnly)
-	float SlowSpeedHealthThreshold;
-//~ End Movement
-	
 //~ Begin Scooter
 protected:
 

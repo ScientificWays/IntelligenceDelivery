@@ -12,10 +12,10 @@ struct FItemStaticAnimationData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UAnimSequence> BasePose;
+	TObjectPtr<UAnimSequence> BasePose = nullptr;
 
 	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UAnimSequence> AlternativeBasePose;
+	TObjectPtr<UAnimSequence> AlternativeBasePose = nullptr;
 };
 
 USTRUCT(BlueprintType)
@@ -24,7 +24,7 @@ struct FFirstPersonStaticAnimationData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Base pose", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UAnimSequence> BasePose;
+	TObjectPtr<UAnimSequence> BasePose = nullptr;
 	
 	UPROPERTY(Category = "Base pose", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	bool bBasePosePitchIK = true;
@@ -33,7 +33,7 @@ struct FFirstPersonStaticAnimationData
 	float BasePosePitchIKScale = 0.05f;
 	
 	UPROPERTY(Category = "Alternative base pose", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UAnimSequence> AlternativeBasePose;
+	TObjectPtr<UAnimSequence> AlternativeBasePose = nullptr;
 	
 	UPROPERTY(Category = "Alternative base pose", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	bool bAlternativeBasePosePitchIK = false;
@@ -48,13 +48,13 @@ struct FThirdPersonStaticAnimationData
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "UpperBody", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UAnimSequence> UpperBodyIdle;
+	TObjectPtr<UAnimSequence> UpperBodyIdle = nullptr;
 
 	UPROPERTY(Category = "UpperBody", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UAimOffsetBlendSpace1D> UpperBodyAimOffset;
+	TObjectPtr<UAimOffsetBlendSpace1D> UpperBodyAimOffset = nullptr;
 
 	UPROPERTY(Category = "UpperBody", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UAimOffsetBlendSpace1D> UpperBodyAlternativeAimOffset;
+	TObjectPtr<UAimOffsetBlendSpace1D> UpperBodyAlternativeAimOffset = nullptr;
 };
 
 USTRUCT(BlueprintType)
@@ -63,7 +63,7 @@ struct FBuildingStaticAnimationData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UAnimSequence> BasePose;
+	TObjectPtr<UAnimSequence> BasePose = nullptr;
 };
 
 USTRUCT(BlueprintType)
@@ -72,19 +72,19 @@ struct FCharacterMontageData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
-	TObjectPtr<UAnimMontage> FirstPersonMontage;
+	TObjectPtr<UAnimMontage> FirstPersonMontage = nullptr;
 	
 	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
-	TObjectPtr<UAnimMontage> ThirdPersonMontage;
+	TObjectPtr<UAnimMontage> ThirdPersonMontage = nullptr;
 	
 	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
-	TObjectPtr<UAnimMontage> FirstPersonActiveItemMontage;
+	TObjectPtr<UAnimMontage> FirstPersonActiveItemMontage = nullptr;
 	
 	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
-	TObjectPtr<UAnimMontage> ThirdPersonActiveItemMontage;
+	TObjectPtr<UAnimMontage> ThirdPersonActiveItemMontage = nullptr;
 	
 	UPROPERTY(Category = "Shake", EditAnywhere, BlueprintReadWrite)
-	TSubclassOf<UCameraShakeBase> FirstPersonCameraShake;
+	TSubclassOf<UCameraShakeBase> FirstPersonCameraShake = nullptr;
 };
 
 USTRUCT(BlueprintType)
@@ -93,5 +93,5 @@ struct FBuildingMontageData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
-	TObjectPtr<UAnimMontage> MeshMontage;
+	TObjectPtr<UAnimMontage> MeshMontage = nullptr;
 };
