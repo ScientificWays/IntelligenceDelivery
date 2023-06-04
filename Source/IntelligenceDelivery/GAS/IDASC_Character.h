@@ -12,12 +12,12 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDropItemSignature, const FInventoryItem&, InItem);
 
-USTRUCT(BlueprintType)
+/*USTRUCT(BlueprintType)
 struct FCharacterMontageData_Replicated
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
 	FCharacterMontageData MontageData;
 
 	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
@@ -42,7 +42,7 @@ struct FCharacterMontageSlotData
 	FTimerHandle AutoRemoveHandle;
 
 	FCharacterMontageSlotData(const FCharacterMontageData_Replicated& InReplicatedData = FCharacterMontageData_Replicated(), const FTimerHandle& InAutoRemoveHandle = FTimerHandle()) : AnimationData(InReplicatedData), AutoRemoveHandle(InAutoRemoveHandle) {}
-};
+};*/
 
 USTRUCT(BlueprintType)
 struct FAheadObstacleData
@@ -88,10 +88,12 @@ class INTELLIGENCEDELIVERY_API UIDASC_Character : public UIDASC_Base
 public:
 
 	UIDASC_Character();
-	
+
+	//void NetMulticast_InvokeGameplayCueExecuted_WithParams_Implementation(const FGameplayTag GameplayCueTag, FPredictionKey PredictionKey, FGameplayCueParameters GameplayCueParameters) override;
+
 //~ Begin Replication
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 //~ End Replication
 
 //~ Begin Initialize
@@ -143,7 +145,13 @@ protected:
 	FDelegateHandle GravityScaleChangedDelegateHandle;
 	FDelegateHandle AirControlChangedDelegateHandle;
 //~ End Attributes
-	
+
+//~ Begin Tags
+protected:
+	virtual void OnAimTagCharged(const FGameplayTag InCallbackTag, int32 InNewCount);
+	virtual void OnMeleeBlockingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+//~ End Tags
+
 //~ Begin Damage
 protected:
 	virtual void PostReceiveDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) override; // UIDASC_Base
@@ -155,113 +163,117 @@ public:
 	void NotifyEndViewTarget(APlayerController* InPlayerController) override; // UIDASC_Base
 //~ End ViewTarget
 
-//~ Begin Inventory
+//~ Begin Inventory | Common
 public:
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	void SetInventoryDisable(const bool bNewState);
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	void InitInventoryData(int32 InSlotNum);
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	bool IsInventoryBased() const { return bInventoryBased; }
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	bool IsDelayedInventoryInitialize() const { return bDelayedInventoryInitialize; }
+
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	void InitializeInventoryData();
+
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FInventoryData& GetInventoryData() const { return InventoryData; }
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FInventorySlot& GetSlotDataBySlotIndex(int32 InIndex) const;
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FInventorySlot& GetSlotDataBySlotType(ESlotType InType) const;
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FInventoryItem& GetItemBySlotIndex(int32 InIndex) const;
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FInventoryItem& GetItemBySlotType(ESlotType InType) const;
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FItemCache& GetItemCacheBySlotIndex(int32 InIndex) const;
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FItemCache& GetItemCacheBySlotType(ESlotType InType) const;
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	UStaticMeshComponent* GetInactiveItemMeshBySlotIndex(int32 InIndex) const;
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	class UFirstPersonMeshComponent* GetFirstPersonActiveItemMesh() const;
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	USkeletalMeshComponent* GetThirdPersonActiveItemMesh() const;
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	class UIDAnimInstance_Item* GetFirstPersonActiveItemAnimInstance() const;
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	class UIDAnimInstance_Item* GetThirdPersonActiveItemAnimInstance() const;
+	
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	void SetInventoryItemBySlotType(ESlotType InSlotType, const FInventoryItem& InNewItem);
+	
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	void SetInventoryItemBySlotIndex(int32 InSlotIndex, const FInventoryItem& InNewItem);
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	void SetInventoryItem(ESlotType InSlotType, const FInventoryItem& InNewItem);
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
 	void GetConsumableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges);
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	void SetConsumableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges);
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
 	void GetPlaceableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges);
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	void SetPlaceableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges);
+	
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
+	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1) const;
+
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	bool TryGiveItem(const FInventoryItem& InNewItem);
 	
 	UFUNCTION(Server, Unreliable)
 	void ServerTryGiveItem(const FInventoryItem& InNewItem);
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	bool TryGiveItem(const FInventoryItem& InNewItem);
-
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintAuthorityOnly)
+	void TryDropItem(ESlotType InSlotType);
+	
 	UFUNCTION(Server, Unreliable)
 	void ServerTryDropItem(ESlotType InSlotType);
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintAuthorityOnly)
-	void TryDropItem(ESlotType InSlotType);
-	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	void RemoveAllItems(const bool bDrop);
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	void TryUpdateInventoryWidget(int32 InTargetSlotIndex = -1);
 	
-	UPROPERTY(Category = "Inventory", BlueprintAssignable)
+	UPROPERTY(Category = "Inventory | Common", BlueprintAssignable)
 	FOnDropItemSignature OnDropItemDelegate;
 
-	UPROPERTY(Category = "Inventory", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayEffect> InventoryDisableEffectClass;
-
-protected:
-	void CreateFirstPersonActiveItemMeshComponent(TObjectPtr<class UFirstPersonMeshComponent>& InMeshComponent);
-	void CreateThirdPersonActiveItemMeshComponent(TObjectPtr<USkeletalMeshComponent>& InMeshComponent);
-	void CreateIncativeItemMeshComponent(TObjectPtr<UStaticMeshComponent>& InMeshComponent);
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	void UpdateLocalInventoryData();
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	void UpdateItemCache(int32 InSlotIndex);
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	void UpdateFirstThirdPersonActiveItemMesh();
+	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, BlueprintReadOnly)
+	bool bInventoryBased;
 	
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	void UpdateThirdPersonInactiveItemMesh(int32 InSlotIndex);
+	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, BlueprintReadOnly)
+	bool bDelayedInventoryInitialize;
 
-	UPROPERTY(Category = "Inventory", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bInventoryBased"))
 	EInventoryType InventoryType; // TODO: support for this
 	
-	UPROPERTY()
-	bool bInventoryLock;
+	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bInventoryBased"))
+	int32 InventorySlotNum;
 
+	// Array index is used as slot
+	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, meta = (EditCondition = "bInventoryBased"))
+	TArray<FName> InitialItemArray;
+
+protected:
+	
 	UPROPERTY(ReplicatedUsing = "OnRep_InventoryData")
 	FInventoryData InventoryData;
 
@@ -271,33 +283,56 @@ protected:
 
 	UFUNCTION()
 	virtual void OnRep_InventoryData();
-//~ End Inventory
+//~ End Inventory | Common
 
-//~ Begin ItemSwitch
+//~ Begin Inventory | Cache
 public:
 	
-	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Cache", BlueprintCallable)
+	void UpdateInventoryCacheAndItemMeshData();
+
+	UFUNCTION(Category = "Inventory | Cache", BlueprintCallable)
+	void UpdateItemCacheByIndex(int32 InSlotIndex);
+
+protected:
+	virtual void CreateFirstPersonActiveItemMeshComponent(TObjectPtr<class UFirstPersonMeshComponent>& InMeshComponent);
+	virtual void CreateThirdPersonActiveItemMeshComponent(TObjectPtr<USkeletalMeshComponent>& InMeshComponent);
+	virtual void CreateIncativeItemMeshComponent(TObjectPtr<UStaticMeshComponent>& InMeshComponent);
+
+	virtual void UpdateFirstThirdPersonActiveItemMesh();
+	virtual void UpdateThirdPersonInactiveItemMesh(int32 InSlotIndex);
+
+	virtual void UpdateLocalAimingState();
+	virtual void UpdateLocalBlockingState();
+//~ End Inventory | Cache
+
+//~ Begin Inventory | ItemSwitch
+public:
+	
+	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
 	bool TrySwitchToValidItem();
 	
-	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
 	bool TrySwitchToItemBySlotIndex(int32 InSlotIndex);
 	
-	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
 	bool TrySwitchToItemBySlotType(ESlotType InSlotType);
 	
-	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
 	bool TrySwitchToItemByItemType(EItemType InItemType);
 	
-	UFUNCTION(Category = "ItemSwitch", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
 	bool TrySwitchItemScroll(const bool bScrollUp);
+
+	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
+	bool CanHolsterActiveItemAndRequestSwitch(int32 InSlotIndex);
 	
-	UPROPERTY(Category = "ItemSwitch", BlueprintAssignable)
+	UPROPERTY(Category = "Inventory | ItemSwitch", BlueprintAssignable)
 	FDefaultEventSignature OnEquipNewItemDelegate;
 
 	virtual void InputItemSwitchScroll(const FInputActionInstance& InActionInstance);
 	virtual void InputItemSwitchDirect(const FInputActionInstance& InActionInstance);
 protected:
-	//FName ClientLastActiveItemName;
 	
 	UFUNCTION()
 	bool HolsterActiveItemAndRequestSwitch(int32 InSlotIndex);
@@ -312,8 +347,26 @@ protected:
 	void OnEquipNewItem();
 	
 	UFUNCTION()
-	bool TryApplyEquipEffects();
-//~ End ItemSwitch
+	bool ApplyEquipEffectsAndPlayMontages();
+//~ End Inventory | ItemSwitch
+	
+//~ Begin Inventory | Disabled
+public:
+	
+	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable)
+	void UpdateInventoryDisabledState();
+	
+	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable)
+	void SetInventoryDisabled(const bool bNewState);
+	
+protected:
+
+	UPROPERTY(ReplicatedUsing = "OnRep_InventoryDisabled")
+	bool bInventoryDisabled;
+
+	UFUNCTION()
+	virtual void OnRep_InventoryDisabled();
+//~ End Inventory | Disabled
 
 //~ Begin Scope
 public:
@@ -324,7 +377,7 @@ public:
 protected:
 
 	UFUNCTION(Category = "Scope", BlueprintCallable)
-	void InitScopeSceneCaptureComponent();
+	void InitializeScopeSceneCaptureComponent();
 
 	UFUNCTION(Category = "Scope", BlueprintCallable)
 	void EnableScopeMaterialUpdate(float InScopeFOV);
@@ -343,38 +396,44 @@ protected:
 public:
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
-	void TryPlayAnimation(int32 InSlotIndex, const FCharacterMontageData_Replicated& InReplicatedData);
-
-	UFUNCTION(Category = "Animation", BlueprintCallable)
-	void TryStopActiveAnimation(int32 InSlotIndex, float InBlendOutTime = 0.25f);
+	void PlayCharacterMontages_Replicated(bool bPredictIfOwner, const FCharacterMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f);
 
 	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
-	void TryClearReplicatedAnimationSlot(int32 InSlotIndex);
+	void PlayCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f);
+	
+	UFUNCTION(Category = "Animation", NetMulticast, Unreliable, BlueprintCallable)
+	void NetMulticast_PlayCharacterMontages(bool bSkipForOwner, const FCharacterMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f);
+
+	UFUNCTION(Category = "Animation", BlueprintCallable)
+	void StopCharacterMontages_Replicated(bool bPredictIfOwner, const FCharacterMontageData& InMontageData, float InBlendOutTime = 0.25f);
+
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
+	void StopCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InBlendOutTime = 0.25f);
+	
+	UFUNCTION(Category = "Animation", NetMulticast, Unreliable, BlueprintCallable)
+	void NetMulticast_StopCharacterMontages(bool bSkipForOwner, const FCharacterMontageData& InMontageData, float InBlendOutTime = 0.25f);
 
 protected:
+	void InitializeDefaultStaticAnimationData();
 	
-	UFUNCTION(NetMulticast, Unreliable, BlueprintCosmetic)
-	void MulticastPlayAnimation(int32 InSlotIndex, const FCharacterMontageData_Replicated& InReplicatedData);
-
-	UFUNCTION(NetMulticast, Unreliable, BlueprintCosmetic)
-	void MulticastStopAnimation(int32 InSlotIndex, float InBlendOutTime);
-
-	virtual float PlayReplicatedAnimation(const FCharacterMontageData_Replicated& InReplicatedData);
-	virtual void StopReplicatedAnimation(const FCharacterMontageData_Replicated& InReplicatedData, float InBlendOutTime);
+	UPROPERTY(Category = "Animation", EditDefaultsOnly, BlueprintReadOnly)
+	FFirstPersonStaticAnimationData DefaultFirstPersonStaticAnimationData;
+	
+	UPROPERTY(Category = "Animation", EditDefaultsOnly, BlueprintReadOnly)
+	FThirdPersonStaticAnimationData DefaultThirdPersonStaticAnimationData;
 	
 	UPROPERTY(Category = "Animation", EditAnywhere, BlueprintReadOnly)
 	TSubclassOf<class UIDAnimInstance_Item> ItemAnimInstanceClass;
-
-	UPROPERTY(Category = "Animation", BlueprintReadOnly)
-	TMap<int32, FCharacterMontageSlotData> ReplicatedAnimationSlotMap;
 //~ End Animation
 	
 //~ Begin Firearm
 public:
-	const FFirearmData& GetRelevantFirearmData() const override; // UIDASC_Base
-	void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
-	void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) override; // UIDASC_Base
-	float GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const override; // UIDASC_Base
+	virtual FVector GetShootLocation() const override; // UIDASC_Base
+	virtual FRotator GetShootRotation() const override; // UIDASC_Base
+	virtual const FFirearmData& GetRelevantFirearmData() const override; // UIDASC_Base
+	virtual void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
+	virtual void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp = true) override; // UIDASC_Base
+	virtual float GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const override; // UIDASC_Base
 	
 	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
 	void GetFirearmAmmoBySlotIndex(int32 InIndex, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo);
@@ -383,10 +442,10 @@ public:
 	void GetFirearmAmmoBySlotType(ESlotType InType, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo);
 	
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
-	void SetFirearmAmmoBySlotIndex(int32 InIndex, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo);
+	void SetFirearmAmmoBySlotIndex(int32 InIndex, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp = true);
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
-	void SetFirearmAmmoBySlotType(ESlotType InType, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo);
+	void SetFirearmAmmoBySlotType(ESlotType InType, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp = true);
 	
 	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InSlotTypeFilterSet, InSlotIndexFilterSet"))
 	bool HasFullFirearmAmmo(const TSet<ESlotType>& InSlotTypeFilterSet, const TSet<int32>& InSlotIndexFilterSet);

@@ -24,6 +24,7 @@ public:
 public:
 	virtual void ResetToDefaultStaticAnimationData() override { SetStaticAnimationData(DefaultStaticAnimationData); }
 	void SetStaticAnimationData(const FFirstPersonStaticAnimationData& InStaticAnimationData);
+	void SetDefaultStaticAnimationData(const FFirstPersonStaticAnimationData& InStaticAnimationData);
 protected:
 
 	UPROPERTY(Category = "Static", EditAnywhere, BlueprintReadOnly)

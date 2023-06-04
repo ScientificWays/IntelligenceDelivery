@@ -10,36 +10,50 @@
 #include "Animation/IDAnimInstance_FirstPerson.h"
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 
-//~ Begin Static
+//~ Begin Cached
+const FName UAnimationFunctionLibrary::DefaultGroupName = FName(TEXT("DefaultGroup"));
+//~ End Cached
+
+//~ Begin StaticData
 void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Base* InCharacter, const FName& InItemName)
 {
-	if (InCharacter)
+	if (InCharacter == nullptr)
 	{
-		if (UWorld* World = InCharacter->GetWorld())
+		return;
+	}
+	UWorld* World = InCharacter->GetWorld();
+
+	if (World == nullptr)
+	{
+		return;
+	}
+	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
+
+	if (IDGameState == nullptr)
+	{
+		return;
+	}
+	FItemData* ItemData = nullptr;
+
+	if (!InItemName.IsNone())
+	{
+		if (const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable)
 		{
-			if (AIDGameState* IDGameState = World->GetGameState<AIDGameState>())
-			{
-				if (InItemName.IsNone())
-				{
-					SetCharacterStaticAnimationData(InCharacter, nullptr);
-				}
-				else if (const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable)
-				{
-					if (const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItemName, "UAnimationFunctionLibrary::SetCharacterStaticAnimationData()"))
-					{
-						SetCharacterStaticAnimationData(InCharacter, ItemData);
-					}
-				}
-			}
+			ItemData = ItemDataTable->FindRow<FItemData>(InItemName, "UAnimationFunctionLibrary::SetCharacterStaticAnimationData() ItemData");
+		}
+		else
+		{
+			UE_LOG(LogGameplay, Error, TEXT("UAnimationFunctionLibrary::SetCharacterStaticAnimationData() ItemDataTable is not set in GameState!"));
 		}
 	}
+	SetCharacterStaticAnimationData(InCharacter, ItemData);
 }
 
 void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Base* InCharacter, const FItemData* InItemData)
 {
 	if (UIDAnimInstance_FirstPerson* FistPersonAnimInstance = InCharacter->GetFirstPersonAnimInstance())
 	{
-		FistPersonAnimInstance->StopAllMontages(0.0f);
+		FistPersonAnimInstance->Montage_StopGroupByName(0.2f, DefaultGroupName);
 
 		if (InItemData)
 		{
@@ -52,7 +66,7 @@ void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Bas
 	}
 	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = InCharacter->GetThirdPersonAnimInstance())
 	{
-		ThirdPersonAnimInstance->StopAllMontages(0.0f);
+		ThirdPersonAnimInstance->Montage_StopGroupByName(0.2f, DefaultGroupName);
 
 		if (InItemData)
 		{
@@ -65,7 +79,7 @@ void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Bas
 	}
 	if (UIDAnimInstance_Item* FirstPersonItemAnimInstance = InCharacter->GetFirstPersonActiveItemAnimInstance())
 	{
-		//FirstPersonItemAnimInstance->StopAllMontages(0.0f);
+		FirstPersonItemAnimInstance->StopAllMontages(0.2f);
 
 		if (InItemData)
 		{
@@ -78,7 +92,7 @@ void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Bas
 	}
 	if (UIDAnimInstance_Item* ThirdPersonItemAnimInstance = InCharacter->GetThirdPersonActiveItemAnimInstance())
 	{
-		//ThirdPersonItemAnimInstance->StopAllMontages(0.0f);
+		ThirdPersonItemAnimInstance->StopAllMontages(0.2f);
 
 		if (InItemData)
 		{
@@ -87,6 +101,30 @@ void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Bas
 		else
 		{
 			ThirdPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
+}
+
+void UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(AIDCharacter_Base* InCharacter, const FFirstPersonStaticAnimationData& InFirstPersonStaticAnimationData, const FThirdPersonStaticAnimationData& InThirdPersonStaticAnimationData, const bool bApplyDefaultStaticAnimationData)
+{
+	if (UIDAnimInstance_FirstPerson* FistPersonAnimInstance = InCharacter->GetFirstPersonAnimInstance())
+	{
+		FistPersonAnimInstance->Montage_StopGroupByName(0.2f, DefaultGroupName);
+		FistPersonAnimInstance->SetDefaultStaticAnimationData(InFirstPersonStaticAnimationData);
+
+		if (bApplyDefaultStaticAnimationData)
+		{
+			FistPersonAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
+	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = InCharacter->GetThirdPersonAnimInstance())
+	{
+		ThirdPersonAnimInstance->Montage_StopGroupByName(0.2f, DefaultGroupName);
+		ThirdPersonAnimInstance->SetDefaultStaticAnimationData(InThirdPersonStaticAnimationData);
+
+		if (bApplyDefaultStaticAnimationData)
+		{
+			ThirdPersonAnimInstance->ResetToDefaultStaticAnimationData();
 		}
 	}
 }
@@ -192,4 +230,4 @@ void UAnimationFunctionLibrary::ToggleCharacterHideUpperBody(AIDCharacter_Base* 
 		ThirdPersonAnimInstance->SetHideUpperBody(bHide);
 	}
 }
-//~ End Static
+//~ End StaticData

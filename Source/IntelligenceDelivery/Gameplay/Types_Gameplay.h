@@ -75,7 +75,7 @@ struct FCharacterClassData : public FTableRowBase
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "Class", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<class APlayerCharacter> PlayerCharacterClass = nullptr;
+	TSubclassOf<class AIDCharacter_Base> CharacterClass = nullptr;
 };
 
 namespace FDefaultCharacterClassData

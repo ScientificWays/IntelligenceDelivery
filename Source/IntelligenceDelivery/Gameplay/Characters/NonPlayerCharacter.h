@@ -4,7 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/Types_NPC.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
 #include "NonPlayerCharacter.generated.h"
@@ -12,7 +11,7 @@
 /**
 * 
 */
-UCLASS(Abstract)
+UCLASS(Abstract, Blueprintable)
 class INTELLIGENCEDELIVERY_API ANonPlayerCharacter : public AIDCharacter_Base
 {
 	GENERATED_BODY()
@@ -23,63 +22,40 @@ public:
 	
 //~ Begin Initialize
 public:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
-	void PostInitializeComponents() override; // AActor
-	void BeginPlay() override; // AActor
-	void Tick(float InDeltaTime) override; // AActor
-	void InitializeAs(const FName& InType);
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+	virtual void PostInitializeComponents() override; // AActor
+	virtual void BeginPlay() override; // AActor
+	virtual void Tick(float InDeltaTime) override; // AActor
 protected:
-
-	UPROPERTY(ReplicatedUsing = OnRep_NPCType)
-	FName NPCType;
-
-	const FNPCTypeData* NPCTypeData;
-
-	bool bInitialized;
-
-	UFUNCTION()
-	virtual void OnRep_NPCType();
 //~ End Initialize
 	
 //~ Begin Info
 public:
-	bool IsPlayerCharacter() const override { return false; } // AIDCharacter_Base
+	virtual bool IsPlayerCharacter() const override { return false; } // AIDCharacter_Base
 //~ End Info
 	
 //~ Begin Team
 public:
-	const FTeamIdentity& GetTeamIdentity() const override { return TeamIdentity; } // ITeamInterface
+
+	UFUNCTION(Category = "Team", BlueprintCallable, meta = (GetByRef))
+	const FName& GetDefaultTeamName() const { return DefaultTeamName; }
+
+	virtual const FTeamIdentity& GetTeamIdentity() const override { return TeamIdentity; } // ITeamInterface
 protected:
+
+	UPROPERTY(Category = "Team", EditDefaultsOnly)
+	FName DefaultTeamName;
+
 	FTeamIdentity TeamIdentity;
 //~ End Team
 	
 //~ Begin Health
 protected:
-	void OnDie() override; // AIDCharacter_Base
+	virtual void OnDie() override; // AIDCharacter_Base
 //~ End Health
 	
 //~ Begin Input
 protected:
-	void SetupPlayerInputComponent(UInputComponent* InInputComponent) override; // APawn
+	virtual void SetupPlayerInputComponent(UInputComponent* InInputComponent) override; // APawn
 //~ End Input
-
-//~ Begin AbilitySystem
-protected:
-
-	UPROPERTY(Category = "AbilitySystem", VisibleDefaultsOnly, BlueprintReadOnly)
-	USkeletalMeshComponent* ItemMeshComponent;
-
-	UPROPERTY()
-	FGameplayAbilitySpecHandle PrimaryAbilitySpecHandle;
-
-	UPROPERTY()
-	FGameplayAbilitySpecHandle ReloadAbilitySpecHandle;
-//~ End AbilitySystem
-	
-//~ Begin Animation
-public:
-
-	//UFUNCTION(Category = "Animation", BlueprintCallable)
-	void InitNPCAnimationData();
-//~ End Animation
 };

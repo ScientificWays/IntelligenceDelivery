@@ -344,7 +344,7 @@ void UIDCMC_Base::HandleImpact(const FHitResult& InHitResult, float InTimeSlice,
 
 	if (ImpactVelocity > ImpactFXVelocityThreshold)
 	{
-		IDGameState->ClientCreatePhysicsImpactFX(InHitResult.ImpactPoint, InHitResult.ImpactNormal.ToOrientationRotator(), ImpactSurface, ImpactVelocity);
+		IDGameState->Local_CreatePhysicsImpactFX(InHitResult.ImpactPoint, InHitResult.ImpactNormal.ToOrientationRotator(), ImpactSurface, ImpactVelocity);
 	}
 }
 //~ End Impact

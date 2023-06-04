@@ -166,10 +166,10 @@ public:
 public:
 	
 	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
-	void OnCharacterReceivedDamage(AController* InTargetController, class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage);
+	void OnCharacterReceivedDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage);
 	
 	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
-	void OnCharacterBlockedDamage(AController* InTargetController, class AIDCharacter_Base* InTargetCharacter, float InBlockedDamage);
+	void OnCharacterBlockedDamage(class AIDCharacter_Base* InTargetCharacter, float InBlockedDamage);
 
 	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnCharacterDie(AController* InDiedController, class AIDCharacter_Base* InDiedCharacter, APawn* InInstigatorPawn);
@@ -204,12 +204,15 @@ public:
 
 //~ Begin Impact
 public:
-
-	UFUNCTION(Category = "Impact", BlueprintCallable, BlueprintCosmetic)
-	void ClientCreateShootTracerImpactFX(const FHitResult& InHitResult, const FFirearmData& InFirearmData, const FRotator& InTracerRotation);
 	
 	UFUNCTION(Category = "Impact", BlueprintCallable, BlueprintCosmetic)
-	void ClientCreatePhysicsImpactFX(const FVector& InImpactLocation, const FRotator& InImpactRotation, EPhysicalSurface InSurface, float InImpactVelocity);
+	void Local_CreateBulletTracerFX(const FFirearmData& InFirearmData, const FVector& InStart, const FVector& InEnd);
+	
+	UFUNCTION(Category = "Impact", BlueprintCallable, BlueprintCosmetic)
+	void Local_CreateBulletImpactFX(const FFirearmData& InFirearmData, const FHitResult& InHitResult);
+	
+	UFUNCTION(Category = "Impact", BlueprintCallable, BlueprintCosmetic)
+	void Local_CreatePhysicsImpactFX(const FVector& InImpactLocation, const FRotator& InImpactRotation, EPhysicalSurface InSurface, float InImpactVelocity);
 
 protected:
 	

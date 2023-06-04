@@ -80,8 +80,8 @@ struct FGameStateClassData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Characters", EditDefaultsOnly, BlueprintReadOnly)
-	TSubclassOf<class ANonPlayerCharacter> NonPlayerCharacterClass = nullptr;
+	//UPROPERTY(Category = "Characters", EditDefaultsOnly, BlueprintReadOnly)
+	//TSubclassOf<class ANonPlayerCharacter> NonPlayerCharacterClass = nullptr;
 
 	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayEffect> DamageEffectClass = nullptr;

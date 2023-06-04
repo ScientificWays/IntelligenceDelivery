@@ -5,14 +5,12 @@
 #include "AI/IDAIController.h"
 #include "AI/IDCrowdManager.h"
 
-#include "Animation/AnimationFunctionLibrary.h"
 #include "Animation/IDAnimInstance_FirstPerson.h"
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
-#include "Framework/IDPlayerController.h"
 #include "Framework/IDLevelScriptActor.h"
 
 #include "Gameplay/IDVehicle.h"
@@ -92,7 +90,6 @@ void AIDCharacter_Base::PostInitializeComponents() // AActor
 		return;
 	}
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Stumbled, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &AIDCharacter_Base::OnStumbledTagChanged);
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Aiming, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &AIDCharacter_Base::OnAimingTagChanged);
 
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Captured, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &AIDCharacter_Base::OnCapturedTagChanged);
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Capturing, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &AIDCharacter_Base::OnCapturingTagChanged);
@@ -154,46 +151,26 @@ bool AIDCharacter_Base::IsAlive() const
 //~ End Info
 
 //~ Begin View
+void AIDCharacter_Base::GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const // AActor
+{
+	OutLocation = GetViewLocation();
+	OutRotation = GetViewRotation();
+}
+
 void AIDCharacter_Base::BecomeViewTarget(APlayerController* InPlayerController) // AActor
 {
-	if (AIDPlayerController* LocalViewingPlayer = Cast<AIDPlayerController>(InPlayerController))
-	{
-		LocalViewingPlayerSet.Add(LocalViewingPlayer);
+	Super::BecomeViewTarget(InPlayerController);
 
-		if (bAiming)
-		{
-			LocalViewingPlayer->EnableCameraAimModifier(CharacterASC->GetRelevantFirearmData());
-		}
-	}
-	/*if (InPlayerController->IsLocalController())
-	{
-		LocalViewingPlayer = Cast<AIDPlayerController>(InPlayerController);
-	}*/
 	check(CharacterASC);
 	CharacterASC->NotifyBecomeViewTarget(InPlayerController);
-
-	Super::BecomeViewTarget(InPlayerController);
 }
 
 void AIDCharacter_Base::EndViewTarget(APlayerController* InPlayerController) // AActor
 {
-	if (AIDPlayerController* LocalViewingPlayer = Cast<AIDPlayerController>(InPlayerController))
-	{
-		LocalViewingPlayerSet.Remove(LocalViewingPlayer);
+	Super::EndViewTarget(InPlayerController);
 
-		if (bAiming)
-		{
-			LocalViewingPlayer->DisableCameraAimModifier(CharacterASC->GetRelevantFirearmData());
-		}
-	}
-	/*if (InPlayerController == LocalViewingPlayer)
-	{
-		LocalViewingPlayer = nullptr;
-	}*/
 	check(CharacterASC);
 	CharacterASC->NotifyEndViewTarget(InPlayerController);
-
-	Super::EndViewTarget(InPlayerController);
 }
 //~ End View
 
@@ -225,30 +202,15 @@ void AIDCharacter_Base::NotifyControllerChanged() // APawn
 
 	AController* NewController = GetController();
 
-	if (NewController)
+	if (APlayerState* NewPlayerState = GetPlayerState())
 	{
-		//ControllerInterface = NewController;
-
-		//check(ControllerInterface);
-
-		CharacterASC->InitAbilityActorInfo(NewController, this);
-
-		//UpdateHealthBasedState();
+		check(CharacterASC);
+		CharacterASC->InitAbilityActorInfo(NewPlayerState, this);
 	}
 	else
 	{
-		//ControllerInterface = nullptr;
-	}
-	if (HasAuthority())
-	{
-		if (NewController && NewController->IsPlayerController())
-		{
-			CharacterASC->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
-		}
-		else
-		{
-			CharacterASC->SetReplicationMode(EGameplayEffectReplicationMode::Minimal);
-		}
+		check(CharacterASC);
+		CharacterASC->InitAbilityActorInfo(this, this);
 	}
 }
 
@@ -256,13 +218,17 @@ void AIDCharacter_Base::PossessedBy(AController* InController) // APawn
 {
 	Super::PossessedBy(InController);
 
-	if (!InController->IsPlayerController())
+	if (InController->IsPlayerController())
 	{
-		BotController = Cast<AIDAIController>(InController);
+		check(BotController->GetPawn() == nullptr);
+
+		CharacterASC->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
 	}
 	else
 	{
-		check(BotController->GetPawn() == nullptr);
+		BotController = Cast<AIDAIController>(InController);
+
+		CharacterASC->SetReplicationMode(EGameplayEffectReplicationMode::Minimal);
 	}
 	UpdateSkinTypeFromLevelScriptActor();
 	UpdateLocalTeamBasedData();
@@ -291,6 +257,9 @@ void AIDCharacter_Base::OnRep_PlayerState() // APawn
 {
 	Super::OnRep_PlayerState();
 
+	check(CharacterASC);
+	CharacterASC->InitAbilityActorInfo(GetPlayerState(), this);
+
 	UpdateLocalTeamBasedData();
 }
 //~ End Controller
@@ -316,97 +285,49 @@ void AIDCharacter_Base::SetupDefaultGameplayEffects()
 
 		CharacterASC->ApplyGameplayEffectSpecToSelf(*StartupEffectHandle.Data.Get());
 	}
+	else
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, FString::Printf(TEXT("AIDCharacter_Base::SetupDefaultGameplayEffects() Character %s has invalid SpawnEffectClass! Possibly OnDie() will be called."), *GetName()));
+	}
 }
 
 void AIDCharacter_Base::OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	const bool bNewStumbled = InNewCount > 0;
-
-	if (bNewStumbled != bStumbled)
-	{
-		bStumbled = bNewStumbled;
-
-		CharacterASC->SetInventoryDisable(bStumbled);
-	}
+	check(CharacterASC);
+	CharacterASC->UpdateInventoryDisabledState();
 }
 
 void AIDCharacter_Base::OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	const bool bNewCaptured = InNewCount > 0;
-
-	if (bNewCaptured != bCaptured)
-	{
-		bCaptured = bNewCaptured;
-
-		CharacterASC->SetInventoryDisable(bCaptured);
-	}
-}
-
-void AIDCharacter_Base::OnAimingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
-{
-	if (InNewCount > 0)
-	{
-		bAiming = true;
-		OnEnableAim();
-	}
-	else
-	{
-		bAiming = false;
-		OnDisableAim();
-	}
+	check(CharacterASC);
+	CharacterASC->UpdateInventoryDisabledState();
 }
 
 void AIDCharacter_Base::OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	const bool bNewCapturing = InNewCount > 0;
-
-	if (bNewCapturing != bCapturing)
+	if (InNewCount > 0)
 	{
-		bCapturing = bNewCapturing;
+		check(InNewCount == 1);
 
-		if (bCapturing)
-		{
-			check(InNewCount == 1);
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_None);
 
-			BaseCMC->SetMovementMode(EMovementMode::MOVE_None);
-
-			GetCapsuleComponent()->SetCollisionProfileName(CapturingCapsuleCollisionProfile);
-		}
-		else
-		{
-			BaseCMC->SetMovementMode(EMovementMode::MOVE_Walking);
-
-			GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
-		}
+		GetCapsuleComponent()->SetCollisionProfileName(CapturingCapsuleCollisionProfile);
 	}
-}
-
-void AIDCharacter_Base::OnEnableAim()
-{
-	const FFirearmData& FirearmData = CharacterASC->GetRelevantFirearmData();
-
-	UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(this, true, FirearmData.AimToggleTime, true, true);
-	UAnimationFunctionLibrary::ToggleCharacterEnableIdleAnimation(this, !FirearmData.bUseScopeMaterial, true, false);
-
-	for (AIDPlayerController* SampleLocalViewingPlayer : LocalViewingPlayerSet)
+	else
 	{
-		SampleLocalViewingPlayer->EnableCameraAimModifier(FirearmData);
-	}
-}
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_Walking);
 
-void AIDCharacter_Base::OnDisableAim()
-{
-	const FFirearmData& FirearmData = CharacterASC->GetRelevantFirearmData();
-
-	UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(this, false, FirearmData.AimToggleTime, true, true);
-	UAnimationFunctionLibrary::ToggleCharacterEnableIdleAnimation(this, true, true, false);
-
-	for (AIDPlayerController* SampleLocalViewingPlayer : LocalViewingPlayerSet)
-	{
-		SampleLocalViewingPlayer->DisableCameraAimModifier(FirearmData);
+		GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 	}
 }
 //~ End AbilitySystem
+
+//~ Begin GameplayCue
+void AIDCharacter_Base::HandleGameplayCue(UObject* InSelf, FGameplayTag InGameplayCueTag, EGameplayCueEvent::Type InEventType, const FGameplayCueParameters& InParameters) // IGameplayCueInterface
+{
+
+}
+//~ End GameplayCue
 
 //~ Begin Health
 bool AIDCharacter_Base::IsFullHealth() const
@@ -472,15 +393,21 @@ void AIDCharacter_Base::OnDie()
 	{
 		Analyst->EndPawnMovementAnalysis(this);
 	}
-	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
-	{
-		OwnerPlayerController->ChangeState(NAME_Spectating);
-	}
 	Destroy();
 }
 //~ End Health
 
 //~ Begin Inventory
+bool AIDCharacter_Base::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex) const
+{
+	return CharacterASC->CanPickUpItem(InNewItem, InTargetSlotIndex);
+}
+
+bool AIDCharacter_Base::TryGiveItem(const FInventoryItem& InNewItem)
+{
+	return CharacterASC->TryGiveItem(InNewItem);
+}
+
 void AIDCharacter_Base::K2_OnPickupItem_Implementation(const FInventoryItem& InItem)
 {
 	

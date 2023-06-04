@@ -52,7 +52,7 @@ bool AItemAcceptor::TryFinishReceiveInteract(const bool bWasCancelled)
 
 			if (TryAcceptItem(ActiveItem))
 			{
-				GivingCharacterASC->SetInventoryItem(ESlotType::Active, FInventoryItem());
+				GivingCharacterASC->SetInventoryItemBySlotType(ESlotType::Active, FDefaultInventoryItem::None);
 			}
 		}
 		return true;

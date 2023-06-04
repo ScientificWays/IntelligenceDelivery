@@ -6,7 +6,6 @@
 #include "Framework/IDGameState.h"
 
 #include "Gameplay/Characters/IDCharacter_Base.h"
-#include "GAS/IDASC_Character.h"
 
 #include "Widgets/IDWidget_ItemHint.h"
 
@@ -95,8 +94,11 @@ bool AIDItem::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSour
 
 		if (IDGameState->K2_CanCharacterPickupItem(PickingCharacter, this))
 		{
-			OutInteractDuration = 0.0f;
-			return true;
+			if (!HasAuthority() || PickingCharacter->CanPickUpItem(Item))
+			{
+				OutInteractDuration = 0.0f;
+				return true;
+			}
 		}
 	}
 	return false;
@@ -113,9 +115,7 @@ bool AIDItem::TryFinishReceiveInteract(const bool bWasCancelled) // IInteractInt
 
 			if (IDGameState->K2_CanCharacterPickupItem(PickingCharacter, this))
 			{
-				UIDASC_Character* PickingCharacterASC = PickingCharacter->GetCharacterASC();
-
-				if (PickingCharacterASC->TryGiveItem(Item))
+				if (!HasAuthority() || PickingCharacter->TryGiveItem(Item))
 				{
 					OnPickUp();
 				}

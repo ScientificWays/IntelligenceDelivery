@@ -10,9 +10,6 @@
 
 #include "GameplayFunctionLibrary.generated.h"
 
-struct FFirearmData;
-struct FInventoryItem;
-
 /**
  * 
  */
@@ -20,6 +17,16 @@ UCLASS()
 class INTELLIGENCEDELIVERY_API UGameplayFunctionLibrary : public UBlueprintFunctionLibrary
 {
 	GENERATED_BODY()
+
+//~ Begin Trace
+public:
+
+	UFUNCTION(Category = "Trace", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static bool SphereTraceAdvanced(const UObject* InWorldContextObject, bool bMulti, bool bHitActorOnce, FVector InTraceStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray);
+	
+	UFUNCTION(Category = "Trace", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	static void GetTraceEndFromTraceStartAndRotation(const FVector& InStart, const FRotator& InRotation, float InDistance, FVector& OutEnd);
+//~ End Trace
 
 //~ Begin Teams
 public:
@@ -51,7 +58,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	static class AIDItem* SpawnItem(const UObject* InWorldContextObject, const FTransform& InTransform, const FInventoryItem& InItem, const bool bSimulatePhysics, const bool bUnlimitedPickup);
+	static class AIDItem* SpawnItem(const UObject* InWorldContextObject, const FTransform& InTransform, const struct FInventoryItem& InItem, const bool bSimulatePhysics, const bool bUnlimitedPickup);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InItemName"))
 	static bool TryGiveItemToCharacter(class AIDCharacter_Base* InCharacter, const FName& InItemName);
@@ -64,25 +71,16 @@ public:
 
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InFilterItemName, InFilterItemClass"))
 	static void GetItemActorArray(const UObject* InWorldContextObject, const FName& InFilterItemName, const TSubclassOf<class AIDItem>& InFilterItemClass, TArray<class AIDItem*>& OutItemArray);
-	
-	UFUNCTION(Category = "Items", BlueprintCallable)
-	static void InitInventoryFromArray(class UIDASC_Character* InASC, const TArray<FName> InItemArray);
 //~ End Items
 	
 //~ Begin Effects
 public:
 
-	//UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	//static FActiveGameplayEffectHandle ApplyBlockAllGameplayEffect(class UIDASC_Base* InASC, float InDuration);
-	
-	//UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	//static FActiveGameplayEffectHandle ApplyBlockItemGameplayEffect(class UIDASC_Base* InASC, float InDuration);
-
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
 	static FGameplayEffectSpecHandle& SetGameplayEffectPeriod(UPARAM(ref) FGameplayEffectSpecHandle& InEffectHandle, float InNewPeriod);
 
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	static void TryApplyBulletDamage(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData);
+	static void TryApplyBulletDamage(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const struct FFirearmData& InFirearmData);
 	
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
 	static void TryApplyMeleeDamage(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData);
@@ -122,24 +120,21 @@ public:
 	UFUNCTION(Category = "Interact", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
 	static bool TryFinishInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, const bool bWasCancelled);
 
-	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InTraceDebugData, InActorFilter"))
-	static TScriptInterface<IInteractInterface> TryGetInteractTargetInLocation(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilter);
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InTraceDebugData, InActorFilterArray"))
+	static TScriptInterface<IInteractInterface> TryGetInteractTargetInLocation(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilterArray);
 //~ End Interact
 
 //~ Begin Firearm
 public:
 
 	//UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	//static void TryCreateShootImpactFX(const UObject* InWorldContextObject, const FHitResult& InHitResult, const FFirearmData& InFirearmData);
+	//static void TryCreateShootImpactFX(const UObject* InWorldContextObject, const FHitResult& InHitResult, const struct FFirearmData& InFirearmData);
 	
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintCosmetic, meta = (WorldContext = "InWorldContextObject"))
-	static void ClientCreateShootTracerFX(const UObject* InWorldContextObject, const FFirearmData& InFirearmData, const FVector& InStartLocation, const TArray<FVector>& InImpactPoints);
-
 	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
 	static float GetCharacterFirearmSpread(const UIDASC_Character* InCharacterASC, UCharacterMovementComponent* InCharacterMovement, const FFirearmData& InFirearmData, const bool bWithLastTimeShootAdditive);
 	
 	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
-	static float GetCharacterFirearmLastTimeShootSpreadAdditive(const UIDASC_Character* InCharacterASC, const FFirearmData& InFirearmData);
+	static float GetCharacterFirearmLastTimeShootSpreadAdditive(const UIDASC_Character* InCharacterASC, const struct FFirearmData& InFirearmData);
 //~ End Firearm
 	
 //~ Begin Animation
@@ -168,7 +163,7 @@ public:
 	static bool TryGetItemData(const FItemCache& InItemCache, FItemData& OutItemData);
 
 	UFUNCTION(Category = "DataTable", BlueprintCallable)
-	static bool TryGetFirearmData(const FItemCache& InItemCache, FFirearmData& OutFirearmData);
+	static bool TryGetFirearmData(const FItemCache& InItemCache, struct FFirearmData& OutFirearmData);
 
 	UFUNCTION(Category = "DataTable", BlueprintCallable)
 	static bool TryGetMeleeData(const FItemCache& InItemCache, FMeleeData& OutMeleeData);

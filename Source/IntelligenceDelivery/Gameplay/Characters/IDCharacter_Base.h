@@ -17,8 +17,8 @@
 /**
 *
 */
-UCLASS(Abstract)
-class AIDCharacter_Base : public ACharacter, public ITeamInterface, public IAbilitySystemInterface, public IInteractInterface
+UCLASS(Abstract, NotBlueprintable)
+class AIDCharacter_Base : public ACharacter, public IAbilitySystemInterface, public IGameplayCueInterface, public IInteractInterface, public ITeamInterface
 {
 	GENERATED_BODY()
 
@@ -38,6 +38,7 @@ protected:
 	
 //~ Begin View
 public:
+	virtual void GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const override; // AActor
 	
 	UFUNCTION(Category = "View", BlueprintCallable)
 	bool IsLocallyViewedFirstPerson() const { return IsLocallyViewed(); };
@@ -48,15 +49,9 @@ public:
 	UFUNCTION(Category = "View", BlueprintCallable)
 	FRotator GetAimRotation() const { return GetBaseAimRotation(); }
 
-	UFUNCTION(Category = "View", BlueprintCallable)
-	TSet<class AIDPlayerController*> GetLocalViewingPlayerSet() const { return LocalViewingPlayerSet; }
-
 protected:
 	void BecomeViewTarget(APlayerController* InPlayerController) override; // AActor
 	void EndViewTarget(APlayerController* InPlayerController) override; // AActor
-
-	UPROPERTY(Category = "View", BlueprintReadOnly)
-	TSet<class AIDPlayerController*> LocalViewingPlayerSet;
 //~ End View
 	
 //~ Begin Interact
@@ -118,6 +113,7 @@ public:
 	//UFUNCTION(Category = "Controller", BlueprintCallable)
 	//TScriptInterface<class IControllerInterface> GetControllerInterface() const override { return ControllerInterface; }
 
+	virtual bool IsLocallyPlayerControlled() const { return IsLocallyControlled() && IsPlayerControlled(); } // APawn
 	virtual void NotifyControllerChanged() override; // APawn
 protected:
 	void PossessedBy(AController* InController) override; // APawn
@@ -141,30 +137,20 @@ public:
 protected:
 	virtual void SetupDefaultGameplayEffects();
 	virtual void OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
-	virtual void OnAimingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
-	virtual void OnEnableAim();
-	virtual void OnDisableAim();
-	
+
 	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UIDASC_Character> CharacterASC;
 	
 	UPROPERTY(Category = "AbilitySystem", EditDefaultsOnly, BlueprintReadOnly)
 	TSubclassOf<UGameplayEffect> SpawnEffectClass;
-	
-	UPROPERTY()
-	bool bStumbled;
-
-	UPROPERTY()
-	bool bAiming;
-
-	UPROPERTY()
-	bool bCaptured;
-
-	UPROPERTY()
-	bool bCapturing;
 //~ End AbilitySystem
+
+//~ Begin GameplayCue
+public:
+	virtual void HandleGameplayCue(UObject* InSelf, FGameplayTag InGameplayCueTag, EGameplayCueEvent::Type InEventType, const FGameplayCueParameters& InParameters) override; // IGameplayCueInterface
+//~ End GameplayCue
 
 //~ Begin Health
 public:
@@ -197,6 +183,14 @@ protected:
 //~ End Health
 
 //~ Begin Inventory
+public:
+	
+	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintPure)
+	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1) const;
+
+	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	bool TryGiveItem(const FInventoryItem& InNewItem);
+
 protected:
 	FScriptDelegate OnDropItemScriptDelegate;
 	

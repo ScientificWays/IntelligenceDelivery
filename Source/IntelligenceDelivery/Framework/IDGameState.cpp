@@ -644,16 +644,13 @@ bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(AIDCharact
 //~ End Flashlight
 
 //~ Begin Events
-void AIDGameState::OnCharacterReceivedDamage(AController* InTargetController, AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage)
+void AIDGameState::OnCharacterReceivedDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage)
 {
 	check(HasAuthority() && InTargetCharacter);
 
-	if (InTargetController)
+	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
 	{
-		if (AIDPlayerState* TargetPlayerState = Cast<AIDPlayerState>(InTargetController->PlayerState))
-		{
-			TargetPlayerState->AddStatValue(FName(TEXT("ReceivedDamage")), InReceivedDamage);
-		}
+		TargetPlayerState->AddStatValue(FName(TEXT("ReceivedDamage")), InReceivedDamage);
 	}
 	if (InInstigatorCharacter)
 	{
@@ -678,16 +675,13 @@ void AIDGameState::OnCharacterReceivedDamage(AController* InTargetController, AI
 	}
 }
 
-void AIDGameState::OnCharacterBlockedDamage(AController* InTargetController, AIDCharacter_Base* InTargetCharacter, float InBlockedDamage)
+void AIDGameState::OnCharacterBlockedDamage(AIDCharacter_Base* InTargetCharacter, float InBlockedDamage)
 {
 	check(HasAuthority() && InTargetCharacter);
 
-	if (InTargetController)
+	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
 	{
-		if (AIDPlayerState* TargetPlayerState = Cast<AIDPlayerState>(InTargetController->PlayerState))
-		{
-			TargetPlayerState->AddStatValue(FName(TEXT("BlockedDamage")), InBlockedDamage);
-		}
+		TargetPlayerState->AddStatValue(FName(TEXT("BlockedDamage")), InBlockedDamage);
 	}
 }
 
@@ -856,26 +850,41 @@ void AIDGameState::TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharact
 //~ End Footsteps
 
 //~ Begin Impact
-void AIDGameState::ClientCreateShootTracerImpactFX(const FHitResult& InHitResult, const FFirearmData& InFirearmData, const FRotator& InTracerRotation)
+void AIDGameState::Local_CreateBulletTracerFX(const FFirearmData& InFirearmData, const FVector& InStart, const FVector& InEnd)
 {
 	check(!IsNetMode(ENetMode::NM_DedicatedServer));
 
-	FVector DecalSize = FVector::OneVector * InFirearmData.ImpactFXScale;
+	const FVector& TracerVector = InEnd - InStart;
+	const FRotator& TracerRotation = TracerVector.Rotation();
 
+	if (InFirearmData.BulletData.TracerFX)
+	{
+		UNiagaraComponent* TracerFXComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), InFirearmData.BulletData.TracerFX, InStart, TracerRotation);
+		TracerFXComponent->SetFloatParameter(TEXT("Scale"), InFirearmData.BulletData.TracerFXScale);
+		TracerFXComponent->SetFloatParameter(TEXT("Length"), TracerVector.Size());
+	}
+	else
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Cyan, TEXT("AIDGameState::Local_CreateBulletTracerFX() Invalid TracerFX!"));
+	}
+}
+
+void AIDGameState::Local_CreateBulletImpactFX(const FFirearmData& InFirearmData, const FHitResult& InHitResult)
+{
+	check(!IsNetMode(ENetMode::NM_DedicatedServer));
+
+	FVector DecalSize = FVector::OneVector * InFirearmData.BulletData.ImpactFXScale;
 	DecalSize.X = 5.0f;
 
 	UMaterialInterface* DecalMaterial = nullptr;
-
 	UNiagaraSystem* ImpactFX = nullptr;
-
 	K2_GetShootTracerImpactDecalMaterialAndFX(InHitResult, InFirearmData, DecalMaterial, ImpactFX);
 
 	UPrimitiveComponent* AttachComponent = InHitResult.GetComponent();
 
-	FVector ImpactLocation = InHitResult.Location;
-
+	FVector ImpactLocation = InHitResult.ImpactPoint;
+	FRotator ImpactRotation = (ImpactLocation - InHitResult.TraceStart).Rotation();
 	//FRotator ImpactRotation = FRotator(FQuat::Slerp(InHitResult.Normal.ToOrientationQuat(), FQuat(InTracerRotation).Inverse(), 0.9f));
-	FRotator ImpactRotation = InTracerRotation.GetInverse();
 
 	if (DecalMaterial)
 	{
@@ -887,7 +896,6 @@ void AIDGameState::ClientCreateShootTracerImpactFX(const FHitResult& InHitResult
 		ImpactDecalComponent->SetFadeScreenSize(0.005f);
 		ImpactDecalComponent->SetFadeOut(ShootImpactDecalLifeSpan * 0.5f, ShootImpactDecalLifeSpan * 0.5f, false);
 		ImpactDecalComponent->SetSortOrder(5);
-
 		ImpactDecalComponent->RegisterComponent();
 
 		if (AttachComponent)
@@ -895,7 +903,6 @@ void AIDGameState::ClientCreateShootTracerImpactFX(const FHitResult& InHitResult
 			ImpactDecalComponent->AttachToComponent(AttachComponent, FAttachmentTransformRules(EAttachmentRule::KeepRelative, true));
 		}
 		ImpactDecalComponent->SetWorldLocationAndRotation(ImpactLocation, ImpactRotation);
-
 		//DrawDebugBox(GetWorld(), InLocation, InDecalSize, InRotation.Quaternion(), FColor::Red, false, ShootImpactDecalLifeSpan, SDPG_World, 1.0f);
 	}
 	if (ImpactFX)
@@ -904,14 +911,12 @@ void AIDGameState::ClientCreateShootTracerImpactFX(const FHitResult& InHitResult
 	}
 }
 
-void AIDGameState::ClientCreatePhysicsImpactFX(const FVector& InImpactLocation, const FRotator& InImpactRotation, EPhysicalSurface InSurface, float InImpactVelocity)
+void AIDGameState::Local_CreatePhysicsImpactFX(const FVector& InImpactLocation, const FRotator& InImpactRotation, EPhysicalSurface InSurface, float InImpactVelocity)
 {
 	UWorld* World = GetWorld();
-
 	check(World);
 
 	int32 ImpactStrength = INDEX_NONE;
-
 	float ImpactVolumeMultiplier = 1.0f;
 
 	if (InImpactVelocity > PhysicsImpactHeavyThreshold)
@@ -925,13 +930,10 @@ void AIDGameState::ClientCreatePhysicsImpactFX(const FVector& InImpactLocation, 
 	else
 	{
 		ImpactStrength = 0;
-
 		ImpactVolumeMultiplier = InImpactVelocity / PhysicsImpactMediumThreshold;
 	}
 	UNiagaraSystem* ImpactParticles = nullptr;
-
 	USoundBase* ImpactSound = nullptr;
-
 	K2_GetPhysicsImpactFX(InSurface, ImpactStrength, ImpactParticles, ImpactSound);
 
 	if (ImpactParticles)
@@ -943,7 +945,6 @@ void AIDGameState::ClientCreatePhysicsImpactFX(const FVector& InImpactLocation, 
 		if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
 		{
 			TArray<FAudioParameter> ParameterArray = {{"Strength", ImpactStrength}};
-
 			AudioDevice->PlaySoundAtLocation(ImpactSound, World, ImpactVolumeMultiplier, 1.0f, 0.0f, InImpactLocation, InImpactRotation, nullptr, nullptr, &ParameterArray, nullptr);
 		}
 	}

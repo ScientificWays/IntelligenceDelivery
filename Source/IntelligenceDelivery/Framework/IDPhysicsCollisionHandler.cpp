@@ -88,11 +88,11 @@ void UIDPhysicsCollisionHandler::HandleSingleImpact(const FRigidBodyCollisionInf
 
 			if (ImpactVelocity > ImpactThreshold)
 			{
-				IDGameState->ClientCreatePhysicsImpactFX(ContactInfo.ContactPosition, ContactInfo.ContactNormal.ToOrientationRotator(), ImpactSurface, ImpactVelocity);
+				IDGameState->Local_CreatePhysicsImpactFX(ContactInfo.ContactPosition, ContactInfo.ContactNormal.ToOrientationRotator(), ImpactSurface, ImpactVelocity);
 			}
 			else if (AngularVelocity > AngularImpactThreshold)
 			{
-				IDGameState->ClientCreatePhysicsImpactFX(ContactInfo.ContactPosition, ContactInfo.ContactNormal.ToOrientationRotator(), ImpactSurface, AngularVelocity);
+				IDGameState->Local_CreatePhysicsImpactFX(ContactInfo.ContactPosition, ContactInfo.ContactNormal.ToOrientationRotator(), ImpactSurface, AngularVelocity);
 			}
 			LastImpactSoundTime = World->GetTimeSeconds();
 		}

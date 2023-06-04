@@ -61,6 +61,7 @@ public:
 	
 	FGameplayTag State_Aiming;
 	FGameplayTag State_BeingRevived;
+	FGameplayTag State_Blocking;
 	FGameplayTag State_Captured;
 	FGameplayTag State_Capturing;
 	FGameplayTag State_Clinging;
@@ -77,10 +78,11 @@ public:
 	FGameplayTag State_Riposting;
 	FGameplayTag State_Sprinting;
 	FGameplayTag State_Stumbled;
-	FGameplayTag State_WalkingSlow;
+	FGameplayTag State_Swinging;
 	FGameplayTag State_Dead;
 	FGameplayTag State_Dead_Started;
 	FGameplayTag State_Dead_Finished;
+	FGameplayTag State_WalkingSlow;
 
 	FGameplayTag Effect_BlockActivation_All;
 	FGameplayTag Effect_BlockActivation_Aim;
@@ -102,6 +104,14 @@ public:
 
 	TMap<uint8, FGameplayTag> MovementModeTagMap;
 	TMap<uint8, FGameplayTag> CustomMovementModeTagMap;
+
+	FGameplayTag GameplayCue_Firearm_Shoot;
+	FGameplayTag GameplayCue_Firearm_Reload;
+	FGameplayTag GameplayCue_Firearm_Impact;
+	FGameplayTag GameplayCue_Melee_Swing;
+	FGameplayTag GameplayCue_Melee_Parry;
+	FGameplayTag GameplayCue_Melee_Riposte;
+
 private:
 	void AddAllTags(UGameplayTagsManager& Manager);
 	//void AddTag(FGameplayTag& OutTag, const ANSICHAR* TagName, const ANSICHAR* TagComment);

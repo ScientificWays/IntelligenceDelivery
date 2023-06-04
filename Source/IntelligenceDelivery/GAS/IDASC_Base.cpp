@@ -22,6 +22,15 @@ UIDASC_Base::UIDASC_Base()
 	AttributeSetClass = UIDAttributeSet_Base::StaticClass();
 }
 
+//~ Begin Replication
+void UIDASC_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, PreviewActor);
+}
+//~ End Replication
+
 //~ Begin Initialize
 void UIDASC_Base::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) // UAbilitySystemComponent
 {
@@ -31,11 +40,24 @@ void UIDASC_Base::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarAct
 	{
 		return;
 	}
-	OwnerController = Cast<AController>(InOwnerActor);
+	if (!InAvatarActor)
+	{
+		return;
+	}
+	OwnerPawn = Cast<APawn>(InAvatarActor);
+	check(OwnerPawn);
 
-	OwnerPlayerController = Cast<AIDPlayerController>(InOwnerActor);
+	OwnerController = OwnerPawn->GetController();
+	//check(OwnerController); // Invalid on InitializeComponent() -> InitAbilityActorInfo() call
 
-	//check(OwnerController);
+	OwnerPlayerController = Cast<AIDPlayerController>(OwnerController);
+}
+
+void UIDASC_Base::OnPlayerControllerSet() // UAbilitySystemComponent
+{
+	Super::OnPlayerControllerSet();
+
+
 }
 
 void UIDASC_Base::OnRegister() // UActorComponent
@@ -44,9 +66,6 @@ void UIDASC_Base::OnRegister() // UActorComponent
 
 	if (GetWorld() && GetWorld()->IsGameWorld())
 	{
-		IDGameState = GetWorld()->GetGameState<AIDGameState>();
-		check(IDGameState);
-
 		InitializedAttributeSet = GetOrCreateAttributeSubobject(AttributeSetClass);
 
 		const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
@@ -61,21 +80,37 @@ void UIDASC_Base::BeginPlay() // UActorComponent
 {
 	Super::BeginPlay();
 
+	IDGameState = GetWorld()->GetGameState<AIDGameState>();
+	check(IDGameState);
 
+	if (GetOwnerRole() == ENetRole::ROLE_Authority)
+	{
+		InitializeStaticAbilities();
+	}
 }
 //~ End Initialize
 
 //~ Begin Team
 //~ End Team
 	
-//~ Begin Replication
-void UIDASC_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
+//~ Begin GameplayCue
+void UIDASC_Base::ExecuteIDGameplayCue(const FGameplayTag InGameplayCueTag, const FGameplayCueParameters& InGameplayCueParameters)
 {
-	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-
-	DOREPLIFETIME(UIDASC_Base, PreviewActor);
+	if (GetOwnerRole() == ENetRole::ROLE_Authority)
+	{
+		NetMulticast_ExecuteIDGameplayCue(InGameplayCueTag, InGameplayCueParameters);
+	}
+	else
+	{
+		InvokeGameplayCueEvent(InGameplayCueTag, EGameplayCueEvent::Executed, InGameplayCueParameters);
+	}
 }
-//~ End Replication
+
+void UIDASC_Base::NetMulticast_ExecuteIDGameplayCue_Implementation(const FGameplayTag InGameplayCueTag, const FGameplayCueParameters& InGameplayCueParameters)
+{
+	InvokeGameplayCueEvent(InGameplayCueTag, EGameplayCueEvent::Executed, InGameplayCueParameters);
+}
+//~ End GameplayCue
 
 //~ Begin Attributes
 void UIDASC_Base::OnHealthChanged(const FOnAttributeChangeData& InData)
@@ -179,12 +214,14 @@ bool UIDASC_Base::TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<
 //~ End Animations
 
 //~ Begin Firearm
-void UIDASC_Base::GetShootLocationAndRotation(FVector& OutLocation, FRotator& OutRotation)
+FVector UIDASC_Base::GetShootLocation() const
 {
-	if (OwnerController)
-	{
-		OwnerController->GetPlayerViewPoint(OutLocation, OutRotation);
-	}
+	return OwnerPawn ? OwnerPawn->GetPawnViewLocation() : FVector::ZeroVector;
+}
+
+FRotator UIDASC_Base::GetShootRotation() const
+{
+	return OwnerPawn ? OwnerPawn->GetBaseAimRotation() : FRotator::ZeroRotator;
 }
 
 float UIDASC_Base::GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const
@@ -215,7 +252,7 @@ void UIDASC_Base::TryCreateTracerShootFX(const TArray<FVector>& InImpactPoints)
 
 void UIDASC_Base::MulticastTracerShootFX_Implementation(const TArray<FVector>& InImpactPoints)
 {
-	UGameplayFunctionLibrary::ClientCreateShootTracerFX(this, GetRelevantFirearmData(), GetTracerShootMuzzleFlashLocation(), InImpactPoints);
+	//UGameplayFunctionLibrary::ClientCreateShootTracerFX(this, GetRelevantFirearmData(), GetTracerShootMuzzleFlashLocation(), InImpactPoints);
 }
 //~ End Tracers
 
@@ -237,21 +274,6 @@ void UIDASC_Base::GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<UIDGA_
 			OutAbilityArray.Add(SampleAbility);
 		}
 	}
-}
-
-void UIDASC_Base::InitStaticAbilities(TSubclassOf<UGameplayAbility> InAbilityPrimaryClass, TSubclassOf<UGameplayAbility> InAbilitySecondaryClass, TSubclassOf<UGameplayAbility> InAbilityReloadClass)
-{
-	TryRemoveAbility(UsePrimaryAbilityHandle);
-
-	TryRemoveAbility(UseSecondaryAbilityHandle);
-
-	TryRemoveAbility(ReloadAbilityHandle);
-
-	UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, InAbilityPrimaryClass);
-
-	UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, InAbilitySecondaryClass);
-
-	ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, InAbilityReloadClass);
 }
 
 void UIDASC_Base::SetInputAbilities(const EIDAbilityInputID InInputID, TArray<TSubclassOf<UGameplayAbility>> InAbilityArray)
@@ -289,6 +311,17 @@ bool UIDASC_Base::TryRemoveAbility(const FGameplayAbilitySpecHandle& InHandle)
 		return true;
 	}
 	return false;
+}
+
+void UIDASC_Base::InitializeStaticAbilities()
+{
+	TryRemoveAbility(UsePrimaryAbilityHandle);
+	TryRemoveAbility(UseSecondaryAbilityHandle);
+	TryRemoveAbility(ReloadAbilityHandle);
+
+	UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, StaticAbilityPrimary);
+	UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, StaticAbilitySecondary);
+	ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, StaticAbilityReload);
 }
 //~ End Abilities
 
@@ -345,7 +378,7 @@ bool UIDASC_Base::SetPreviewActor(TSubclassOf<AIDPreview> InPreviewActorClass, f
 	{
 		FActorSpawnParameters ActorSpawnParams;
 
-		ActorSpawnParams.Owner = OwnerController;
+		ActorSpawnParams.Owner = GetOwnerActor();
 
 		ActorSpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 

@@ -4,11 +4,12 @@
 
 #include "Camera/IDPlayerCameraManager.h"
 
-static TAutoConsoleVariable<float> CVarFOVFPS(
-	TEXT("FOVFPS"),
+static TAutoConsoleVariable<float> CVarFOVFP(
+	TEXT("FOVFP"),
 	90.0f,
 	TEXT("Modify the FOV of first person meshes."),
-	ECVF_SetByGameSetting);
+	ECVF_SetByGameSetting
+);
 
 UFirstPersonMeshComponent::UFirstPersonMeshComponent()
 {
@@ -34,7 +35,7 @@ FMatrix UFirstPersonMeshComponent::GetRenderMatrix() const // UPrimitiveComponen
 	}
 	const float WorldFOV = PlayerCameraManager->GetFOVAngle();
 
-	const float FirstPersonFOV = CVarFOVFPS.GetValueOnGameThread() * (WorldFOV / PlayerCameraManager->DefaultFOV);
+	const float FirstPersonFOV = CVarFOVFP.GetValueOnGameThread() * (WorldFOV / PlayerCameraManager->DefaultFOV);
 
 	FVector ViewOrigin;
 

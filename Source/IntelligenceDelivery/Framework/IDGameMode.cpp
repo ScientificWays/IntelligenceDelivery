@@ -887,7 +887,7 @@ bool AIDGameMode::K2_ShouldSpawnItemDrop_Implementation(const FVector& InLocatio
 //~ End Items
 
 //~ Begin NPCs
-bool AIDGameMode::K2_SpawnNPC(const FName& InNPCType, const FVector& InLocation, const FRotator& InRotation)
+bool AIDGameMode::K2_SpawnNPC(const TSubclassOf<ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation)
 {
 	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
 	{
@@ -895,10 +895,10 @@ bool AIDGameMode::K2_SpawnNPC(const FName& InNPCType, const FVector& InLocation,
 
 		return nullptr;
 	}
-	return SpawnNPC(InNPCType, InLocation, InRotation);
+	return SpawnNPC(InNPCClass, InLocation, InRotation);
 }
 
-bool AIDGameMode::SpawnNPC(const FName& InNPCType, const FVector& InLocation, const FRotator& InRotation)
+bool AIDGameMode::SpawnNPC(const TSubclassOf<ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation)
 {
 	if (NPCSet.Num() == MaxNPCs)
 	{
@@ -906,19 +906,13 @@ bool AIDGameMode::SpawnNPC(const FName& InNPCType, const FVector& InLocation, co
 	}
 	check(NPCSet.Num() < MaxNPCs);
 
-	TSubclassOf<ANonPlayerCharacter> NPCClass = IDGameState->GetClassData().NonPlayerCharacterClass;
-
 	FActorSpawnParameters ActorSpawnParams;
+	//ActorSpawnParams.Owner = this;
+	ActorSpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	ActorSpawnParams.Owner = this;
-
-	ActorSpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
-
-	if (ANonPlayerCharacter* NPCCharacter = GetWorld()->SpawnActor<ANonPlayerCharacter>(NPCClass, InLocation, InRotation, ActorSpawnParams))
+	if (ANonPlayerCharacter* NPCCharacter = GetWorld()->SpawnActor<ANonPlayerCharacter>(InNPCClass, InLocation, InRotation, ActorSpawnParams))
 	{
 		check(NPCCharacter->Controller);
-
-		NPCCharacter->InitializeAs(InNPCType);
 
 		NPCSet.Add(NPCCharacter);
 
@@ -934,7 +928,7 @@ bool AIDGameMode::SpawnNPC(const FName& InNPCType, const FVector& InLocation, co
 	}
 }
 
-int32 AIDGameMode::K2_SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints)
+int32 AIDGameMode::K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints)
 {
 	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
 	{
@@ -942,15 +936,25 @@ int32 AIDGameMode::K2_SpawnNPCSquad(const FName& InNPCType, const int32 InSquadS
 
 		return 0;
 	}
-	return SpawnNPCSquad(InNPCType, InSquadSize, InSpawnPointFilterTags, InMaxSpawnPoints);
+	return SpawnNPCSquad(InNPCClass, InSquadSize, InSpawnPointFilterTags, InMaxSpawnPoints);
 }
 
-int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints)
+int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints)
 {
-	if (InNPCType.IsNone())
-	{
-		UE_LOG(LogAnalyst, Error, TEXT("SpawnNPCSquad() NPC type is none!"));
+	const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable;
 
+	if (DataTable == nullptr)
+	{
+		UE_LOG(LogServer, Error, TEXT("AIDGameMode::SpawnNPCSquad() CharacterClassDataTable == nullptr!"));
+		return 0;
+	}
+	const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InNPCClassName, FString());
+
+	TSubclassOf<ANonPlayerCharacter> NPCClass = ClassData ? *ClassData->CharacterClass : nullptr;
+
+	if (NPCClass == nullptr)
+	{
+		UE_LOG(LogServer, Error, TEXT("AIDGameMode::SpawnNPCSquad() invalid or unknown class %s!"), *InNPCClassName.ToString());
 		return 0;
 	}
 	TArray<AMappingActor_Base*> EnabledSpawnActorArray;
@@ -959,8 +963,7 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize
 
 	if (EnabledSpawnActorArray.Num() <= 0)
 	{
-		UE_LOG(LogServer, Warning, TEXT("SpawnNPCSquad() no AMapPointSpawn actors found at all!"));
-
+		UE_LOG(LogServer, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors found at all!"));
 		return 0;
 	}
 	TArray<AMappingActor_Base*> SquadPointSpawnArray;
@@ -980,16 +983,14 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize
 	}
 	if (SquadPointSpawnArray.Num() <= 0)
 	{
-		UE_LOG(LogServer, Warning, TEXT("SpawnNPCSquad() no AMapPointSpawn actors for NPC type %s found!"), *InNPCType.ToString());
-
+		UE_LOG(LogServer, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors for NPC type %s found!"), *InNPCClassName.ToString());
 		return 0;
 	}
-	TArray<AMappingActor_Base*> FilteredSquadSpawnPoints = K2_FilterSquadSpawnPoints(InNPCType, SquadPointSpawnArray);
+	TArray<AMappingActor_Base*> FilteredSquadSpawnPoints = K2_FilterSquadSpawnPoints(InNPCClassName, SquadPointSpawnArray);
 
 	if (SquadPointSpawnArray.Num() <= 0)
 	{
-		UE_LOG(LogServer, Warning, TEXT("SpawnNPCSquad() no AMapPointSpawn actors after filtering!"));
-
+		UE_LOG(LogServer, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors after filtering!"));
 		return 0;
 	}
 	int32 SpawnedNum = 0;
@@ -998,7 +999,7 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize
 	{
 		AMappingActor_Base* SampleSpawnPoint = SquadPointSpawnArray[SampleIndex % SquadPointSpawnArray.Num()];
 
-		if (SpawnNPC(InNPCType, SampleSpawnPoint->GetActorLocation(), SampleSpawnPoint->GetActorRotation()))
+		if (SpawnNPC(NPCClass, SampleSpawnPoint->GetActorLocation(), SampleSpawnPoint->GetActorRotation()))
 		{
 			++SpawnedNum;
 		}
