@@ -19,6 +19,7 @@
 #include "Gameplay/IDVehicle.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
+#include "Gameplay/Characters/NonPlayerCharacter.h"
 #include "Gameplay/Characters/FirstPersonMeshComponent.h"
 #include "Gameplay/Characters/FirstPersonSpringArmComponent.h"
 
@@ -240,10 +241,15 @@ void APlayerCharacter::OnRep_PlayerState()  // APawn
 //~ Begin Commands
 void APlayerCharacter::Give(FName InItemName)
 {
-	CharacterASC->ServerTryGiveItem({ InItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, InItemName) });
+	bool bSuccess = CharacterASC->TryGiveItem({ InItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, InItemName) });
+
+	if (!bSuccess)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, FString::Printf(TEXT("Give: can't give item %s!"), *InItemName.ToString()));
+	}
 }
 
-void APlayerCharacter::Spawn(FName InCharacterType, FName InClassName, FName InCharacterTeam)
+void APlayerCharacter::Spawn(FName InClassName, FName InCharacterTeam)
 {
 	if (IDGameMode == nullptr)
 	{
@@ -251,68 +257,69 @@ void APlayerCharacter::Spawn(FName InCharacterType, FName InClassName, FName InC
 	}
 	FVector SpawnLocation = FVector::ZeroVector;
 
-	FHitResult TraceHitResult;
-
 	FVector TraceStart, TraceEnd;
-
 	FRotator PawnRotation;
-
 	GetActorEyesViewPoint(TraceStart, PawnRotation);
 
 	TraceEnd = TraceStart + (PawnRotation.Vector() * 1000.0f);
 
+	FHitResult TraceHitResult;
 	TArray<AActor*> TraceFilter = { this };
-
 	EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::ForDuration;
-
 	if (UKismetSystemLibrary::CapsuleTraceSingle(this, TraceStart, TraceEnd, 34.0f, 90.0f, ETraceTypeQuery::TraceTypeQuery1, false, TraceFilter, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Blue, FLinearColor::Red, 10.0f))
 	{
 		SpawnLocation = TraceHitResult.Location;
 	}
 	else
 	{
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, TEXT("Spawn: Could not find spawn location!"));
 		return;
 	}
-	if (InCharacterType == TEXT("Player")
-		|| InCharacterType == TEXT("PC")
-		|| InCharacterType == TEXT("Playable")
-		|| InCharacterType == TEXT("PlayerCharacter")
-		|| InCharacterType == TEXT("Agent")
-		|| InCharacterType == TEXT("Interceptor"))
+	if (const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable)
 	{
-		if (const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable)
+		if (const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InClassName, FString()))
 		{
-			const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InClassName, FString());
-
-			APlayerCharacter* SpawnedCharacter = IDGameMode->SpawnNewPlayerCharacter(ClassData->PlayerCharacterClass, InCharacterTeam.IsNone() ? FDefaultTeams::None : InCharacterTeam, FString(), true, SpawnLocation, FRotator::ZeroRotator);
-
-			if (SpawnedCharacter->IsInGhostMode())
+			if (TSubclassOf<APlayerCharacter> PlayerCharacterClass = *ClassData->CharacterClass)
 			{
-				SpawnedCharacter->SetGhostMode(false);
+				APlayerCharacter* SpawnedCharacter = IDGameMode->SpawnNewPlayerCharacter(PlayerCharacterClass, InCharacterTeam.IsNone() ? FDefaultTeams::None : InCharacterTeam, FString(), true, SpawnLocation, FRotator::ZeroRotator);
+
+				if (SpawnedCharacter->IsInGhostMode())
+				{
+					SpawnedCharacter->SetGhostMode(false);
+				}
 			}
+			else if (TSubclassOf<ANonPlayerCharacter> NPCClass = *ClassData->CharacterClass)
+			{
+				bool bSuccess = IDGameMode->SpawnNPC(NPCClass, SpawnLocation, FRotator::ZeroRotator);
+
+				if (!bSuccess)
+				{
+					GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, TEXT("Spawn: IDGameMode->SpawnNPC() failed!"));
+				}
+			}
+			else
+			{
+				GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, TEXT("Spawn: Bad class data - is not APlayerCharacter or ANonPlayerCharacter!"));
+			}
+		}
+		else
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, TEXT("Spawn: Class not found in class data table!"));
 		}
 	}
-	else if (InCharacterType == TEXT("NPC")
-		|| InCharacterType == TEXT("NonPlayable")
-		|| InCharacterType == TEXT("NonPlayerCharacter"))
+	else
 	{
-		if (const UDataTable* NPCTypeDataTable = IDGameState->GetClassData().NPCTypeDataTable)
-		{
-			if (const FNPCTypeData* NPCData = NPCTypeDataTable->FindRow<FNPCTypeData>(InClassName, FString()))
-			{
-				IDGameMode->SpawnNPC(InClassName, SpawnLocation, FRotator::ZeroRotator);
-			}
-		}
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, TEXT("Spawn: GameState does not have character class data table!"));
 	}
 }
 
-void APlayerCharacter::SpawnSquad(FName InSquadType, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints)
+void APlayerCharacter::SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints)
 {
 	if (IDGameMode == nullptr)
 	{
 		return;
 	}
-	IDGameMode->SpawnNPCSquad(InSquadType, InSquadSize, { InSpawnPointTag }, InMaxSpawnPoints);
+	IDGameMode->SpawnNPCSquad(InNPCClass, InSquadSize, { InSpawnPointTag }, InMaxSpawnPoints);
 }
 //~ End Commands
 
@@ -413,6 +420,26 @@ void APlayerCharacter::PossessedBy(AController* InController) // APawn
 //~ End Controller
 
 //~ Begin View
+void APlayerCharacter::UpdateViewingPlayerAimingState(AIDPlayerController* InIDPlayerController)
+{
+	if (InIDPlayerController == nullptr || !InIDPlayerController->IsLocalController())
+	{
+		return;
+	}
+	const FFirearmData& RelevantFirearmData = CharacterASC->GetRelevantFirearmData();
+
+	if (CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().State_Aiming) && LocalViewingPlayerSet.Contains(InIDPlayerController))
+	{
+		InIDPlayerController->EnableCameraAimModifier(RelevantFirearmData);
+		MouseInputScale = RelevantFirearmData.bUseScopeMaterial ? (1.0f / FMath::Pow(90.0f / RelevantFirearmData.ScopeFOV, 0.5f)) : (1.0f - 1.0f / RelevantFirearmData.AimZoomMagnification);
+	}
+	else
+	{
+		InIDPlayerController->DisableCameraAimModifier(RelevantFirearmData);
+		MouseInputScale = 1.0f;
+	}
+}
+
 FVector APlayerCharacter::GetPawnViewLocation() const // APawn
 {
 	check(CameraComponent);
@@ -423,13 +450,20 @@ void APlayerCharacter::BecomeViewTarget(APlayerController* InPlayerController) /
 {
 	Super::BecomeViewTarget(InPlayerController);
 
-	if (LocalViewingPlayerSet.Num() == 1)
+	if (AIDPlayerController* LocalViewingPlayer = Cast<AIDPlayerController>(InPlayerController))
 	{
-		check(GetThirdPersonMesh());
-		GetThirdPersonMesh()->AddRelativeLocation(FirstPersonLegsOffset);
+		LocalViewingPlayerSet.Add(LocalViewingPlayer);
 
-		check(FirstPersonLegsMesh);
-		FirstPersonLegsMesh->AddRelativeLocation(FirstPersonLegsOffset);
+		UpdateViewingPlayerAimingState(LocalViewingPlayer);
+
+		if (LocalViewingPlayerSet.Num() == 1)
+		{
+			check(GetThirdPersonMesh());
+			GetThirdPersonMesh()->AddRelativeLocation(FirstPersonLegsOffset);
+
+			check(FirstPersonLegsMesh);
+			FirstPersonLegsMesh->AddRelativeLocation(FirstPersonLegsOffset);
+		}
 	}
 }
 
@@ -437,13 +471,20 @@ void APlayerCharacter::EndViewTarget(APlayerController* InPlayerController) // A
 {
 	Super::EndViewTarget(InPlayerController);
 
-	if (LocalViewingPlayerSet.Num() == 0)
+	if (AIDPlayerController* LocalViewingPlayer = Cast<AIDPlayerController>(InPlayerController))
 	{
-		check(GetThirdPersonMesh());
-		GetThirdPersonMesh()->AddRelativeLocation(-FirstPersonLegsOffset);
+		LocalViewingPlayerSet.Remove(LocalViewingPlayer);
 
-		check(FirstPersonLegsMesh);
-		FirstPersonLegsMesh->AddRelativeLocation(-FirstPersonLegsOffset);
+		UpdateViewingPlayerAimingState(LocalViewingPlayer);
+
+		if (LocalViewingPlayerSet.Num() == 0)
+		{
+			check(GetThirdPersonMesh());
+			GetThirdPersonMesh()->AddRelativeLocation(-FirstPersonLegsOffset);
+
+			check(FirstPersonLegsMesh);
+			FirstPersonLegsMesh->AddRelativeLocation(-FirstPersonLegsOffset);
+		}
 	}
 }
 //~ End View
@@ -694,7 +735,7 @@ void APlayerCharacter::OnCapturedTagChanged(const FGameplayTag InCallbackTag, in
 {
 	Super::OnCapturedTagChanged(InCallbackTag, InNewCount);
 
-	if (bCaptured)
+	if (InNewCount)
 	{
 		check(InNewCount == 1);
 
@@ -710,7 +751,7 @@ void APlayerCharacter::OnCapturingTagChanged(const FGameplayTag InCallbackTag, i
 {
 	Super::OnCapturingTagChanged(InCallbackTag, InNewCount);
 
-	if (bCaptured)
+	if (InNewCount)
 	{
 		check(InNewCount == 1);
 
@@ -720,21 +761,6 @@ void APlayerCharacter::OnCapturingTagChanged(const FGameplayTag InCallbackTag, i
 	{
 		RemoveForcedOutline(10);
 	}
-}
-
-void APlayerCharacter::OnEnableAim() // AIDCharacter_Base
-{
-	Super::OnEnableAim();
-
-	const FFirearmData& FirearmData = CharacterASC->GetRelevantFirearmData();
-	MouseInputScale = FirearmData.bUseScopeMaterial ? (1.0f / FMath::Pow(90.0f / FirearmData.ScopeFOV, 0.5f)) : (1.0f - 1.0f / FirearmData.AimZoomMagnification);
-}
-
-void APlayerCharacter::OnDisableAim() // AIDCharacter_Base
-{
-	Super::OnDisableAim();
-
-	MouseInputScale = 1.0f;
 }
 
 void APlayerCharacter::UpdateThreatenedPawnArray()
@@ -808,6 +834,10 @@ void APlayerCharacter::OnDie() // AIDCharacter_Base
 
 	IDGameMode->HandlePlayerCharacterDie(this);
 
+	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
+	{
+		OwnerPlayerController->ChangeState(NAME_Spectating);
+	}
 	Super::OnDie();
 }
 //~ End Health
@@ -1223,7 +1253,7 @@ void APlayerCharacter::FlashlightRotateToViewTick(float InDeltaTime)
 	FlashlightComponent->SetWorldRotation(CameraComponent->GetComponentQuat());
 }
 //~ Begin Flashlight
-	
+
 //~ Begin Sway
 /*void APlayerCharacter::SetSwayData(float InSwaySpeed, float InSwayRollSpeedMul, float InSwaySpeedRotationMul, float InSwaySpeedRollClamp, float InSwaySpeedPitchDownMul)
 {

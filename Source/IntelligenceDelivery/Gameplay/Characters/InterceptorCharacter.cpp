@@ -36,22 +36,6 @@ AInterceptorCharacter::AInterceptorCharacter()
 	CharacterType = TEXT("Intercetor");
 }
 
-//~ Begin Controller
-void AInterceptorCharacter::BecomeViewTarget(APlayerController* InPlayerController) // AActor
-{
-	Super::BecomeViewTarget(InPlayerController);
-
-	NightvisionComponent->SetVisibility(true);
-}
-
-void AInterceptorCharacter::EndViewTarget(APlayerController* InPlayerController) // AActor
-{
-	Super::EndViewTarget(InPlayerController);
-
-	NightvisionComponent->SetVisibility(false);
-}
-//~ End Controller
-
 //~ Begin Initialize
 void AInterceptorCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
@@ -74,7 +58,7 @@ void AInterceptorCharacter::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	Initialize();
+	
 }
 
 void AInterceptorCharacter::Tick(float InDeltaTime) // AActor
@@ -99,53 +83,30 @@ void AInterceptorCharacter::Tick(float InDeltaTime) // AActor
 }
 //~ End Initialize
 
-//~ Begin Type
-void AInterceptorCharacter::Initialize()
+//~ Begin Controller
+void AInterceptorCharacter::BecomeViewTarget(APlayerController* InPlayerController) // AActor
 {
-	InitializeAnimationData();
+	Super::BecomeViewTarget(InPlayerController);
 
-	if (HasAuthority())
-	{
-		if (bInventoryBased)
-		{
-			UGameplayFunctionLibrary::InitInventoryFromArray(CharacterASC, ItemArray);
-		}
-		else
-		{
-			CharacterASC->InitInventoryData(0);
-
-			CharacterASC->InitStaticAbilities(AbilityPrimary, AbilitySecondary, AbilityReload);
-		}
-	}
+	NightvisionComponent->SetVisibility(true);
 }
 
-void AInterceptorCharacter::InitializeAnimationData()
+void AInterceptorCharacter::EndViewTarget(APlayerController* InPlayerController) // AActor
 {
-	if (!bInventoryBased)
-	{
-		UIDAnimInstance_FirstPerson* FistPersonAnimInstance = GetFirstPersonAnimInstance();
+	Super::EndViewTarget(InPlayerController);
 
-		check(FistPersonAnimInstance);
-
-		FistPersonAnimInstance->SetStaticAnimationData(FirstPersonStaticAnimationData);
-
-		UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = GetThirdPersonAnimInstance();
-
-		check(ThirdPersonAnimInstance);
-
-		ThirdPersonAnimInstance->SetStaticAnimationData(ThirdPersonStaticAnimationData);
-	}
+	NightvisionComponent->SetVisibility(false);
 }
-//~ End Type
+//~ End Controller
 
 //~ Begin GhostMode
 void AInterceptorCharacter::PostGhostModeChanged() // APlayerCharacter
 {
 	if (HasAuthority())
 	{
-		if (!bGhostMode && bInventoryBased)
+		if (!bGhostMode && CharacterASC->IsInventoryBased() && CharacterASC->IsDelayedInventoryInitialize())
 		{
-			UGameplayFunctionLibrary::InitInventoryFromArray(CharacterASC, ItemArray);
+			CharacterASC->InitializeInventoryData();
 		}
 	}
 	Super::PostGhostModeChanged();

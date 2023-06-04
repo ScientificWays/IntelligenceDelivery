@@ -23,6 +23,80 @@
 
 #include "Mapping/PathNode.h"
 
+//~ Begin Trace
+bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWorldContextObject, bool bMulti, bool bHitActorOnce, FVector InStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray)
+{
+	OutTraceEndLocationArray.Empty();
+	OutHitResultArray.Empty();
+
+	for (int32 i = 0; i < InTraceNum; ++i)
+	{
+		FRotator FinalDirection = InBaseDirection;
+		FinalDirection.Yaw += FMath::RandRange(-InMaxSpread, InMaxSpread);
+		FinalDirection.Pitch += FMath::RandRange(-InMaxSpread, InMaxSpread);
+
+		FVector TraceEnd;
+		GetTraceEndFromTraceStartAndRotation(InStart, FinalDirection, InMaxRange, TraceEnd);
+
+		if (bMulti)
+		{
+			TArray<FHitResult> TraceHitResultArray;
+			UKismetSystemLibrary::SphereTraceMulti(InWorldContextObject, InStart, TraceEnd, InRadius, InTraceTypeQuery, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
+			if (TraceHitResultArray.Num() > 0)
+			{
+				FVector& LastBlockingHitLocation = TraceHitResultArray[0].Location;
+
+				TSet<AActor*> HitActorSet;
+				for (const FHitResult& SampleHitResult : TraceHitResultArray)
+				{
+					if (bHitActorOnce)
+					{
+						bool bAlreadyInSet = false;
+						HitActorSet.Add(SampleHitResult.GetActor(), &bAlreadyInSet);
+
+						if (bAlreadyInSet)
+						{
+							continue;
+						}
+					}
+					OutHitResultArray.Add(SampleHitResult);
+
+					if (SampleHitResult.bBlockingHit)
+					{
+						LastBlockingHitLocation = SampleHitResult.Location;
+					}
+				}
+				OutTraceEndLocationArray.Add(LastBlockingHitLocation);
+			}
+			else
+			{
+				OutTraceEndLocationArray.Add(TraceEnd);
+			}
+		}
+		else
+		{
+			FHitResult TraceHitResult;
+			if (UKismetSystemLibrary::SphereTraceSingle(InWorldContextObject, InStart, TraceEnd, InRadius, InTraceTypeQuery, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResult, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime))
+			{
+				OutHitResultArray.Add(TraceHitResult);
+				OutTraceEndLocationArray.Add(TraceEnd);
+			}
+			else
+			{
+				OutTraceEndLocationArray.Add(TraceEnd);
+			}
+		}
+	}
+	check(OutTraceEndLocationArray.Num() == InTraceNum);
+	return OutHitResultArray.Num() > 0;
+}
+
+void UGameplayFunctionLibrary::GetTraceEndFromTraceStartAndRotation(const FVector& InStart, const FRotator& InRotation, float InDistance, FVector& OutEnd)
+{
+	OutEnd = InStart + (InRotation.Vector() * InDistance);
+}
+//~ End Trace
+
 //~ Begin Teams
 bool UGameplayFunctionLibrary::HasTeamLOS(const UObject* InWorldContextObject, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer)
 {
@@ -40,7 +114,7 @@ bool UGameplayFunctionLibrary::HasTeamLOS(const UObject* InWorldContextObject, c
 		{
 			//DrawDebugLine(World, SampleUniqueSlot.Character->GetPawnViewLocation(), InLocation, FColor::Green, false, 15.0f);
 
-			const bool bHasLOS = !World->LineTraceTestByChannel(SampleUniqueSlot.PlayerCharacter->GetPawnViewLocation(), InLocation, ECollisionChannel::ECC_Visibility);
+			const bool bHasLOS = !World->LineTraceTestByChannel(SampleUniqueSlot.PlayerCharacter->GetViewLocation(), InLocation, ECollisionChannel::ECC_Visibility);
 
 			if (bAnyPlayer)
 			{
@@ -330,81 +404,9 @@ int32 UGameplayFunctionLibrary::GetCharacterItemCount(const FName& InItemName, T
 	}
 	return OutItemCount;
 }
-
-void UGameplayFunctionLibrary::InitInventoryFromArray(UIDASC_Character* InASC, const TArray<FName> InItemArray)
-{
-	check(InASC);
-
-	AIDGameState* IDGameState = InASC->GetWorld()->GetGameState<AIDGameState>();
-
-	check(IDGameState);
-
-	InASC->InitInventoryData(InItemArray.Num());
-
-	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
-
-	check(ItemDataTable);
-
-	for (int32 SampleIndex = 0; SampleIndex < InItemArray.Num(); ++SampleIndex)
-	{
-		const FName& SampleItem = InItemArray[SampleIndex];
-
-		InASC->SetInventoryItem(static_cast<ESlotType>(SampleIndex), FInventoryItem({ SampleItem, UGameplayFunctionLibrary::GetExtraDataForItem(InASC, SampleItem) }));
-	}
-}
 //~ End Items
 
 //~ Begin Effects
-/*FActiveGameplayEffectHandle UGameplayFunctionLibrary::ApplyBlockAllGameplayEffect(UIDASC_Base* InASC, float InDuration)
-{
-	if (InASC == nullptr)
-	{
-		UE_LOG(LogServer, Error, TEXT("Static ApplyBlockAllGameplayEffect() was called with InASC == nullptr. Why?"));
-
-		return FActiveGameplayEffectHandle();
-	}
-	AIDGameState* IDGameState = InASC->GetWorld()->GetGameState<AIDGameState>();
-
-	check(IDGameState);
-
-	TSubclassOf<UGameplayEffect> BlockAllEffectClass = IDGameState->GetClassData().BlockAllEffectClass;
-
-	if (BlockAllEffectClass == nullptr)
-	{
-		UE_LOG(LogServer, Error, TEXT("GameState BlockAllEffectClass was nullptr when static ApplyBlockAllGameplayEffect() was called!"));
-
-		return FActiveGameplayEffectHandle();
-	}
-	FGameplayEffectSpecHandle BlockAllEffectHandle = InASC->MakeOutgoingSpec(BlockAllEffectClass, 1.0f, InASC->MakeEffectContext());
-
-	BlockAllEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Duration, InDuration);
-
-	return InASC->ApplyGameplayEffectSpecToSelf(*BlockAllEffectHandle.Data);
-}
-
-FActiveGameplayEffectHandle UGameplayFunctionLibrary::ApplyBlockItemGameplayEffect(UIDASC_Base* InASC, float InDuration)
-{
-	if (InASC == nullptr)
-	{
-		UE_LOG(LogServer, Error, TEXT("Static ApplyBlockAllGameplayEffect() was called with InASC == nullptr. Why?"));
-		return FActiveGameplayEffectHandle();
-	}
-	AIDGameState* IDGameState = InASC->GetWorld()->GetGameState<AIDGameState>();
-	check(IDGameState);
-
-	TSubclassOf<UGameplayEffect> BlockItemEffectClass = IDGameState->GetClassData().BlockItemEffectClass;
-
-	if (BlockItemEffectClass == nullptr)
-	{
-		UE_LOG(LogServer, Error, TEXT("GameState BlockItemEffectClass was nullptr when static ApplyBlockItemGameplayEffect() was called!"));
-		return FActiveGameplayEffectHandle();
-	}
-	FGameplayEffectSpecHandle BlockAllEffectHandle = InASC->MakeOutgoingSpec(BlockItemEffectClass, 1.0f, InASC->MakeEffectContext());
-	BlockAllEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Duration, InDuration);
-
-	return InASC->ApplyGameplayEffectSpecToSelf(*BlockAllEffectHandle.Data);
-}*/
-
 FGameplayEffectSpecHandle& UGameplayFunctionLibrary::SetGameplayEffectPeriod(FGameplayEffectSpecHandle& InEffectHandle, float InNewPeriod)
 {
 	InEffectHandle.Data->Period = InNewPeriod;
@@ -661,13 +663,13 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWorldContextOb
 	return false;
 }
 
-TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTargetInLocation(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilter)
+TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTargetInLocation(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilterArray)
 {
 	float RadiusSquared = InRadius * InRadius;
 
 	TArray<FHitResult> TraceHitResultArray;
 
-	UKismetSystemLibrary::SphereTraceMulti(InWorldContextObject, InLocation, InLocation, InRadius, TraceTypeQuery_Interact, false, InActorFilter, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
+	UKismetSystemLibrary::SphereTraceMulti(InWorldContextObject, InLocation, InLocation, InRadius, TraceTypeQuery_Interact, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
 
 	TScriptInterface<IInteractInterface> OutInterface = TScriptInterface<IInteractInterface>();
 
@@ -703,64 +705,6 @@ TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTar
 //~ End Interact
 
 //~ Begin Firearm
-/*void UGameplayFunctionLibrary::TryCreateShootImpactFX(const UObject* InWorldContextObject, const FHitResult& InHitResult, const FFirearmData& InFirearmData)
-{
-	check(InWorldContextObject);
-
-	UPrimitiveComponent* HitComponent = InHitResult.GetComponent();
-
-	if (HitComponent == nullptr || !HitComponent->bReceivesDecals)
-	{
-		return;
-	}
-	UWorld* World = InWorldContextObject->GetWorld();
-
-	check(World);
-
-	if (AIDGameState* IDGameState = World->GetGameState<AIDGameState>())
-	{
-		FRotator ImpactRotation = InHitResult.Normal.Rotation();
-
-		IDGameState->CreateShootImpactFX(InHitResult.Location, ImpactRotation, HitComponent, DecalMaterial, DecalSize, ImpactFX);
-	}
-}*/
-
-void UGameplayFunctionLibrary::ClientCreateShootTracerFX(const UObject* InWorldContextObject, const FFirearmData& InFirearmData, const FVector& InStartLocation, const TArray<FVector>& InImpactPoints)
-{
-	check(InWorldContextObject);
-
-	UWorld* World = InWorldContextObject->GetWorld();
-
-	check(World);
-
-	check(!World->IsNetMode(ENetMode::NM_DedicatedServer));
-
-	if (AIDGameState* IDGameState = World->GetGameState<AIDGameState>())
-	{
-		for (const FVector& SampleImpactPoint : InImpactPoints)
-		{
-			const FVector& TracerVector = SampleImpactPoint - InStartLocation;
-
-			const FRotator& TracerRotation = TracerVector.Rotation();
-
-			if (InFirearmData.TracerFX)
-			{
-				UNiagaraComponent* TracerFXComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, InFirearmData.TracerFX, InStartLocation, TracerRotation);
-
-				TracerFXComponent->SetFloatParameter(TEXT("Length"), TracerVector.Size());
-			}
-			EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::None;
-
-			FHitResult ImpactHitResult;
-
-			if (UKismetSystemLibrary::SphereTraceSingle(World, SampleImpactPoint, SampleImpactPoint, 5.0f, TraceTypeQuery_Shoot, false, {}, DrawDebugTraceType, ImpactHitResult, true, FLinearColor::Yellow, FLinearColor::Green, 5.0f))
-			{
-				IDGameState->ClientCreateShootTracerImpactFX(ImpactHitResult, InFirearmData, TracerRotation);
-			}
-		}
-	}
-}
-
 float UGameplayFunctionLibrary::GetCharacterFirearmSpread(const UIDASC_Character* InCharacterASC, UCharacterMovementComponent* InCharacterMovement, const FFirearmData& InFirearmData, const bool bWithLastTimeShootAdditive)
 {
 	FVector CharacterVelocity = InCharacterMovement->Velocity;
@@ -771,11 +715,8 @@ float UGameplayFunctionLibrary::GetCharacterFirearmSpread(const UIDASC_Character
 	}
 	//float MaxWalkSpeedSquared = InCharacterMovement->MaxWalkSpeed * InCharacterMovement->MaxWalkSpeed;
 	float MaxWalkSpeedSquared = 600.0f * 600.0f;
-
 	float MoveSpeedValue = FMath::Clamp(CharacterVelocity.SizeSquared() / (MaxWalkSpeedSquared * 2.0f), 0.0f, 1.0f);
-
 	float SpreadMultiplier = FMath::Lerp(InFirearmData.SpreadMultiplierMin, InFirearmData.SpreadMultiplierMax, MoveSpeedValue);
-
 	float OutSpread = (InCharacterMovement->IsCrouching() ? InFirearmData.SpreadBaseCrouched : InFirearmData.SpreadBase) * SpreadMultiplier;
 
 	if (bWithLastTimeShootAdditive)

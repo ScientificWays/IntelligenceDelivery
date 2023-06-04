@@ -68,16 +68,10 @@ protected:
 public:
 
 	UFUNCTION(Category = "Procedural", BlueprintCallable)
-	AArchitect* GetArchitect() const
-	{
-		return Architect;
-	}
+	AArchitect* GetArchitect() const { return Architect; }
 	
 	UFUNCTION(Category = "Procedural", BlueprintCallable, meta = (GetByRef))
-	const TArray<FName>& GetStageArray() const
-	{
-		return ProceduralData.StageOverrideList;
-	}
+	const TArray<FName>& GetStageArray() const { return ProceduralData.StageOverrideList; }
 
 	UFUNCTION(Category = "Procedural", BlueprintCallable)
 	int32 GetCurrentProceduralStageIndex() const;
@@ -116,8 +110,8 @@ public:
 	void RespawnTeamUniqueSlotPlayerCharacters(const FName& InTeamName, const bool bDeadOnly = false);
 	
 	UFUNCTION(Category = "Spawning", BlueprintCallable, meta = (DisplayName = "SpawnNewPlayerCharacter", AutoCreateRefTerm = "InPlayerCharacterClass, InTeamIdentity", Keywords = "create, SpawnPlayerCharacter"))
-	class APlayerCharacter* K2_SpawnNewPlayerCharacter(const TSubclassOf<APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
-	class APlayerCharacter* SpawnNewPlayerCharacter(const TSubclassOf<APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
+	class APlayerCharacter* K2_SpawnNewPlayerCharacter(const TSubclassOf<class APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
+	class APlayerCharacter* SpawnNewPlayerCharacter(const TSubclassOf<class APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
 	
 protected:
 	void HandleStartingNewPlayer_Implementation(APlayerController* InPlayerController) override; // AGameModeBase
@@ -248,12 +242,12 @@ public:
 	int32 GetRegisteredNPCNum() const { return NPCSet.Num(); }
 
 	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPC"))
-	bool K2_SpawnNPC(const FName& InNPCType, const FVector& InLocation, const FRotator& InRotation);
-	bool SpawnNPC(const FName& InNPCType, const FVector& InLocation, const FRotator& InRotation);
+	bool K2_SpawnNPC(const TSubclassOf<class ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation);
+	bool SpawnNPC(const TSubclassOf<class ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation);
 	
-	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPCSquad", AutoCreateRefTerm = "InNPCType"))
-	int32 K2_SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints = 10);
-	int32 SpawnNPCSquad(const FName& InNPCType, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints = 10);
+	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPCSquad", AutoCreateRefTerm = "InNPCClass"))
+	int32 K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints = 10);
+	int32 SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints = 10);
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	bool IsNPCAssaultForced() const { return bNPCAssaultForced; }

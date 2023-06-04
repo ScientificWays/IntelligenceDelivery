@@ -51,9 +51,6 @@ public:
 
 protected:
 	
-	//UPROPERTY(Category = "Info", EditDefaultsOnly)
-	//FName InterceptorClassName;
-
 	UPROPERTY(Category = "Info", EditDefaultsOnly)
 	bool bSupportInterceptor;
 
@@ -68,31 +65,6 @@ public:
 	const FMeleeData& GetMeleeData() const { return MeleeData; }
 
 protected:
-
-	void Initialize();
-	void InitializeAnimationData();
-
-	UPROPERTY(Category = Type, EditDefaultsOnly, BlueprintReadOnly)
-	bool bInventoryBased;
-
-	// Array index is used as slot
-	UPROPERTY(Category = Type, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bInventoryBased"))
-	TArray<FName> ItemArray;
-	
-	UPROPERTY(Category = Type, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
-	FFirstPersonStaticAnimationData FirstPersonStaticAnimationData;
-	
-	UPROPERTY(Category = Type, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
-	FThirdPersonStaticAnimationData ThirdPersonStaticAnimationData;
-	
-	UPROPERTY(Category = Type, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
-	TSubclassOf<class UIDGA_Base> AbilityPrimary;
-	
-	UPROPERTY(Category = Type, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
-	TSubclassOf<class UIDGA_Base> AbilitySecondary;
-	
-	UPROPERTY(Category = Type, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
-	TSubclassOf<class UIDGA_Base> AbilityReload;
 
 	UPROPERTY(Category = Type, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
 	FMeleeData MeleeData;

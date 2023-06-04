@@ -15,6 +15,11 @@ AAgentCharacter::AAgentCharacter()
 
 	CharacterType = TEXT("Agent");
 
+	CharacterASC->bInventoryBased = true;
+	CharacterASC->bDelayedInventoryInitialize = false;
+	CharacterASC->InventoryType = EInventoryType::DeliveryStatic;
+	CharacterASC->InventorySlotNum = 5;
+
 	AverageHealthThreshold = 40.0f;
 	LowHealthThreshold = 20.0f;
 
@@ -41,8 +46,6 @@ void AAgentCharacter::BeginPlay() // AActor
 
 	if (HasAuthority())
 	{
-		CharacterASC->InitInventoryData(5);
-
 		CharacterASC->AddInputAbility(EIDAbilityInputID::Sprint, ScooterAbilityClass);
 	}
 }

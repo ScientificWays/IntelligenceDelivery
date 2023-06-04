@@ -14,4 +14,9 @@ void UIDAnimInstance_FirstPerson::SetStaticAnimationData(const FFirstPersonStati
 
 	K2_OnUpdateStaticAnimationData();
 }
+
+void UIDAnimInstance_FirstPerson::SetDefaultStaticAnimationData(const FFirstPersonStaticAnimationData& InStaticAnimationData)
+{
+	DefaultStaticAnimationData = InStaticAnimationData;
+}
 //~ End Static

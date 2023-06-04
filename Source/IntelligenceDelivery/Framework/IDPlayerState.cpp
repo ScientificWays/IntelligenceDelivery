@@ -107,6 +107,8 @@ void AIDPlayerState::OnSetTeamIdentity()
 			}
 		}
 	}
+	UIDWidgetSubsystem::NotifyPlayerInfoChanged();
+
 	ForceNetUpdate();
 }
 

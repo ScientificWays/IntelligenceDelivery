@@ -101,11 +101,14 @@ void UIDASC_Building::MulticastStopAnimation_Implementation(const FBuildingMonta
 //~ End Animation
 
 //~ Begin Firearm
-void UIDASC_Building::GetShootLocationAndRotation(FVector& OutLocation, FRotator& OutRotation) // UIDASC_Base
+FVector UIDASC_Building::GetShootLocation() const // UIDASC_Base
 {
-	OutLocation = GetTracerShootMuzzleFlashLocation();
+	return OwnerBuilding ? GetTracerShootMuzzleFlashLocation() : Super::GetShootLocation();
+}
 
-	OutRotation = OwnerController->GetControlRotation();
+FRotator UIDASC_Building::GetShootRotation() const // UIDASC_Base
+{
+	return OwnerBuilding ? OwnerBuilding->GetBaseAimRotation() : Super::GetShootRotation();
 }
 
 const FFirearmData& UIDASC_Building::GetRelevantFirearmData() const // UIDASC_Base
@@ -121,9 +124,14 @@ void UIDASC_Building::GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMax
 	OutMaxReserveAmmo = 0;
 }
 
-void UIDASC_Building::SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) // UIDASC_Base
+void UIDASC_Building::SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp) // UIDASC_Base
 {
-	CurrentAmmo = FMath::Clamp(bMagazineOverride ? InMagazineAmmo : CurrentAmmo + InMagazineAmmo, 0, FirearmData.MaxMagazineAmmo);
+	CurrentAmmo = bMagazineOverride ? InMagazineAmmo : CurrentAmmo + InMagazineAmmo;
+
+	if (bClamp)
+	{
+		CurrentAmmo = FMath::Clamp(CurrentAmmo, 0, FirearmData.MaxMagazineAmmo);
+	}
 }
 //~ End Firearm
 
@@ -131,11 +139,9 @@ void UIDASC_Building::SetActiveFirearmAmmo(const bool bMagazineOverride, int32 I
 FVector UIDASC_Building::GetTracerShootMuzzleFlashLocation() const
 {
 	USkeletalMeshComponent* BuildingMesh = OwnerBuilding->GetMeshComponent();
-
 	check(BuildingMesh);
 
 	FVector MuzzleFlashLocation = BuildingMesh->GetSocketLocation(TEXT("MuzzleFlash"));
-
 	return MuzzleFlashLocation;
 }
 //~ End Tracers

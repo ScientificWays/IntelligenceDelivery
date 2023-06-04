@@ -11,7 +11,7 @@
 /**
 * 
 */
-UCLASS(Abstract)
+UCLASS(Abstract, Blueprintable)
 class INTELLIGENCEDELIVERY_API APlayerCharacter : public AIDCharacter_Base, public ICrowdAgentInterface
 {
 	GENERATED_BODY()
@@ -47,10 +47,10 @@ public:
 	void Give(FName InItemName);
 	
 	UFUNCTION(Exec)
-	void Spawn(FName InCharacterType, FName InClassName, FName InTeam);
+	void Spawn(FName InClassName, FName InTeam);
 	
 	UFUNCTION(Exec)
-	void SpawnSquad(FName InSquadType, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints);
+	void SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints);
 //~ End Commands
 	
 //~ Begin Interact
@@ -84,11 +84,24 @@ protected:
 
 //~ Begin View
 public:
-	FVector GetPawnViewLocation() const override; // APawn
 
+	UFUNCTION(Category = "View", BlueprintCallable)
+	UCameraComponent* GetCameraComponent() const { return CameraComponent; }
+	
+	UFUNCTION(Category = "View", BlueprintCallable)
+	TSet<class AIDPlayerController*> GetLocalViewingPlayerSet() const { return LocalViewingPlayerSet; }
+
+	void UpdateViewingPlayerAimingState(class AIDPlayerController* InIDPlayerController);
 protected:
+	FVector GetPawnViewLocation() const override; // APawn
 	void BecomeViewTarget(APlayerController* InPlayerController) override; // AActor
 	void EndViewTarget(APlayerController* InPlayerController) override; // AActor
+
+	UPROPERTY(Category = "View", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UCameraComponent> CameraComponent;
+
+	UPROPERTY(Category = "View", BlueprintReadOnly)
+	TSet<class AIDPlayerController*> LocalViewingPlayerSet;
 //~ End View
 	
 //~ Begin Input
@@ -191,8 +204,6 @@ public:
 protected:
 	virtual void OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount) override; // AIDCharacter_Base
 	virtual void OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount) override; // AIDCharacter_Base
-	virtual void OnEnableAim() override; // AIDCharacter_Base
-	virtual void OnDisableAim() override; // AIDCharacter_Base
 
 	UFUNCTION()
 	void UpdateThreatenedPawnArray();
@@ -451,18 +462,6 @@ protected:
 	TObjectPtr<USpotLightComponent> FlashlightComponent;
 //~ End Flashlight
 	
-//~ Begin Camera
-public:
-
-	UFUNCTION(Category = "Camera", BlueprintCallable)
-	UCameraComponent* GetCameraComponent() const { return CameraComponent; }
-
-protected:
-
-	UPROPERTY(Category = "Camera", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UCameraComponent> CameraComponent;
-//~ End Camera
-
 //~ Begin Sway
 /*public:
 

@@ -13,6 +13,12 @@ UCLASS()
 class INTELLIGENCEDELIVERY_API UIDAbilitySystemGlobals : public UAbilitySystemGlobals
 {
 	GENERATED_BODY()
+		
+//~ Begin Initialize
+protected:
+	virtual void InitGlobalData() override; // UAbilitySystemGlobals
+	void DoneAddingNativeTags();
+//~ End Initialize
 
 //~ Begin Actor
 private:
@@ -24,5 +30,8 @@ public:
 
 	UFUNCTION(Category = "ASC", BlueprintCallable, BlueprintPure)
 	static class UIDASC_Base* GetBaseASCFromActor(const AActor* InActor, bool bLookForComponent = true);
+
+	UFUNCTION(Category = "ASC", BlueprintCallable, BlueprintPure)
+	static class UIDASC_Character* GetCharacterASCFromActor(const AActor* InActor, bool bLookForComponent = true);
 //~ End ASC
 };

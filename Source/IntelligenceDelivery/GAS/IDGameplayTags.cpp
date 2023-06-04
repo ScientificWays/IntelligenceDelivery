@@ -63,8 +63,9 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	AddTag(Cheat_Invulnerable, "Cheat.Invulnerable", "Invulnerable cheat is active on the owner.");
 	AddTag(Cheat_UnlimitedHealth, "Cheat.UnlimitedHealth", "UnlimitedHealth cheat is active on the owner.");
 
-	AddTag(State_Aiming, "State.Aiming", "TODO: Add description");
+	AddTag(State_Aiming, "State.Aiming", "Weapon aim state");
 	AddTag(State_BeingRevived, "State.BeingRevived", "TODO: Add description");
+	AddTag(State_Blocking, "State.Blocking", "Melee block state");
 	AddTag(State_Captured, "State.Captured", "TODO: Add description");
 	AddTag(State_Capturing, "State.Capturing", "TODO: Add description");
 	AddTag(State_Clinging, "State.Clinging", "TODO: Add description");
@@ -81,10 +82,11 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	AddTag(State_Riposting, "State.Riposting", "TODO: Add description");
 	AddTag(State_Sprinting, "State.Sprinting", "TODO: Add description");
 	AddTag(State_Stumbled, "State.Stumbled", "TODO: Add description");
-	AddTag(State_WalkingSlow, "State.WalkingSlow", "TODO: Add description");
+	AddTag(State_Swinging, "State.Swinging", "Melee swing state");
 	AddTag(State_Dead, "State.Dead", "TODO: Add description");
 	AddTag(State_Dead_Started, "State.Dead.Started", "TODO: Add description");
 	AddTag(State_Dead_Finished, "State.Dead.Finished", "TODO: Add description");
+	AddTag(State_WalkingSlow, "State.WalkingSlow", "TODO: Add description");
 
 	AddTag(Effect_BlockActivation_All, "Effect.BlockActivation.All", "TODO: Add description");
 	AddTag(Effect_BlockActivation_Aim, "Effect.BlockActivation.Aim", "TODO: Add description");
@@ -103,6 +105,8 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	AddMovementModeTag(Movement_Mode_Swimming, "Movement.Mode.Swimming", MOVE_Swimming);
 	AddMovementModeTag(Movement_Mode_Flying, "Movement.Mode.Flying", MOVE_Flying);
 	AddMovementModeTag(Movement_Mode_Custom, "Movement.Mode.Custom", MOVE_Custom);
+
+	AddTag(GameplayCue_Firearm_Shoot, "GameplayCue.Firearm.Shoot", "Complex cue which handles animations, tracers, and impacts");
 }
 
 /*void FIDGameplayTags::AddTag(FGameplayTag& OutTag, const ANSICHAR* TagName, const ANSICHAR* TagComment)

@@ -27,10 +27,16 @@ public:
 
 	UIDASC_Base();
 	
+//~ Begin Replication
+protected:
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
+
 //~ Begin Initialize
 public:
 	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
 protected:
+	virtual void OnPlayerControllerSet() override; // UAbilitySystemComponent
 	virtual void OnRegister() override; // UActorComponent
 	virtual void BeginPlay() override; // UActorComponent
 //~ End Initialize
@@ -40,10 +46,17 @@ public:
 	virtual const FTeamIdentity& GetTeamIdentity() const { return FDefaultTeamIdentity::None; }
 //~ End Team
 	
-//~ Begin Replication
+//~ Begin GameplayCue
+public:
+	
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	void ExecuteIDGameplayCue(const FGameplayTag InGameplayCueTag, const FGameplayCueParameters& InGameplayCueParameters);
+
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
-//~ End Replication
+
+	UFUNCTION(NetMulticast, Unreliable)
+	void NetMulticast_ExecuteIDGameplayCue(const FGameplayTag InGameplayCueTag, const FGameplayCueParameters& InGameplayCueParameters);
+//~ End GameplayCue
 
 //~ Begin Attributes
 public:
@@ -111,8 +124,11 @@ public:
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	float GetLastFirearmShootTime() const { return LastFirearmShootTime; }
 	
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
-	virtual void GetShootLocationAndRotation(FVector& OutLocation, FRotator& OutRotation);
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	virtual FVector GetShootLocation() const;
+	
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	virtual FRotator GetShootRotation() const;
 	
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual const FFirearmData& GetRelevantFirearmData() const { return FDefaultFirearmData::Empty; }
@@ -121,14 +137,14 @@ public:
 	virtual void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) {}
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
-	virtual void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo) {}
+	virtual void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp = true) {}
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual float GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const;
 	
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual void OnShoot();
-	
+
 	UPROPERTY(Category = "Firearm", BlueprintAssignable)
 	FDefaultEventSignature OnShootDelegate;
 
@@ -159,9 +175,6 @@ public:
 	UFUNCTION(Category = "Abilities", BlueprintCallable)
 	void GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<class UIDGA_Base*>& OutAbilityArray) const;
 	
-	UFUNCTION(Category = "Abilities", BlueprintCallable, BlueprintAuthorityOnly)
-	void InitStaticAbilities(TSubclassOf<UGameplayAbility> InAbilityPrimaryClass, TSubclassOf<UGameplayAbility> InAbilitySecondaryClass, TSubclassOf<UGameplayAbility> InAbilityReloadClass);
-
 	UFUNCTION(Category = "Abilities", BlueprintCallable)
 	void SetInputAbilities(const EIDAbilityInputID InInputID, TArray<TSubclassOf<UGameplayAbility>> InAbilityArray);
 
@@ -175,6 +188,17 @@ public:
 	bool TryRemoveAbility(const FGameplayAbilitySpecHandle& InHandle);
 
 protected:
+	void InitializeStaticAbilities();
+	
+	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
+	TSubclassOf<class UIDGA_Base> StaticAbilityPrimary;
+	
+	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
+	TSubclassOf<class UIDGA_Base> StaticAbilitySecondary;
+	
+	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
+	TSubclassOf<class UIDGA_Base> StaticAbilityReload;
+
 	FGameplayAbilitySpecHandle UsePrimaryAbilityHandle;
 	FGameplayAbilitySpecHandle UseSecondaryAbilityHandle;
 	FGameplayAbilitySpecHandle ReloadAbilityHandle;
@@ -235,13 +259,16 @@ public:
 
 protected:
 	
-	UPROPERTY()
+	UPROPERTY(Transient)
 	TObjectPtr<class AIDGameState> IDGameState;
 
-	UPROPERTY()
+	UPROPERTY(Transient)
+	TObjectPtr<APawn> OwnerPawn;
+
+	UPROPERTY(Transient)
 	TObjectPtr<AController> OwnerController;
 
-	UPROPERTY()
+	UPROPERTY(Transient)
 	TObjectPtr<class AIDPlayerController> OwnerPlayerController;
 //~ End Cached
 };

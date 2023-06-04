@@ -15,8 +15,17 @@ struct FFirearmBulletData
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = "Ammo", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
-	float Caliber = 0.9f;
+	UPROPERTY(Category = "FX", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UNiagaraSystem> TracerFX = nullptr;
+	
+	UPROPERTY(Category = "FX", EditDefaultsOnly, BlueprintReadOnly)
+	float TracerFXScale = 1.0f;
+	
+	UPROPERTY(Category = "FX", EditDefaultsOnly, BlueprintReadOnly)
+	float ImpactFXScale = 1.0f;
+
+	UPROPERTY(Category = "Trace", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
+	float HalfCaliber = 0.45f;
 };
 
 USTRUCT(BlueprintType)
@@ -27,10 +36,10 @@ struct FFirearmData : public FTableRowBase
 	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly)
 	FCharacterMontageData ShootMontageData = FCharacterMontageData();
 
-	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
-	int32 MaxMagazineAmmo = 0;
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1"))
+	int32 MaxMagazineAmmo = 1;
 	
-	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1"))
 	int32 ShootBulletCount = 1;
 	
 	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
@@ -49,7 +58,7 @@ struct FFirearmData : public FTableRowBase
 	float ShootMaxRange = 0.001f;
 	
 	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
-	float ShootCooldown = 0.001f;
+	float ShootCooldown = 1.0f;
 
 	UPROPERTY(Category = "Shoot", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float FirstDelay = 0.0f;
@@ -85,7 +94,7 @@ struct FFirearmData : public FTableRowBase
 	int32 MaxReserveAmmo = 0;
 	
 	UPROPERTY(Category = "Ammo", EditDefaultsOnly, BlueprintReadOnly)
-	FFirearmBulletData FirearmBulletData = FFirearmBulletData();
+	FFirearmBulletData BulletData = FFirearmBulletData();
 	
 	UPROPERTY(Category = "Spread", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
 	float SpreadBase = 0.0f;
@@ -102,15 +111,6 @@ struct FFirearmData : public FTableRowBase
 	UPROPERTY(Category = "Spread", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0", ForceUnits = "Degrees"))
 	float SpreadPostShootAdditive = 0.0f;
 	
-	UPROPERTY(Category = "FX", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UNiagaraSystem> TracerFX = nullptr;
-	
-	UPROPERTY(Category = "FX", EditDefaultsOnly, BlueprintReadOnly)
-	float TracerFXScale = 1.0f;
-	
-	UPROPERTY(Category = "FX", EditDefaultsOnly, BlueprintReadOnly)
-	float ImpactFXScale = 1.0f;
-
 	UPROPERTY(Category = "Aim", EditDefaultsOnly, BlueprintReadOnly)
 	bool bCanAim = false;
 	
@@ -416,7 +416,7 @@ struct FItemData : public FTableRowBase
 	TSubclassOf<class UIDWidget_ItemHint> HintWidgetClass = nullptr;
 	
 	UPROPERTY(Category = "Attachment", EditDefaultsOnly, BlueprintReadOnly)
-	FName ThirdPersonInactiveAttachmentBone = NAME_None;
+	FName ThirdPersonInactiveAttachmentPoint = NAME_None;
 	
 	UPROPERTY(Category = "Attachment", EditDefaultsOnly, BlueprintReadOnly)
 	FTransform ThirdPersonInactiveAttachmentTransform = FTransform();
@@ -434,6 +434,11 @@ struct FItemData : public FTableRowBase
 	FShoveData ShoveData = FShoveData();
 };
 
+namespace FDefaultItemData
+{
+	static const FItemData None = FItemData();
+}
+
 USTRUCT(BlueprintType)
 struct FInventoryItem
 {
@@ -448,6 +453,11 @@ struct FInventoryItem
 
 	FInventoryItem(FName InItemName = FName(), TArray<int32> InExtraData = TArray<int32>()) : ItemName(InItemName), ExtraData(InExtraData) {}
 };
+
+namespace FDefaultInventoryItem
+{
+	static const FInventoryItem None = FInventoryItem();
+}
 
 USTRUCT(BlueprintType)
 struct FItemCache
@@ -503,5 +513,5 @@ struct FInventoryData
 	int32 ActiveSlotIndex = 0;
 
 	UPROPERTY(NotReplicated)
-	FName LastActiveItemName = NAME_None;
+	FName ActiveSlotItemName = NAME_None;
 };
