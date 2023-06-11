@@ -14,7 +14,8 @@
 
 AIDGameMode_MainMenu::AIDGameMode_MainMenu()
 {
-
+	bUseSeamlessTravel = true;
+	bStartPlayersAsSpectators = true;
 }
 
 //~ Begin Initialize

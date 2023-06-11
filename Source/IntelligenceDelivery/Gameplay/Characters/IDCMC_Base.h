@@ -9,6 +9,39 @@
 
 #include "IDCMC_Base.generated.h"
 
+USTRUCT(BlueprintType)
+struct FAheadObstacleData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadWrite)
+	bool bObstacleFound = false;
+
+	UPROPERTY(BlueprintReadWrite)
+	FVector OutDirectionToObstacle = FVector::ZeroVector;
+
+	UPROPERTY(BlueprintReadWrite)
+	FVector OutClingedClawsLocation = FVector::ZeroVector;
+
+	UPROPERTY(BlueprintReadWrite)
+	FVector OutClingedCharacterLocation = FVector::ZeroVector;
+
+	UPROPERTY(BlueprintReadWrite)
+	float OutClearanceAboveObstacle = 0.0f;
+
+	UPROPERTY(BlueprintReadWrite)
+	bool bHasCloseWallOnFoundLedge = false;
+
+	UPROPERTY(BlueprintReadWrite)
+	FVector OutStandOnCharacterLocation = FVector::ZeroVector;
+
+	UPROPERTY(BlueprintReadWrite)
+	bool bLedgeDepthLessCapsuleRadius = false;
+
+	UPROPERTY(BlueprintReadWrite)
+	float OutClingedCharacterToGroundDistance = 0.0f;
+};
+
 /**
  * 
  */
@@ -118,6 +151,15 @@ public:
 	
 	UFUNCTION(Category = "Cling", BlueprintCallable)
 	bool IsClinging() const;
+	
+	UFUNCTION(Category = "Cling", BlueprintCallable)
+	bool CanCling(FAheadObstacleData& OutAheadObstacleData, float InCharacterToClingedClawsHeight = 120.0f, float InMaxDistanceToBringOnPlace = 200.0f);
+
+	UFUNCTION(Category = "Cling", BlueprintCallable)
+	bool CanClimb(FAheadObstacleData& OutAheadObstacleData, bool& bNeedCrouchAfterCling, float InCharacterToClingedClawsHeight = 120.0f, float InMaxDistanceToBringOnPlace = 200.0f);
+
+	//UFUNCTION(BlueprintCallable)
+	//bool CanClimbOver(FAheadObstacleData& OutAheadObstacleData, float InCharacterToClingedClawsHeight = 120.0f);
 
 	UPROPERTY(Category = "Cling", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ForceUnits = "cm/s"))
 	float ClingedMovementHorizontalSpeed; // Units/sec
@@ -127,7 +169,17 @@ public:
 	
 	virtual void SetClingInput(float InForwardValue, float InRightValue);
 protected:
+	// @return true, if found obstacle close ahead
+	// @return false, if haven't obstacle close ahead
+	UFUNCTION()
+	bool GetAheadObstacleData(FAheadObstacleData& OutAheadObstacleData, float InCharacterToClingedClawsHeight);
+
 	virtual void ProcessCling(float InDeltaTime);
+
+#if WITH_EDITORONLY_DATA
+	UPROPERTY(Category = "Cling", EditDefaultsOnly)
+	bool bDrawClingDebug;
+#endif // WITH_EDITORONLY_DATA
 
 	float ClingInputForwardValue;
 	float ClingInputRightValue;

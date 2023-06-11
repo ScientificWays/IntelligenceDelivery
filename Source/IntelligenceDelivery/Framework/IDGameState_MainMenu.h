@@ -44,19 +44,19 @@ public:
 	UFUNCTION(Category = "Lobby", BlueprintCallable)
 	bool LobbyGameModeHasTeamData(const FName& InTeamName) const;
 	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
 	const TArray<FLobbyTeamData>& GetLobbyTeamDataArray() const;
 	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
 	const TArray<FLobbyTeamSlotData>& GetLobbyTeamSlotDataArray() const { return LobbyTeamSlotDataArray; }
 	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
 	TArray<FLobbyTeamSlotData>& GetLobbyTeamSlotDataArrayEditable() { return LobbyTeamSlotDataArray; }
 	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (GetByRef, AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	const FLobbyTeamData& GetLobbyTeamData(const FName& InTeamName) const;
 
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (GetByRef, AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	const FLobbyTeamSlotData& GetLobbyTeamSlotData(const FName& InTeamName) const;
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
@@ -127,10 +127,10 @@ protected:
 //~ Begin Settings
 public:
 	
-	UFUNCTION(Category = "Settings", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Settings", BlueprintCallable)
 	const FIDGameSettings& GetGameSettings() const { return GameSettings; }
 	
-	UFUNCTION(Category = "Settings", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Settings", BlueprintCallable)
 	const FIDSessionSettings& GetSessionSettings() const { return SessionSettings; }
 	
 	UFUNCTION(Category = "Settings", BlueprintCallable)
@@ -189,7 +189,7 @@ public:
 	void ReloadAddonsFinish(const bool bSuccess);
 	
 	UFUNCTION(Category = "Addons", BlueprintCallable, meta = (AutoCreateRefTerm = "InPrimaryAssetType"))
-	void StartPrimaryAssetLoad(const FPrimaryAssetType& InPrimaryAssetType);
+	void StartPrimaryAssetTypeLoad(const FPrimaryAssetType& InPrimaryAssetType);
 	
 	UFUNCTION(Category = "Addons", BlueprintImplementableEvent, meta = (AutoCreateRefTerm = "InPrimaryAssetType", DisplayName = "OnAssetTypeLoadStart"))
 	void K2_OnAssetTypeLoadStart(const FPrimaryAssetType& InPrimaryAssetType);
@@ -210,7 +210,7 @@ public:
 	FAddonsLoadFinishSignature OnAddonsLoadFinishDelegate;
 
 protected:
-	void OnPrimaryAssetLoadFinish(const FPrimaryAssetType& InPrimaryAssetType);
+	void OnPrimaryAssetTypeLoadFinish(const FPrimaryAssetType& InPrimaryAssetType);
 //~ End Addons
 
 //~ Begin Cached

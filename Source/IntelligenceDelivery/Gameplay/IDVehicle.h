@@ -15,10 +15,10 @@ struct FVehicleSeatData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Seat, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = Seat, BlueprintReadOnly, EditDefaultsOnly)
 	FName AttachmentSocket;
 
-	UPROPERTY(Category = Seat, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = Seat, BlueprintReadOnly, EditDefaultsOnly)
 	FName LeaveTeleportSocket;
 };
 
@@ -89,18 +89,18 @@ public:
 	UFUNCTION(Category = "Seats", BlueprintCallable)
 	FTransform GetDriverAttachmentTransform() const;
 	
-	UFUNCTION(Category = "Seats", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Seats", BlueprintCallable)
 	const FVehicleSeatData& GetDriverSeatData() const { return DriverSeatData; }
 	
-	UFUNCTION(Category = "Seats", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Seats", BlueprintCallable)
 	const FVehicleSeatData& GetPassengerSeatData(int32 InIndex) const { return PassengerSeatDataArray[InIndex]; }
 
 protected:
 
-	UPROPERTY(Category = "Seats", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Seats", BlueprintReadOnly, EditDefaultsOnly)
 	FVehicleSeatData DriverSeatData;
 
-	UPROPERTY(Category = "Seats", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Seats", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<FVehicleSeatData> PassengerSeatDataArray;
 //~ End Seats
 

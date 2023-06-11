@@ -10,7 +10,7 @@
 
 /**
 *	Base class for mapping actors
-*	Allows integration with common mapping actor features such as searching, filtering
+*	Allows integration with common mapping actor features such as searching, filtering using UMappingFunctionLibrary
 */
 UCLASS(Abstract)
 class INTELLIGENCEDELIVERY_API AMappingActor_Base : public AActor
@@ -20,6 +20,13 @@ class INTELLIGENCEDELIVERY_API AMappingActor_Base : public AActor
 public:	
 
 	AMappingActor_Base(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
+
+//~ Begin Editor
+#if WITH_EDITOR
+protected:
+	virtual void EditorReplacedActor(AActor* InOldActor) override; // AActor
+#endif // WITH_EDITOR	
+//~ End Editor
 
 //~ Begin Initialize
 protected:
@@ -53,7 +60,7 @@ public:
 protected:
 	virtual void OnEnable() { bEnabled = true; }
 	virtual void OnDisable() { bEnabled = false; }
-
+	
 #if WITH_EDITORONLY_DATA
 	UPROPERTY(Category = "Common", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UBillboardComponent> BillboardComponent;

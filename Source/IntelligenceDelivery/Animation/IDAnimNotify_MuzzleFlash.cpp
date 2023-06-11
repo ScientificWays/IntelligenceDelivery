@@ -8,7 +8,9 @@ UIDAnimNotify_MuzzleFlash::UIDAnimNotify_MuzzleFlash()
 	VolumeMultiplier = 1.0f;
 	PitchMultiplier = 1.0f;
 	bFollowOwner = true;
+#if WITH_EDITORONLY_DATA
 	bPreviewIgnoreAttenuation = false;
+#endif
 //~ End Sound
 
 //~ Begin Particles

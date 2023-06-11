@@ -19,25 +19,26 @@ class INTELLIGENCEDELIVERY_API ASquadHint_Defence : public AMappingActor_Base
 public:	
 
 	ASquadHint_Defence();
+	
+//~ Begin Editor
+#if WITH_EDITOR
+protected:
+	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+	virtual void EditorReplacedActor(AActor* InOldActor) override; // AActor
+#endif // WITH_EDITOR
+//~ End Editor
 
 //~ Begin Initialize
 protected:
 	void PostInitializeComponents() override; // AActor
 //~ End Initialize
 	
-//~ Begin Editor
-#if WITH_EDITOR
-protected:
-	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
-#endif // WITH_EDITOR
-//~ End Editor
-
 //~ Begin Tick
 protected:
 	virtual void Tick(float InDeltaTime) override; // AActor
 //~ End Tick
 
-//~ Begin Settings
+//~ Begin Properties
 public:
 
 	UFUNCTION()
@@ -48,29 +49,28 @@ public:
 
 protected:
 	
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	UPROPERTY(Category = "Properties", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ClampMax = "100.0"))
 	float PercentageMin;
 	
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	UPROPERTY(Category = "Properties", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ClampMax = "100.0"))
 	float PercentageMax;
 	
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Properties", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
 	float DefenceDesiredRadius;
 	
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Properties", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
 	float DefenceRequiredRadius;
 
 	// Recommended: (DefenceDesiredRadius / 130.0) or less
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0"))
+	UPROPERTY(Category = "Properties", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0"))
 	int32 MaxDefenderPawnNum;
-//~ End Settings
+//~ End Properties
 
 //~ Start State
 public:
 
 	UFUNCTION(BlueprintCallable)
 	bool IsRelevant(float InPercentageToCheck) { return PercentageMin <= InPercentageToCheck && InPercentageToCheck <= PercentageMax; }
-
 //~ End State
 
 //~ Begin Defenders
@@ -102,6 +102,5 @@ protected:
 
 	UPROPERTY()
 	TArray<APawn*> DefenderPawnArray;
-
 //~ End Defenders
 };

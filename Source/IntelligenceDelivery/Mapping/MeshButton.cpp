@@ -10,13 +10,10 @@ AMeshButton::AMeshButton()
 {
 	SetHidden(false);
 
-	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
-	RootComponent->Mobility = EComponentMobility::Movable;
-
 	StaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMeshComponent"));
-	StaticMeshComponent->SetupAttachment(RootComponent);
 	StaticMeshComponent->Mobility = EComponentMobility::Movable;
 	StaticMeshComponent->SetCanEverAffectNavigation(false);
+	StaticMeshComponent->SetupAttachment(RootComponent);
 
 	bReplicates = true;
 	NetUpdateFrequency = 10.0f;

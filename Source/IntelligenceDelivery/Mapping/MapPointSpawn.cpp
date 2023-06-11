@@ -4,7 +4,7 @@
 
 #include "Framework/FrameworkFunctionLibrary.h"
 
-AMapPointSpawn::AMapPointSpawn()
+AMapPointSpawn::AMapPointSpawn(const FObjectInitializer& InObjectInitializer)
 {
 #if WITH_EDITORONLY_DATA
 	if (!IsRunningCommandlet() && BillboardComponent != nullptr)
@@ -16,9 +16,25 @@ AMapPointSpawn::AMapPointSpawn()
 #endif // WITH_EDITORONLY_DATA
 }
 
-void AMapPointSpawn::PostInitializeComponents()
+//~ Begin Editor
+#if WITH_EDITOR
+void AMapPointSpawn::EditorReplacedActor(AActor* InOldActor) // AActor
+{
+	Super::EditorReplacedActor(InOldActor);
+	
+	if (AMapPointSpawn* OldMapPointSpawn = Cast<AMapPointSpawn>(InOldActor))
+	{
+		TeamSet = OldMapPointSpawn->TeamSet;
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
+
+//~ Begin Initialize
+void AMapPointSpawn::PostInitializeComponents() // AActor
 {
 	Super::PostInitializeComponents();
 
 	UFrameworkFunctionLibrary::SpawnActorArray.Add(this);
 }
+//~ End Initialize

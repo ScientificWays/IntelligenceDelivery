@@ -234,7 +234,7 @@ TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByTeam(const TArra
 //~ End Characters
 
 //~ Begin Items
-AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWorldContextObject, const FTransform& InTransform, const FInventoryItem& InItem, const bool bSimulatePhysics, const bool bUnlimitedPickup)
+AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWorldContextObject, const FInventoryItem& InItem, const FTransform& InTransform,  const bool bSimulatePhysics, const bool bUnlimitedPickup, AIDCharacter_Base* InInstigator, float InInstigatorDropImpulseMul)
 {
 	UWorld* World = InWorldContextObject->GetWorld();
 	check(World);
@@ -248,15 +248,14 @@ AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWorldContextObject
 	if (ItemData == nullptr)
 	{
 		UE_LOG(LogGameplay, Error, TEXT("UGameplayFunctionLibrary::SpawnItem() Trying to spawn invalid item!"), *InItem.ItemName.ToString());
-
 		return nullptr;
 	}
-	AIDItem* SpawnedItem = World->SpawnActorDeferred<AIDItem>(IDGameState->GetClassData().ItemClass, InTransform);
+	AIDItem* SpawnedItem = World->SpawnActorDeferred<AIDItem>(IDGameState->GetClassData().ItemClass, InTransform, nullptr, InInstigator, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
 	SpawnedItem->GetItemMeshComponent()->BodyInstance.bSimulatePhysics = bSimulatePhysics;
 	SpawnedItem->SetUnlimitedPickup(bUnlimitedPickup);
+	SpawnedItem->SetInstigatorDropImpulseMul(InInstigatorDropImpulseMul);
 	SpawnedItem->SetItem(InItem);
-	SpawnedItem->FinishSpawning(InTransform, true);
-
+	SpawnedItem->FinishSpawning(FTransform(), true);
 	return SpawnedItem;
 }
 
@@ -523,24 +522,31 @@ void UGameplayFunctionLibrary::CreateWorldFX(const UObject* InWorldContextObject
 	}
 }
 
-void UGameplayFunctionLibrary::CreateExplosionImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TArray<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypes, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
+void UGameplayFunctionLibrary::CreateExplosion(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX)
+{
+	check(InWorldContextObject);
+
+	CreateWorldFX(InWorldContextObject, InLocation, InExplosionFX);
+	CreateExplosionImpactOnly(InWorldContextObject, InLocation, InRadius, InAffectedObjectTypeSet, InActorsToIgnoreSet, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
+}
+
+void UGameplayFunctionLibrary::CreateExplosionImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
 {
 	check(InWorldContextObject);
 
 	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
 	{
 		check(IDGameState->HasAuthority());
-		IDGameState->CreateExplosionImpactOnly(InLocation, InRadius, InAffectedObjectTypes, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
+		IDGameState->CreateExplosionImpactOnly(InLocation, InRadius, InAffectedObjectTypeSet, InActorsToIgnoreSet, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
 	}
 }
 
-void UGameplayFunctionLibrary::CreateExplosion(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TArray<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypes, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX)
+void UGameplayFunctionLibrary::CreateFlash(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX)
 {
 	check(InWorldContextObject);
 
 	CreateWorldFX(InWorldContextObject, InLocation, InExplosionFX);
-
-	CreateExplosionImpactOnly(InWorldContextObject, InLocation, InRadius, InAffectedObjectTypes, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
+	CreateFlashImpactOnly(InWorldContextObject, InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
 }
 
 void UGameplayFunctionLibrary::CreateFlashImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration)
@@ -551,15 +557,6 @@ void UGameplayFunctionLibrary::CreateFlashImpactOnly(const UObject* InWorldConte
 	{
 		IDGameState->CreateFlashImpactOnly(InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
 	}
-}
-
-void UGameplayFunctionLibrary::CreateFlash(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX)
-{
-	check(InWorldContextObject);
-
-	CreateWorldFX(InWorldContextObject, InLocation, InExplosionFX);
-
-	CreateFlashImpactOnly(InWorldContextObject, InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
 }
 //~ End Effects
 
@@ -732,10 +729,13 @@ float UGameplayFunctionLibrary::GetCharacterFirearmSpread(const UIDASC_Character
 
 float UGameplayFunctionLibrary::GetCharacterFirearmLastTimeShootSpreadAdditive(const UIDASC_Character* InCharacterASC, const FFirearmData& InFirearmData)
 {
+	if (InCharacterASC == nullptr)
+	{
+		return 0.0f;
+	}
 	float LastFirearmShootTime = InCharacterASC->GetLastFirearmShootTime();
 
 	UWorld* World = InCharacterASC->GetWorld();
-
 	check(World);
 
 	float LastFirearmShootTimePassed = World->GetTimeSeconds() - LastFirearmShootTime;
@@ -1285,7 +1285,7 @@ void UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(APlayerCont
 	}
 }*/
 
-void UGameplayFunctionLibrary::GetActionMappedKeyDisplayName(APlayerController* InPlayerController, const UInputAction* InInputAction, FText& OutDisplayName)
+void UGameplayFunctionLibrary::GetActionMappedKeyDisplayName(APlayerController* InPlayerController, const UInputAction* InInputAction, const bool bLongDisplayName, FText& OutDisplayName)
 {
 	if (InPlayerController == nullptr)
 	{
@@ -1299,7 +1299,7 @@ void UGameplayFunctionLibrary::GetActionMappedKeyDisplayName(APlayerController* 
 
 			if (MappedKeys.Num() > 0)
 			{
-				OutDisplayName = MappedKeys[0].GetDisplayName();
+				OutDisplayName = MappedKeys[0].GetDisplayName(bLongDisplayName);
 			}
 		}
 	}

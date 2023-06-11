@@ -28,15 +28,6 @@ ASquadHint_Defence::ASquadHint_Defence()
 	MaxDefenderPawnNum = 2;
 }
 
-//~ Begin Initialize
-void ASquadHint_Defence::PostInitializeComponents()
-{
-	Super::PostInitializeComponents();
-
-
-}
-//~ End Initialize
-
 //~ Begin Editor
 #if WITH_EDITOR
 void ASquadHint_Defence::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
@@ -77,8 +68,31 @@ void ASquadHint_Defence::PostEditChangeProperty(FPropertyChangedEvent& InPropert
 		}
 	}
 }
+
+void ASquadHint_Defence::EditorReplacedActor(AActor* InOldActor) // AActor
+{
+	Super::EditorReplacedActor(InOldActor);
+
+	if (ASquadHint_Defence* OldDefenceSquadHint = Cast<ASquadHint_Defence>(InOldActor))
+	{
+		PercentageMin = OldDefenceSquadHint->PercentageMin;
+		PercentageMax = OldDefenceSquadHint->PercentageMax;
+		DefenceDesiredRadius = OldDefenceSquadHint->DefenceDesiredRadius;
+		DefenceRequiredRadius = OldDefenceSquadHint->DefenceRequiredRadius;
+		MaxDefenderPawnNum = OldDefenceSquadHint->MaxDefenderPawnNum;
+	}
+}
 #endif // WITH_EDITOR
 //~ End Editor
+
+//~ Begin Initialize
+void ASquadHint_Defence::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+
+}
+//~ End Initialize
 
 //~ Begin Tick
 void ASquadHint_Defence::Tick(float InDeltaTime)

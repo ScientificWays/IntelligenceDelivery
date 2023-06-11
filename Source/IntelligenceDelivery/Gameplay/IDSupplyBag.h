@@ -13,7 +13,7 @@ struct FSupplyBagStateData
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = "Mesh", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<TObjectPtr<UStaticMesh>> MeshArray;
 };
 
@@ -73,7 +73,7 @@ protected:
 	UFUNCTION(Category = "Charges", BlueprintImplementableEvent, meta = (DisplayName = "OnChargesExpired"))
 	void K2_OnChargesExpired();
 
-	UPROPERTY(Category = "Charges", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Charges", BlueprintReadOnly, EditDefaultsOnly)
 	TMap<int32, FSupplyBagStateData> StateDataForChargesNumMap;
 	
 	UPROPERTY(Category = "Charges", BlueprintReadOnly, EditAnywhere, meta = (ClampMin = "0"))
@@ -96,7 +96,7 @@ protected:
 	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 	
-	UPROPERTY(Category = "Interact", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", BlueprintReadOnly, EditDefaultsOnly)
 	float InteractDelay;
 //~ End Interact
 

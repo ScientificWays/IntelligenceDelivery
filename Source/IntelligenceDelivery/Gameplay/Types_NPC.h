@@ -13,9 +13,9 @@ struct FNPCTypeData : public FTableRowBase
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = "Appearance", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
+	UPROPERTY(Category = "Appearance", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "!bInventoryBased"))
 	FThirdPersonStaticAnimationData ThirdPersonCharacterStaticAnimationData = FThirdPersonStaticAnimationData();
 
-	UPROPERTY(Category = "Appearance", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Appearance", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UAnimInstance> DeathAnimClass = nullptr;
 };

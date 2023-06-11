@@ -2,7 +2,11 @@
 
 #include "Framework/IDGameUserSettings.h"
 
+#include "AudioDevice.h"
+
 #include "Framework/Types_Framework.h"
+
+DEFINE_LOG_CATEGORY(LogIDGameUserSettings);
 
 UIDGameUserSettings::UIDGameUserSettings()
 {
@@ -65,16 +69,26 @@ void UIDGameUserSettings::ApplyNonResolutionSettings()
 {
 	Super::ApplyNonResolutionSettings();
 
-	ApplyAudioSettings();
+	//ApplyAudioSettings(UGameInstanceSubsystem::GetGameInstance());
 }
 
-void UIDGameUserSettings::ApplyAudioSettings()
+void UIDGameUserSettings::ApplyAudioSettings(const UObject* InWorldContextObject)
 {
-	UGameplayStatics::SetSoundMixClassOverride(this, MasterSoundMix, MasterSoundClass, MasterVolume, 1.0f, 1.0f, false);
-	UGameplayStatics::SetSoundMixClassOverride(this, MasterSoundMix, GameSoundClass, GameVolume, 1.0f, 1.0f, false);
-	UGameplayStatics::SetSoundMixClassOverride(this, MasterSoundMix, MusicSoundClass, MusicVolume, 1.0f, 1.0f, false);
-	UGameplayStatics::SetSoundMixClassOverride(this, MasterSoundMix, UISoundClass, UIVolume, 1.0f, 1.0f, false);
-	UGameplayStatics::SetSoundMixClassOverride(this, MasterSoundMix, MediaSoundClass, MediaVolume, 1.0f, 1.0f, false);
+	UWorld* World = GEngine->GetWorldFromContextObject(InWorldContextObject, EGetWorldErrorMode::LogAndReturnNull);
+
+	if (World == nullptr)
+	{
+		UE_LOG(LogIDGameUserSettings, Error, TEXT("UIDGameUserSettings::ApplyAudioSettings() World == nullptr"));
+		return;
+	}
+	if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
+	{
+		AudioDevice->SetSoundMixClassOverride(MasterSoundMix, MasterSoundClass, MasterVolume, 1.0f, 1.0f, false);
+		AudioDevice->SetSoundMixClassOverride(MasterSoundMix, GameSoundClass, GameVolume, 1.0f, 1.0f, false);
+		AudioDevice->SetSoundMixClassOverride(MasterSoundMix, MusicSoundClass, MusicVolume, 1.0f, 1.0f, false);
+		AudioDevice->SetSoundMixClassOverride(MasterSoundMix, UISoundClass, UIVolume, 1.0f, 1.0f, false);
+		AudioDevice->SetSoundMixClassOverride(MasterSoundMix, MediaSoundClass, MediaVolume, 1.0f, 1.0f, false);
+	}
 }
 
 void UIDGameUserSettings::TrySetFromName(const FName& InSetting, const FString& InValue)

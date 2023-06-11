@@ -2,6 +2,8 @@
 
 #include "Widgets/IDWidgetSubsystem.h"
 
+#define BROADCAST_CHECKED(InDelegate, ...) if (ShouldNotify()) { Get()->InDelegate.Broadcast(__VA_ARGS__); }
+
 //~ Begin General
 UIDWidgetSubsystem* UIDWidgetSubsystem::CachedIDWidgetSubsystem = nullptr;
 
@@ -21,6 +23,7 @@ void UIDWidgetSubsystem::Initialize(FSubsystemCollectionBase& InCollection) // U
 	Super::Initialize(InCollection);
 
 	CachedIDWidgetSubsystem = this;
+	ViewportResizedEventHandle = FViewport::ViewportResizedEvent.AddUObject(this, &UIDWidgetSubsystem::OnViewportResizedEvent);
 }
 
 void UIDWidgetSubsystem::Deinitialize() // USubsystem
@@ -28,6 +31,7 @@ void UIDWidgetSubsystem::Deinitialize() // USubsystem
 	Super::Deinitialize();
 
 	CachedIDWidgetSubsystem = nullptr;
+	FViewport::ViewportResizedEvent.Remove(ViewportResizedEventHandle);
 }
 
 bool UIDWidgetSubsystem::ShouldNotify()
@@ -36,94 +40,76 @@ bool UIDWidgetSubsystem::ShouldNotify()
 }
 //~ End General
 
+void UIDWidgetSubsystem::OnViewportResizedEvent(FViewport* InViewportPtr, uint32 InIndex)
+{
+	BROADCAST_CHECKED(OnAnyViewportSizeChanged);
+}
+
 //~ Begin Players
 void UIDWidgetSubsystem::NotifyPlayerStateArrayChanged()
 {
-	if (ShouldNotify())
-	{
-		Get()->OnPlayerStateArrayChanged.Broadcast();
-	}
+	BROADCAST_CHECKED(OnPlayerStateArrayChanged);
 }
 
 void UIDWidgetSubsystem::NotifyPlayerInfoChanged(AIDPlayerState* InTargetPlayerState)
 {
-	if (ShouldNotify())
-	{
-		Get()->OnPlayerInfoChanged.Broadcast(InTargetPlayerState);
-	}
+	BROADCAST_CHECKED(OnPlayerInfoChanged, InTargetPlayerState);
 }
 //~ End Players
 
 //~ Begin Inventory
 void UIDWidgetSubsystem::NotifyLocalInventoryChanged(int32 InTargetSlotIndex)
 {
-	if (ShouldNotify())
-	{
-		Get()->OnLocalInventoryChanged.Broadcast(InTargetSlotIndex);
-	}
+	BROADCAST_CHECKED(OnLocalInventoryChanged, InTargetSlotIndex);
 }
 
 void UIDWidgetSubsystem::NotifyLocalActiveItemInfoChanged()
 {
-	if (ShouldNotify())
-	{
-		Get()->OnLocalActiveItemInfoChanged.Broadcast();
-	}
+	BROADCAST_CHECKED(OnLocalActiveItemInfoChanged);
 }
 
 void UIDWidgetSubsystem::NotifyCharacterRelevantItemArrayChanged(AIDCharacter_Base* InCharacter)
 {
-	if (ShouldNotify())
-	{
-		Get()->OnCharacterRelevantItemArrayChanged.Broadcast(InCharacter);
-	}
+	BROADCAST_CHECKED(OnCharacterRelevantItemArrayChanged, InCharacter);
 }
 //~ End Inventory
 
 //~ Begin Interact
 void UIDWidgetSubsystem::NotifyLocalInteractDataChanged(const FInteractData& InInteractData)
 {
-	if (ShouldNotify())
-	{
-		Get()->OnLocalInteractDataChanged.Broadcast(InInteractData);
-	}
+	BROADCAST_CHECKED(OnLocalInteractDataChanged, InInteractData);
 }
 //~ End Interact
+
+//~ Begin Firearm
+void UIDWidgetSubsystem::NotifyLocalFirearmShoot()
+{
+	BROADCAST_CHECKED(OnLocalFirearmShoot);
+}
+//~ End Firearm
 
 //~ Begin ClassSelect
 void UIDWidgetSubsystem::NotifyLocalClassSelectArrayChanged()
 {
-	if (ShouldNotify())
-	{
-		Get()->OnLocalClassSelectArrayChanged.Broadcast();
-	}
+	BROADCAST_CHECKED(OnLocalClassSelectArrayChanged);
 }
 //~ End ClassSelect
 
-//~ Begin ClassSelect
-void UIDWidgetSubsystem::NotifyLocalCooldownInfoChanged()
+//~ Begin Cooldown
+void UIDWidgetSubsystem::NotifyAbilityCooldownInfoChanged(UIDGA_Base* InAbility)
 {
-	if (ShouldNotify())
-	{
-		Get()->OnLocalCooldownInfoChanged.Broadcast();
-	}
+	BROADCAST_CHECKED(OnAbilityCooldownInfoChanged, InAbility);
 }
-//~ End ClassSelect
+//~ End Cooldown
 
 //~ Begin GhostMode
 void UIDWidgetSubsystem::NotifyLocalGhostModeChanged()
 {
-	if (ShouldNotify())
-	{
-		Get()->OnLocalGhostModeChanged.Broadcast();
-	}
+	BROADCAST_CHECKED(OnLocalGhostModeChanged);
 }
 
 void UIDWidgetSubsystem::NotifyLocalCanLeaveGhostModeChanged()
 {
-	if (ShouldNotify())
-	{
-		Get()->OnLocalCanLeaveGhostModeChanged.Broadcast();
-	}
+	BROADCAST_CHECKED(OnLocalCanLeaveGhostModeChanged);
 }
 //~ End GhostMode

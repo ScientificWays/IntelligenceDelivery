@@ -13,12 +13,11 @@ AInteractMultiStage::AInteractMultiStage(const FObjectInitializer& InObjectIniti
 	bReplicates = true;
 	NetUpdateFrequency = 1.0f;
 
-	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
 	RootComponent->Mobility = EComponentMobility::Movable;
 
 	StaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMeshComponent"));
-	StaticMeshComponent->SetupAttachment(RootComponent);
 	StaticMeshComponent->Mobility = EComponentMobility::Movable;
+	StaticMeshComponent->SetupAttachment(RootComponent);
 
 	InteractSubTaskNum = 4;
 	InteractSubTaskDuration = 5.0f;

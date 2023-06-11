@@ -36,7 +36,7 @@ AIDGameMode::AIDGameMode()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
-	bNetLoadOnClient = false;
+	bUseSeamlessTravel = true;
 	bPauseable = true;
 	bStartPlayersAsSpectators = false;
 
@@ -190,11 +190,11 @@ bool AIDGameMode::TryStartGame()
 {
 	if (HasMatchStarted())
 	{
-		UE_LOG(LogServer, Warning, TEXT("TryStartGame() failed because game has already started"));
+		UE_LOG(LogGameMode, Warning, TEXT("TryStartGame() failed because game has already started"));
 
 		return false;
 	}
-	UE_LOG(LogServer, Log, TEXT("TryStartGame() game starts..."));
+	UE_LOG(LogGameMode, Log, TEXT("TryStartGame() game starts..."));
 
 	Super::StartPlay();
 
@@ -213,11 +213,10 @@ bool AIDGameMode::TryEndGame()
 {
 	if (HasMatchEnded())
 	{
-		UE_LOG(LogServer, Warning, TEXT("TryEndGame() failed because game has already ended"));
+		UE_LOG(LogGameMode, Warning, TEXT("TryEndGame() failed because game has already ended"));
 		return false;
 	}
 	IDGameState->HandleEndGame();
-
 	return true;
 }
 //~ End Initialize
@@ -260,9 +259,7 @@ bool AIDGameMode::TryRespawnPlayer(AController* InController)
 			if (PlayerCanRestart(Cast<APlayerController>(InController)))
 			{
 				InController->UnPossess();
-
 				RestartPlayer(InController);
-
 				return true;
 			}
 			break;
@@ -274,11 +271,8 @@ bool AIDGameMode::TryRespawnPlayer(AController* InController)
 				if (AActor* StartSpot = FindPlayerStart(InController))
 				{
 					FVector StartLocation = StartSpot->GetActorLocation();
-
 					FRotator SpawnRotation = StartSpot->GetActorRotation();
-
 					PlayerPawn->SetActorLocationAndRotation(StartLocation, SpawnRotation, false, nullptr, ETeleportType::ResetPhysics);
-
 					return true;
 				}
 			}
@@ -294,7 +288,7 @@ bool AIDGameMode::TryRespawnPlayer(AController* InController)
 
 void AIDGameMode::TryRespawnAllPlayerCharacters(const bool bDeadOnly)
 {
-	UE_LOG(LogServer, Log, TEXT("TryRespawnAllPlayerCharacters()"));
+	UE_LOG(LogGameMode, Log, TEXT("TryRespawnAllPlayerCharacters()"));
 
 	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
 	{
@@ -308,7 +302,7 @@ void AIDGameMode::TryRespawnAllPlayerCharacters(const bool bDeadOnly)
 
 void AIDGameMode::RespawnTeamPlayerCharacters(const FName& InTeamName, const bool bDeadOnly)
 {
-	UE_LOG(LogServer, Log, TEXT("RespawnTeamPlayerCharacters() %s"), *InTeamName.ToString());
+	UE_LOG(LogGameMode, Log, TEXT("AIDGameMode::RespawnTeamPlayerCharacters() Team: %s"), *InTeamName.ToString());
 
 	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
 	{
@@ -352,7 +346,7 @@ void AIDGameMode::RespawnTeamUniqueSlotPlayerCharacters(const FName& InTeamName,
 			}
 			else
 			{
-				UE_LOG(LogServer, Error, TEXT("RespawnTeamUniqueSlotPlayerCharacters() UniqueSlot.PlayerCharacterClass was nullptr for team %s index %i!"), *InTeamName.ToString(), SampleIndex);
+				UE_LOG(LogGameMode, Error, TEXT("RespawnTeamUniqueSlotPlayerCharacters() UniqueSlot.PlayerCharacterClass was nullptr for team %s index %i!"), *InTeamName.ToString(), SampleIndex);
 			}
 		}
 	}
@@ -362,7 +356,7 @@ APlayerCharacter* AIDGameMode::K2_SpawnNewPlayerCharacter(const TSubclassOf<APla
 {
 	if (bDisableBlueprintCharacterSpawn_PlayerCharacters)
 	{
-		UE_LOG(LogServer, Log, TEXT("K2_SpawnNewPlayerCharacter() suppressed (bDisableBlueprintCharacterSpawn_PlayerCharacters == true)"));
+		UE_LOG(LogGameMode, Log, TEXT("AIDGameMode::K2_SpawnNewPlayerCharacter() suppressed (bDisableBlueprintCharacterSpawn_PlayerCharacters == true)"));
 
 		return nullptr;
 	}
@@ -386,6 +380,8 @@ APlayerCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlayer
 	BotPlayerState->SetPlayerName(InOverrideBotName.IsEmpty() ? NewCharacter->GetCharacterBotName() : InOverrideBotName);
 	BotPlayerState->SetTeamIdentity(InTeamIdentity);
 
+	UE_LOG(LogGameMode, Log, TEXT("AIDGameMode::SpawnNewPlayerCharacter() Spawned new player character %s for team %s (UniqueSlotIndex: %i)"), *NewCharacter->GetName(), *InTeamIdentity.TeamName.ToString(), InTeamIdentity.UniqueSlotIndex);
+
 	if (InTeamIdentity.UniqueSlotIndex != INDEX_NONE)
 	{
 		FUniqueSlot& UniqueSlot = IDGameState->GetTeamUniqueSlotEditable(InTeamIdentity);
@@ -407,37 +403,31 @@ APlayerCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlayer
 		UniqueSlot.BotPlayerState = BotPlayerState;
 	}
 	FVector StartLocation = FVector::ZeroVector;
-
 	FRotator StartRotation = FRotator::ZeroRotator;
 
 	if (bOverrideTransform)
 	{
 		StartLocation = InOverrideLocation;
-
 		StartRotation = InOverrideRotation;
+		UE_LOG(LogGameMode, Log, TEXT("AIDGameMode::SpawnNewPlayerCharacter() Using override location and rotation for new player character %s - %s %s"), *NewCharacter->GetName(), *StartLocation.ToString(), *StartRotation.ToString());
 	}
 	else
 	{
 		AActor* StartSpot = FindPlayerStart(BotController);
-
 		StartLocation = StartSpot->GetActorLocation();
-
 		StartLocation.Z += NewCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-
 		StartRotation = FRotator(0.0f, StartSpot->GetActorRotation().Yaw, 0.0f);
+		UE_LOG(LogGameMode, Log, TEXT("AIDGameMode::SpawnNewPlayerCharacter() Found StartSpot %s for new player character %s. Final start location and rotation - %s %s"), *StartSpot->GetName(), *NewCharacter->GetName(), *StartLocation.ToString(), *StartRotation.ToString());
 	}
-	BotController->SetControlRotation(StartRotation);
-
 	NewCharacter->SetActorLocationAndRotation(StartLocation, StartRotation, false, nullptr, ETeleportType::ResetPhysics);
+	BotController->SetControlRotation(StartRotation);
 
 	if (IDLevelScriptActor)
 	{
 		IDLevelScriptActor->K2_OnPlayerCharacterSpawn(NewCharacter);
 	}
 	K2_OnPlayerCharacterSpawn(NewCharacter);
-
 	K2_PlayerInitializeInventory(NewCharacter);
-
 	return NewCharacter;
 }
 
@@ -462,24 +452,26 @@ void AIDGameMode::HandleStartingNewPlayer_Implementation(APlayerController* InPl
 bool AIDGameMode::MustSpectate_Implementation(APlayerController* InPlayerController) const // AGameModeBase
 {
 	AIDPlayerState* IDPlayerState = Cast<AIDPlayerState>(InPlayerController->PlayerState);
-
 	FTeamIdentity TeamIdentity = IDPlayerState->GetTeamIdentity();
-
 	return TeamIdentity.TeamName == FDefaultTeams::Spectators;
 }
 
 bool AIDGameMode::PlayerCanRestart_Implementation(APlayerController* InPlayerController) // AGameModeBase
 {
-	if (bDelayedGameStart && !HasMatchStarted())
+	if ((bDelayedGameStart && !HasGameStarted()) || HasGameEnded())
 	{
 		return false;
 	}
-	// Check kill pending and ask player controller
+	// Check for pending to kill and ask the player controller
 	return Super::PlayerCanRestart_Implementation(InPlayerController);
 }
 
 void AIDGameMode::RestartPlayer(AController* InController) // AGameModeBase
 {
+	if (InController == nullptr || InController->IsPendingKillPending())
+	{
+		return;
+	}
 	if (AIDPlayerController* PlayerController = Cast<AIDPlayerController>(InController))
 	{
 		const FTeamIdentity& TeamIdentity = PlayerController->GetTeamIdentity();
@@ -494,13 +486,13 @@ void AIDGameMode::RestartPlayer(AController* InController) // AGameModeBase
 
 				if (!bJoinedTeam)
 				{
-					UE_LOG(LogServer, Log, TEXT("RestartPlayer() can't join team from K2_TryGetNewTeamForRestartPlayer() (%s, %i)"), *NewTeamIdentity.TeamName.ToString(), NewTeamIdentity.UniqueSlotIndex);
+					UE_LOG(LogGameMode, Error, TEXT("AIDGameMode::RestartPlayer() can't join team from K2_TryGetNewTeamForRestartPlayer() (%s, %i)"), *NewTeamIdentity.TeamName.ToString(), NewTeamIdentity.UniqueSlotIndex);
 				}
 				return;
 			}
 			else
 			{
-				UE_LOG(LogServer, Log, TEXT("RestartPlayer() K2_TryGetNewTeamForRestartPlayer() gave the same team identity (%s, %i) for %s"), *NewTeamIdentity.TeamName.ToString(), NewTeamIdentity.UniqueSlotIndex, *PlayerController->GetName());
+				UE_LOG(LogGameMode, Error, TEXT("AIDGameMode::RestartPlayer() K2_TryGetNewTeamForRestartPlayer() gave the same team identity (%s, %i) for %s"), *NewTeamIdentity.TeamName.ToString(), NewTeamIdentity.UniqueSlotIndex, *PlayerController->GetName());
 			}
 		}
 		if (TeamIdentity.UniqueSlotIndex != INDEX_NONE)
@@ -511,16 +503,16 @@ void AIDGameMode::RestartPlayer(AController* InController) // AGameModeBase
 			if (APlayerCharacter* PlayerCharacter = UniqueSlot.PlayerCharacter)
 			{
 				InController->Possess(PlayerCharacter);
+				FinishRestartPlayer(InController, PlayerCharacter->GetActorRotation());
 				return;
 			}
 		}
 		if (APawn* ExistingPawn = K2_TryGetExistingPawnForRestartPlayer(PlayerController))
 		{
 			InController->Possess(ExistingPawn);
+			FinishRestartPlayer(InController, ExistingPawn->GetActorRotation());
 			return;
 		}
-		const TArray<FName>& CurrentClassSelectArray = PlayerController->GetClassSelectArray();
-
 		if (PlayerController->GetSelectedCharacterClass_RespawnOverride() == nullptr)
 		{
 			TArray<FName> NewClassSelectArray;
@@ -528,12 +520,55 @@ void AIDGameMode::RestartPlayer(AController* InController) // AGameModeBase
 			if (K2_GetClassSelectArrayForRestartPlayer(PlayerController, NewClassSelectArray))
 			{
 				PlayerController->SetClassSelectArray(NewClassSelectArray);
+				FinishRestartPlayer(InController, FRotator::ZeroRotator);
 				return;
 			}
 		}
 	}
-	// Spawn player on actor from FindPlayerStart() -> ChoosePlayerStart()
-	Super::RestartPlayer(InController);
+	// Default RestartPlayer(), but use Possess() instead of SetPawn()
+	AActor* StartSpot = FindPlayerStart(InController);
+	if (StartSpot == nullptr)
+	{
+		if (InController->StartSpot != nullptr)
+		{
+			StartSpot = InController->StartSpot.Get();
+			UE_LOG(LogGameMode, Warning, TEXT("RestartPlayer: Player start not found, using last start spot"));
+		}
+	}
+	if (!StartSpot)
+	{
+		UE_LOG(LogGameMode, Warning, TEXT("RestartPlayerAtPlayerStart: Player start not found"));
+		return;
+	}
+	FRotator SpawnRotation = StartSpot->GetActorRotation();
+
+	UE_LOG(LogGameMode, Verbose, TEXT("RestartPlayerAtPlayerStart %s"), (InController && InController->PlayerState) ? *InController->PlayerState->GetPlayerName() : TEXT("Unknown"));
+
+	if (MustSpectate(Cast<APlayerController>(InController)))
+	{
+		UE_LOG(LogGameMode, Verbose, TEXT("RestartPlayerAtPlayerStart: Tried to restart a spectator-only player!"));
+		return;
+	}
+	if (InController->GetPawn() != nullptr)
+	{
+		SpawnRotation = InController->GetPawn()->GetActorRotation();
+	}
+	else if (GetDefaultPawnClassForController(InController) != nullptr)
+	{
+		if (APawn* NewPawn = SpawnDefaultPawnFor(InController, StartSpot))
+		{
+			InController->Possess(NewPawn);
+		}
+	}
+	if (!IsValid(InController->GetPawn()))
+	{
+		FailedToRestartPlayer(InController);
+	}
+	else
+	{
+		InitStartSpot(StartSpot, InController);
+		FinishRestartPlayer(InController, SpawnRotation);
+	}
 }
 
 AActor* AIDGameMode::ChoosePlayerStart_Implementation(AController* InController) // AGameModeBase
@@ -572,11 +607,9 @@ APawn* AIDGameMode::SpawnDefaultPawnFor_Implementation(AController* InController
 		if (TSubclassOf<APlayerCharacter> PlayerCharacterClass = GetDefaultPawnClassForController(InController))
 		{
 			FVector StartLocation = InStartSpot->GetActorLocation();
-
 			FRotator StartRotation = FRotator(0.0f, InStartSpot->GetActorRotation().Yaw, 0.0f);
 
 			const FTeamIdentity& TeamIdentity = PlayerController->GetTeamIdentity();
-
 			return SpawnNewPlayerCharacter(PlayerCharacterClass, TeamIdentity, FString(), true, StartLocation, StartRotation);
 		}
 	}
@@ -613,6 +646,20 @@ UClass* AIDGameMode::GetDefaultPawnClassForController_Implementation(AController
 	}
 	// Pawn class from game mode settings
 	return Super::GetDefaultPawnClassForController_Implementation(InController);
+}
+
+void AIDGameMode::FinishRestartPlayer(AController* InController, const FRotator& InStartRotation)
+{
+	FRotator NewControllerRotation = InStartRotation;
+	NewControllerRotation.Roll = 0.f;
+	InController->ClientSetRotation(NewControllerRotation, true);
+	InController->SetControlRotation(NewControllerRotation);
+
+	if (IsValid(InController->GetPawn()))
+	{
+		SetPlayerDefaults(InController->GetPawn());
+	}
+	K2_OnRestartPlayer(InController);
 }
 
 ERespawnType AIDGameMode::K2_GetRespawnTypeForPlayer_Implementation(AController* InController) const
@@ -756,7 +803,7 @@ void AIDGameMode::OnPlayerLeaveTeam(AIDPlayerController* InPlayerController, con
 	IDPlayerState->SetTeamIdentity(FDefaultTeamIdentity::None);
 }
 
-bool AIDGameMode::K2_ShouldDestroyUnPossessedPawn_Implementation(AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const
+bool AIDGameMode::K2_ShouldDestroyUnPossessedPawn_Implementation(AIDPlayerController* InPlayerController, APawn* InPawn) const
 {
 	return true;
 }
@@ -838,7 +885,7 @@ void AIDGameMode::UnGhostAllPlayerCharacters(const bool bBotsOnly)
 		{
 			continue;
 		}
-		SamplePlayerCharacter->SetGhostMode(false);
+		SamplePlayerCharacter->RemoveGhostModeEffect();
 	}
 }
 
@@ -863,7 +910,7 @@ void AIDGameMode::DisableBlueprintCharacterSpawn(bool bPlayerCharacters, bool bN
 //~ End Characters
 
 //~ Begin Items
-bool AIDGameMode::K2_ShouldSpawnItemDrop_Implementation(const FVector& InLocation, const FInventoryItem& InItem) const
+bool AIDGameMode::K2_ShouldSpawnItemDrop_Implementation(const FInventoryItem& InItem, const FVector& InLocation) const
 {
 	TArray<AActor*> NearbyItemArray;
 
@@ -877,7 +924,7 @@ bool AIDGameMode::K2_ShouldSpawnItemDrop_Implementation(const FVector& InLocatio
 		
 		check(SampleItem);
 		
-		if (SampleItem->GetItem().ItemName == InItem.ItemName && SampleItem->IsUnlimitedPickup())
+		if (SampleItem->GetItem().ItemName == InItem.ItemName && SampleItem->GetUnlimitedPickup())
 		{
 			return false;
 		}
@@ -891,7 +938,7 @@ bool AIDGameMode::K2_SpawnNPC(const TSubclassOf<ANonPlayerCharacter>& InNPCClass
 {
 	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
 	{
-		UE_LOG(LogServer, Log, TEXT("K2_SpawnNPC() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
+		UE_LOG(LogGameMode, Log, TEXT("K2_SpawnNPC() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
 
 		return nullptr;
 	}
@@ -932,7 +979,7 @@ int32 AIDGameMode::K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquad
 {
 	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
 	{
-		UE_LOG(LogServer, Log, TEXT("K2_SpawnNPCSquad() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
+		UE_LOG(LogGameMode, Log, TEXT("K2_SpawnNPCSquad() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
 
 		return 0;
 	}
@@ -945,7 +992,7 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 
 	if (DataTable == nullptr)
 	{
-		UE_LOG(LogServer, Error, TEXT("AIDGameMode::SpawnNPCSquad() CharacterClassDataTable == nullptr!"));
+		UE_LOG(LogGameMode, Error, TEXT("AIDGameMode::SpawnNPCSquad() CharacterClassDataTable == nullptr!"));
 		return 0;
 	}
 	const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InNPCClassName, FString());
@@ -954,7 +1001,7 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 
 	if (NPCClass == nullptr)
 	{
-		UE_LOG(LogServer, Error, TEXT("AIDGameMode::SpawnNPCSquad() invalid or unknown class %s!"), *InNPCClassName.ToString());
+		UE_LOG(LogGameMode, Error, TEXT("AIDGameMode::SpawnNPCSquad() invalid or unknown class %s!"), *InNPCClassName.ToString());
 		return 0;
 	}
 	TArray<AMappingActor_Base*> EnabledSpawnActorArray;
@@ -963,7 +1010,7 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 
 	if (EnabledSpawnActorArray.Num() <= 0)
 	{
-		UE_LOG(LogServer, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors found at all!"));
+		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors found at all!"));
 		return 0;
 	}
 	TArray<AMappingActor_Base*> SquadPointSpawnArray;
@@ -983,14 +1030,14 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 	}
 	if (SquadPointSpawnArray.Num() <= 0)
 	{
-		UE_LOG(LogServer, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors for NPC type %s found!"), *InNPCClassName.ToString());
+		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors for NPC type %s found!"), *InNPCClassName.ToString());
 		return 0;
 	}
 	TArray<AMappingActor_Base*> FilteredSquadSpawnPoints = K2_FilterSquadSpawnPoints(InNPCClassName, SquadPointSpawnArray);
 
 	if (SquadPointSpawnArray.Num() <= 0)
 	{
-		UE_LOG(LogServer, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors after filtering!"));
+		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors after filtering!"));
 		return 0;
 	}
 	int32 SpawnedNum = 0;
@@ -1118,7 +1165,7 @@ void AIDGameMode::ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& I
 
 	if (IDGameState->IsPopUpActive())
 	{
-		UE_LOG(LogServer, Error, TEXT("ShowPopUp() called when previous pop=up is not closed!"), *InPopUpType.ToString());
+		UE_LOG(LogGameMode, Error, TEXT("ShowPopUp() called when previous pop=up is not closed!"), *InPopUpType.ToString());
 	}
 	OnPopUpClose = InCallbackEvent;
 
@@ -1132,7 +1179,7 @@ void AIDGameMode::ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& I
 	}),
 	InMaxTime, false);
 
-	UE_LOG(LogServer, Log, TEXT("ShowPopUp() for %s pop-up"), *InPopUpType.ToString());
+	UE_LOG(LogGameMode, Log, TEXT("ShowPopUp() for %s pop-up"), *InPopUpType.ToString());
 }
 
 void AIDGameMode::TryClosePopUp(const bool bForceClose)
@@ -1187,7 +1234,7 @@ void AIDGameMode::TryClosePopUp(const bool bForceClose)
 			++TotalInteractNum;
 		}
 	}
-	UE_LOG(LogServer, Log, TEXT("TryClosePopUp() InteractAcceptNum is %i, InteractDenyNum is %i, InteractSkipNum is %i, TotalInteractNum is %i"), InteractAcceptNum, InteractDenyNum, InteractSkipNum, TotalInteractNum);
+	UE_LOG(LogGameMode, Log, TEXT("TryClosePopUp() InteractAcceptNum is %i, InteractDenyNum is %i, InteractSkipNum is %i, TotalInteractNum is %i"), InteractAcceptNum, InteractDenyNum, InteractSkipNum, TotalInteractNum);
 
 	if (!bForceClose && InteractAcceptNum + InteractDenyNum + InteractSkipNum < TotalInteractNum)
 	{

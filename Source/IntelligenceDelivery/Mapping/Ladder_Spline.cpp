@@ -18,9 +18,6 @@ ALadder_Spline::ALadder_Spline(const FObjectInitializer& InObjectInitializer)
 	bReplicates = true;
 	NetUpdateFrequency = 1.0f;
 
-	RootComponent = CreateDefaultSubobject<USceneComponent>("RootComponent");
-	RootComponent->Mobility = EComponentMobility::Movable;
-
 	TriggerComponent = CreateDefaultSubobject<UBoxComponent>("TriggerComponent");
 	TriggerComponent->SetCollisionProfileName(TEXT("Ladder"));
 	TriggerComponent->Mobility = EComponentMobility::Movable;
@@ -96,7 +93,9 @@ void ALadder_Spline::OnConstruction(const FTransform& InTransform) // AActor
 
 	OnUpdateSplineData();
 
+#if WITH_EDITORONLY_DATA
 	DebugCapsuleTrace();
+#endif // WITH_EDITORONLY_DATA
 }
 
 void ALadder_Spline::BeginPlay() // AActor
@@ -225,7 +224,9 @@ void ALadder_Spline::OnUpdateSplineData()
 {
 	LadderSplineKeyMax = (float)PathSplineComponent->GetNumberOfSplineSegments();
 
+#if WITH_EDITORONLY_DATA
 	DebugCapsulePosition = FMath::Min(DebugCapsulePosition, LadderSplineKeyMax);
+#endif // WITH_EDITORONLY_DATA
 }
 //~ End Ladder
 

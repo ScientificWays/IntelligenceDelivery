@@ -29,7 +29,7 @@ public:
 //~ Begin Interact
 public:
 
-	UPROPERTY(Category = "Interact", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Interact", BlueprintReadOnly, EditDefaultsOnly)
 	float InteractDuration;
 
 protected:
@@ -43,7 +43,7 @@ protected:
 	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<USkeletalMeshComponent> AcceptorMeshComponent;
 
-	UPROPERTY(Category = "Mesh", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Mesh", BlueprintReadOnly, EditDefaultsOnly)
 	FName ItemAttachmentSocket;
 //~ End Mesh
 

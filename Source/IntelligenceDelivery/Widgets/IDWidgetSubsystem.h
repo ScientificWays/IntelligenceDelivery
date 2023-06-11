@@ -39,6 +39,16 @@ protected:
 	static UIDWidgetSubsystem* CachedIDWidgetSubsystem;
 //~ End General
 
+//~ Begin Viewport
+protected:
+	void OnViewportResizedEvent(FViewport* InViewportPtr, uint32 InIndex);
+	
+	UPROPERTY(Category = "Viewport", BlueprintAssignable, meta = (Keywords = "OnViewportSizeChanged, ViewportResizedEvent"))
+	FDefaultEventSignature OnAnyViewportSizeChanged;
+
+	FDelegateHandle ViewportResizedEventHandle;
+//~ End Viewport
+
 //~ Begin Players
 public:
 	
@@ -93,6 +103,15 @@ protected:
 	FInteractDataChangedSignature OnLocalInteractDataChanged;
 //~ End Interact
 
+//~ Begin Firearm
+public:
+	static void NotifyLocalFirearmShoot();
+protected:
+	
+	UPROPERTY(Category = "Firearm | Local", BlueprintAssignable)
+	FDefaultEventSignature OnLocalFirearmShoot;
+//~ End Firearm
+
 //~ Begin ClassSelect
 public:
 	
@@ -108,13 +127,13 @@ protected:
 //~ Begin Cooldown
 public:
 	
-	//UFUNCTION(Category = "Cooldown | Local", BlueprintCallable)
-	static void NotifyLocalCooldownInfoChanged();
+	//UFUNCTION(Category = "Cooldown", BlueprintCallable)
+	static void NotifyAbilityCooldownInfoChanged(class UIDGA_Base* InAbility);
 
 protected:
 
-	UPROPERTY(Category = "Cooldown | Local", BlueprintAssignable)
-	FDefaultEventSignature OnLocalCooldownInfoChanged;
+	UPROPERTY(Category = "Cooldown", BlueprintAssignable)
+	FAbilityBaseSignature OnAbilityCooldownInfoChanged;
 //~ End Cooldown
 
 //~ Begin GhostMode

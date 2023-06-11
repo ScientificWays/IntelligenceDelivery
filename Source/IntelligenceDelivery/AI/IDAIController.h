@@ -30,27 +30,28 @@ public:
 
 //~ Begin Initialize
 protected:
-	void BeginPlay() override; // AActor
-	void Tick(float InDeltaTime) override; // AActor
+	virtual void PostInitializeComponents() override; // AActor
+	virtual void BeginPlay() override; // AActor
+	virtual void Tick(float InDeltaTime) override; // AActor
 //~ End Initialize
 
 //~ Begin Pawn
 public:
-	class UIDASC_Character* TryGetCharacterASC() const override; // IControllerInterface
+	virtual class UIDASC_Character* TryGetCharacterASC() const override; // IControllerInterface
 protected:
-	void OnPossess(APawn* InPawn) override; // AController
-	void OnUnPossess() override; // AController
+	virtual void OnPossess(APawn* InPawn) override; // AController
+	virtual void OnUnPossess() override; // AController
 //~ End Pawn
 
 //~ Begin Info
 public:
-	bool IsAlive() const override; // IControllerInterface
+	virtual bool IsAlive() const override; // IControllerInterface
 //~ End Info
 
 //~ Begin Team
 public:
-	const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
-	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+	virtual const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
+	virtual const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
 //~ End Team
 
 //~ Begin AI
@@ -59,16 +60,13 @@ public:
 protected:
 
 	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
-	class UIDAIPerceptionComponent* IDAIPerceptionComponent;
+	TObjectPtr<class UIDAIPerceptionComponent> IDAIPerceptionComponent;
 //~ End AI
 
 public:
 
 	UFUNCTION(BlueprintCallable)
-	bool IsAIDisabled() const
-	{
-		return bAIDisabled;
-	}
+	bool IsAIDisabled() const { return bAIDisabled; }
 
 	UFUNCTION(BlueprintCallable)
 	void UpdateAIDisabled();
@@ -79,22 +77,22 @@ public:
 	virtual void UpdateControlRotation(float DeltaTime, bool bUpdatePawn) override;
 
 	UPROPERTY(BlueprintReadWrite)
-	class UIDCrowdManager* CrowdManager;
+	TObjectPtr<class UIDCrowdManager> CrowdManager;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Components")
-	UCrowdFollowingComponent* CrowdFollowingComponent;
+	TObjectPtr<UCrowdFollowingComponent> CrowdFollowingComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
-	class UAISenseConfig_Sight* SightConfig;
+	TObjectPtr<class UAISenseConfig_Sight> SightConfig;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
-	class UAISenseConfig_Hearing* HearingConfig;
+	TObjectPtr<class UAISenseConfig_Hearing> HearingConfig;
 
 	UPROPERTY(BlueprintReadOnly)
 	FVector StoredAIGridPoint;
 
 	UPROPERTY(BlueprintReadOnly)
-	class ASquadHint_Defence* StoredDefenceTarget;
+	TObjectPtr<class ASquadHint_Defence> StoredDefenceTarget;
 
 	struct FTacticTask* StoredTacticTask;
 

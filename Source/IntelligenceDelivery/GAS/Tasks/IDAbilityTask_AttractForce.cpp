@@ -11,7 +11,7 @@ UIDAbilityTask_AttractForce::UIDAbilityTask_AttractForce()
 	bSimulatedTask = true;
 }
 
-UIDAbilityTask_AttractForce* UIDAbilityTask_AttractForce::CharacterAttractForce(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InTargetCharacter, FVector InAttractLocation, float InForceScale, bool bArriveCheck, float InArriveTolerance)
+UIDAbilityTask_AttractForce* UIDAbilityTask_AttractForce::CharacterAttractForce(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InTargetCharacter, FVector InAttractLocation, float InForceScale, const bool bIgnoreMass, const bool bArriveCheck, float InArriveTolerance)
 {
 	UIDAbilityTask_AttractForce* OutTaskObject = NewAbilityTask<UIDAbilityTask_AttractForce>(InOwningAbility);
 
@@ -19,6 +19,7 @@ UIDAbilityTask_AttractForce* UIDAbilityTask_AttractForce::CharacterAttractForce(
 
 	OutTaskObject->AttractLocation = InAttractLocation;
 	OutTaskObject->ForceScale = InForceScale;
+	OutTaskObject->bIgnoreMass = bIgnoreMass;
 
 	OutTaskObject->bArriveCheck = bArriveCheck;
 	OutTaskObject->ArriveTolerance = InArriveTolerance;
@@ -62,6 +63,10 @@ void UIDAbilityTask_AttractForce::TickTask(float InDeltaTime) // UGameplayTask
 
 	FinalAddForce *= ForceScale;
 
+	if (bIgnoreMass)
+	{
+		FinalAddForce *= TargetCMC->Mass;
+	}
 	TargetCMC->AddForce(FinalAddForce);
 }
 //~ End Tick

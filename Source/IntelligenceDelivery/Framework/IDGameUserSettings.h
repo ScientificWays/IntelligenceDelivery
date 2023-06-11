@@ -9,6 +9,8 @@
 
 #include "IDGameUserSettings.generated.h"
 
+DECLARE_LOG_CATEGORY_EXTERN(LogIDGameUserSettings, Log, All);
+
 /**
  * 
  */
@@ -29,8 +31,8 @@ public:
 	UFUNCTION(Category = "General", BlueprintCallable, BlueprintPure)
 	static UIDGameUserSettings* GetIDGameUserSettings();
 
-	UFUNCTION(Category = "General", BlueprintCallable)
-	void ApplyAudioSettings();
+	UFUNCTION(Category = "General", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	void ApplyAudioSettings(const UObject* InWorldContextObject);
 	
 	UFUNCTION(Category = "General", BlueprintCallable, meta = (AutoCreateRefTerm = "InSetting, InValue"))
 	void TrySetFromName(const FName& InSetting, const FString& InValue);
@@ -42,7 +44,7 @@ public:
 //~ Begin Session
 public:
 	
-	UFUNCTION(Category = "Session", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Session", BlueprintCallable)
 	const FIDSessionSettings& GetDefaultSessionSettings() const { return DefaultSessionSettings; }
 	
 protected:
@@ -54,7 +56,7 @@ protected:
 //~ Begin Progress
 /*public:
 	
-	UFUNCTION(Category = "Progress", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Progress", BlueprintCallable)
 	const TSet<FName>& GetCompletedMapSet() { return CompletedMapSet; }
 	
 	UFUNCTION(Category = "Progress", BlueprintCallable)
@@ -137,25 +139,25 @@ public:
 
 protected:
 	
-	UPROPERTY(Category = "Audio", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Audio", BlueprintReadOnly, EditDefaultsOnly)
 	class USoundMix* MasterSoundMix;
 
-	UPROPERTY(Category = "Audio", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Audio", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class USoundClass> MasterSoundClass;
 
-	UPROPERTY(Category = "Audio", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Audio", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class USoundClass> GameSoundClass;
 
-	UPROPERTY(Category = "Audio", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Audio", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class USoundClass> MusicSoundClass;
 
-	UPROPERTY(Category = "Audio", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Audio", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class USoundClass> UISoundClass;
 
-	UPROPERTY(Category = "Audio", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Audio", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class USoundClass> MediaSoundClass;
 	
-	UPROPERTY(Category = "Audio", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Audio", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class USoundClass> VOIPSoundClass;
 
 	UPROPERTY(Config)

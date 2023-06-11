@@ -13,9 +13,7 @@ void UFirstPersonSpringArmComponent::OnRegister() // UActorComponent
 	Super::OnRegister();
 
 	CachedCameraLagSpeed = CameraLagSpeed;
-
 	CachedCameraRotationLagSpeed = CameraRotationLagSpeed;
-
 	CachedCameraLagMaxDistance = CameraLagMaxDistance;
 }
 //~ End Initialize
@@ -35,17 +33,13 @@ void UFirstPersonSpringArmComponent::OnAimingTagChanged(const FGameplayTag InCal
 	if (InNewCount > 0)
 	{
 		CameraLagSpeed = AimLagSpeed;
-
 		CameraRotationLagSpeed = AimRotationLagSpeed;
-
 		CameraLagMaxDistance = AimLagMaxDistance;
 	}
 	else
 	{
 		CameraLagSpeed = CachedCameraLagSpeed;
-
 		CameraRotationLagSpeed = CachedCameraRotationLagSpeed;
-
 		CameraLagMaxDistance = CachedCameraLagMaxDistance;
 	}
 }

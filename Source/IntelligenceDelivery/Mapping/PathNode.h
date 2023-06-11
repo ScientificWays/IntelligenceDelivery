@@ -19,18 +19,20 @@ class INTELLIGENCEDELIVERY_API APathNode : public AMappingActor_Base
 public:	
 
 	APathNode(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
+	
+//~ Begin Editor
+#if WITH_EDITOR
+protected:
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+	virtual void EditorReplacedActor(AActor* InOldActor) override; // AActor
+#endif // WITH_EDITOR	
+//~ End Editor
 
 //~ Begin Initialize
 protected:
 	void PostInitializeComponents() override; // AActor
 //~ End Initialize
 	
-//~ Begin Editor
-#if WITH_EDITOR
-	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
-#endif // WITH_EDITOR	
-//~ End Editor
-
 //~ Begin Properties
 public:
 

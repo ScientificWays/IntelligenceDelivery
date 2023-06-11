@@ -24,23 +24,23 @@ public:
 	
 //~ Begin Lobby
 public:
-	UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1", ClampMax = "128"))
+	UPROPERTY(Category = "Lobby", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1", ClampMax = "128"))
 	int32 MaxPlayerNum = 1;
 	
-	UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Lobby", BlueprintReadOnly, EditDefaultsOnly)
 	bool bAllowSpectators = true;
 //~ End Lobby
 	
 //~ Begin Teams
 public:
-	UPROPERTY(Category = "Teams", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Teams", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<FLobbyTeamData> TeamDataArray;
 //~ End Teams
 	
 //~ Begin Classes
 public:
 
-	UPROPERTY(Category = "Classes", EditDefaultsOnly, BlueprintReadOnly, meta = (AssetBundles = "Game"))
+	UPROPERTY(Category = "Classes", BlueprintReadOnly, EditDefaultsOnly, meta = (AssetBundles = "Game"))
 	TSoftClassPtr<class AIDGameMode> GameModeAsset;
 //~ End Classes
 };

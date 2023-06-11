@@ -4,9 +4,14 @@
 
 AMappingActor_Base::AMappingActor_Base(const FObjectInitializer& InObjectInitializer)
 {
+	RootComponent = CreateOptionalDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
+
+	if (RootComponent)
+	{
+		RootComponent->Mobility = EComponentMobility::Static;
+	}
 #if WITH_EDITORONLY_DATA
 	BillboardComponent = CreateOptionalDefaultSubobject<UBillboardComponent>(TEXT("BillboardComponent"));
-	RootComponent = BillboardComponent;
 
 	ArrowComponent = CreateOptionalDefaultSubobject<UArrowComponent>(TEXT("ArrowComponent"));
 
@@ -31,6 +36,7 @@ AMappingActor_Base::AMappingActor_Base(const FObjectInitializer& InObjectInitial
 			BillboardComponent->SpriteInfo.DisplayName = ConstructorStatics.NAME_Info;
 			BillboardComponent->bIsScreenSizeScaled = true;
 			BillboardComponent->bEnableAutoLODGeneration = false;
+			BillboardComponent->SetupAttachment(RootComponent);
 		}
 		if (ArrowComponent)
 		{
@@ -57,6 +63,21 @@ AMappingActor_Base::AMappingActor_Base(const FObjectInitializer& InObjectInitial
 
 	bEnabled = true;
 }
+
+//~ Begin Editor
+#if WITH_EDITOR
+void AMappingActor_Base::EditorReplacedActor(AActor* InOldActor) // AActor
+{
+	Super::EditorReplacedActor(InOldActor);
+
+	if (AMappingActor_Base* OldBaseMappingActor = Cast<AMappingActor_Base>(InOldActor))
+	{
+		bEnabled = OldBaseMappingActor->bEnabled;
+		MapTagSet = OldBaseMappingActor->MapTagSet;
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
 
 //~ Begin Initialize
 void AMappingActor_Base::PostInitializeComponents()

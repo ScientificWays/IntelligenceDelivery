@@ -18,20 +18,32 @@ class INTELLIGENCEDELIVERY_API AMapPointSpawn : public AMappingActor_Base
 
 public:
 
-	AMapPointSpawn();
+	AMapPointSpawn(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
+	
+//~ Begin Editor
+#if WITH_EDITOR
+protected:
+	virtual void EditorReplacedActor(AActor* InOldActor) override; // AActor
+#endif // WITH_EDITOR	
+//~ End Editor
 
+//~ Begin Initialize
+protected:
+	virtual void PostInitializeComponents() override; // AActor
+//~ End Initialize
+
+//~ Begin Team
+public:
+	
+	UFUNCTION(Category = "Properties", BlueprintCallable)
+	const TSet<FName>& GetTeamSet() const { return TeamSet; }
+	
 	UFUNCTION(BlueprintCallable, meta = (AutoCreateRefTerm = InTeamName))
-	bool HasTeam(const FName& InTeamName) const
-	{
-		return TeamSet.Contains(InTeamName);
-	}
+	bool HasTeam(const FName& InTeamName) const { return TeamSet.Contains(InTeamName); }
 
 protected:
 
-	//~ Begin AActor Interface
-	void PostInitializeComponents() override;
-	//~ End AActor Interface
-
-	UPROPERTY(EditInstanceOnly, Category = "Properties")
+	UPROPERTY(Category = "Properties", EditInstanceOnly)
 	TSet<FName> TeamSet;
+//~ End Team
 };

@@ -20,3 +20,6 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPlayerStateSignature, class AIDPlay
 
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FCharacterSignature, class AIDCharacter_Base*, InCharacter);
+
+UDELEGATE()
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityBaseSignature, class UIDGA_Base*, InAbility);

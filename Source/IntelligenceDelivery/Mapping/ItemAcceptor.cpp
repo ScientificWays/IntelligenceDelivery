@@ -16,7 +16,6 @@ AItemAcceptor::AItemAcceptor(const FObjectInitializer& InObjectInitializer)
 	bReplicates = true;
 	NetUpdateFrequency = 1.0f;
 
-	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
 	RootComponent->Mobility = EComponentMobility::Movable;
 
 	AcceptorMeshComponent = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("AcceptorMeshComponent"));
@@ -68,16 +67,12 @@ bool AItemAcceptor::TryAcceptItem(const FInventoryItem& InItem)
 	{
 		return false;
 	}
-	Item = UGameplayFunctionLibrary::SpawnItem(this, GetActorTransform(), InItem, false, false);
-
+	Item = UGameplayFunctionLibrary::SpawnItem(this, InItem, GetActorTransform());
 	check(Item);
-
 	Item->AttachToComponent(AcceptorMeshComponent, FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), ItemAttachmentSocket);
-
 	Item->OnPickUpDelegate.AddDynamic(this, &AItemAcceptor::OnReturnItem);
 
 	OnAcceptDelegate.Broadcast();
-
 	return true;
 }
 
@@ -89,7 +84,6 @@ bool AItemAcceptor::K2_CanAcceptItem_Implementation(const FInventoryItem& InItem
 void AItemAcceptor::OnReturnItem()
 {
 	Item = nullptr;
-
 	OnReturnDelegate.Broadcast();
 }
 //~ End Item

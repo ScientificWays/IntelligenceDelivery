@@ -20,7 +20,7 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_AttractForce : public UAbilityTask
 	FGenericGameplayTaskDelegate OnArrived;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_AttractForce* CharacterAttractForce(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InTargetCharacter, FVector InAttractLocation, float InForceScale = 100000.0f, bool bArriveCheck = false, float InArriveTolerance = 1.0f);
+	static UIDAbilityTask_AttractForce* CharacterAttractForce(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InTargetCharacter, FVector InAttractLocation, float InForceScale = 100000.0f, const bool bIgnoreMass = false, const bool bArriveCheck = false, float InArriveTolerance = 1.0f);
 	
 //~ Begin Initialize
 protected:
@@ -34,6 +34,7 @@ protected:
 
 	FVector AttractLocation;
 	float ForceScale;
+	bool bIgnoreMass;
 
 	bool bArriveCheck;
 	float ArriveTolerance;

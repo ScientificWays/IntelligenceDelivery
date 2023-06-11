@@ -4,6 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Animation/Types_Animation.h"
+
 #include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/Types_Materials.h"
 
@@ -83,48 +85,52 @@ public:
 	const FString& GetCharacterBotName() const { return CharacterBotName; }
 protected:
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	FName CharacterType;
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	FText CharacterDisplayName;
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UTexture2D> CharacterImage;
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UTexture2D> CharacterImageDead;
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", EditAnywhere, BlueprintReadOnly)
 	FString CharacterBotName;
 //~ End Info
 	
 //~ Begin Team
 public:
 	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+	const FName& GetDefaultTeamName() const { return DefaultTeamName; }
 
 	UFUNCTION(Category = "Team", BlueprintCallable)
 	virtual void UpdateLocalTeamBasedData() {};
+
+protected:
+	
+	UPROPERTY(Category = "Team", EditAnywhere, BlueprintReadOnly)
+	FName DefaultTeamName;
 //~ End Team
+
+//~ Begin PlayerState
+public:
+	virtual void NotifyPlayerStateChanged(AIDPlayerState* InIDPlayerState);
+	void OnRep_PlayerState() override; // APawn
+//~ End PlayerState
 
 //~ Begin Controller
 public:
 
-	//UFUNCTION(Category = "Controller", BlueprintCallable)
-	//TScriptInterface<class IControllerInterface> GetControllerInterface() const override { return ControllerInterface; }
-
 	virtual bool IsLocallyPlayerControlled() const { return IsLocallyControlled() && IsPlayerControlled(); } // APawn
-	virtual void NotifyControllerChanged() override; // APawn
 protected:
 	void PossessedBy(AController* InController) override; // APawn
 	void UnPossessed() override; // APawn
-	void OnRep_PlayerState() override; // APawn
 	
 	UPROPERTY(Category = "Controller", BlueprintReadOnly)
 	TObjectPtr<class AIDAIController> BotController;
-
-	//UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	//TScriptInterface<class IControllerInterface> ControllerInterface;
 //~ End Controller
 
 //~ Begin AbilitySystem
@@ -143,7 +149,7 @@ protected:
 	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UIDASC_Character> CharacterASC;
 	
-	UPROPERTY(Category = "AbilitySystem", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "AbilitySystem", EditAnywhere, BlueprintReadOnly)
 	TSubclassOf<UGameplayEffect> SpawnEffectClass;
 //~ End AbilitySystem
 
@@ -198,7 +204,7 @@ protected:
 	void K2_OnPickupItem(const FInventoryItem& InItem);
 
 	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnDropItem"))
-	void K2_OnDropItem(const FInventoryItem& InItem);
+	void K2_OnDropItem(const FInventoryItem& InItem, const FTransform& InTransform, float InInstigatorDropImpulseMul);
 //~ End Inventory
 
 //~ Begin Movement
@@ -246,7 +252,7 @@ protected:
 	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UNavigationInvokerComponent> NavigationInvokerComponent;
 
-	UPROPERTY(Category = "AI", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "AI", EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<UBehaviorTree> DefaultBehaviorTree;
 	
 	UPROPERTY(Category = "AI", BlueprintReadOnly)
@@ -270,12 +276,12 @@ protected:
 	bool bFlashlightRotateToView;
 //~ End Flashlight
 	
-//~ Begin Evade
+//~ Begin Evasion
 protected:
 
-	UFUNCTION(Category = "Evade", BlueprintNativeEvent, meta = (DisplayName = "OnTraceShootEvade"))
+	UFUNCTION(Category = "Evasion", BlueprintNativeEvent, meta = (DisplayName = "OnTraceShootEvade"))
 	void K2_OnTraceShootEvade(float InEvadedDamage);
-//~ End Evade
+//~ End Evasion
 
 //~ Start Skin
 public:
@@ -312,6 +318,11 @@ public:
 	
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
 	class UIDAnimInstance_Item* GetThirdPersonActiveItemAnimInstance() const;
+
+protected:
+	
+	UPROPERTY(Category = "Animation", BlueprintReadOnly, EditDefaultsOnly)
+	FThirdPersonStaticAnimationData DefaultThirdPersonStaticAnimationData;
 //~ End Animation
 
 //~ Begin Vehicle
@@ -326,7 +337,7 @@ public:
 	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintAuthorityOnly)
 	bool TryLeaveVehicle();
 	
-	UPROPERTY(Category = "Vehicle", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Vehicle", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> DrivingEffectClass;
 
 protected:

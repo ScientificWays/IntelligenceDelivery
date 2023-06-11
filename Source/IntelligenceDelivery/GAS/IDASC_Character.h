@@ -10,72 +10,7 @@
 
 #include "IDASC_Character.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDropItemSignature, const FInventoryItem&, InItem);
-
-/*USTRUCT(BlueprintType)
-struct FCharacterMontageData_Replicated
-{
-	GENERATED_BODY()
-		
-	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
-	FCharacterMontageData MontageData;
-
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
-	float TimeMul = 1.0f;
-
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
-	float StartTime = 0.0f;
-
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
-	float FirstPersonCameraShakeScale = 1.0f;
-};
-
-USTRUCT(BlueprintType)
-struct FCharacterMontageSlotData
-{
-	GENERATED_BODY()
-		
-	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
-	FCharacterMontageData_Replicated AnimationData;
-
-	UPROPERTY(Category = Time, EditAnywhere, BlueprintReadWrite)
-	FTimerHandle AutoRemoveHandle;
-
-	FCharacterMontageSlotData(const FCharacterMontageData_Replicated& InReplicatedData = FCharacterMontageData_Replicated(), const FTimerHandle& InAutoRemoveHandle = FTimerHandle()) : AnimationData(InReplicatedData), AutoRemoveHandle(InAutoRemoveHandle) {}
-};*/
-
-USTRUCT(BlueprintType)
-struct FAheadObstacleData
-{
-	GENERATED_BODY()
-
-	UPROPERTY(BlueprintReadWrite)
-	bool bObstacleFound;
-
-	UPROPERTY(BlueprintReadWrite)
-	FVector OutDirectionToObstacle;
-
-	UPROPERTY(BlueprintReadWrite)
-	FVector OutClingedClawsLocation;
-
-	UPROPERTY(BlueprintReadWrite)
-	FVector OutClingedCharacterLocation;
-
-	UPROPERTY(BlueprintReadWrite)
-	float OutClearanceAboveObstacle;
-
-	UPROPERTY(BlueprintReadWrite)
-	bool bHasCloseWallOnFoundLedge;
-
-	UPROPERTY(BlueprintReadWrite)
-	FVector OutStandOnCharacterLocation;
-
-	UPROPERTY(BlueprintReadWrite)
-	bool bLedgeDepthLessCapsuleRadius;
-
-	UPROPERTY(BlueprintReadWrite)
-	float OutClingedCharacterToGroundDistance;
-};
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnDropItemSignature, const FInventoryItem&, InItem, const FTransform&, InTransform, float, InInstigatorDropImpulseMul);
 
 /**
  * 
@@ -89,8 +24,6 @@ public:
 
 	UIDASC_Character();
 
-	//void NetMulticast_InvokeGameplayCueExecuted_WithParams_Implementation(const FGameplayTag GameplayCueTag, FPredictionKey PredictionKey, FGameplayCueParameters GameplayCueParameters) override;
-
 //~ Begin Replication
 protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
@@ -99,6 +32,7 @@ protected:
 //~ Begin Initialize
 public:
 	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
+	virtual void DestroyActiveState() override; // UAbilitySystemComponent
 protected:
 	virtual void OnRegister() override; // UActorComponent
 	virtual void BeginPlay() override; // UActorComponent
@@ -120,7 +54,7 @@ public:
 	
 protected:
 
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	int32 MaxRelevantItemNum;
 
 	UPROPERTY()
@@ -150,6 +84,10 @@ protected:
 protected:
 	virtual void OnAimTagCharged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnMeleeBlockingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+
+	virtual void UpdateLocalAimingState();
+	virtual void UpdateLocalBlockingState();
+	virtual void UpdateLocalInvisibleState() override; // UIDASC_Base
 //~ End Tags
 
 //~ Begin Damage
@@ -166,10 +104,10 @@ public:
 //~ Begin Inventory | Common
 public:
 
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (Keywords = "IsInventoryBased"))
 	bool IsInventoryBased() const { return bInventoryBased; }
 	
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (Keywords = "IsDelayedInventoryInitialize"))
 	bool IsDelayedInventoryInitialize() const { return bDelayedInventoryInitialize; }
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
@@ -233,17 +171,23 @@ public:
 	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1) const;
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	bool TryGiveItem(const FInventoryItem& InNewItem);
+	bool TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1, const bool bForceEquip = true);
 	
 	UFUNCTION(Server, Unreliable)
-	void ServerTryGiveItem(const FInventoryItem& InNewItem);
-
+	void Server_TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex);
+	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintAuthorityOnly)
-	void TryDropItem(ESlotType InSlotType);
+	void TryDropItemBySlotType(ESlotType InSlotType, float InInstigatorDropImpulseMul = 1.0f);
 	
 	UFUNCTION(Server, Unreliable)
-	void ServerTryDropItem(ESlotType InSlotType);
-
+	void Server_TryDropItemBySlotType(ESlotType InSlotType, float InInstigatorDropImpulseMul);
+	
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintAuthorityOnly)
+	void TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul = 1.0f);
+	
+	UFUNCTION(Server, Unreliable)
+	void Server_TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul);
+	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	void RemoveAllItems(const bool bDrop);
 
@@ -253,23 +197,23 @@ public:
 	UPROPERTY(Category = "Inventory | Common", BlueprintAssignable)
 	FOnDropItemSignature OnDropItemDelegate;
 
-	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Inventory | Common", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> InventoryDisableEffectClass;
 	
-	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Inventory | Common", BlueprintReadOnly, EditDefaultsOnly)
 	bool bInventoryBased;
 	
-	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Inventory | Common", BlueprintReadOnly, EditDefaultsOnly)
 	bool bDelayedInventoryInitialize;
 
-	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bInventoryBased"))
+	UPROPERTY(Category = "Inventory | Common", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bInventoryBased"))
 	EInventoryType InventoryType; // TODO: support for this
 	
-	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bInventoryBased"))
+	UPROPERTY(Category = "Inventory | Common", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bInventoryBased", ClampMin = "1"))
 	int32 InventorySlotNum;
 
 	// Array index is used as slot
-	UPROPERTY(Category = "Inventory | Common", EditDefaultsOnly, meta = (EditCondition = "bInventoryBased"))
+	UPROPERTY(Category = "Inventory | Common", EditAnywhere, meta = (EditCondition = "bInventoryBased"))
 	TArray<FName> InitialItemArray;
 
 protected:
@@ -301,9 +245,6 @@ protected:
 
 	virtual void UpdateFirstThirdPersonActiveItemMesh();
 	virtual void UpdateThirdPersonInactiveItemMesh(int32 InSlotIndex);
-
-	virtual void UpdateLocalAimingState();
-	virtual void UpdateLocalBlockingState();
 //~ End Inventory | Cache
 
 //~ Begin Inventory | ItemSwitch
@@ -338,7 +279,7 @@ protected:
 	bool HolsterActiveItemAndRequestSwitch(int32 InSlotIndex);
 	
 	UFUNCTION(Server, Unreliable)
-	void ServerHolsterAndSwitchActiveItem(int32 InSlotIndex);
+	void Server_HolsterAndSwitchActiveItem(int32 InSlotIndex);
 
 	UFUNCTION()
 	void HandleEquipItem(int32 InSlotIndex);
@@ -353,19 +294,19 @@ protected:
 //~ Begin Inventory | Disabled
 public:
 	
+	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable, meta = (Keywords = "IsInventoryDisabled"))
+	bool IsInventoryDisabled() const { return bInventoryDisabled; }
+	
 	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable)
 	void UpdateInventoryDisabledState();
 	
-	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable)
-	void SetInventoryDisabled(const bool bNewState);
-	
 protected:
-
-	UPROPERTY(ReplicatedUsing = "OnRep_InventoryDisabled")
+	
+	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable)
+	void Local_SetInventoryDisabled(const bool bNewState);
+	
+	UPROPERTY(BlueprintGetter = "IsInventoryDisabled", BlueprintSetter = "Local_SetInventoryDisabled")
 	bool bInventoryDisabled;
-
-	UFUNCTION()
-	virtual void OnRep_InventoryDisabled();
 //~ End Inventory | Disabled
 
 //~ Begin Scope
@@ -388,7 +329,7 @@ protected:
 	UPROPERTY(Category = "Scope", BlueprintReadOnly)
 	USceneCaptureComponent2D* ScopeSceneCaptureComponent;
 
-	UPROPERTY(Category = "Scope", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Scope", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UTextureRenderTarget2D> ScopeRenderTarget;
 //~ End Scope
 	
@@ -414,15 +355,8 @@ public:
 	void NetMulticast_StopCharacterMontages(bool bSkipForOwner, const FCharacterMontageData& InMontageData, float InBlendOutTime = 0.25f);
 
 protected:
-	void InitializeDefaultStaticAnimationData();
 	
-	UPROPERTY(Category = "Animation", EditDefaultsOnly, BlueprintReadOnly)
-	FFirstPersonStaticAnimationData DefaultFirstPersonStaticAnimationData;
-	
-	UPROPERTY(Category = "Animation", EditDefaultsOnly, BlueprintReadOnly)
-	FThirdPersonStaticAnimationData DefaultThirdPersonStaticAnimationData;
-	
-	UPROPERTY(Category = "Animation", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Animation", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDAnimInstance_Item> ItemAnimInstanceClass;
 //~ End Animation
 	
@@ -457,6 +391,18 @@ protected:
 	void OnShoot() override; // UIDASC_Base
 //~ End Firearm
 	
+//~ Begin Melee
+public:
+	
+	UFUNCTION(Category = "Melee", BlueprintCallable)
+	const FMeleeData& GetRelevantMeleeData() const;
+
+protected:
+	
+	UPROPERTY(Category = "Melee", EditAnywhere, BlueprintReadWrite)
+	FMeleeData StaticMeleeData;
+//~ End Melee
+
 //~ Begin Tracers
 public:
 	FVector GetTracerShootMuzzleFlashLocation() const override; // UIDASC_Base
@@ -470,7 +416,7 @@ protected:
 //~ Begin Flashlight
 public:
 
-	UFUNCTION(Category = "Flashlight", BlueprintCallable)
+	UFUNCTION(Category = "Flashlight", BlueprintCallable, meta = (Keywords = "IsFlashlightOn"))
 	bool IsFlashlightOn() const { return bFlashlightOn; }
 
 protected:
@@ -495,31 +441,6 @@ protected:
 	FGameplayAbilitySpecHandle LadderAbilityHandle;
 //~ End Ladder
 
-//~ Begin Cling
-public:
-
-	UFUNCTION(Category = "Cling", BlueprintCallable)
-	bool CanCling(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, FAheadObstacleData& OutAheadObstacleData);
-
-	UFUNCTION(Category = "Cling", BlueprintCallable)
-	bool CanClimb(float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace, bool& bNeedCrouchAfterCling, FAheadObstacleData& OutAheadObstacleData);
-
-	//UFUNCTION(BlueprintCallable)
-	//bool CanClimbOver(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData);
-
-protected:
-
-	// @return true, if found obstacle close ahead
-	// @return false, if haven't obstacle close ahead
-	UFUNCTION()
-	bool GetAheadObstacleData(float InCharacterToClingedClawsHeight, FAheadObstacleData& OutAheadObstacleData);
-
-#if WITH_EDITORONLY_DATA
-	UPROPERTY(Category = "Cling", EditDefaultsOnly)
-	bool bDrawClingDebug;
-#endif // WITH_EDITORONLY_DATA
-//~ End Cling
-	
 //~ Begin Cached
 public:
 

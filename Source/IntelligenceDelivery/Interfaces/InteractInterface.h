@@ -28,7 +28,7 @@ public:
 	UFUNCTION(Category = "Interact", BlueprintCallable)
 	virtual const bool IsInteractTarget() const { return GetInteractData().SourceActor != nullptr; }
 
-	UFUNCTION(Category = "Interact", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Interact", BlueprintCallable)
 	virtual const FInteractData& GetInteractData() const { return NativeInteractData; }
 
 	UFUNCTION(Category = "Interact", BlueprintCallable)

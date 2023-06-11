@@ -4,7 +4,11 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Engine/AssetManager.h"
+
 #include "IDAssetManager.generated.h"
+
+DECLARE_LOG_CATEGORY_EXTERN(LogIDAssetManager, Log, All);
 
 /**
  * 
@@ -29,6 +33,9 @@ public:
 protected:
 	void StartInitialLoading() override; // UAssetManager
 	void ScanPrimaryAssetTypesFromConfig() override; // UAssetManager
+
+	void ScanAddonAssetTypesInPlugins();
+
 	void InitializeAbilitySystem();
 //~ End Initialize
 };

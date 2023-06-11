@@ -21,16 +21,16 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitInput : public UAbilityTask
 	FGenericGameplayTaskDelegate OnExpire;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_WaitInput* WaitInputPressByInputID(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, float InExpireTime = -1.0f, bool bCheckAlreadyPressed = false);
+	static UIDAbilityTask_WaitInput* WaitInputPressByInputID(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, float InExpireTime = -1.0f, const bool bCheckAlreadyPressed = false);
 	
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_WaitInput* WaitInputPressByInputID_Multi(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, int32 InPressNum = 1, float InPressMaxDelay = 0.4f, float InExpireTime = -1.0f, bool bCheckAlreadyPressed = false);
+	static UIDAbilityTask_WaitInput* WaitInputPressByInputID_Multi(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, int32 InPressNum = 1, float InPressMaxDelay = 0.4f, float InExpireTime = -1.0f, const bool bCheckAlreadyPressed = false);
 	
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
 	static UIDAbilityTask_WaitInput* WaitInputReleaseByInputID(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, float InExpireTime = -1.0f, bool bCheckAlreadyReleased = false);
 	
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_WaitInput* WaitInputReleaseByInputID_Multi(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, int32 InReleaseNum = 1, float InReleaseMaxDelay = 0.4f, float InExpireTime = -1.0f, bool bCheckAlreadyReleased = false);
+	static UIDAbilityTask_WaitInput* WaitInputReleaseByInputID_Multi(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, int32 InReleaseNum = 1, float InReleaseMaxDelay = 0.4f, float InExpireTime = -1.0f, const bool bCheckAlreadyReleased = false);
 	
 //~ Begin Initialize
 protected:
@@ -58,9 +58,10 @@ protected:
 
 	float ExpireTime;
 	bool bCheckOnActivate;
+	bool bReplicateInputDirectly;
 
 	UPROPERTY()
-	class UIDASC_Base* BaseASC;
+	TObjectPtr<class UIDASC_Base> BaseASC;
 
 	FTimerHandle CallbackAddTimerHandle;
 	FTimerHandle CurrentDelayTimerHandle;

@@ -9,6 +9,8 @@
 
 #include "GAS/IDGameplayTags.h"
 
+DEFINE_LOG_CATEGORY(LogIDAssetManager);
+
 FPrimaryAssetType UIDAssetManager::AddonInfoDataAssetType = FPrimaryAssetType(TEXT("AddonInfoDataAsset"));
 FPrimaryAssetType UIDAssetManager::GameModeDataAssetType = FPrimaryAssetType(TEXT("GameModeDataAsset"));
 FPrimaryAssetType UIDAssetManager::MapDataAssetType = FPrimaryAssetType(TEXT("MapDataAsset"));
@@ -34,8 +36,9 @@ void UIDAssetManager::StartInitialLoading() // UAssetManager
 {
 	//SCOPED_BOOT_TIMING("UIDAssetManager::StartInitialLoading");
 
-	// This does all of the scanning, need to do this now even if loads are deferred
 	Super::StartInitialLoading();
+
+	ScanAddonAssetTypesInPlugins();
 
 	InitializeAbilitySystem();
 	//InitializeGameplayCueManager();
@@ -53,22 +56,35 @@ void UIDAssetManager::StartInitialLoading() // UAssetManager
 
 void UIDAssetManager::ScanPrimaryAssetTypesFromConfig()
 {
-	PushBulkScanning();
-
 	Super::ScanPrimaryAssetTypesFromConfig();
 
-	TArray<TSharedRef<IPlugin>> EnabledContentPlugins = IPluginManager::Get().GetEnabledPluginsWithContent();
 	
+}
+
+void UIDAssetManager::ScanAddonAssetTypesInPlugins()
+{
+	PushBulkScanning();
+
+	TArray<TSharedRef<IPlugin>> EnabledContentPlugins = IPluginManager::Get().GetEnabledPluginsWithContent();
+
+	UE_LOG(LogIDAssetManager, Log, TEXT("UIDAssetManager::ScanAddonAssetTypesInPlugins() EnabledContentPlugins.Num() == %i"), EnabledContentPlugins.Num());
+
 	for (const TSharedRef<IPlugin>& SamplePlugin : EnabledContentPlugins)
 	{
 		if (SamplePlugin->GetType() == EPluginType::Engine || SamplePlugin->GetType() == EPluginType::Enterprise)
 		{
 			continue;
 		}
-		ScanPathForPrimaryAssets(GameModeDataAssetType, TEXT("/") + SamplePlugin->GetName(), UGameModeDataAsset::StaticClass(), false, false, false);
-		ScanPathForPrimaryAssets(AddonInfoDataAssetType, TEXT("/") + SamplePlugin->GetName(), UAddonInfoDataAsset::StaticClass(), false, false, false);
-		ScanPathForPrimaryAssets(MapDataAssetType, TEXT("/") + SamplePlugin->GetName(), UMapDataAsset::StaticClass(), false, false, false);
-		ScanPathForPrimaryAssets(ConfigDataAssetType, TEXT("/") + SamplePlugin->GetName(), UConfigDataAsset::StaticClass(), false, false, false);
+		FString SamplePath = TEXT("/") + SamplePlugin->GetName();
+
+		UE_LOG(LogIDAssetManager, Log, TEXT("UIDAssetManager::ScanAddonAssetTypesInPlugins() Scanning user plugin path %s"), *SamplePath);
+
+		int32 AddonDataAssetNum = ScanPathForPrimaryAssets(AddonInfoDataAssetType, SamplePath, UAddonInfoDataAsset::StaticClass(), false, false, true);
+		int32 GameModeDataAssetNum = ScanPathForPrimaryAssets(GameModeDataAssetType, SamplePath, UGameModeDataAsset::StaticClass(), false, false, true);
+		int32 ConfigDataAssetNum = ScanPathForPrimaryAssets(ConfigDataAssetType, SamplePath, UConfigDataAsset::StaticClass(), false, false, true);
+		int32 MapDataAssetNum = ScanPathForPrimaryAssets(MapDataAssetType, SamplePath, UMapDataAsset::StaticClass(), false, false, true);
+
+		UE_LOG(LogIDAssetManager, Log, TEXT("UIDAssetManager::ScanAddonAssetTypesInPlugins() Found %i addon data assets, %i game mode data assets, %i config data assets, %i map data assets"), AddonDataAssetNum, GameModeDataAssetNum, ConfigDataAssetNum, MapDataAssetNum);
 	}
 	PopBulkScanning();
 }

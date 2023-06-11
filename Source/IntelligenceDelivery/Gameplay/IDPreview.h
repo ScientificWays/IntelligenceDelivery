@@ -120,10 +120,10 @@ protected:
 	
 	void UpdateCanBePlacedState();
 
-	UPROPERTY(Category = State, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = State, BlueprintReadOnly, EditDefaultsOnly)
 	UMaterialInterface* PreviewMeshMaterial;
 	
-	UPROPERTY(Category = State, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = State, BlueprintReadOnly, EditDefaultsOnly)
 	UMaterialInterface* PreviewBlockedMeshMaterial;
 
 	UPROPERTY(Replicated)

@@ -35,7 +35,6 @@
 #include "Engine/DamageEvents.h"
 #include "GameplayEffectTypes.h"
 #include "Engine/GameInstance.h"
-#include "Engine/AssetManager.h"
 #include "InputMappingContext.h"
 #include "EnhancedPlayerInput.h"
 #include "OnlineSubsystemUtils.h"

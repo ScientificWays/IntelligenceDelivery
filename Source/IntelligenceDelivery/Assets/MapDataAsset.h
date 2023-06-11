@@ -23,7 +23,7 @@ public:
 //~ Begin Info
 public:
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	TSet<FString> SupportedGameModes;
 //~ End Info
 	

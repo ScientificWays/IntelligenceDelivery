@@ -47,10 +47,12 @@ public:
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	void SetItem(const FInventoryItem& InItem);
 	
-	const bool IsUnlimitedPickup() const { return bUnlimitedPickup; }
+	const bool GetUnlimitedPickup() const { return bUnlimitedPickup; }
 
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	void SetUnlimitedPickup(const bool InValue) { bUnlimitedPickup = InValue; }
+
+	void SetInstigatorDropImpulseMul(const float InValue) { InstigatorDropImpulseMul = InValue; }
 
 	void OnPickUp();
 	
@@ -58,7 +60,10 @@ public:
 	FDefaultEventSignature OnPickUpDelegate;
 
 protected:
-
+	
+	UFUNCTION(Category = "Item", BlueprintCallable)
+	void ApplyInstigatorDropImpulse();
+	
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	void UpdateItem();
 	
@@ -70,6 +75,12 @@ protected:
 
 	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
 	bool bUnlimitedPickup;
+	
+	UPROPERTY(Category = "Item", BlueprintReadOnly, EditDefaultsOnly)
+	float InstigatorDropImpulseBase;
+	
+	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
+	float InstigatorDropImpulseMul;
 //~ End Item
 
 //~ Begin Mesh

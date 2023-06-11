@@ -48,19 +48,19 @@ protected:
 protected:
 	virtual void UpdateHealthBasedState() override; // AIDCharacter_Base
 	
-	UPROPERTY(Category = "Health", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Health", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> NormalHealthThresholdEffectClass;
 
-	UPROPERTY(Category = "Health", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Health", BlueprintReadOnly, EditDefaultsOnly)
 	float AverageHealthThreshold;
 	
-	UPROPERTY(Category = "Health", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Health", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> AverageHealthThresholdEffectClass;
 
-	UPROPERTY(Category = "Health", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Health", BlueprintReadOnly, EditDefaultsOnly)
 	float LowHealthThreshold;
 	
-	UPROPERTY(Category = "Health", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Health", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> LowHealthThresholdEffectClass;
 
 private:
@@ -73,7 +73,7 @@ private:
 //~ Begin Scooter
 protected:
 
-	UPROPERTY(Category = Scooter, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = Scooter, BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> ScooterAbilityClass;
 //~ End Scooter
 };

@@ -7,7 +7,7 @@
 #include "Framework/IDLocalPlayer.h"
 #include "Framework/IDPlayerController.h"
 
-#include "Gameplay/Characters/InterceptorCharacter.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Widgets/IDWidgetSubsystem.h"
 
@@ -79,6 +79,15 @@ void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNew
 {
 	TrySetLastRelevantCharacterClassFromPawn(InNewPawn); // Will not set if InNewPawn is nullptr or not APlayerCharacter
 
+	if (AIDCharacter_Base* NewCharacter = Cast<AIDCharacter_Base>(InNewPawn))
+	{
+		if (IsABot() && TeamIdentity == FDefaultTeams::None)
+		{
+			SetTeamIdentity({ NewCharacter->GetDefaultTeamName(), INDEX_NONE });
+			SetPlayerName(NewCharacter->GetCharacterBotName());
+		}
+		NewCharacter->NotifyPlayerStateChanged(this);
+	}
 	UIDWidgetSubsystem::NotifyPlayerInfoChanged(this);
 }
 //~ End General

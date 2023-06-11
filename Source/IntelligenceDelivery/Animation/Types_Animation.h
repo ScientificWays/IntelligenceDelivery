@@ -11,10 +11,10 @@ struct FItemStaticAnimationData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAnimSequence> BasePose = nullptr;
 
-	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAnimSequence> AlternativeBasePose = nullptr;
 };
 
@@ -23,23 +23,23 @@ struct FFirstPersonStaticAnimationData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Base pose", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Base pose", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAnimSequence> BasePose = nullptr;
 	
-	UPROPERTY(Category = "Base pose", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Base pose", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
 	bool bBasePosePitchIK = true;
 	
-	UPROPERTY(Category = "Base pose", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bBasePosePitchIK", ClampMin = "0.0"))
+	UPROPERTY(Category = "Base pose", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bBasePosePitchIK", ClampMin = "0.0"))
 	float BasePosePitchIKScale = 0.05f;
 	
-	UPROPERTY(Category = "Alternative base pose", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Alternative base pose", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAnimSequence> AlternativeBasePose = nullptr;
 	
-	UPROPERTY(Category = "Alternative base pose", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Alternative base pose", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
 	bool bAlternativeBasePosePitchIK = false;
 	
-	UPROPERTY(Category = "Alternative base pose", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bAlternativeBasePosePitchIK", ClampMin = "0.0"))
-	float AlternativeBasePosePitchIKScale = 0.0f;
+	UPROPERTY(Category = "Alternative base pose", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bAlternativeBasePosePitchIK", ClampMin = "0.0"))
+	float AlternativeBasePosePitchIKScale = 0.05f;
 };
 
 USTRUCT(BlueprintType)
@@ -47,13 +47,13 @@ struct FThirdPersonStaticAnimationData
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = "UpperBody", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAnimSequence> UpperBodyIdle = nullptr;
 
-	UPROPERTY(Category = "UpperBody", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAimOffsetBlendSpace1D> UpperBodyAimOffset = nullptr;
 
-	UPROPERTY(Category = "UpperBody", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAimOffsetBlendSpace1D> UpperBodyAlternativeAimOffset = nullptr;
 };
 
@@ -62,7 +62,7 @@ struct FBuildingStaticAnimationData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAnimSequence> BasePose = nullptr;
 };
 

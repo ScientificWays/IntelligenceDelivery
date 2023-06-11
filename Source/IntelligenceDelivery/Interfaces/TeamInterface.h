@@ -26,7 +26,7 @@ class INTELLIGENCEDELIVERY_API ITeamInterface
 public:
 
 //~ Begin Team
-	UFUNCTION(Category = "Team", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Team", BlueprintCallable)
 	virtual const FTeamIdentity& GetTeamIdentity() const = 0;
 
 	UFUNCTION(Category = "Team", BlueprintCallable)

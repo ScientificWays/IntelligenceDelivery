@@ -53,19 +53,24 @@ void AIDGameState_MainMenu::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	// Reload addons and then auto set game settings
-	if (IDGameInstance->GetShouldReloadAddons())
+	if (IDGameInstance->GetShouldReloadAddons()) // Reload addons and set game settings
 	{
 		ReloadAddons();
 
 		IDGameInstance->SetShouldReloadAddons(false);
 	}
-	// Set transient game settings from game instance
-	else
+	else // Set transient game settings from game instance
 	{
 		if (HasAuthority())
 		{
 			SetGameSettingsFromGameInstance();
+		}
+	}
+	for (TActorIterator<AIDPlayerController_MainMenu> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	{
+		if (SamplePlayerController->IsLocalController())
+		{
+			SamplePlayerController->UpdateWidgetSetAsMenuSet();
 		}
 	}
 }
@@ -663,9 +668,9 @@ void AIDGameState_MainMenu::ReloadAddonsFinish(const bool bSuccess)
 	}
 }
 
-void AIDGameState_MainMenu::StartPrimaryAssetLoad(const FPrimaryAssetType& InPrimaryAssetType)
+void AIDGameState_MainMenu::StartPrimaryAssetTypeLoad(const FPrimaryAssetType& InPrimaryAssetType)
 {
-	FStreamableDelegate LoadCallback = FStreamableDelegate::CreateUObject<AIDGameState_MainMenu, const FPrimaryAssetType&>(this, &AIDGameState_MainMenu::OnPrimaryAssetLoadFinish, InPrimaryAssetType);
+	FStreamableDelegate LoadCallback = FStreamableDelegate::CreateUObject<ThisClass, const FPrimaryAssetType&>(this, &ThisClass::OnPrimaryAssetTypeLoadFinish, InPrimaryAssetType);
 
 	UIDAssetManager::Get().LoadPrimaryAssetsWithType(InPrimaryAssetType, TArray<FName>(), LoadCallback, FStreamableManager::AsyncLoadHighPriority);
 
@@ -673,7 +678,7 @@ void AIDGameState_MainMenu::StartPrimaryAssetLoad(const FPrimaryAssetType& InPri
 	OnAssetTypeLoadStartDelegate.Broadcast(InPrimaryAssetType);
 }
 
-void AIDGameState_MainMenu::OnPrimaryAssetLoadFinish(const FPrimaryAssetType& InPrimaryAssetType)
+void AIDGameState_MainMenu::OnPrimaryAssetTypeLoadFinish(const FPrimaryAssetType& InPrimaryAssetType)
 {
 	K2_OnAssetTypeLoadFinish(InPrimaryAssetType);
 	OnAssetTypeLoadFinishDelegate.Broadcast(InPrimaryAssetType);

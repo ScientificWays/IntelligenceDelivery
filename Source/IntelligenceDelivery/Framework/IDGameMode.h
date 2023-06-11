@@ -59,7 +59,13 @@ protected:
 	
 	UFUNCTION(Category = "Initialize", BlueprintCallable)
 	bool TryEndGame();
+	
+	UFUNCTION(Category = "Game", BlueprintCallable)
+	bool HasGameStarted() const { return HasMatchStarted(); }
 
+	UFUNCTION(Category = "Game", BlueprintCallable)
+	bool HasGameEnded() const { return HasMatchEnded(); }
+	
 	UPROPERTY(Category = "Initialize", BlueprintReadOnly, EditDefaultsOnly)
 	bool bDelayedGameStart;
 //~ End Initialize
@@ -70,7 +76,7 @@ public:
 	UFUNCTION(Category = "Procedural", BlueprintCallable)
 	AArchitect* GetArchitect() const { return Architect; }
 	
-	UFUNCTION(Category = "Procedural", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Procedural", BlueprintCallable)
 	const TArray<FName>& GetStageArray() const { return ProceduralData.StageOverrideList; }
 
 	UFUNCTION(Category = "Procedural", BlueprintCallable)
@@ -114,14 +120,15 @@ public:
 	class APlayerCharacter* SpawnNewPlayerCharacter(const TSubclassOf<class APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
 	
 protected:
-	void HandleStartingNewPlayer_Implementation(APlayerController* InPlayerController) override; // AGameModeBase
-	bool MustSpectate_Implementation(APlayerController* InPlayerController) const override; // AGameModeBase
-	bool PlayerCanRestart_Implementation(APlayerController* InPlayerController) override; // AGameModeBase
-	void RestartPlayer(AController* InController) override; // AGameModeBase
-	bool ShouldSpawnAtStartSpot(AController* InController) override { return false; } // AGameModeBase
-	AActor* ChoosePlayerStart_Implementation(AController* InController) override; // AGameModeBase
-	APawn* SpawnDefaultPawnFor_Implementation(AController* InController, AActor* InStartSpot) override; // AGameModeBase
-	UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override; // AGameModeBase
+	virtual void HandleStartingNewPlayer_Implementation(APlayerController* InPlayerController) override; // AGameModeBase
+	virtual bool MustSpectate_Implementation(APlayerController* InPlayerController) const override; // AGameModeBase
+	virtual bool PlayerCanRestart_Implementation(APlayerController* InPlayerController) override; // AGameModeBase
+	virtual void RestartPlayer(AController* InController) override; // AGameModeBase
+	virtual bool ShouldSpawnAtStartSpot(AController* InController) override { return false; } // AGameModeBase
+	virtual AActor* ChoosePlayerStart_Implementation(AController* InController) override; // AGameModeBase
+	virtual APawn* SpawnDefaultPawnFor_Implementation(AController* InController, AActor* InStartSpot) override; // AGameModeBase
+	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override; // AGameModeBase
+	virtual void FinishRestartPlayer(AController* InController, const FRotator& InStartRotation) override; // AGameModeBase
 	
 	UFUNCTION(Category = "Spawning", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetRespawnTypeForPlayer"))
 	ERespawnType K2_GetRespawnTypeForPlayer(AController* InController) const;
@@ -159,7 +166,7 @@ protected:
 //~ Begin Teams
 public:
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (GetByRef, AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	const FLobbyTeamUniqueSlotClassData& GetTeamUniqueSlotClassData(const FName& InTeamName) const;
 
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", Keywords = "Create, Initialize"))
@@ -174,8 +181,8 @@ public:
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
 	void OnPlayerLeaveTeam(class AIDPlayerController* InPlayerController, const FTeamIdentity& InOldTeamIdentity);
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "ShouldDestroyUnPossessedPawn", AutoCreateRefTerm = "InTeamIdentity"))
-	bool K2_ShouldDestroyUnPossessedPawn(class AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const;
+	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "ShouldDestroyUnPossessedPawn"))
+	bool K2_ShouldDestroyUnPossessedPawn(class AIDPlayerController* InPlayerController, APawn* InPawn) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "TrySelectUniqueSlotForPlayerJoiningNewTeam", AutoCreateRefTerm = "InNewTeamName"))
 	bool K2_TrySelectUniqueSlotForPlayerJoiningNewTeam(class AIDPlayerController* InPlayerController, const FName& InNewTeamName, const TArray<int32>& InFreeUniqueSlotArray, int32& OutNewUniqueSlotIndex) const;
@@ -184,7 +191,7 @@ protected:
 	void RegisterTeams();
 
 	// Default variable used in editor preview mode
-	UPROPERTY(Category = "Teams", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Teams", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<FLobbyTeamUniqueSlotClassData> TeamUniqueSlotClassDataArray;
 //~ End Teams
 	
@@ -226,7 +233,7 @@ public:
 	void K2_PlayerInitializeInventory(class APlayerCharacter* InPlayerCharacter);
 	
 	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "ShouldSpawnItemDrop"))
-	bool K2_ShouldSpawnItemDrop(const FVector& InLocation, const FInventoryItem& InItem) const;
+	bool K2_ShouldSpawnItemDrop(const FInventoryItem& InItem, const FVector& InLocation) const;
 	
 	UFUNCTION(Category = "Items", BlueprintImplementableEvent, meta = (DisplayName = "OnItemSpawn"))
 	bool K2_OnItemSpawn(class AIDItem* InItem);
@@ -337,7 +344,7 @@ public:
 	UFUNCTION(Category = "Analyst", BlueprintCallable)
 	class AAnalyst* GetAnalyst() const { return Analyst; }
 
-	UFUNCTION(Category = "Analyst", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Analyst", BlueprintCallable)
 	const TMap<ELoudEventType, float>& GetLoudEventDefaultValues() const { return LoudEventDefaultValues; }
 
 protected:
@@ -348,7 +355,7 @@ protected:
 	UPROPERTY(Category = "Analyst", BlueprintReadOnly)
 	class AAnalyst* Analyst;
 
-	UPROPERTY(Category = "Analyst", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Analyst", BlueprintReadOnly, EditDefaultsOnly)
 	TMap<ELoudEventType, float> LoudEventDefaultValues;
 //~ End Analyst
 
@@ -416,7 +423,7 @@ public:
 
 protected:
 
-	UPROPERTY(Category = "Miscellaneous", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Miscellaneous", BlueprintReadOnly, EditDefaultsOnly)
 	FIntelligenceData IntelligenceData;
 
 	UPROPERTY(Category = "Miscellaneous", EditDefaultsOnly)

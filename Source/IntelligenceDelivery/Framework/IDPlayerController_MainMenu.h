@@ -33,6 +33,13 @@ protected:
 	TObjectPtr<class UIDLocalPlayer> IDLocalPlayer;
 //~ End Player
 
+//~ Begin Widgets
+public:
+
+	UFUNCTION(Category = "Widgets", BlueprintCallable)
+	void UpdateWidgetSetAsMenuSet(); // Called from game state begin play to ensure game state is initialized
+//~ End Widgets
+
 //~ Begin Team
 public:
 

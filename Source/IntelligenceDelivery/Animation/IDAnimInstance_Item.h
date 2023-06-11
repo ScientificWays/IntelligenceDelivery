@@ -29,7 +29,7 @@ protected:
 	UPROPERTY(Category = "Static", BlueprintReadOnly)
 	FItemStaticAnimationData CurrentStaticAnimationData;
 
-	UPROPERTY(Category = "Static", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditDefaultsOnly)
 	FItemStaticAnimationData DefaultStaticAnimationData;
 //~ End Static
 };

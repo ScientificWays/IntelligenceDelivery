@@ -21,14 +21,11 @@ public:
 	AItemSpawn(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 	
 //~ Begin Editor
-protected:
-
-	UPROPERTY(Category = "Editor", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UStaticMeshComponent> PreviewMeshComponent;
-
 #if WITH_EDITOR
-	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override;
-#endif // WITH_EDITOR
+protected:
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+	virtual void EditorReplacedActor(AActor* InOldActor) override; // AActor
+#endif // WITH_EDITOR	
 //~ End Editor
 
 //~ Begin Initialize
@@ -38,9 +35,16 @@ public:
 	void SpawnItem();
 
 protected:
-	void BeginPlay() override; // AActor
-	void PostInitializeComponents() override; // AActor
+	virtual void BeginPlay() override; // AActor
+	virtual void PostInitializeComponents() override; // AActor
 //~ End Initialize
+
+//~ Begin Componentss
+protected:
+	
+	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UStaticMeshComponent> PreviewMeshComponent;
+//~ End Components
 
 //~ Begin Properties
 protected:

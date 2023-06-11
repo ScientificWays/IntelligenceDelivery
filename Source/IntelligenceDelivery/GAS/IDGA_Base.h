@@ -4,8 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/Types_Delegates.h"
-
 #include "IDGA_Base.generated.h"
 
 /**
@@ -20,11 +18,11 @@ public:
 
 	UIDGA_Base();
 
-	void DoneAddingNativeTags();
+	//void DoneAddingNativeTags();
 
 //~ Begin ActorInfo
 protected:
-	void SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo) const override;
+	virtual void SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo) const override; // UGameplayAbility
 //~ End ActorInfo
 
 //~ Begin Checks
@@ -33,7 +31,7 @@ protected:
 	UFUNCTION(Category = Checks, BlueprintCallable)
 	bool CheckCanActivateAbility() const;
 	
-	bool CheckCost(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, FGameplayTagContainer* OutOptionalRelevantTags = nullptr) const override;
+	bool CheckCost(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, FGameplayTagContainer* OutOptionalRelevantTags = nullptr) const override; // UGameplayAbility
 	
 	UFUNCTION(Category = Checks, BlueprintNativeEvent, meta = (DisplayName = "CheckCost"))
 	bool K2_CheckCost(const FGameplayAbilityActorInfo& InActorInfo) const;
@@ -44,9 +42,9 @@ protected:
 
 //~ Begin Events
 protected:
-	void ActivateAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, const FGameplayEventData* InTriggerEventData) override;
-	void CancelAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, bool bReplicateCancelAbility) override;
-	void EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
+	virtual void ActivateAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, const FGameplayEventData* InTriggerEventData) override; // UGameplayAbility
+	virtual void CancelAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, bool bReplicateCancelAbility) override; // UGameplayAbility
+	virtual void EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override; // UGameplayAbility
 //~ End Events
 
 //~ Begin Input
@@ -56,31 +54,10 @@ public:
 	bool IsInputPressed() const;
 //~ End Input
 
-//~ Begin Extentions
-protected:
-	
-	UFUNCTION(Category = Checks, BlueprintImplementableEvent, meta = (DisplayName = "OnAbilityEndWithCooldown"))
-	void K2_OnAbilityEndWithCooldown(float InCooldown);
-
-	UFUNCTION()
-	void DelayedEndAbility();
-	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = Extentions)
-	bool bNoCooldownIfCancelled;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = Extentions)
-	float PostEndCooldown;
-	
-	class UAbilityTask_WaitDelay* DelayedEndAbilityTask;
-
-	bool bDelayedReplicateEndAbility;
-	bool bDelayedWasCancelled;
-//~ End Extentions
-
 //~ Begin Info
 protected:
 
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UTexture2D> AbilityImage;
 //~ End Info
 
@@ -88,18 +65,25 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Cooldown", BlueprintCallable)
-	float GetLastUpdatedCooldownTimeLeft() const { return LastUpdatedCooldownTimeLeft; }
-
-	UPROPERTY(Category = "Cooldown", BlueprintAssignable)
-	FDefaultEventSignature OnCooldownInfoChanged;
+	float GetCurrentCooldownInfo() const { return CurrentCooldownInfo; }
 
 protected:
+	virtual bool CheckCooldown(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, FGameplayTagContainer* OptionalRelevantTags = nullptr) const; // UGameplayAbility
 
 	UFUNCTION(Category = "Cooldown", BlueprintCallable)
-	void SetCurrentCooldownInfo(float InCooldownTimeLeft);
+	void SetCurrentCooldownInfo(float InCurrentCooldownInfo);
+	
+	UFUNCTION(Category = Checks, BlueprintImplementableEvent, meta = (DisplayName = "OnAbilityEndWithCooldown"))
+	void K2_OnAbilityEndWithCooldown(float InCooldown);
 
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly, Category = Extentions)
+	bool bNoCooldownIfCancelled;
+
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly, Category = Extentions)
+	float PostEndCooldown;
+	
 	UPROPERTY()
-	float LastUpdatedCooldownTimeLeft;
+	float CurrentCooldownInfo;
 //~ End Cooldown
 
 //~ Begin Cached

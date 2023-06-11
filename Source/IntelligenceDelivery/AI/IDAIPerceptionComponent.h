@@ -35,7 +35,15 @@ struct FIDAIPerceptionParams
 	UPROPERTY()
 	bool bAlsoInvisible;
 
-	FIDAIPerceptionParams() {};
+	FIDAIPerceptionParams() : IgnoreActorsWithTagsArray(TArray<FGameplayTag>()),
+		PriorityTeamName(NAME_None),
+		NotPriorityTeamsCheckedRadius(0.0f),
+		bUseSightSence(false),
+		bUseHearingSence(false),
+		bAlsoInGhostMode(false),
+		bOnlyEnemy(false),
+		bAlsoInvisible(false)
+	{}
 
 	FIDAIPerceptionParams
 	(
@@ -47,7 +55,6 @@ struct FIDAIPerceptionParams
 		bool InAlsoInGhostMode = false,
 		bool InOnlyEnemy = true,
 		bool InAlsoInvisible = false
-	
 	) : IgnoreActorsWithTagsArray(InIgnoreActorsWithTagsArray), PriorityTeamName(InPriorityTeamName), NotPriorityTeamsCheckedRadius(InNotPriorityTeamsCheckedRadius), bUseSightSence(InUseSightSence), bUseHearingSence(InUseHearingSence), bAlsoInGhostMode(InAlsoInGhostMode), bOnlyEnemy(InOnlyEnemy), bAlsoInvisible(InAlsoInvisible) {}
 };
 
