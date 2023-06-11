@@ -11,6 +11,8 @@ public class IntelligenceDeliveryTarget : TargetRules
 		DefaultBuildSettings = BuildSettingsVersion.V2;
 		ExtraModuleNames.Add("IntelligenceDelivery");
 
-		bUsesSteam = true;
+        IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
+
+        bUsesSteam = true;
     }
 }

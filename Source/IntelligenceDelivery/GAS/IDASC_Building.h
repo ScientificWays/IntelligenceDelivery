@@ -78,15 +78,12 @@ protected:
 public:
 	virtual FVector GetShootLocation() const override; // UIDASC_Base
 	virtual FRotator GetShootRotation() const override; // UIDASC_Base
-	const FFirearmData& GetRelevantFirearmData() const override; // UIDASC_Base
-	void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
-	void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp) override; // UIDASC_Base
+	virtual const FFirearmData& GetRelevantFirearmData() const override; // UIDASC_Base
+	virtual void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
+	virtual void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp) override; // UIDASC_Base
 protected:
 
-	UPROPERTY(Category = "Firearm", EditDefaultsOnly)
-	FFirearmData FirearmData;
-	
-	UPROPERTY()
+	UPROPERTY(Category = "Firearm", EditAnywhere, BlueprintReadWrite)
 	int32 CurrentAmmo;
 //~ End Firearm
 	

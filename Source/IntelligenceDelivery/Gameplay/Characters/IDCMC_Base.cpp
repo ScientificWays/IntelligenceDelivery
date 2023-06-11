@@ -402,10 +402,179 @@ bool UIDCMC_Base::IsClinging() const
 	return CustomMovementMode == static_cast<uint32>(EIDCustomMovementMode::Cling);
 }
 
+bool UIDCMC_Base::CanCling(FAheadObstacleData& OutAheadObstacleData, float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace)
+{
+	if (GetAheadObstacleData(OutAheadObstacleData, InCharacterToClingedClawsHeight))
+	{
+		if (!IDCharacterOwner->GetWorld()->LineTraceTestByChannel(IDCharacterOwner->GetActorLocation(), OutAheadObstacleData.OutClingedCharacterLocation, ECC_OnlyCharacterIgnore))
+		{
+			if (OutAheadObstacleData.OutClingedCharacterToGroundDistance > IDCharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight())
+			{
+				return (IDCharacterOwner->GetActorLocation() - OutAheadObstacleData.OutClingedCharacterLocation).SizeSquared() < InMaxDistanceToBringOnPlace * InMaxDistanceToBringOnPlace;
+			}
+		}
+	}
+	return false;
+}
+
+bool UIDCMC_Base::CanClimb(FAheadObstacleData& OutAheadObstacleData, bool& bNeedCrouchAfterCling, float InCharacterToClingedClawsHeight, float InMaxDistanceToBringOnPlace)
+{
+	bool bCanCling = CanCling(OutAheadObstacleData, InCharacterToClingedClawsHeight, InMaxDistanceToBringOnPlace);
+
+	if (!OutAheadObstacleData.bObstacleFound)
+	{
+		return false;
+	}
+	if (bCanCling && !IsClinging())
+	{
+		return false;
+	}
+	float CapsuleHalfHeight = IDCharacterOwner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	bool bCanClimb = CapsuleHalfHeight <= OutAheadObstacleData.OutClearanceAboveObstacle && !OutAheadObstacleData.bHasCloseWallOnFoundLedge;
+
+	if (!bCanCling)
+	{
+		float OwnerToClingedClaws = OutAheadObstacleData.OutClingedClawsLocation.Z - IDCharacterOwner->GetActorLocation().Z;
+
+		if (OwnerToClingedClaws >= 0)
+		{
+			bCanClimb |= OwnerToClingedClaws < InCharacterToClingedClawsHeight;
+		}
+		else
+		{
+			bCanClimb |= (OutAheadObstacleData.OutStandOnCharacterLocation - IDCharacterOwner->GetActorLocation()).SizeSquared() < InMaxDistanceToBringOnPlace * InMaxDistanceToBringOnPlace;
+		}
+	}
+	return bCanClimb;
+}
+
+//bool UIDCMC_Base::CanClimbOver(FAheadObstacleData& OutAheadObstacleData, float InCharacterToClingedClawsHeight)
+//{
+//	bool bNeedCrouchAfterClimb;
+//
+//	if (CanClimb(OutAheadObstacleData, bNeedCrouchAfterClimb, InCharacterToClingedClawsHeight))
+//	{
+//		return OutAheadObstacleData.bLedgeLengthLessCapsuleRadius;
+//	}
+//	return false;
+//}
+
 void UIDCMC_Base::SetClingInput(float InForwardValue, float InRightValue)
 {
 	ClingInputForwardValue = InForwardValue;
 	ClingInputRightValue = InRightValue;
+}
+
+bool UIDCMC_Base::GetAheadObstacleData(FAheadObstacleData& OutAheadObstacleData, float InCharacterToClingedClawsHeight)
+{
+	OutAheadObstacleData = FAheadObstacleData();
+
+	UCapsuleComponent* CapsuleComponent = IDCharacterOwner->GetCapsuleComponent();
+
+	float CapsuleRadius = CapsuleComponent->GetScaledCapsuleRadius();
+	float CapsuleHalfHeight = CapsuleComponent->GetScaledCapsuleHalfHeight();
+
+	UCharacterMovementComponent* BaseCMC = IDCharacterOwner->GetCharacterMovement();
+
+	FVector ViewLocation = IDCharacterOwner->GetViewLocation();
+	FVector ViewDirection2D = CapsuleComponent->GetForwardVector();
+
+	UWorld* World = IDCharacterOwner->GetWorld();
+
+	TArray<AActor*> ArrayWithCharacter;
+	ArrayWithCharacter.Add(IDCharacterOwner);
+
+	TArray<AActor*> IgnoreObstacleArray;
+
+	FHitResult FirstHitResult;
+	FHitResult HitResult;
+
+	FVector Start = IDCharacterOwner->GetActorLocation();
+	Start.Z += ((InCharacterToClingedClawsHeight - CapsuleHalfHeight) / 2) + 20.0f;
+
+	FVector End = ViewDirection2D * (BaseCMC->Velocity.Size() * 0.5f + 20.0f) + Start;
+
+#if WITH_EDITORONLY_DATA
+	EDrawDebugTrace::Type DrawDebugTrace = bDrawClingDebug ? EDrawDebugTrace::ForDuration : EDrawDebugTrace::None;
+#else
+	EDrawDebugTrace::Type DrawDebugTrace = EDrawDebugTrace::None;
+#endif // WITH_EDITORONLY_DATA
+	if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, CapsuleRadius, (InCharacterToClingedClawsHeight + CapsuleHalfHeight + 60.0f) / 2, TraceTypeQuery_OnlyCharacterIgnore, false, ArrayWithCharacter, DrawDebugTrace, HitResult, true))
+	{
+		OutAheadObstacleData.bObstacleFound = true;
+
+		FirstHitResult = HitResult;
+		IgnoreObstacleArray.Add(FirstHitResult.GetActor());
+		OutAheadObstacleData.OutDirectionToObstacle = -FirstHitResult.ImpactNormal;
+
+		Start = FirstHitResult.ImpactNormal * -5.0f + FirstHitResult.ImpactPoint;
+		End = Start + FVector(0.0f, 0.0f, 3000.0f);
+
+	AnotherOne:
+
+		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, TraceTypeQuery_OnlyCharacterIgnore, false, IgnoreObstacleArray, EDrawDebugTrace::None, HitResult, true))
+		{
+			if (World->LineTraceTestByChannel(HitResult.ImpactPoint, HitResult.ImpactPoint + FVector(0.0f, 0.0f, -10.0f), ECC_OnlyCharacterIgnore))
+			{
+				IgnoreObstacleArray.Add(HitResult.GetActor());
+				goto AnotherOne;
+			}
+			else
+			{
+				End = Start;
+				Start = HitResult.ImpactPoint;
+			}
+		}
+		else
+		{
+			End = Start;
+			Start += FVector(0.0f, 0.0f, 3000.0f);
+		}
+		if (World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore))
+		{
+			OutAheadObstacleData.OutClingedClawsLocation = HitResult.ImpactPoint;
+			OutAheadObstacleData.OutClingedCharacterLocation = FirstHitResult.ImpactNormal * CapsuleRadius + FirstHitResult.ImpactPoint;
+			OutAheadObstacleData.OutClingedCharacterLocation.Z = OutAheadObstacleData.OutClingedClawsLocation.Z - InCharacterToClingedClawsHeight;
+			OutAheadObstacleData.OutClearanceAboveObstacle = Start.Z - OutAheadObstacleData.OutClingedClawsLocation.Z;
+		}
+		Start = OutAheadObstacleData.OutClingedClawsLocation + FVector(0.0f, 0.0f, 20.0f);
+		End = FirstHitResult.ImpactNormal * -CapsuleRadius + Start;
+
+		OutAheadObstacleData.bHasCloseWallOnFoundLedge = World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore);
+		OutAheadObstacleData.OutStandOnCharacterLocation = FirstHitResult.ImpactNormal * -CapsuleRadius + OutAheadObstacleData.OutClingedClawsLocation + FVector(0.0f, 0.0f, CapsuleHalfHeight);
+
+		Start = End;
+		End = Start + FVector(0.0f, 0.0f, -40.0f);
+
+		OutAheadObstacleData.bLedgeDepthLessCapsuleRadius = OutAheadObstacleData.bHasCloseWallOnFoundLedge ? true : !World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore);
+
+		Start = OutAheadObstacleData.OutClingedCharacterLocation;
+		Start.Z = OutAheadObstacleData.OutClingedClawsLocation.Z;
+		End = Start + FVector(0.0f, 0.0f, -3000.f);
+
+		if (World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore))
+		{
+			OutAheadObstacleData.OutClingedCharacterToGroundDistance = OutAheadObstacleData.OutClingedCharacterLocation.Z - HitResult.ImpactPoint.Z;
+		}
+		else
+		{
+			OutAheadObstacleData.OutClingedCharacterToGroundDistance = 10e6;
+		}
+#if WITH_EDITORONLY_DATA
+		if (bDrawClingDebug)
+		{
+			DrawDebugBox(World, OutAheadObstacleData.OutClingedCharacterLocation, FVector(CapsuleRadius, CapsuleRadius, CapsuleHalfHeight), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor(255, 0, 234), false, 10.0f, 0, 15.0f);
+			DrawDebugBox(World, OutAheadObstacleData.OutClingedClawsLocation, FVector(3.0f, 40.0f, 3.0f), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor::Yellow, false, 10.0f, 0, 15.0f);
+			DrawDebugBox(World, OutAheadObstacleData.OutStandOnCharacterLocation, FVector(CapsuleRadius, CapsuleRadius, CapsuleHalfHeight), FirstHitResult.ImpactNormal.ToOrientationQuat(), FColor::Green, false, 10.0f, 0, 15.0f);
+		}
+#endif // WITH_EDITORONLY_DATA
+		return true;
+	}
+	else
+	{
+		OutAheadObstacleData.bObstacleFound = false;
+		return false;
+	}
 }
 
 void UIDCMC_Base::ProcessCling(float InDeltaTime)
@@ -422,23 +591,19 @@ void UIDCMC_Base::ProcessCling(float InDeltaTime)
 	if (RelativeRightValue != 0.0f)
 	{
 		UWorld* World = GetWorld();
-
 		check(World);
 
 		FVector OwnerLocation = UpdatedComponent->GetComponentLocation();
 
 		FVector ForwardVector = UpdatedComponent->GetForwardVector();
-
 		FVector RightVector = UpdatedComponent->GetRightVector();
 
 		float CapsuleRadius = IDCharacterOwner->GetCapsuleComponent()->GetScaledCapsuleRadius();
 
 		FHitResult HitResult;
-
 		TArray<AActor*> ActorsToIgnore;
 
 		FVector Start = OwnerLocation;
-
 		FVector End = ForwardVector * (CapsuleRadius + 1.0f) + Start;
 
 		FVector ClingedClawsLocation;
@@ -446,7 +611,6 @@ void UIDCMC_Base::ProcessCling(float InDeltaTime)
 		bool bIsWallAhead = World->LineTraceSingleByChannel(HitResult, Start, End, ECC_OnlyCharacterIgnore);
 
 		Start = End;
-
 		End = Start + FVector(0.0f, 0.0f, 500.0f);
 
 		if (!bIsWallAhead)
@@ -478,11 +642,9 @@ void UIDCMC_Base::ProcessCling(float InDeltaTime)
 			return;
 		}
 		FVector NewOwnerLocation;
-
 		FRotator NewRotation = UpdatedComponent->GetComponentRotation();
 
 		Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 1.0f);
-
 		End = RelativeRightValue * RightVector * (CapsuleRadius + 10.0f) + Start;
 
 		TArray<AActor*> EmptyArray;
@@ -490,7 +652,6 @@ void UIDCMC_Base::ProcessCling(float InDeltaTime)
 		if (!UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius - 5.0f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
 		{
 			Start = RelativeRightValue * RightVector * (CapsuleRadius + 1.0f) + ClingedClawsLocation + FVector(0.0f, 0.0f, 1.0f);
-
 			End = Start + FVector(0.0f, 0.0f, -5.0f);
 
 			if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
@@ -500,21 +661,17 @@ void UIDCMC_Base::ProcessCling(float InDeltaTime)
 			else
 			{
 				End = ClingedClawsLocation + FVector(0.0f, 0.0f, -1.0f);
-
 				Start = RelativeRightValue * RightVector * (CapsuleRadius * 2.5f) + End;
 
 				if (UKismetSystemLibrary::CapsuleTraceSingle(World, Start, End, (CapsuleRadius * 0.5f), 0.05f, TraceTypeQuery_OnlyCharacterIgnore, false, EmptyArray, EDrawDebugTrace::None, HitResult, true, FLinearColor::Red, FLinearColor::Green, 15.0f))
 				{
 					HitResult.ImpactNormal.Z = 0.0f;
-
 					HitResult.ImpactNormal.Normalize();
 
 					NewOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
-
 					NewRotation = (-HitResult.ImpactNormal).Rotation();
 
 					FVector ParallelToNextLedgeVector = FRotator(0.0f, (-RelativeRightValue * 90.0f), 0.0f).RotateVector(HitResult.ImpactNormal);
-
 					NewOwnerLocation += ParallelToNextLedgeVector * CapsuleRadius;
 
 					if (!World->LineTraceTestByChannel(NewOwnerLocation, -HitResult.ImpactNormal * (CapsuleRadius + 5.0f) + NewOwnerLocation, ECC_OnlyCharacterIgnore))
@@ -528,17 +685,13 @@ void UIDCMC_Base::ProcessCling(float InDeltaTime)
 		else
 		{
 			HitResult.ImpactNormal.Z = 0.0f;
-
 			HitResult.ImpactNormal.Normalize();
 
 			NewOwnerLocation = HitResult.ImpactNormal * CapsuleRadius + HitResult.ImpactPoint;
-
 			NewRotation = (-HitResult.ImpactNormal).Rotation();
-
 			NewOwnerLocation.Z = OwnerLocation.Z;
 		}
 		UpdatedComponent->SetWorldLocationAndRotation(NewOwnerLocation, NewRotation);
-
 		RelativeRightValue = 0.0f;
 	}
 }

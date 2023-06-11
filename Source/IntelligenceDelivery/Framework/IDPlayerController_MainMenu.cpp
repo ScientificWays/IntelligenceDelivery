@@ -52,6 +52,14 @@ void AIDPlayerController_MainMenu::ReceivedPlayer() // APlayerController
 }
 //~ End Player
 
+//~ Begin Widgets
+void AIDPlayerController_MainMenu::UpdateWidgetSetAsMenuSet()
+{
+	check(IDLocalPlayer);
+	IDLocalPlayer->UpdateWidgetSet(false);
+}
+//~ End Widgets
+
 //~ Begin Team
 const FTeamIdentity& AIDPlayerController_MainMenu::GetTeamIdentity() const
 {

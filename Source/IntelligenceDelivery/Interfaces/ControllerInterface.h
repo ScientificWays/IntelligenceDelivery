@@ -36,7 +36,7 @@ public:
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	virtual bool IsAlive() const = 0;
 
-	UFUNCTION(Category = "Info", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Info", BlueprintCallable)
 	virtual const FTeamIdentity& GetControllerTeamIdentity() const = 0;
 //~ End Info
 	

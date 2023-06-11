@@ -21,20 +21,20 @@ public:
 //~ Begin Info
 public:
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	FText DisplayName = FText();
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	FString UniqueName = FString();
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly, meta = (AssetBundles = "Menu"))
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly, meta = (AssetBundles = "Menu"))
 	TSoftObjectPtr<UTexture2D> Image = nullptr;
 //~ End Info
 
 //~ Begin Lists
 public:
 
-	UPROPERTY(Category = "Lists", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Lists", BlueprintReadOnly, EditDefaultsOnly)
 	bool bHideInGameLists = false;
 //~ End Lists
 };

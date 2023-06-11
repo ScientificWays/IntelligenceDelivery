@@ -9,6 +9,7 @@
 namespace FDefaultTeams
 {
 	const FName None = FName(TEXT("None"));
+	const FName Neutrals = FName(TEXT("Neutrals"));
 	const FName Agents = FName(TEXT("Agents"));
 	const FName Interceptors = FName(TEXT("Interceptors"));
 	const FName Spectators = FName(TEXT("Spectators"));

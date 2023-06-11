@@ -28,13 +28,13 @@ struct FOutlineData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Outline", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Outline", BlueprintReadOnly, EditDefaultsOnly)
 	EOutlineType OutlineType = EOutlineType::None;
 
-	UPROPERTY(Category = "Outline", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "OutlineType != EOutlineType::None"))
+	UPROPERTY(Category = "Outline", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "OutlineType != EOutlineType::None"))
 	FLinearColor OutlineColor = FLinearColor::White;
 
-	UPROPERTY(Category = "Outline", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "OutlineType != EOutlineType::None", ClampMin = "0.001"))
+	UPROPERTY(Category = "Outline", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "OutlineType != EOutlineType::None", ClampMin = "0.001"))
 	float OutlineWidth = 1.0f;
 };
 

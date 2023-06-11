@@ -17,7 +17,6 @@ AItemSpawnTemplate::AItemSpawnTemplate(const FObjectInitializer& InObjectInitial
 		static ConstructorHelpers::FObjectFinderOptional<UTexture2D> BillboardTextureObject = ConstructorHelpers::FObjectFinderOptional<UTexture2D>(TEXT("Texture2D'/Game/Tools/Mapping/T_ItemSpawnTemplate.T_ItemSpawnTemplate'"));
 
 		BillboardComponent->SetSprite(BillboardTextureObject.Get());
-
 		BillboardComponent->SetMobility(EComponentMobility::Static);
 	}
 #endif // WITH_EDITORONLY_DATA

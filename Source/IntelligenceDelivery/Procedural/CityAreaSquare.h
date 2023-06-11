@@ -48,7 +48,7 @@ protected:
 
 	void SetSafeZonePlacementDirection() override;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly)
 	UDataTable* BuildingPlanTable;
 
 	TArray<FCityBuildingPlan*> BuildingPlanArray;

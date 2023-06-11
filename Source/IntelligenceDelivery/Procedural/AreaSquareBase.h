@@ -69,19 +69,19 @@ protected:
 	UFUNCTION()
 	virtual void SetSafeZonePlacementDirection() { SquareInfo.SafeZonePlacementDirection = INDEX_NONE; };
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly)
 	UDataTable* ConnectionDataTable;
 
 	// Detail data table rows
 	TArray<FConnectionData*> ConnectionDataArray;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly)
 	float SquareSize;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly)
 	int32 TileFraction;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly)
 	UDataTable* DetailActorDataTable;
 
 	void GenerateSafeZoneData();

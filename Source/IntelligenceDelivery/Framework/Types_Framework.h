@@ -80,88 +80,88 @@ struct FGameStateClassData
 {
 	GENERATED_BODY()
 
-	//UPROPERTY(Category = "Characters", EditDefaultsOnly, BlueprintReadOnly)
+	//UPROPERTY(Category = "Characters", BlueprintReadOnly, EditDefaultsOnly)
 	//TSubclassOf<class ANonPlayerCharacter> NonPlayerCharacterClass = nullptr;
 
-	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> DamageEffectClass = nullptr;
 
-	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> HealthRestoreEffectClass = nullptr;
 
-	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> BlockItemEffectClass = nullptr;
 
-	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> BlockAllEffectClass = nullptr;
 
-	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> IncapEffectClass = nullptr;
 
-	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> ReviveEffectClass = nullptr;
 	
-	UPROPERTY(Category = "Effects", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> GhostModeEffectClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> JumpAbilityClass = nullptr;
 
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> CrouchAbilityClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> InteractAbilityClass = nullptr;
 
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> ReloadAbilityClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> SprintAbilityClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> WalkAbilityClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> ShoveAbilityClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> DropAbilityClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> FlashlightAbilityClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> LadderAbilityClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> ClingAbilityClass = nullptr;
 
-	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> CharacterClassDataTable = nullptr;
 
-	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> NPCTypeDataTable = nullptr;
 
-	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> ItemDataTable = nullptr;
 
-	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> FirearmDataTable = nullptr;
 
-	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> MeleeDataTable = nullptr;
 
-	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> ThrowableDataTable = nullptr;
 
-	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> ConsumableDataTable = nullptr;
 	
-	UPROPERTY(Category = "Data tables", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> PlaceableDataTable = nullptr;
 
-	UPROPERTY(Category = "Items", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Items", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class AIDItem> ItemClass = nullptr;
 };
 

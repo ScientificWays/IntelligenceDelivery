@@ -20,6 +20,8 @@
 UIDASC_Base::UIDASC_Base()
 {
 	AttributeSetClass = UIDAttributeSet_Base::StaticClass();
+
+	StaticFirearmData = FDefaultFirearmData::None;
 }
 
 //~ Begin Replication
@@ -53,6 +55,13 @@ void UIDASC_Base::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarAct
 	OwnerPlayerController = Cast<AIDPlayerController>(OwnerController);
 }
 
+void UIDASC_Base::DestroyActiveState() // UAbilitySystemComponent
+{
+	Super::DestroyActiveState();
+
+	
+}
+
 void UIDASC_Base::OnPlayerControllerSet() // UAbilitySystemComponent
 {
 	Super::OnPlayerControllerSet();
@@ -71,8 +80,10 @@ void UIDASC_Base::OnRegister() // UActorComponent
 		const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
 		check(AttributeSet);
 
-		HealthChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetHealthAttribute()).AddUObject(this, &UIDASC_Base::OnHealthChanged);
-		MaxHealthChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxHealthAttribute()).AddUObject(this, &UIDASC_Base::OnMaxHealthChanged);
+		HealthChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetHealthAttribute()).AddUObject(this, &ThisClass::OnHealthChanged);
+		MaxHealthChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxHealthAttribute()).AddUObject(this, &ThisClass::OnMaxHealthChanged);
+
+		RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Invisible, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnInvisibleTagChanged);
 	}
 }
 
@@ -87,6 +98,18 @@ void UIDASC_Base::BeginPlay() // UActorComponent
 	{
 		InitializeStaticAbilities();
 	}
+}
+
+bool UIDASC_Base::GetShouldTick() const // UGameplayTasksComponent
+{
+	return Super::GetShouldTick() || AbilityPostEndCooldownTimeLeftMap.Num() > 0;
+}
+
+void UIDASC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction)
+{
+	Super::TickComponent(InDeltaTime, InTickType, InThisTickFunction);
+
+	AbilityPostEndCooldownTick(InDeltaTime);
 }
 //~ End Initialize
 
@@ -132,6 +155,27 @@ void UIDASC_Base::SetHealthAttribute(float InNewHealth)
 	SetNumericAttributeBase(AttributeSet->GetHealthAttribute(), InNewHealth);
 }
 //~ End Attributes
+
+//~ Begin Tags
+void UIDASC_Base::OnInvisibleTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	UpdateLocalInvisibleState();
+}
+
+void UIDASC_Base::UpdateLocalInvisibleState()
+{
+	const FGameplayTag& InvisibleTag = FIDGameplayTags::Get().State_Invisible;
+
+	if (GetGameplayTagCount(InvisibleTag) > 0)
+	{
+		EnablePawnHiddenInGameSource_Local(InvisibleTag.GetTagName());
+	}
+	else
+	{
+		DisablePawnHiddenInGameSource_Local(InvisibleTag.GetTagName());
+	}
+}
+//~ End Tags
 
 //~ Begin Damage
 void UIDASC_Base::ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
@@ -224,6 +268,11 @@ FRotator UIDASC_Base::GetShootRotation() const
 	return OwnerPawn ? OwnerPawn->GetBaseAimRotation() : FRotator::ZeroRotator;
 }
 
+const FFirearmData& UIDASC_Base::GetRelevantFirearmData() const
+{
+	return StaticFirearmData;
+}
+
 float UIDASC_Base::GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const
 {
 	return GetRelevantFirearmData().SpreadBase;
@@ -263,15 +312,30 @@ void UIDASC_Base::GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<UIDGA_
 
 	OutAbilityArray.Empty();
 
-	for (const FGameplayAbilitySpec& SampleSpec : ActivatableAbilities.Items)
+	for (const FGameplayAbilitySpec& SampleSpec : GetActivatableAbilities())
 	{
 		if (SampleSpec.InputID != static_cast<int32>(InInputID))
 		{
 			continue;
 		}
-		if (UIDGA_Base* SampleAbility = Cast<UIDGA_Base>(SampleSpec.Ability))
+		TArray<UGameplayAbility*> SampleInstanceArray = SampleSpec.GetAbilityInstances();
+
+		if (SampleInstanceArray.Num())
 		{
-			OutAbilityArray.Add(SampleAbility);
+			for (UGameplayAbility* SampleInstance : SampleInstanceArray)
+			{
+				if (UIDGA_Base* SampleAbility = Cast<UIDGA_Base>(SampleInstance))
+				{
+					OutAbilityArray.Add(SampleAbility);
+				}
+			}
+		}
+		else
+		{
+			if (UIDGA_Base* SampleAbilityCDO = Cast<UIDGA_Base>(SampleSpec.Ability))
+			{
+				OutAbilityArray.Add(SampleAbilityCDO);
+			}
 		}
 	}
 }
@@ -313,6 +377,44 @@ bool UIDASC_Base::TryRemoveAbility(const FGameplayAbilitySpecHandle& InHandle)
 	return false;
 }
 
+float UIDASC_Base::GetAbilityPostEndCooldownTimeLeft(const UIDGA_Base* InAbility) const
+{
+	if (const float* CooldownPtr = AbilityPostEndCooldownTimeLeftMap.Find(InAbility))
+	{
+		return *CooldownPtr;
+	}
+	return 0.0f;
+}
+
+void UIDASC_Base::SetAbilityPostEndCooldownTime(const UIDGA_Base* InAbility, float InCooldown)
+{
+	AbilityPostEndCooldownTimeLeftMap.Add(InAbility, InCooldown);
+
+	UpdateShouldTick();
+}
+
+void UIDASC_Base::AbilityPostEndCooldownTick(float InDeltaTime)
+{
+	if (AbilityPostEndCooldownTimeLeftMap.Num() == 0)
+	{
+		UpdateShouldTick();
+		return;
+	}
+	TMap<const UIDGA_Base*, float> AbilityPostEndCooldownTimeLeftMapCopy = AbilityPostEndCooldownTimeLeftMap;
+
+	for (TPair<const UIDGA_Base*, float>& AbilityAndCooldownTimeLeft : AbilityPostEndCooldownTimeLeftMapCopy)
+	{
+		float& CooldownTimeLeft = *AbilityPostEndCooldownTimeLeftMap.Find(AbilityAndCooldownTimeLeft.Key);
+		
+		CooldownTimeLeft -= InDeltaTime;
+
+		if (CooldownTimeLeft <= 0.0f)
+		{
+			AbilityPostEndCooldownTimeLeftMap.Remove(AbilityAndCooldownTimeLeft.Key);
+		}
+	}
+}
+
 void UIDASC_Base::InitializeStaticAbilities()
 {
 	TryRemoveAbility(UsePrimaryAbilityHandle);
@@ -346,6 +448,26 @@ FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclass
 bool UIDASC_Base::IsInputPressed(int32 InInputID) const
 {
 	return PressedInputSet.Contains(InInputID);
+}
+
+bool UIDASC_Base::Server_SetInputPressedFromWaitInputTask_Validate(int32 InInputID)
+{
+	return true;
+}
+
+void UIDASC_Base::Server_SetInputPressedFromWaitInputTask_Implementation(int32 InInputID)
+{
+	AbilityLocalInputPressed(InInputID);
+}
+
+bool UIDASC_Base::Server_SetInputReleasedFromWaitInputTask_Validate(int32 InInputID)
+{
+	return true;
+}
+
+void UIDASC_Base::Server_SetInputReleasedFromWaitInputTask_Implementation(int32 InInputID)
+{
+	AbilityLocalInputReleased(InInputID);
 }
 
 void UIDASC_Base::AbilityLocalInputPressed(int32 InInputID) // UAbilitySystemComponent
@@ -411,3 +533,29 @@ bool UIDASC_Base::ResetPreviewActor()
 	return false;
 }
 //~ End Preview
+
+//~ Begin HiddenInGame
+void UIDASC_Base::EnablePawnHiddenInGameSource_Local(const FName& InSourceName)
+{
+	PawnHiddenInGameSourceSet.Add(InSourceName);
+	UpdatePawnHiddenInGameState_Local();
+}
+
+void UIDASC_Base::DisablePawnHiddenInGameSource_Local(const FName& InSourceName)
+{
+	PawnHiddenInGameSourceSet.Remove(InSourceName);
+	UpdatePawnHiddenInGameState_Local();
+}
+
+void UIDASC_Base::UpdatePawnHiddenInGameState_Local()
+{
+	if (PawnHiddenInGameSourceSet.Num() > 0)
+	{
+		OwnerPawn->SetActorHiddenInGame(true);
+	}
+	else
+	{
+		OwnerPawn->SetActorHiddenInGame(false);
+	}
+}
+//~ End HiddenInGame

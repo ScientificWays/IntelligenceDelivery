@@ -58,7 +58,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	static class AIDItem* SpawnItem(const UObject* InWorldContextObject, const FTransform& InTransform, const struct FInventoryItem& InItem, const bool bSimulatePhysics, const bool bUnlimitedPickup);
+	static class AIDItem* SpawnItem(const UObject* InWorldContextObject, const struct FInventoryItem& InItem, const FTransform& InTransform, const bool bSimulatePhysics = false, const bool bUnlimitedPickup = false, class AIDCharacter_Base* InInstigator = nullptr, float InInstigatorDropImpulseMul = -1.0f);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InItemName"))
 	static bool TryGiveItemToCharacter(class AIDCharacter_Base* InCharacter, const FName& InItemName);
@@ -87,21 +87,21 @@ public:
 	
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
 	static void TryApplyShove(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData);
-
+	
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
 	static void CreateWorldFX(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
 	
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	static void CreateExplosionImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TArray<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypes, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
+	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InActorsToIgnoreSet"))
+	static void CreateExplosion(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX);
+
+	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InActorsToIgnoreSet"))
+	static void CreateExplosionImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
 	
-	UFUNCTION(Category = "Effects", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	static void CreateExplosion(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TArray<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypes, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX);
+	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
+	static void CreateFlash(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX);
 
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
 	static void CreateFlashImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
-
-	UFUNCTION(Category = "Effects", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	static void CreateFlash(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX);
 //~ End Effects
 
 //~ Begin Damage
@@ -177,7 +177,7 @@ public:
 	UFUNCTION(Category = "DataTable", BlueprintCallable)
 	static bool TryGetPlaceableData(const FItemCache& InItemCache, FPlaceableData& OutPlaceableData);
 
-	UFUNCTION(Category = "DataTable", BlueprintCallable, BlueprintPure, meta = (GetByRef, WorldContext = "InWorldContextObject"))
+	UFUNCTION(Category = "DataTable", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
 	static const FCharacterClassData& GetCharacterClassData(const UObject* InWorldContextObject, const FName& InClassName);
 //~ End DataTable
 
@@ -250,6 +250,6 @@ public:
 	//static void GetAllPlayerMappableActionKeyMappingsFromConfig(UPlayerMappableInputConfig* InConfig, TArray<FEnhancedActionKeyMapping>& OutMappings);
 	
 	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, BlueprintPure)
-	static void GetActionMappedKeyDisplayName(APlayerController* InPlayerController, const UInputAction* InInputAction, FText& OutDisplayName);
+	static void GetActionMappedKeyDisplayName(APlayerController* InPlayerController, const UInputAction* InInputAction, const bool bLongDisplayName, FText& OutDisplayName);
 //~ End Input
 };

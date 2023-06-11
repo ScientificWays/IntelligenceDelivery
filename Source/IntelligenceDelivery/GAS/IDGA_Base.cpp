@@ -13,9 +13,14 @@
 
 UIDGA_Base::UIDGA_Base()
 {
-	//TArray<FGameplayTag> BlockTags = { FGameplayTag::RequestGameplayTag(FName("Effect.BlockActivation.All")), FGameplayTag::RequestGameplayTag(FName("State.Ghost")), FGameplayTag::RequestGameplayTag(FName("State.Stumbled")), FGameplayTag::RequestGameplayTag(FName("State.Captured")) };
-
-	//ActivationBlockedTags.AppendTags(FGameplayTagContainer::CreateFromArray(BlockTags));
+	TArray<FGameplayTag> BlockTags = {
+		FGameplayTag::RequestGameplayTag(FName("Effect.BlockActivation.All")),
+		FGameplayTag::RequestGameplayTag(FName("State.Ghost")),
+		FGameplayTag::RequestGameplayTag(FName("State.Stumbled")),
+		FGameplayTag::RequestGameplayTag(FName("State.Captured")),
+		FGameplayTag::RequestGameplayTag(FName("State.Dead"))
+	};
+	ActivationBlockedTags.AppendTags(FGameplayTagContainer::CreateFromArray(BlockTags));
 
 	ReplicationPolicy = EGameplayAbilityReplicationPolicy::ReplicateYes;
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalPredicted;
@@ -27,10 +32,10 @@ UIDGA_Base::UIDGA_Base()
 	bNoCooldownIfCancelled = false;
 	PostEndCooldown = 0.0f;
 
-	UGameplayTagsManager::Get().CallOrRegister_OnDoneAddingNativeTagsDelegate(FSimpleDelegate::CreateUObject(this, &ThisClass::DoneAddingNativeTags));
+	//UGameplayTagsManager::Get().CallOrRegister_OnDoneAddingNativeTagsDelegate(FSimpleDelegate::CreateUObject(this, &ThisClass::DoneAddingNativeTags));
 }
 
-void UIDGA_Base::DoneAddingNativeTags()
+/*void UIDGA_Base::DoneAddingNativeTags()
 {
 	if (HasAnyFlags(RF_ClassDefaultObject))
 	{
@@ -44,15 +49,15 @@ void UIDGA_Base::DoneAddingNativeTags()
 
 		ActivationBlockedTags.AppendTags(FGameplayTagContainer::CreateFromArray(BlockTags));
 
-		/*FAbilityTriggerData TriggerData;
-		TriggerData.TriggerTag = FLyraGameplayTags::Get().GameplayEvent_Death;
-		TriggerData.TriggerSource = EGameplayAbilityTriggerSource::GameplayEvent;
-		AbilityTriggers.Add(TriggerData);*/
+		//FAbilityTriggerData TriggerData;
+		//TriggerData.TriggerTag = FLyraGameplayTags::Get().GameplayEvent_Death;
+		//TriggerData.TriggerSource = EGameplayAbilityTriggerSource::GameplayEvent;
+		//AbilityTriggers.Add(TriggerData);
 	}
-}
+}*/
 
 //~ Begin ActorInfo
-void UIDGA_Base::SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo) const
+void UIDGA_Base::SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo) const // UGameplayAbility
 {
 	Super::SetCurrentActorInfo(InHandle, InActorInfo);
 
@@ -73,7 +78,7 @@ bool UIDGA_Base::CheckCanActivateAbility() const
 	return CanActivateAbility(CurrentSpecHandle, CurrentActorInfo);
 }
 
-bool UIDGA_Base::CheckCost(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, FGameplayTagContainer* OutOptionalRelevantTags) const
+bool UIDGA_Base::CheckCost(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, FGameplayTagContainer* OutOptionalRelevantTags) const // UGameplayAbility
 {
 	const bool bSuccess = Super::CheckCost(InHandle, InActorInfo, OutOptionalRelevantTags) && K2_CheckCost(*InActorInfo);
 
@@ -91,62 +96,34 @@ bool UIDGA_Base::K2_CheckCost_Implementation(const FGameplayAbilityActorInfo& In
 //~ End Costs
 
 //~ Begin Events
-void UIDGA_Base::ActivateAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, const FGameplayEventData* InTriggerEventData)
+void UIDGA_Base::ActivateAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, const FGameplayEventData* InTriggerEventData) // UGameplayAbility
 {
 	Super::ActivateAbility(InHandle, InActorInfo, InActivationInfo, InTriggerEventData);
 }
 
-void UIDGA_Base::CancelAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, bool bReplicateCancelAbility)
+void UIDGA_Base::CancelAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, bool bReplicateCancelAbility) // UGameplayAbility
 {
-	if (DelayedEndAbilityTask && !DelayedEndAbilityTask->IsFinished())
-	{
-		return;
-	}
 	Super::CancelAbility(InHandle, InActorInfo, InActivationInfo, bReplicateCancelAbility);
 }
 
-void UIDGA_Base::EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
+void UIDGA_Base::EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) // UGameplayAbility
 {
-	if (DelayedEndAbilityTask && !DelayedEndAbilityTask->IsFinished())
+	if (IsEndAbilityValid(InHandle, InActorInfo))
 	{
-		return;
-	}
-	if (bNoCooldownIfCancelled && bWasCancelled)
-	{
-		SetCurrentCooldownInfo(0.0f);
-
-		Super::EndAbility(InHandle, InActorInfo, InActivationInfo, bReplicateEndAbility, bWasCancelled);
-	}
-	else
-	{
-		SetCurrentCooldownInfo(PostEndCooldown);
-
-		if (PostEndCooldown > 0.0f)
+		if (bNoCooldownIfCancelled && bWasCancelled)
 		{
-			bDelayedReplicateEndAbility = bReplicateEndAbility;
-			bDelayedWasCancelled = bWasCancelled;
 
-			for (int32 SampleIndex = ActiveTasks.Num() - 1; SampleIndex >= 0 && ActiveTasks.Num() > 0; --SampleIndex)
+		}
+		else if (PostEndCooldown > 0.0f)
+		{
+			if (UIDASC_Base* CurrentOwnerASC = Cast<UIDASC_Base>(InActorInfo->AbilitySystemComponent))
 			{
-				UGameplayTask* SampleTask = ActiveTasks[SampleIndex];
-
-				if (SampleTask)
-				{
-					SampleTask->TaskOwnerEnded();
-				}
+				CurrentOwnerASC->SetAbilityPostEndCooldownTime(this, PostEndCooldown);
+				SetCurrentCooldownInfo(PostEndCooldown);
+				K2_OnAbilityEndWithCooldown(PostEndCooldown);
 			}
-			ActiveTasks.Reset();
-
-			K2_OnAbilityEndWithCooldown(PostEndCooldown);
-
-			DelayedEndAbilityTask = UAbilityTask_WaitDelay::WaitDelay(this, PostEndCooldown);
-			DelayedEndAbilityTask->OnFinish.AddDynamic(this, &UIDGA_Base::DelayedEndAbility);
-			DelayedEndAbilityTask->ReadyForActivation();
 		}
-		else
-		{
-			Super::EndAbility(InHandle, InActorInfo, InActivationInfo, bReplicateEndAbility, bWasCancelled);
-		}
+		Super::EndAbility(InHandle, InActorInfo, InActivationInfo, bReplicateEndAbility, bWasCancelled);
 	}
 }
 //~ End Events
@@ -159,23 +136,22 @@ bool UIDGA_Base::IsInputPressed() const
 }
 //~ End Input
 
-//~ Begin Extentions
-void UIDGA_Base::DelayedEndAbility()
-{
-	Super::EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, bDelayedReplicateEndAbility, bDelayedWasCancelled);
-}
-//~ End Extentions
-
 //~ Begin Cooldown
-void UIDGA_Base::SetCurrentCooldownInfo(float InCooldownTimeLeft)
+void UIDGA_Base::SetCurrentCooldownInfo(float InCurrentCooldownInfo)
 {
-	LastUpdatedCooldownTimeLeft = InCooldownTimeLeft;
+	CurrentCooldownInfo = InCurrentCooldownInfo;
+	UIDWidgetSubsystem::NotifyAbilityCooldownInfoChanged(this);
+}
 
-	OnCooldownInfoChanged.Broadcast();
-
-	if (OwnerPawn->IsLocallyControlled())
+bool UIDGA_Base::CheckCooldown(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, FGameplayTagContainer* InOutOptionalRelevantTags) const // UGameplayAbility
+{
+	if (UIDASC_Base* CurrentOwnerASC = Cast<UIDASC_Base>(InActorInfo->AbilitySystemComponent))
 	{
-		UIDWidgetSubsystem::NotifyLocalCooldownInfoChanged();
+		if (CurrentOwnerASC->GetAbilityPostEndCooldownTimeLeft(this) > 0.0f)
+		{
+			return false;
+		}
 	}
+	return Super::CheckCooldown(InHandle, InActorInfo, InOutOptionalRelevantTags);
 }
 //~ End Cooldown

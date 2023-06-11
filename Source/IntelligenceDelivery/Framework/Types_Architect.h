@@ -64,16 +64,16 @@ struct FConnectionData : public FTableRowBase
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly)
 	FString BaseType = FString();
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly)
 	FTransform ActorExtraTransform = FTransform();
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (Bitmask, BitmaskEnum = "ECorridorConnectionBitmask"))
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly, meta = (Bitmask, BitmaskEnum = "/Script/IntelligenceDelivery.ECorridorConnectionBitmask"))
 	uint8 EmptyRequiredBitmask = 0u;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (Bitmask, BitmaskEnum = "ECorridorConnectionBitmask"))
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly, meta = (Bitmask, BitmaskEnum = "/Script/IntelligenceDelivery.ECorridorConnectionBitmask"))
 	uint8 ConnectionRequiredBitmask = 0u;
 };
 
@@ -150,10 +150,10 @@ struct FAreaTypeData : public FTableRowBase
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<class AAreaSquareBase> AreaSquareFinaleClass = nullptr;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly)
 	FIntPoint AreaMinMaxSizeX = FIntPoint();
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly)
 	FIntPoint AreaMinMaxSizeY = FIntPoint();
 };
 

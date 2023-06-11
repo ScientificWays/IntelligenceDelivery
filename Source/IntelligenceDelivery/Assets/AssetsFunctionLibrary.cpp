@@ -50,31 +50,6 @@ void UAssetsFunctionLibrary::GetGameModeDataAssetsClass(TArray<TSubclassOf<UGame
 	}
 }
 
-void UAssetsFunctionLibrary::GetMapDataAssetsClass(TArray<TSubclassOf<UMapDataAsset>>& OutArray, const TSubclassOf<UGameModeDataAsset>& InGameModeFilter)
-{
-	FString GameModeFilter = InGameModeFilter ? InGameModeFilter->GetDefaultObject<UGameModeDataAsset>()->UniqueName : FString();
-	
-	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
-
-	OutArray.Empty();
-
-	TArray<FPrimaryAssetId> SampleAssetIdArray;
-
-	IDAssetManager.GetPrimaryAssetIdList(UIDAssetManager::MapDataAssetType, SampleAssetIdArray);
-
-	for (const FPrimaryAssetId& SampleAssetId : SampleAssetIdArray)
-	{
-		if (TSubclassOf<UMapDataAsset> SampleDataAsset = IDAssetManager.GetPrimaryAssetObjectClass<UMapDataAsset>(SampleAssetId))
-		{
-			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->GetDefaultObject<UMapDataAsset>()->SupportedGameModes.Contains(GameModeFilter))
-			{
-				continue;
-			}
-			OutArray.Add(SampleDataAsset);
-		}
-	}
-}
-
 void UAssetsFunctionLibrary::GetConfigDataAssetsClass(TArray<TSubclassOf<UConfigDataAsset>>& OutArray, const bool bFilterByType, const EConfigType InFilterType, const TSubclassOf<UGameModeDataAsset>& InGameModeFilter)
 {
 	FString GameModeFilter = InGameModeFilter ? InGameModeFilter->GetDefaultObject<UGameModeDataAsset>()->UniqueName : FString();
@@ -96,6 +71,31 @@ void UAssetsFunctionLibrary::GetConfigDataAssetsClass(TArray<TSubclassOf<UConfig
 				continue;
 			}
 			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->GetDefaultObject<UConfigDataAsset>()->SupportedGameModes.Contains(GameModeFilter))
+			{
+				continue;
+			}
+			OutArray.Add(SampleDataAsset);
+		}
+	}
+}
+
+void UAssetsFunctionLibrary::GetMapDataAssetsClass(TArray<TSubclassOf<UMapDataAsset>>& OutArray, const TSubclassOf<UGameModeDataAsset>& InGameModeFilter)
+{
+	FString GameModeFilter = InGameModeFilter ? InGameModeFilter->GetDefaultObject<UGameModeDataAsset>()->UniqueName : FString();
+	
+	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
+
+	OutArray.Empty();
+
+	TArray<FPrimaryAssetId> SampleAssetIdArray;
+
+	IDAssetManager.GetPrimaryAssetIdList(UIDAssetManager::MapDataAssetType, SampleAssetIdArray);
+
+	for (const FPrimaryAssetId& SampleAssetId : SampleAssetIdArray)
+	{
+		if (TSubclassOf<UMapDataAsset> SampleDataAsset = IDAssetManager.GetPrimaryAssetObjectClass<UMapDataAsset>(SampleAssetId))
+		{
+			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->GetDefaultObject<UMapDataAsset>()->SupportedGameModes.Contains(GameModeFilter))
 			{
 				continue;
 			}
@@ -150,35 +150,6 @@ void UAssetsFunctionLibrary::GetGameModeDataAssets(TArray<UGameModeDataAsset*>& 
 	}
 }
 
-void UAssetsFunctionLibrary::GetMapDataAssets(TArray<UMapDataAsset*>& OutArray, UGameModeDataAsset* InGameModeFilter)
-{
-	FString GameModeFilter = InGameModeFilter ? InGameModeFilter->UniqueName : FString();
-
-	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
-
-	OutArray.Empty();
-
-	TArray<FPrimaryAssetId> SampleAssetIdArray;
-
-	IDAssetManager.GetPrimaryAssetIdList(UIDAssetManager::MapDataAssetType, SampleAssetIdArray);
-
-	for (const FPrimaryAssetId& SampleAssetId : SampleAssetIdArray)
-	{
-		if (UMapDataAsset* SampleDataAsset = IDAssetManager.GetPrimaryAssetObject<UMapDataAsset>(SampleAssetId))
-		{
-			if (SampleDataAsset->bHideInGameLists)
-			{
-				continue;
-			}
-			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->SupportedGameModes.Contains(GameModeFilter))
-			{
-				continue;
-			}
-			OutArray.Add(SampleDataAsset);
-		}
-	}
-}
-
 void UAssetsFunctionLibrary::GetConfigDataAssets(TArray<UConfigDataAsset*>& OutArray, const bool bFilterByType, const EConfigType InConfigType, UGameModeDataAsset* InGameModeFilter)
 {
 	FString GameModeFilter = InGameModeFilter ? InGameModeFilter->UniqueName : FString();
@@ -200,6 +171,35 @@ void UAssetsFunctionLibrary::GetConfigDataAssets(TArray<UConfigDataAsset*>& OutA
 				continue;
 			}
 			if (bFilterByType && SampleDataAsset->Type != InConfigType)
+			{
+				continue;
+			}
+			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->SupportedGameModes.Contains(GameModeFilter))
+			{
+				continue;
+			}
+			OutArray.Add(SampleDataAsset);
+		}
+	}
+}
+
+void UAssetsFunctionLibrary::GetMapDataAssets(TArray<UMapDataAsset*>& OutArray, UGameModeDataAsset* InGameModeFilter)
+{
+	FString GameModeFilter = InGameModeFilter ? InGameModeFilter->UniqueName : FString();
+
+	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
+
+	OutArray.Empty();
+
+	TArray<FPrimaryAssetId> SampleAssetIdArray;
+
+	IDAssetManager.GetPrimaryAssetIdList(UIDAssetManager::MapDataAssetType, SampleAssetIdArray);
+
+	for (const FPrimaryAssetId& SampleAssetId : SampleAssetIdArray)
+	{
+		if (UMapDataAsset* SampleDataAsset = IDAssetManager.GetPrimaryAssetObject<UMapDataAsset>(SampleAssetId))
+		{
+			if (SampleDataAsset->bHideInGameLists)
 			{
 				continue;
 			}

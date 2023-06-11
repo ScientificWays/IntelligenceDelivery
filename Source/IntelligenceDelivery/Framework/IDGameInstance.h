@@ -108,7 +108,7 @@ public:
 	UFUNCTION(Category = "Lobby", BlueprintCallable)
 	void UpdateTransientTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray);
 	
-	//UPROPERTY(Category = "Lobby", EditDefaultsOnly, BlueprintReadOnly)
+	//UPROPERTY(Category = "Lobby", BlueprintReadOnly, EditDefaultsOnly)
 	//TSoftObjectPtr<UWorld> LobbyMapAsset;
 
 	UPROPERTY(Transient)

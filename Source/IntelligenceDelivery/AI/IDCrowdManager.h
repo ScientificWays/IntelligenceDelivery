@@ -21,7 +21,18 @@ struct FTacticTask
 {
 	GENERATED_BODY()
 
-	FTacticTask() { bExecutionStarted = false; ExecutionStartTime = MAX_dbl; }
+	FTacticTask() : Executor(nullptr),
+		bExecutionStarted(false),
+		ExecutionStartTime(0.0),
+		MinExecutionTime(0.0f),
+		GroupTacticActionType(EGroupTacticActionType::DefaultBehaviour),
+		MoveToTargetType(EMoveToTargetType::AIGridPoint),
+		TargetDestination(FVector::ZeroVector),
+		MaxAcceptableRadius(0.0f)
+	{
+		bExecutionStarted = false;
+		ExecutionStartTime = MAX_dbl;
+	}
 
 	FTacticTask(APawn* InExecutor) : Executor(InExecutor) { bExecutionStarted = false; ExecutionStartTime = MAX_dbl; }
 
@@ -32,7 +43,7 @@ struct FTacticTask
 	bool IsCompleted();
 
 	UPROPERTY()
-	APawn* Executor;
+	TObjectPtr<APawn> Executor;
 
 	UPROPERTY()
 	bool bExecutionStarted;
@@ -203,7 +214,7 @@ struct FArrayEditAction
 {
 	GENERATED_BODY()
 
-	FArrayEditAction() {}
+	FArrayEditAction() : ArrayEditActionType(EArrayEditActionType::RemoveAtSwap), ElementIndex(INDEX_NONE) {}
 
 	FArrayEditAction(EArrayEditActionType InArrayEditActionType, int32 InElementIndex) : ArrayEditActionType(InArrayEditActionType), ElementIndex(InElementIndex) {}
 
@@ -219,12 +230,12 @@ struct FGroupedCrowdPawn
 {
 	GENERATED_BODY()
 
-	FGroupedCrowdPawn() {}
+	FGroupedCrowdPawn() : CrowdPawn(nullptr), GroupIndex(INDEX_NONE) {}
 
 	FGroupedCrowdPawn(APawn* InCrowdPawn, int32 InGroupIndex) : CrowdPawn(InCrowdPawn), GroupIndex(InGroupIndex) {}
 
 	UPROPERTY(BlueprintReadWrite)
-	APawn* CrowdPawn;
+	TObjectPtr<APawn> CrowdPawn;
 
 	UPROPERTY(BlueprintReadWrite)
 	int32 GroupIndex;

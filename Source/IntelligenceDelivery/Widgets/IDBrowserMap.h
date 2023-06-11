@@ -58,10 +58,10 @@ protected:
 	UFUNCTION(Category = Update, BlueprintCallable, BlueprintCosmetic)
 	void UpdateScale();
 
-	UPROPERTY(Category = Update, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = Update, BlueprintReadOnly, EditDefaultsOnly)
 	FVector2D CurrentCoordinates;
 	
-	UPROPERTY(Category = Update, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = Update, BlueprintReadOnly, EditDefaultsOnly)
 	float CurrentScale;
 //~ End Update
 

@@ -24,21 +24,21 @@ public:
 	static void GetGameModeDataAssetsClass(TArray<TSubclassOf<class UGameModeDataAsset>>& OutArray);
 	
 	UFUNCTION(Category = Addons, BlueprintCallable, meta = (AutoCreateRefTerm = "InGameModeFilter"))
-	static void GetMapDataAssetsClass(TArray<TSubclassOf<class UMapDataAsset>>& OutArray, const TSubclassOf<class UGameModeDataAsset>& InGameModeFilter);
-	
-	UFUNCTION(Category = Addons, BlueprintCallable, meta = (AutoCreateRefTerm = "InGameModeFilter"))
 	static void GetConfigDataAssetsClass(TArray<TSubclassOf<class UConfigDataAsset>>& OutArray, const bool bFilterByType, const EConfigType InFilterType, const TSubclassOf<class UGameModeDataAsset>& InGameModeFilter);
 
+	UFUNCTION(Category = Addons, BlueprintCallable, meta = (AutoCreateRefTerm = "InGameModeFilter"))
+	static void GetMapDataAssetsClass(TArray<TSubclassOf<class UMapDataAsset>>& OutArray, const TSubclassOf<class UGameModeDataAsset>& InGameModeFilter);
+	
 	UFUNCTION(Category = Addons, BlueprintCallable)
 	static void GetAddonInfoDataAssets(TArray<class UAddonInfoDataAsset*>& OutArray, const bool bFilterByType, const EAddonType InFilterType);
 
 	UFUNCTION(Category = Addons, BlueprintCallable)
 	static void GetGameModeDataAssets(TArray<class UGameModeDataAsset*>& OutArray);
+
+	UFUNCTION(Category = Addons, BlueprintCallable)
+	static void GetConfigDataAssets(TArray<class UConfigDataAsset*>& OutArray, const bool bFilterByType, const EConfigType InConfigType, class UGameModeDataAsset* InGameModeFilter);
 	
 	UFUNCTION(Category = Addons, BlueprintCallable)
 	static void GetMapDataAssets(TArray<class UMapDataAsset*>& OutArray, class UGameModeDataAsset* InGameModeFilter);
-	
-	UFUNCTION(Category = Addons, BlueprintCallable)
-	static void GetConfigDataAssets(TArray<class UConfigDataAsset*>& OutArray, const bool bFilterByType, const EConfigType InConfigType, class UGameModeDataAsset* InGameModeFilter);
 //~ End Addons
 };

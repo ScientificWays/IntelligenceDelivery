@@ -74,7 +74,7 @@ struct FCharacterClassData : public FTableRowBase
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = "Class", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Class", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class AIDCharacter_Base> CharacterClass = nullptr;
 };
 
@@ -88,16 +88,16 @@ struct FIntelligenceData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Intelligence", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Intelligence", BlueprintReadOnly, EditDefaultsOnly)
 	float ExtraAttackPriority = 1.0f;
 
-	UPROPERTY(Category = "Intelligence", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Intelligence", BlueprintReadOnly, EditDefaultsOnly)
 	float DamageBlockPercentage = 0.5f;
 
-	UPROPERTY(Category = "Intelligence", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Intelligence", BlueprintReadOnly, EditDefaultsOnly)
 	float DroppedChargeDamage = 10.0f;
 
-	UPROPERTY(Category = "Intelligence", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Intelligence", BlueprintReadOnly, EditDefaultsOnly)
 	float UnlockTime = 1.0f;
 };
 

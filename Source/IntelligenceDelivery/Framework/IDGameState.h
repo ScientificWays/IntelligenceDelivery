@@ -38,15 +38,30 @@ public:
 	virtual void HandleBeginPlay() override; // AGameStateBase
 	virtual void BeginPlay() override; // AActor
 	virtual void HandleEndGame();
+
+	virtual bool HasMatchStarted() const override; // AGameStateBase
+	virtual bool HasMatchEnded() const override; // AGameStateBase
+
+	UFUNCTION(Category = "Game", BlueprintCallable)
+	bool HasGameStarted() const { return HasMatchStarted(); }
+
+	UFUNCTION(Category = "Game", BlueprintCallable)
+	bool HasGameEnded() const { return HasMatchEnded(); }
 	
 	UPROPERTY(Category = "Game", BlueprintAssignable)
-	FDefaultEventSignature OnMatchStarted;
+	FDefaultEventSignature OnGameStarted;
 	
 	UPROPERTY(Category = "Game", BlueprintAssignable)
-	FDefaultEventSignature OnMatchEnded;
+	FDefaultEventSignature OnGameEnded;
 
 protected:
-	virtual void OnRep_ReplicatedHasBegunPlay(); // AGameStateBase
+	virtual void OnRep_ReplicatedHasBegunPlay() override; // AGameStateBase
+
+	UFUNCTION()
+	virtual void OnRep_GameEnded();
+	
+	UPROPERTY(Transient, ReplicatedUsing = "OnRep_GameEnded")
+	bool bGameEnded;
 //~ End Game
 
 //~ Begin Players
@@ -69,31 +84,25 @@ protected:
 //~ Begin Teams
 public:
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Teams", BlueprintCallable)
 	const TArray<FTeamData>& GetTeamDataArray() const { return TeamDataArray; }
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Teams", BlueprintCallable)
 	const struct FLobbyTeamData& GetLobbyTeamData(const FName& InTeamName) const;
 	
-	//UFUNCTION(Category = "Teams", BlueprintCallable)
-	//void GetTeamPlayerInfo(AIDPlayerState* InPlayerState, FTeamPlayerInfo& OutInfo) const;
-
-	//UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	//void GetTeamPlayerInfoArray(const FName& InTeamName, TArray<FTeamPlayerInfo>& OutArray, const bool bLocalPlayerFirst = true) const;
-
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (GetByRef, AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	const FTeamData& GetTeamData(const FName& InTeamName) const;
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (GetByRef, AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	FTeamData& GetTeamDataEditable(const FName& InTeamName);
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (GetByRef, AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	const TArray<FUniqueSlot>& GetTeamUniqueSlotArray(const FName& InTeamName) const;
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (GetByRef, AutoCreateRefTerm = "InTeamIdentity"))
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
 	const FUniqueSlot& GetTeamUniqueSlot(const FTeamIdentity& InTeamIdentity) const;
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (GetByRef, AutoCreateRefTerm = "InTeamIdentity"))
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
 	FUniqueSlot& GetTeamUniqueSlotEditable(const FTeamIdentity& InTeamIdentity);
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
@@ -180,8 +189,8 @@ public:
 	UFUNCTION(Category = "Events", NetMulticast, Unreliable, BlueprintCosmetic)
 	void MulticastCreateWorldFX(const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
 	
-	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
-	void CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TArray<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypes, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
+	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InActorsToIgnoreSet"))
+	void CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
 	
 	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
 	void CreateFlashImpactOnly(const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
@@ -285,7 +294,7 @@ public:
 //~ Begin Phases
 public:
 
-	UFUNCTION(Category = "Phases", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Phases", BlueprintCallable)
 	const FName& GetCurrentPhase() const { return CurrentPhase; }
 	
 	UFUNCTION(Category = "Phases", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InNewPhase"))
@@ -316,7 +325,7 @@ public:
 	UFUNCTION(Category = "PopUp", BlueprintCallable)
 	bool IsPopUpActive() const { return !PopUpInfo.Type.IsNone(); }
 
-	UFUNCTION(Category = "PopUp", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "PopUp", BlueprintCallable)
 	const FPopUpInfo& GetPopUpInfo() const { return PopUpInfo; }
 
 	UFUNCTION(Category = "PopUp", BlueprintCallable)
@@ -337,7 +346,7 @@ protected:
 //~ Begin ClassData
 public:
 
-	UFUNCTION(Category = "ClassData", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "ClassData", BlueprintCallable)
 	const FGameStateClassData& GetClassData() const { return ClassData; }
 
 protected:
@@ -390,7 +399,7 @@ public:
 //~ Begin Miscellaneous
 public:
 	
-	UFUNCTION(Category = "Miscellaneous", BlueprintCallable, meta = (GetByRef))
+	UFUNCTION(Category = "Miscellaneous", BlueprintCallable)
 	const TArray<FName>& GetPlayersStatTypes() const { return PlayerStatTypes; }
 	
 protected:
@@ -409,15 +418,15 @@ protected:
 public:
 
 	// Default variable used in editor preview mode
-	UPROPERTY(Category = "Settings", Replicated, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class UGameModeDataAsset> GameModeDataAsset;
 
 	// Default variable used in editor preview mode
-	UPROPERTY(Category = "Settings", Replicated, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class UConfigDataAsset> ConfigDataAsset;
 
 	// Default variable used in editor preview mode
-	UPROPERTY(Category = "Settings", Replicated, EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
 	bool bMarathon;
 //~ End Settings
 

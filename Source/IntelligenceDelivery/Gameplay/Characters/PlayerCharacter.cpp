@@ -4,6 +4,7 @@
 
 #include "AI/IDCrowdManager.h"
 
+#include "Animation/AnimationFunctionLibrary.h"
 #include "Animation/IDAnimInstance_FirstPerson.h"
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 
@@ -74,8 +75,8 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& InObjectInitializer
 	FirstPersonLegsMesh->SetOnlyOwnerSee(true);
 	FirstPersonLegsMesh->bCastDynamicShadow = false;
 	FirstPersonLegsMesh->CastShadow = false;
-	FirstPersonLegsMesh->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, 0.0f), FRotator(0.0f, -90.0f, 0.0f));
-	FirstPersonLegsMesh->SetupAttachment(GetCapsuleComponent());
+	FirstPersonLegsMesh->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, 0.0f), FRotator(0.0f, 0.0f, 0.0f));
+	FirstPersonLegsMesh->SetupAttachment(GetThirdPersonMesh());
 
 	FirstPersonLegsOffset = FVector(-32.0f, 0.0f, 0.0f);
 
@@ -147,7 +148,6 @@ void APlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 //~ End Mood
 	
 //~ Begin GhostMode
-	DOREPLIFETIME(ThisClass, bGhostMode);
 	DOREPLIFETIME(ThisClass, bCanLeaveGhostMode);
 //~ End GhostMode
 
@@ -172,10 +172,11 @@ void APlayerCharacter::PostInitializeComponents() // AActor
 	{
 		return;
 	}
+	UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(this, DefaultFirstPersonStaticAnimationData, DefaultThirdPersonStaticAnimationData, true);
+
 	if (GhostModePostProcessMaterial)
 	{
 		CameraComponent->PostProcessSettings.AddBlendable(GhostModePostProcessMaterial.Get(), 0.0f);
-
 		check(CameraComponent->PostProcessSettings.WeightedBlendables.Array[PP_GHOST_MODE_INDEX].Object == GhostModePostProcessMaterial);
 	}
 	if (OcclusionOutlinePostProcessMaterial)
@@ -191,34 +192,30 @@ void APlayerCharacter::PostInitializeComponents() // AActor
 		FirstPersonLegsAnimInstance->SetHideUpperBody(true);
 	}
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Aiming, EGameplayTagEventType::NewOrRemoved).AddUObject<UFirstPersonSpringArmComponent>(FirstPersonSpringArm, &UFirstPersonSpringArmComponent::OnAimingTagChanged);
+
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Ghost, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnGhostModeTagChanged);
 }
 
 void APlayerCharacter::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	check(GetCapsuleComponent()->GetCollisionProfileName() == DefaultCapsuleCollisionProfile);
-
 	if (HasAuthority())
 	{
-		SetGhostMode(bSpawnInGhostMode);
+		check(GetCapsuleComponent()->GetCollisionProfileName() == DefaultCapsuleCollisionProfile);
+
+		if (bSpawnInGhostMode)
+		{
+			ApplyGhostModeEffect();
+		}
 	}
-	else
-	{
-		//OnChangeSelectedItem();
-	}
+	UIDWidgetSubsystem::NotifyPlayerInfoChanged();
 }
 
 void APlayerCharacter::Tick(float InDeltaTime) // AActor
 {
 	Super::Tick(InDeltaTime);
 
-	if (HasAuthority())
-	{
-		//ReplicatedControlPitch = GetControlRotation().Pitch;
-
-		//ReplicatedControlYaw = GetControlRotation().Yaw;
-	}
 	if (IsLocallyViewedFirstPerson())
 	{
 		//FirstPersonSwayTick(InDeltaTime);
@@ -285,7 +282,7 @@ void APlayerCharacter::Spawn(FName InClassName, FName InCharacterTeam)
 
 				if (SpawnedCharacter->IsInGhostMode())
 				{
-					SpawnedCharacter->SetGhostMode(false);
+					SpawnedCharacter->RemoveGhostModeEffect();
 				}
 			}
 			else if (TSubclassOf<ANonPlayerCharacter> NPCClass = *ClassData->CharacterClass)
@@ -328,7 +325,7 @@ void APlayerCharacter::SetInteractData(const FInteractData& InInteractData)
 {
 	Super::SetInteractData(InInteractData);
 
-	if (IsLocallyControlled())
+	if (IsLocallyViewedFirstPerson())
 	{
 		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(ReplicatedInteractData);
 	}
@@ -461,8 +458,8 @@ void APlayerCharacter::BecomeViewTarget(APlayerController* InPlayerController) /
 			check(GetThirdPersonMesh());
 			GetThirdPersonMesh()->AddRelativeLocation(FirstPersonLegsOffset);
 
-			check(FirstPersonLegsMesh);
-			FirstPersonLegsMesh->AddRelativeLocation(FirstPersonLegsOffset);
+			//check(FirstPersonLegsMesh);
+			//FirstPersonLegsMesh->AddRelativeLocation(FirstPersonLegsOffset);
 		}
 	}
 }
@@ -482,8 +479,8 @@ void APlayerCharacter::EndViewTarget(APlayerController* InPlayerController) // A
 			check(GetThirdPersonMesh());
 			GetThirdPersonMesh()->AddRelativeLocation(-FirstPersonLegsOffset);
 
-			check(FirstPersonLegsMesh);
-			FirstPersonLegsMesh->AddRelativeLocation(-FirstPersonLegsOffset);
+			//check(FirstPersonLegsMesh);
+			//FirstPersonLegsMesh->AddRelativeLocation(-FirstPersonLegsOffset);
 		}
 	}
 }
@@ -834,11 +831,14 @@ void APlayerCharacter::OnDie() // AIDCharacter_Base
 
 	IDGameMode->HandlePlayerCharacterDie(this);
 
-	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
-	{
-		OwnerPlayerController->ChangeState(NAME_Spectating);
-	}
+	AController* LastController = GetController();
+
 	Super::OnDie();
+
+	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(LastController))
+	{
+		//OwnerPlayerController->ClientGotoState(NAME_Spectating);
+	}
 }
 //~ End Health
 
@@ -923,73 +923,82 @@ void APlayerCharacter::OnRep_MoodValue()
 //~ End Mood
 
 //~ Begin GhostMode
-void APlayerCharacter::SetGhostMode(const bool InValue)
+bool APlayerCharacter::IsInGhostMode() const
 {
-	if (bGhostMode == InValue)
-	{
-		UE_LOG(LogServer, Warning, TEXT("SetGhostMode() waste call - new value equals old value, skip"));
+	return CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().State_Ghost) > 0;
+}
 
-		return;
-	}
-	bGhostMode = InValue;
-
-	if (bGhostMode)
+void APlayerCharacter::ApplyGhostModeEffect()
+{
+	if (!Server_GhostModeActiveEffectHandle.IsValid())
 	{
-		if (HasAuthority())
+		if (TSubclassOf<UGameplayEffect> GhostModeEffectClass = IDGameState->GetClassData().GhostModeEffectClass)
 		{
-			if (TSubclassOf<UGameplayEffect> GhostModeEffectClass = IDGameState->GetClassData().GhostModeEffectClass)
-			{
-				FGameplayEffectSpecHandle GhostModeEffectHandle = CharacterASC->MakeOutgoingSpec(GhostModeEffectClass, 1.0f, CharacterASC->MakeEffectContext());
-
-				GhostModeActiveEffectHandle = CharacterASC->ApplyGameplayEffectSpecToSelf(*GhostModeEffectHandle.Data.Get());
-			}
+			Server_GhostModeActiveEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(GhostModeEffectClass);
 		}
-		UGameplayFunctionLibrary::GetActorAllMaterialsMap(this, DefaultMaterialMap);
+	}
+}
 
+void APlayerCharacter::RemoveGhostModeEffect()
+{
+	if (Server_GhostModeActiveEffectHandle.IsValid())
+	{
+		if (TSubclassOf<UGameplayEffect> GhostModeEffectClass = IDGameState->GetClassData().GhostModeEffectClass)
+		{
+			CharacterASC->RemoveActiveGameplayEffect(Server_GhostModeActiveEffectHandle);
+			Server_GhostModeActiveEffectHandle.Invalidate();
+		}
+	}
+}
+
+void APlayerCharacter::OnGhostModeTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	HandleGhostModeChanged();
+}
+
+void APlayerCharacter::HandleGhostModeChanged()
+{
+	if (IsInGhostMode())
+	{
+		UGameplayFunctionLibrary::GetActorAllMaterialsMap(this, DefaultMaterialMap);
 		UGameplayFunctionLibrary::SetActorAllMaterials(this, GhostModeMeshMaterial);
 
 		GetThirdPersonMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
 		check(GetCapsuleComponent()->GetCollisionProfileName() != DriverCapsuleCollisionProfile);
-
 		GetCapsuleComponent()->SetCollisionProfileName(GhostModeCapsuleCollisionProfile);
 
 		if (GhostModePostProcessMaterial)
 		{
 			check(CameraComponent->PostProcessSettings.WeightedBlendables.Array[PP_GHOST_MODE_INDEX].Object == GhostModePostProcessMaterial);
-
 			CameraComponent->PostProcessSettings.WeightedBlendables.Array[PP_GHOST_MODE_INDEX].Weight = 1.0f;
 		}
 	}
 	else
 	{
-		if (HasAuthority())
-		{
-			if (GhostModeActiveEffectHandle.IsValid())
-			{
-				CharacterASC->RemoveActiveGameplayEffect(GhostModeActiveEffectHandle);
-			}
-		}
 		UGameplayFunctionLibrary::ApplyActorAllMaterialsMap(this, DefaultMaterialMap);
-
 		DefaultMaterialMap.Empty();
 
 		GetThirdPersonMesh()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-
 		check(GetCapsuleComponent()->GetCollisionProfileName() != DriverCapsuleCollisionProfile);
-
 		GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 
 		if (GhostModePostProcessMaterial)
 		{
 			check(CameraComponent->PostProcessSettings.WeightedBlendables.Array[PP_GHOST_MODE_INDEX].Object == GhostModePostProcessMaterial);
-
 			CameraComponent->PostProcessSettings.WeightedBlendables.Array[PP_GHOST_MODE_INDEX].Weight = 0.0f;
 		}
 		// Update skin type if it was changed in ghost mode
 		SetSkinType(SkinType);
 	}
-	PostGhostModeChanged();
+	UpdateGhostModeVisibility();
+
+	OnGhostModeChanged.Broadcast();
+
+	if (IsLocallyControlled())
+	{
+		UIDWidgetSubsystem::NotifyLocalGhostModeChanged();
+	}
+	UIDWidgetSubsystem::NotifyPlayerInfoChanged(GetPlayerState<AIDPlayerState>());
 }
 
 void APlayerCharacter::UpdateGhostModeVisibility()
@@ -998,17 +1007,18 @@ void APlayerCharacter::UpdateGhostModeVisibility()
 	{
 		if (AIDPlayerController* LocalPlayerController = IDGameState->GetLocalPlayerController())
 		{
-			const FTeamIdentity& LocalPlayerTeamIdentity = LocalPlayerController->GetTeamIdentity();
+			const FGameplayTag& GhostModeTag = FIDGameplayTags::Get().State_Ghost;
 
+			const FTeamIdentity& LocalPlayerTeamIdentity = LocalPlayerController->GetTeamIdentity();
 			const FTeamIdentity& CharacterTeamIdentity = GetTeamIdentity();
 
-			if (LocalPlayerTeamIdentity.TeamName != CharacterTeamIdentity.TeamName && bGhostMode)
+			if (LocalPlayerTeamIdentity.TeamName != CharacterTeamIdentity.TeamName && IsInGhostMode())
 			{
-				SetActorHiddenInGame(true);
+				CharacterASC->EnablePawnHiddenInGameSource_Local(GhostModeTag.GetTagName());
 			}
 			else
 			{
-				SetActorHiddenInGame(false);
+				CharacterASC->DisablePawnHiddenInGameSource_Local(GhostModeTag.GetTagName());
 			}
 		}
 	}
@@ -1020,7 +1030,7 @@ void APlayerCharacter::UpdateCanLeaveGhostMode_Implementation()
 
 	bCanLeaveGhostMode = false;
 
-	if (bGhostMode && !IDGameState->IsGhostModeLocked())
+	if (IsInGhostMode() && !IDGameState->IsGhostModeLocked())
 	{
 		if (!UGameplayFunctionLibrary::HasTeamLOS(this, FDefaultTeams::Agents, GetActorLocation(), true, true))
 		{
@@ -1039,24 +1049,6 @@ void APlayerCharacter::UpdateCanLeaveGhostMode_Implementation()
 			UIDWidgetSubsystem::NotifyLocalCanLeaveGhostModeChanged();
 		}
 	}
-}
-
-void APlayerCharacter::PostGhostModeChanged()
-{
-	UpdateGhostModeVisibility();
-
-	OnGhostModeChanged.Broadcast();
-
-	if (IsLocallyControlled())
-	{
-		UIDWidgetSubsystem::NotifyLocalGhostModeChanged();
-	}
-	UIDWidgetSubsystem::NotifyPlayerInfoChanged(GetPlayerState<AIDPlayerState>());
-}
-
-void APlayerCharacter::OnRep_GhostMode()
-{
-	SetGhostMode(bGhostMode);
 }
 
 void APlayerCharacter::OnRep_CanLeaveGhostMode()

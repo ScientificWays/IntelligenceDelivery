@@ -25,17 +25,17 @@ public:
 //~ Begin Info
 public:
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	EConfigType Type;
 
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "Type == EConfigType::GameMode"))
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "Type == EConfigType::GameMode"))
 	TSet<FString> SupportedGameModes;
 //~ End Info
 
 //~ Begin Config
 public:
 
-	UPROPERTY(Category = "Config", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Config", BlueprintReadOnly, EditDefaultsOnly)
 	TMap<FName, FString> KeyValuesMap;
 //~ End Config
 };

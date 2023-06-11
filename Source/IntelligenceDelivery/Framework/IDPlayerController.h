@@ -35,12 +35,17 @@ protected:
 	virtual void BeginPlay() override; // AActor
 //~ End Initialize
 
+//~ Begin Travel
+protected:
+	virtual void ClientTravelInternal_Implementation(const FString& InURL, ETravelType InTravelType, bool bSeamless, FGuid InMapPackageGuid) override; // APlayerController
+//~ End Travel
+
 //~ Begin Player
 public:
 	UFUNCTION(Category = Player, BlueprintCallable)
 	class UIDLocalPlayer* GetIDLocalPlayer() const { return IDLocalPlayer; }
 protected:
-	virtual void SetPlayer(UPlayer* InPlayer); // APlayerController
+	virtual void ReceivedPlayer() override; // APlayerController
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UIDLocalPlayer> IDLocalPlayer;
@@ -48,15 +53,16 @@ protected:
 
 //~ Begin Pawn
 public:
-	class UIDASC_Character* TryGetCharacterASC() const override; // IControllerInterface
+	virtual class UIDASC_Character* TryGetCharacterASC() const override; // IControllerInterface
 protected:
-	void OnPossess(APawn* InPawn) override; // AController
-	void OnUnPossess() override; // AController
-	void SetPawn(APawn* InPawn) override; // AController
-	void BeginInactiveState() override; // AController
-	void BeginSpectatingState() override; // APlayerController
-	void PawnLeavingGame() override; // APlayerController
-	void OnRep_Pawn() override; // AController
+	virtual void OnPossess(APawn* InPawn) override; // AController
+	virtual void OnUnPossess() override; // AController
+	virtual void SetPawn(APawn* InPawn) override; // AController
+	virtual void PawnPendingDestroy(APawn* InPawn) override; // AController
+	virtual void BeginInactiveState() override; // AController
+	virtual void BeginSpectatingState() override; // APlayerController
+	virtual void PawnLeavingGame() override; // APlayerController
+	virtual void OnRep_Pawn() override; // AController
 //~ End Pawn
 	
 //~ Begin Aim
@@ -106,28 +112,28 @@ protected:
 	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
 	void RemoveCharacterInputBlockWidget(UUserWidget* InWidget); 
 	
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputMappingContext> GameCommonInputContext;
 	
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputMappingContext> CharacterInputContext;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> OpenMenuAction;
 	
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> ToggleGameInfoAction;
 	
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> OpenChangeTeamAction;
 	
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> PopUpAcceptAction;
 	
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> PopUpDenyAction;
 	
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> PopUpSkipAction;
 	
 protected:
@@ -161,7 +167,7 @@ public:
 	void SetHUDWidgetVisibility(const bool bVisible);
 	
 	UFUNCTION(Category = "Widgets", BlueprintCallable)
-	void UpdateWidgetSetAsGameSet();
+	void UpdateWidgetSetAsGameSet(); // Called from game state begin play to ensure game state is initialized
 
 	void TryUpdateHUDWidgetVisibility();
 protected:
@@ -269,7 +275,7 @@ public:
 protected:
 	
 	UFUNCTION(Server, Unreliable)
-	void ServerSelectClass(int32 InIndex);
+	void Server_SelectClass(int32 InIndex);
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ClassSelectArray", Transient)
 	TArray<FName> ClassSelectArray;

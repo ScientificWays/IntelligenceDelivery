@@ -137,7 +137,7 @@ protected:
 	UPROPERTY()
 	TMap<FName, FKey> PlayerMappedKeys;
 	
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	FString PlayerMappedKeysSlotName;
 //~ End Input
 

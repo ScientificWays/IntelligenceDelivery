@@ -37,14 +37,8 @@ public:
 //~ Begin Team
 public:
 
-	UFUNCTION(Category = "Team", BlueprintCallable, meta = (GetByRef))
-	const FName& GetDefaultTeamName() const { return DefaultTeamName; }
-
 	virtual const FTeamIdentity& GetTeamIdentity() const override { return TeamIdentity; } // ITeamInterface
 protected:
-
-	UPROPERTY(Category = "Team", EditDefaultsOnly)
-	FName DefaultTeamName;
 
 	FTeamIdentity TeamIdentity;
 //~ End Team

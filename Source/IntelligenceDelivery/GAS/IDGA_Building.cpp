@@ -16,10 +16,8 @@ void UIDGA_Building::SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHand
 	Super::SetCurrentActorInfo(InHandle, InActorInfo);
 
 	OwnerBuildingASC = Cast<UIDASC_Building>(InActorInfo->AbilitySystemComponent);
-
 	check(OwnerBuildingASC);
 	
 	OwnerBuilding = Cast<AIDBuilding>(InActorInfo->AvatarActor);
-
 	check(OwnerBuilding);
 }

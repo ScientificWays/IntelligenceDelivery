@@ -44,7 +44,7 @@ protected:
 protected:
 	void PossessedBy(AController* InController) override; // APawn
 	
-	UPROPERTY(Category = "Controller", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Controller", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UBehaviorTree> ControllerBehaviorTree;
 //~ End Controller
 
@@ -58,7 +58,7 @@ protected:
 	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	class UIDASC_Building* BuildingASC;
 
-	UPROPERTY(Category = "AbilitySystem", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "AbilitySystem", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDAttributeSet_Base> AttributeSetClass;
 //~ End AbilitySystem
 	

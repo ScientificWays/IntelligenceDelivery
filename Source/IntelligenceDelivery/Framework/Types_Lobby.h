@@ -99,10 +99,10 @@ struct FLobbyTeamUniqueSlotClassData
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = "Team", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Team", BlueprintReadOnly, EditDefaultsOnly)
 	FName TeamName = NAME_None;
 
-	UPROPERTY(Category = "Player", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Player", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<TSubclassOf<class APlayerCharacter>> PlayerCharacterClassArray = TArray<TSubclassOf<class APlayerCharacter>>();
 
 	FLobbyTeamUniqueSlotClassData(const FName& InTeamName = FName()) : TeamName(InTeamName) {}
@@ -151,25 +151,25 @@ struct FLobbyTeamData
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	FName TeamName = NAME_None;
 
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	FText DisplayName = FText();
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	FText Description = FText();
 	
-	UPROPERTY(Category = "Info", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UTexture2D> Image = nullptr;
 
-	UPROPERTY(Category = "Players", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
+	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
 	int32 UniqueSlotNum = 0;
 
-	UPROPERTY(Category = "Players", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<TSubclassOf<class APlayerCharacter>> UniqueSlotAllowedClassArray = TArray<TSubclassOf<class APlayerCharacter>>();
 
-	UPROPERTY(Category = "Players", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
+	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
 	int32 MaxHumanPlayers = 4;
 };
 

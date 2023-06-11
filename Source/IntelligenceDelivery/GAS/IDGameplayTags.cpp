@@ -66,13 +66,15 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	AddTag(State_Aiming, "State.Aiming", "Weapon aim state");
 	AddTag(State_BeingRevived, "State.BeingRevived", "TODO: Add description");
 	AddTag(State_Blocking, "State.Blocking", "Melee block state");
-	AddTag(State_Captured, "State.Captured", "TODO: Add description");
+	//AddTag(State_Captured, "State.Captured", "TODO: Add description");
+	State_Captured = FGameplayTag::RequestGameplayTag(FName("State.Captured"));
 	AddTag(State_Capturing, "State.Capturing", "TODO: Add description");
 	AddTag(State_Clinging, "State.Clinging", "TODO: Add description");
 	AddTag(State_Crouching, "State.Crouching", "TODO: Add description");
 	AddTag(State_Driving, "State.Driving", "TODO: Add description");
 	AddTag(State_FlashlightOn, "State.FlashlightOn", "TODO: Add description");
-	AddTag(State_Ghost, "State.Ghost", "TODO: Add description");
+	//AddTag(State_Ghost, "State.Ghost", "TODO: Add description");
+	State_Ghost = FGameplayTag::RequestGameplayTag(FName("State.Ghost"));
 	AddTag(State_Incapped, "State.Incapped", "TODO: Add description");
 	AddTag(State_Invisible, "State.Invisible", "TODO: Add description");
 	AddTag(State_Jumping, "State.Jumping", "TODO: Add description");
@@ -81,14 +83,17 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	AddTag(State_Reloading, "State.Reloading", "TODO: Add description");
 	AddTag(State_Riposting, "State.Riposting", "TODO: Add description");
 	AddTag(State_Sprinting, "State.Sprinting", "TODO: Add description");
-	AddTag(State_Stumbled, "State.Stumbled", "TODO: Add description");
+	//AddTag(State_Stumbled, "State.Stumbled", "TODO: Add description");
+	State_Stumbled = FGameplayTag::RequestGameplayTag(FName("State.Stumbled"));
 	AddTag(State_Swinging, "State.Swinging", "Melee swing state");
-	AddTag(State_Dead, "State.Dead", "TODO: Add description");
+	//AddTag(State_Dead, "State.Dead", "TODO: Add description");
+	State_Dead = FGameplayTag::RequestGameplayTag(FName("State.Dead"));
 	AddTag(State_Dead_Started, "State.Dead.Started", "TODO: Add description");
 	AddTag(State_Dead_Finished, "State.Dead.Finished", "TODO: Add description");
 	AddTag(State_WalkingSlow, "State.WalkingSlow", "TODO: Add description");
 
-	AddTag(Effect_BlockActivation_All, "Effect.BlockActivation.All", "TODO: Add description");
+	//AddTag(Effect_BlockActivation_All, "Effect.BlockActivation.All", "TODO: Add description");
+	Effect_BlockActivation_All = FGameplayTag::RequestGameplayTag(FName("Effect.BlockActivation.All"));
 	AddTag(Effect_BlockActivation_Aim, "Effect.BlockActivation.Aim", "TODO: Add description");
 	AddTag(Effect_BlockActivation_Item, "Effect.BlockActivation.Item", "TODO: Add description");
 	AddTag(Effect_BlockActivation_Sprint, "Effect.BlockActivation.Sprint", "TODO: Add description");

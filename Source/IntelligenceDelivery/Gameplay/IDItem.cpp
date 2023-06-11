@@ -17,6 +17,8 @@ AIDItem::AIDItem()
 
 	bReplicates = true;
 
+	InstigatorDropImpulseBase = 250.0f;
+
 	ItemMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ItemMeshComponent"));
 	ItemMeshComponent->bRenderCustomDepth = false;
 	ItemMeshComponent->CustomDepthStencilValue = 8;
@@ -43,7 +45,7 @@ void AIDItem::OnConstruction(const FTransform& InTransform) // AActor
 {
 	Super::OnConstruction(InTransform);
 
-	//UpdateItem();
+	
 }
 
 void AIDItem::BeginPlay() // AActor
@@ -56,12 +58,16 @@ void AIDItem::BeginPlay() // AActor
 	}
 	if (HasAuthority())
 	{
+		if (InstigatorDropImpulseMul > 0.0f)
+		{
+			ApplyInstigatorDropImpulse();
+		}
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 		check(IDGameMode);
 
 		IDGameMode->K2_OnItemSpawn(this);
 
-		UE_LOG(LogServer, Log, TEXT("AIDItem::BeginPlay() item spawned"));
+		UE_LOG(LogGameplay, Log, TEXT("AIDItem::BeginPlay() item spawned"));
 	}
 	UpdateItemHintWidget();
 }
@@ -151,9 +157,19 @@ void AIDItem::OnPickUp()
 {
 	OnPickUpDelegate.Broadcast();
 
-	if (!bUnlimitedPickup)
+	if (!GetUnlimitedPickup())
 	{
 		Destroy();
+	}
+}
+
+void AIDItem::ApplyInstigatorDropImpulse()
+{
+	if (GetInstigator())
+	{
+		FVector ImpulseDirection = GetInstigator()->GetViewRotation().Vector();
+		float FinalImpulseMagnitude = InstigatorDropImpulseBase * InstigatorDropImpulseMul;
+		GetItemMeshComponent()->AddImpulse(ImpulseDirection * FinalImpulseMagnitude, NAME_None, true);
 	}
 }
 

@@ -16,11 +16,9 @@ void UIDGA_Character::SetCurrentActorInfo(const FGameplayAbilitySpecHandle InHan
 	Super::SetCurrentActorInfo(InHandle, InActorInfo);
 
 	OwnerCharacter = Cast<AIDCharacter_Base>(InActorInfo->AvatarActor);
-
 	check(OwnerCharacter);
 
 	OwnerCharacterASC = OwnerCharacter->GetCharacterASC();
-
 	check(OwnerCharacterASC);
 }
 //~ End Initialize

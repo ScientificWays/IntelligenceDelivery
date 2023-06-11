@@ -18,7 +18,7 @@ struct FPawnMovementData
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly)
-	APawn* Pawn;
+	TObjectPtr<APawn> Pawn;
 
 	UPROPERTY(BlueprintReadOnly)
 	FVector AverageVelocity;
@@ -32,18 +32,21 @@ struct FPawnMovementData
 	UPROPERTY(BlueprintReadOnly)
 	TArray<float> LastLocationRecordTimeArray;
 
-	FPawnMovementData() {}
+	FPawnMovementData() : Pawn(nullptr),
+		AverageVelocity(FVector::ZeroVector),
+		AverageSpeed(0.0f),
+		LastLocationArray(TArray<FVector>()),
+		LastLocationRecordTimeArray(TArray<float>())
+	{}
 
 	FPawnMovementData(APawn* InPawn, int32 InLastLocationRecordsNum)
 	{
 		Pawn = InPawn;
 
 		LastLocationArray.Init(FVector::ZeroVector, InLastLocationRecordsNum);
-
 		LastLocationRecordTimeArray.Init(0.0f, InLastLocationRecordsNum);
 
 		AverageVelocity = FVector::ZeroVector;
-
 		AverageSpeed = 0.f;
 	}
 };
@@ -105,7 +108,7 @@ protected:
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void AnalyseDefenceTargetsTick(float InDeltaTime);
 	
-	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "NPCs", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.001"))
 	float NPCCounterResetTime;
 	
 	UPROPERTY(Category = "NPCs", BlueprintReadOnly)

@@ -91,10 +91,19 @@ void AIDPlayerController::BeginPlay() // AActor
 }
 //~ End Initialize
 
-//~ Begin Player
-void AIDPlayerController::SetPlayer(UPlayer* InPlayer) // APlayerController
+//~ Begin Travel
+void AIDPlayerController::ClientTravelInternal_Implementation(const FString& InURL, ETravelType InTravelType, bool bSeamless, FGuid InMapPackageGuid) // APlayerController
 {
-	Super::SetPlayer(InPlayer);
+	UE_LOG(LogServer, Log, TEXT("%s AIDPlayerController::ClientTravelInternal_Implementation(InURL = %s, InTravelType = %i, bSeamless = %b, InMapPackageGuid = %s)"), *GetName(), *InURL, static_cast<int32>(InTravelType), bSeamless, *InMapPackageGuid.ToString());
+
+	Super::ClientTravelInternal_Implementation(InURL, InTravelType, bSeamless, InMapPackageGuid);
+}
+//~ End Travel
+
+//~ Begin Player
+void AIDPlayerController::ReceivedPlayer() // APlayerController
+{
+	Super::ReceivedPlayer();
 
 	// Initialization only for local players
 	if (ULocalPlayer* LocalPlayer = Cast<ULocalPlayer>(Player))
@@ -116,43 +125,57 @@ UIDASC_Character* AIDPlayerController::TryGetCharacterASC() const // IController
 
 void AIDPlayerController::OnPossess(APawn* InPawn) // AController
 {
+	if (InPawn == GetPawn())
+	{
+		UE_LOG(LogServer, Log, TEXT("%s AIDPlayerController::OnPossess() Trying to possess pawn %s twice! Ignoring."), *GetName(), *InPawn->GetName());
+		return;
+	}
 	Super::OnPossess(InPawn);
-
-	
 }
 
 void AIDPlayerController::OnUnPossess() // AController
 {
-	if (GetPawn() != nullptr)
+	APawn* UnPossessedPawn = GetPawn();
+
+	Super::OnUnPossess();
+
+	if (UnPossessedPawn != nullptr)
 	{
 		if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
 		{
-			if (IDGameMode->K2_ShouldDestroyUnPossessedPawn(this, GetTeamIdentity()))
+			if (IDGameMode->K2_ShouldDestroyUnPossessedPawn(this, UnPossessedPawn))
 			{
-				GetPawn()->Destroy();
+				UE_LOG(LogServer, Log, TEXT("%s AIDPlayerController::OnUnPossess() IDGameMode->K2_ShouldDestroyUnPossessedPawn() == true, destroying pawn %s."), *GetName(), *UnPossessedPawn->GetName());
+				UnPossessedPawn->Destroy();
 			}
 		}
 	}
-	Super::OnUnPossess();
 }
 
 void AIDPlayerController::SetPawn(APawn* InPawn) // AController
 {
+	PlayerCharacter = Cast<APlayerCharacter>(InPawn);
+
 	Super::SetPawn(InPawn);
 
-	if (GetWorld()->bIsTearingDown)
-	{
-		return;
-	}
-	PlayerCharacter = Cast<APlayerCharacter>(InPawn);
 	OnCharacterChanged.Broadcast();
-
 	UIDWidgetSubsystem::NotifyPlayerInfoChanged();
 
 	if (IsLocalController())
 	{
+		UIDWidgetSubsystem::NotifyLocalGhostModeChanged();
 		UIDWidgetSubsystem::NotifyLocalInventoryChanged();
 		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(PlayerCharacter ? PlayerCharacter->GetInteractData() : FDefaultInteractData::Invalid);
+	}
+}
+
+void AIDPlayerController::PawnPendingDestroy(APawn* InPawn) // AController
+{
+	Super::PawnPendingDestroy(InPawn);
+
+	if (IsLocalController())
+	{
+		ChangeState(NAME_Spectating);
 	}
 }
 
@@ -195,7 +218,6 @@ void AIDPlayerController::OnRep_Pawn() // AController
 	if (PlayerCharacter)
 	{
 		SetControlRotation(PlayerCharacter->GetActorRotation());
-
 		PlayerCharacter->NotifyControllerChanged();
 	}
 }
@@ -627,12 +649,12 @@ bool AIDPlayerController::TrySelectClass(int32 InIndex)
 
 	if (bCanSelect)
 	{
-		ServerSelectClass(InIndex);
+		Server_SelectClass(InIndex);
 	}
 	return bCanSelect;
 }
 
-void AIDPlayerController::ServerSelectClass_Implementation(int32 InIndex)
+void AIDPlayerController::Server_SelectClass_Implementation(int32 InIndex)
 {
 	if (ClassSelectArray.IsValidIndex(InIndex))
 	{

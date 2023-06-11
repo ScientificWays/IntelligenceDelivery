@@ -5,6 +5,7 @@
 #include "Assets/IDAssetManager.h"
 #include "Assets/GameModeDataAsset.h"
 
+#include "Framework/IDGameUserSettings.h"
 #include "Framework/IDGameState_MainMenu.h"
 
 #include "Gameplay/GameplayFunctionLibrary.h"
@@ -37,6 +38,8 @@ void UIDGameInstance::Init()
 		GEngine->AddOnScreenDebugMessage(-1, 60.0f, FColor::Red, "Failed to load SessionInterface");
 	}
 	SetShouldReloadAddons(true);
+
+	UIDGameUserSettings::GetIDGameUserSettings()->ApplyAudioSettings(this);
 }
 
 void UIDGameInstance::Shutdown()
@@ -59,7 +62,6 @@ void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32
 	SessionPlayerController = InPlayerController;
 
 	FOnlineSubsystemBPCallHelperExposed Helper(TEXT("CreateSession"), GetWorld());
-
 	Helper.QueryIDFromPlayerController(SessionPlayerController);
 
 	if (Helper.IsValid())
@@ -71,7 +73,6 @@ void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32
 			OnCreateSessionCompleteDelegateHandle = Sessions->AddOnCreateSessionCompleteDelegate_Handle(OnCreateSessionCompleteDelegate);
 
 			FOnlineSessionSettings Settings;
-
 			Settings.NumPublicConnections = InPublicConnections;
 			Settings.NumPrivateConnections = InPrivateConnections;
 			Settings.bShouldAdvertise = InSessionSettings.bShouldAdvertise;
@@ -105,17 +106,14 @@ void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32
 					FFrame::KismetExecutionMessage(TEXT("Invalid Player controller when attempting to start a session"), ELogVerbosity::Warning);
 
 					Sessions->ClearOnCreateSessionCompleteDelegate_Handle(OnCreateSessionCompleteDelegateHandle);
-
-					// Fail immediately
-					K2_StartSessionCallback(FString(), /*bWasSuccessful =*/ false);
+					K2_StartSessionCallback(FString(), /*bWasSuccessful =*/ false); // Fail immediately
 				}
 			}
 			else
 			{
 				Sessions->CreateSession(0, NAME_GameSession, Settings);
 			}
-			// K2_StartSessionCallback will get called, nothing more to do now
-			return;
+			return; // K2_StartSessionCallback will get called, nothing more to do now
 		}
 		else
 		{
@@ -144,11 +142,8 @@ void UIDGameInstance::OnCreateSessionComplete(FName SessionName, bool bWasSucces
 			if (bWasSuccessful)
 			{
 				OnStartSessionCompleteDelegateHandle = Sessions->AddOnStartSessionCompleteDelegate_Handle(OnStartSessionCompleteDelegate);
-
 				Sessions->StartSession(NAME_GameSession);
-
-				// OnStartCompleted will get called, nothing more to do now
-				return;
+				return; // OnStartCompleted will get called, nothing more to do now
 			}
 		}
 	}
@@ -186,7 +181,6 @@ void UIDGameInstance::FindSessions(APlayerController* InPlayerController, int32 
 	SessionPlayerController = InPlayerController;
 
 	FOnlineSubsystemBPCallHelperExposed Helper(TEXT("FindSessions"), GetWorld());
-
 	Helper.QueryIDFromPlayerController(SessionPlayerController);
 
 	if (Helper.IsValid())
@@ -198,9 +192,7 @@ void UIDGameInstance::FindSessions(APlayerController* InPlayerController, int32 
 			OnFindSessionsCompleteDelegateHandle = Sessions->AddOnFindSessionsCompleteDelegate_Handle(OnFindSessionsCompleteDelegate);
 
 			SearchObject = MakeShareable(new FOnlineSessionSearch);
-
 			SearchObject->MaxSearchResults = InMaxResults;
-
 			SearchObject->bIsLanQuery = bIsLANMatch;
 
 			// Search either with setting or do not consider it at all
@@ -241,7 +233,6 @@ void UIDGameInstance::OnFindSessionsComplete(bool bWasSuccessful)
 	TArray<FBlueprintSessionResult> SessionSearchResults;
 
 	FOnlineSubsystemBPCallHelperExposed Helper(TEXT("FindSessionsCallback"), GetWorld());
-
 	Helper.QueryIDFromPlayerController(SessionPlayerController);
 
 	if (!bRunSecondSearch && Helper.IsValid())
@@ -263,13 +254,10 @@ void UIDGameInstance::OnFindSessionsComplete(bool bWasSuccessful)
 				for (auto& Result : SearchObjectDedicated->SearchResults)
 				{
 					FString ResultText = FString::Printf(TEXT("Found a session. Ping is %d"), Result.PingInMs);
-
 					FFrame::KismetExecutionMessage(*ResultText, ELogVerbosity::Log);
 
 					FBlueprintSessionResult FindResult;
-
 					FindResult.OnlineResult = Result;
-
 					SessionSearchResults.Add(FindResult);
 				}
 				K2_FindSessionsCallback(SessionSearchResults);
@@ -285,13 +273,10 @@ void UIDGameInstance::OnFindSessionsComplete(bool bWasSuccessful)
 				for (auto& Result : SearchObject->SearchResults)
 				{
 					FString ResultText = FString::Printf(TEXT("Found a session. Ping is %d"), Result.PingInMs);
-
 					FFrame::KismetExecutionMessage(*ResultText, ELogVerbosity::Log);
 
 					FBlueprintSessionResult FindResult;
-
 					FindResult.OnlineResult = Result;
-
 					SessionSearchResults.Add(FindResult);
 				}
 				if (!bRunSecondSearch)
@@ -319,11 +304,8 @@ void UIDGameInstance::OnFindSessionsComplete(bool bWasSuccessful)
 	if (Helper.IsValid() && bRunSecondSearch)
 	{
 		bRunSecondSearch = false;
-
 		bIsOnSecondSearch = true;
-
 		IOnlineSessionPtr Sessions = Helper.OnlineSub->GetSessionInterface();
-
 		Sessions->FindSessions(*Helper.UserID, SearchObjectDedicated.ToSharedRef());
 	}
 	else // We lost our player controller
@@ -339,9 +321,7 @@ void UIDGameInstance::OnSessionUserInviteAccepted(const bool bWasSuccessful, int
 		if (InSessionToJoin.IsValid())
 		{
 			FBlueprintSessionResult BlueprintResult;
-
 			BlueprintResult.OnlineResult = InSessionToJoin;
-
 			K2_OnSessionUserInviteAccepted(InLocalPlayer, BlueprintResult);
 		}
 		else

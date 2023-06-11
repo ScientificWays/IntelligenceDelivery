@@ -71,7 +71,7 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 		TraceTypeQuery_Shoot,
 		FTraceDebugData(),
 		FirearmData->ShootBulletCount,
-		FirearmData->BulletData.HalfCaliber,
+		FirearmData->BulletData.CaliberRadius,
 		CharacterASC->GetCurrentFirearmSpread(true),
 		FirearmData->ShootMaxRange,
 		{ InTarget },

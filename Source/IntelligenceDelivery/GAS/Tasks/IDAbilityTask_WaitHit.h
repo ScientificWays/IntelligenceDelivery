@@ -18,23 +18,38 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitHit : public UAbilityTask
 
 	UPROPERTY(BlueprintAssignable)
 	FIDWaitHitSignature OnHit;
+	
+//~ Begin Initialize
+public:
 
-	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
+	UFUNCTION(Category = "Ability | Tasks", BlueprintCallable, meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
 	static UIDAbilityTask_WaitHit* IDWaitHit(UGameplayAbility* InOwningAbility, UPrimitiveComponent* InCheckComponent, UClass* InHitClassFilter);
 
-protected:
+	UFUNCTION(Category = "Ability | Tasks", BlueprintCallable, meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
+	static UIDAbilityTask_WaitHit* IDWaitHit_IgnoreGround(UGameplayAbility* InOwningAbility, UPrimitiveComponent* InCheckComponent, UClass* InHitClassFilter, UCharacterMovementComponent* InCharacterMovementComponent);
 
-	//~ Begin UGameplayTask Interface
-	virtual void Activate() override;
-	virtual void OnDestroy(bool bAbilityIsEnding) override;
-	//~ End UGameplayTask Interface
+protected:
+	virtual void Activate() override; // UGameplayTask
+	virtual void OnDestroy(bool bAbilityIsEnding) override; // UGameplayTask
+//~ End Initialize
+
+//~ Begin Hit
+protected:
 
 	UFUNCTION()
 	void OnHitCallback(UPrimitiveComponent* InHitComponent, AActor* InOtherActor, UPrimitiveComponent* InOtherComponent, FVector InNormalImpulse, const FHitResult& InHit);
 
 	FScriptDelegate HitDelegate;
 
-	UPrimitiveComponent* CheckComponent;
+	UPROPERTY()
+	TObjectPtr<UPrimitiveComponent> CheckComponent;
 
-	UClass* HitClassFilter;
+	UPROPERTY()
+	TObjectPtr<UClass> HitClassFilter;
+	
+	UPROPERTY()
+	TObjectPtr<UCharacterMovementComponent> CharacterMovementComponent;
+
+	bool bIgnoreMovementBase;
+//~ End Hit
 };

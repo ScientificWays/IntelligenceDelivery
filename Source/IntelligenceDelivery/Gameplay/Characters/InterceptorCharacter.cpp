@@ -20,6 +20,9 @@ AInterceptorCharacter::AInterceptorCharacter()
 	DefaultCapsuleCollisionProfile = TEXT("PawnB");
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 
+	CharacterType = TEXT("Interceptor");
+	DefaultTeamName = FDefaultTeams::Interceptors;
+
 	NightvisionComponent = CreateDefaultSubobject<UPointLightComponent>(TEXT("NightvisionComponent"));
 	NightvisionComponent->SetVisibility(false);
 	NightvisionComponent->bUseTemperature = true;
@@ -32,8 +35,6 @@ AInterceptorCharacter::AInterceptorCharacter()
 	NightvisionComponent->SetupAttachment(CameraComponent);
 
 	bSpawnInGhostMode = true;
-
-	CharacterType = TEXT("Intercetor");
 }
 
 //~ Begin Initialize
@@ -65,10 +66,9 @@ void AInterceptorCharacter::Tick(float InDeltaTime) // AActor
 {
 	Super::Tick(InDeltaTime);
 
-	if (bGhostMode)
+	if (IsInGhostMode())
 	{
 		UWorld* World = GetWorld();
-
 		check(World);
 
 		float TimeSeconds = World->GetTimeSeconds();
@@ -88,27 +88,36 @@ void AInterceptorCharacter::BecomeViewTarget(APlayerController* InPlayerControll
 {
 	Super::BecomeViewTarget(InPlayerController);
 
-	NightvisionComponent->SetVisibility(true);
+	if (InPlayerController->IsLocalController())
+	{
+		NightvisionComponent->SetVisibility(true);
+	}
 }
 
 void AInterceptorCharacter::EndViewTarget(APlayerController* InPlayerController) // AActor
 {
 	Super::EndViewTarget(InPlayerController);
 
-	NightvisionComponent->SetVisibility(false);
+	if (InPlayerController->IsLocalController())
+	{
+		NightvisionComponent->SetVisibility(false);
+	}
 }
 //~ End Controller
 
 //~ Begin GhostMode
-void AInterceptorCharacter::PostGhostModeChanged() // APlayerCharacter
+void AInterceptorCharacter::HandleGhostModeChanged() // APlayerCharacter
 {
-	if (HasAuthority())
+	if (!IsInGhostMode())
 	{
-		if (!bGhostMode && CharacterASC->IsInventoryBased() && CharacterASC->IsDelayedInventoryInitialize())
+		if (HasAuthority())
 		{
-			CharacterASC->InitializeInventoryData();
+			if (CharacterASC->IsInventoryBased() && CharacterASC->IsDelayedInventoryInitialize())
+			{
+				CharacterASC->InitializeInventoryData();
+			}
 		}
 	}
-	Super::PostGhostModeChanged();
+	Super::HandleGhostModeChanged();
 }
 //~ End GhostMode

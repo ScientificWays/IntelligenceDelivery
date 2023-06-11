@@ -60,7 +60,7 @@ protected:
 	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
 	bool bSpawnOnBeginPlay;
 
-	UPROPERTY(Category = "Properties", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties", BlueprintReadOnly, EditDefaultsOnly)
 	bool bRemoveTemplateAfterSpawn;
 //~ End Properties
 };

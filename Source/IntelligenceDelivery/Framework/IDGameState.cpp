@@ -42,6 +42,10 @@ void AIDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
+//~ Begin Game
+	DOREPLIFETIME(ThisClass, bGameEnded);
+//~ End Game
+
 //~ Begin Teams
 	DOREPLIFETIME(ThisClass, TeamDataArray);
 //~ End Teams
@@ -100,7 +104,7 @@ void AIDGameState::HandleBeginPlay() // AGameStateBase
 {
 	Super::HandleBeginPlay();
 
-	OnMatchStarted.Broadcast();
+	OnGameStarted.Broadcast();
 }
 
 void AIDGameState::BeginPlay()
@@ -118,18 +122,41 @@ void AIDGameState::BeginPlay()
 
 void AIDGameState::HandleEndGame()
 {
+	bGameEnded = true;
+	OnGameEnded.Broadcast();
+}
 
+bool AIDGameState::HasMatchStarted() const
+{
+	return Super::HasMatchStarted();
+}
 
-	OnMatchEnded.Broadcast();
+bool AIDGameState::HasMatchEnded() const
+{
+	return bGameEnded;
 }
 
 void AIDGameState::OnRep_ReplicatedHasBegunPlay() // AGameStateBase
 {
 	Super::OnRep_ReplicatedHasBegunPlay();
 
-	if (bReplicatedHasBegunPlay && !HasAuthority())
+	if (!HasAuthority())
 	{
-		OnMatchStarted.Broadcast();
+		if (bReplicatedHasBegunPlay)
+		{
+			OnGameStarted.Broadcast();
+		}
+	}
+}
+
+void AIDGameState::OnRep_GameEnded()
+{
+	if (!HasAuthority())
+	{
+		if (bGameEnded)
+		{
+			OnGameEnded.Broadcast();
+		}
 	}
 }
 //~ End Game
@@ -189,67 +216,6 @@ const FLobbyTeamData& AIDGameState::GetLobbyTeamData(const FName& InTeamName) co
 	}
 	return FDefaultLobbyTeamData::None;
 }
-
-/*void AIDGameState::GetTeamPlayerInfo(AIDPlayerState* InPlayerState, FTeamPlayerInfo& OutInfo) const
-{
-	AIDPlayerController* SamplePlayerController = InPlayerState->GetOwner<AIDPlayerController>();
-
-	OutInfo = { SamplePlayerController ? SamplePlayerController->IsLocalController() : false,
-		InPlayerState->GetTeamIdentity().UniqueSlotIndex != INDEX_NONE,
-		InPlayerState->IsAliveCharacter(),
-		InPlayerState->GetLastRelevantCharacterClass(),
-		InPlayerState->GetPlayerCharacter(),
-		InPlayerState };
-}*/
-
-/*void AIDGameState::GetTeamPlayerInfoArray(const FName& InTeamName, TArray<FTeamPlayerInfo>& OutArray, const bool bLocalPlayerFirst) const
-{
-	OutArray.Empty();
-
-	const TArray<FUniqueSlot>& UniqueSlotArray = GetTeamUniqueSlotArray(InTeamName);
-
-	for (const FUniqueSlot& SampleUniqueSlot : UniqueSlotArray)
-	{
-		APlayerCharacter* SamplePlayerCharacter = SampleUniqueSlot.PlayerCharacter;
-
-		AIDPlayerState* SamplePlayerState = SampleUniqueSlot.PlayerState;
-
-		FTeamPlayerInfo SampleInfo = { SamplePlayerState->IsLocalPlayerState(),
-			true,
-			SamplePlayerCharacter != nullptr && !SamplePlayerCharacter->IsZeroHealth(),
-			SampleUniqueSlot.PlayerCharacterClass,
-			SamplePlayerCharacter,
-			SamplePlayerState };
-
-		if (bLocalPlayerFirst && SampleInfo.bLocalPlayer)
-		{
-			OutArray.Insert(SampleInfo, 0);
-		}
-		else
-		{
-			OutArray.Add(SampleInfo);
-		}
-	}
-	TArray<AIDPlayerState*> NonUniqueSlotPlayerStateArray;
-
-	GetTeamPlayerStateArray(InTeamName, NonUniqueSlotPlayerStateArray, true, true);
-
-	for (AIDPlayerState* SamplePlayerState : NonUniqueSlotPlayerStateArray)
-	{
-		FTeamPlayerInfo SampleInfo;
-
-		GetTeamPlayerInfo(SamplePlayerState, SampleInfo);
-
-		if (bLocalPlayerFirst && SampleInfo.bLocalPlayer)
-		{
-			OutArray.Insert(SampleInfo, 0);
-		}
-		else
-		{
-			OutArray.Add(SampleInfo);
-		}
-	}
-}*/
 
 const FTeamData& AIDGameState::GetTeamData(const FName& InTeamName) const
 {
@@ -379,7 +345,7 @@ void AIDGameState::GetTeamPlayerControllerArray(const FName& InTeamName, TArray<
 
 void AIDGameState::GetTeamPlayerStateArray(const FName& InTeamName, TArray<AIDPlayerState*>& OutArray, const bool bSkipBotsWithoutPawn, const bool bSkipUniqueSlots) const
 {
-	UE_LOG(LogServer, Log, TEXT("GetTeamPlayerStateArray() called for team %s"), *InTeamName.ToString());
+	//UE_LOG(LogServer, Log, TEXT("AIDGameState::GetTeamPlayerStateArray() called for team %s"), *InTeamName.ToString());
 
 	OutArray.Empty();
 
@@ -723,18 +689,16 @@ void AIDGameState::MulticastCreateWorldFX_Implementation(const FVector& InLocati
 	check(!IsNetMode(ENetMode::NM_DedicatedServer));
 
 	UNiagaraComponent* ExplosionFXComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, InExplosionFX, InLocation, FRotator::ZeroRotator);
-
-
 }
 
-void AIDGameState::CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TArray<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypes, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
+void AIDGameState::CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
 {
 	check(HasAuthority());
 
 	const float RadiusSquared = InRadius * InRadius;
 
 	TArray<AActor*> AffectedActorArray;
-	UKismetSystemLibrary::SphereOverlapActors(this, InLocation, InRadius, InAffectedObjectTypes, nullptr, {}, AffectedActorArray);
+	UKismetSystemLibrary::SphereOverlapActors(this, InLocation, InRadius, InAffectedObjectTypeSet.Array(), nullptr, InActorsToIgnoreSet.Array(), AffectedActorArray);
 
 	for (AActor* SampleAffectedActor : AffectedActorArray)
 	{
@@ -749,11 +713,14 @@ void AIDGameState::CreateExplosionImpactOnly(const FVector& InLocation, const fl
 
 		UGameplayStatics::ApplyDamage(SampleAffectedActor, FinalDamage, InEventInstigator, InDamageCauser, UDamageType::StaticClass());
 
-		if (UIDASC_Base* AffectedBaseASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(SampleAffectedActor))
+		if (FinalDuration > 0.01f)
 		{
-			if (InStumbleEffectClass)
+			if (UIDASC_Base* AffectedBaseASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(SampleAffectedActor))
 			{
-				AffectedBaseASC->TryApplyGameplayEffectByClass(InStumbleEffectClass, FinalDuration);
+				if (InStumbleEffectClass)
+				{
+					AffectedBaseASC->TryApplyGameplayEffectByClass(InStumbleEffectClass, FinalDuration);
+				}
 			}
 		}
 	}

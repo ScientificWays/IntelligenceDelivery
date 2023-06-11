@@ -152,49 +152,49 @@ protected:
 	UPROPERTY(Category = "Input", BlueprintReadOnly)
 	float MouseInputScale;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> ControllerPitchYawAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> HorizontalMovementAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> UsePrimaryAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> UseSecondaryAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> JumpAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> CrouchAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> InteractAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> ReloadAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> SprintAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> WalkAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> ShoveAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> DropAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> FlashlightAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> ItemSwitchScrollAction;
 
-	UPROPERTY(Category = "Input", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> ItemSwitchDirectAction;
 //~ End Input
 	
@@ -256,7 +256,7 @@ protected:
 	UPROPERTY(Category = "Meshes", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<USkeletalMeshComponent> FirstPersonLegsMesh;
 
-	UPROPERTY(Category = "Meshes", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Meshes", BlueprintReadOnly, EditDefaultsOnly)
 	FVector FirstPersonLegsOffset;
 //~ End Meshes
 
@@ -301,19 +301,16 @@ protected:
 public:
 	
 	UFUNCTION(Category = "GhostMode", BlueprintCallable)
-	bool IsInGhostMode() const { return bGhostMode; }
+	bool IsInGhostMode() const;
 	
 	UFUNCTION(Category = "GhostMode", BlueprintCallable)
 	bool CanLeaveGhostMode() const { return bCanLeaveGhostMode; }
 
 	UFUNCTION(Category = "GhostMode", BlueprintCallable)
-	virtual void SetGhostMode(const bool InValue);
-
-	UFUNCTION()
-	virtual void UpdateGhostModeVisibility();
+	void ApplyGhostModeEffect();
 	
-	UFUNCTION(Category = "GhostMode", BlueprintCallable, BlueprintNativeEvent)
-	void UpdateCanLeaveGhostMode();
+	UFUNCTION(Category = "GhostMode", BlueprintCallable)
+	void RemoveGhostModeEffect();
 
 	UPROPERTY(Category = "GhostMode", BlueprintAssignable)
 	FDefaultEventSignature OnGhostModeChanged;
@@ -322,9 +319,15 @@ public:
 	FDefaultEventSignature OnCanLeaveGhostModeChanged;
 
 protected:
-	virtual void PostGhostModeChanged();
+	virtual void OnGhostModeTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+
+	virtual void HandleGhostModeChanged();
+	virtual void UpdateGhostModeVisibility();
 	
-	UPROPERTY(Category = "GhostMode", BlueprintReadOnly, EditDefaultsOnly)
+	UFUNCTION(Category = "GhostMode", BlueprintNativeEvent, BlueprintCallable)
+	void UpdateCanLeaveGhostMode();
+
+	UPROPERTY(Category = "GhostMode", EditAnywhere, BlueprintReadOnly)
 	bool bSpawnInGhostMode;
 	
 	UPROPERTY(Category = "GhostMode", BlueprintReadOnly, EditDefaultsOnly)
@@ -336,18 +339,12 @@ protected:
 	UPROPERTY()
 	TMap<UPrimitiveComponent*, FPrimitiveMaterialData> DefaultMaterialMap;
 
-	UPROPERTY(ReplicatedUsing = OnRep_GhostMode)
-	bool bGhostMode;
-	
-	UPROPERTY(ReplicatedUsing = OnRep_CanLeaveGhostMode)
+	UPROPERTY(ReplicatedUsing = "OnRep_CanLeaveGhostMode")
 	bool bCanLeaveGhostMode;
 
 	float LastCanLeaveGhostModeCheckTime;
 
-	FActiveGameplayEffectHandle GhostModeActiveEffectHandle;
-
-	UFUNCTION()
-	virtual void OnRep_GhostMode();
+	FActiveGameplayEffectHandle Server_GhostModeActiveEffectHandle;
 
 	UFUNCTION()
 	virtual void OnRep_CanLeaveGhostMode();
@@ -408,10 +405,10 @@ public:
 
 protected:
 
-	UPROPERTY(Category = "Incap", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Incap", BlueprintReadOnly, EditDefaultsOnly)
 	int32 IncapMaxNum;
 
-	UPROPERTY(Category = "Incap", EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Incap", BlueprintReadOnly, EditDefaultsOnly)
 	float ReviveTime;
 	
 	UPROPERTY(Category = "Incap", EditAnywhere, BlueprintReadWrite)
@@ -438,7 +435,10 @@ public:
 	class UIDAnimInstance_ThirdPerson* GetFirstPersonLegsAnimInstance() const;
 
 protected:
-
+	
+	UPROPERTY(Category = "Animation", BlueprintReadOnly, EditDefaultsOnly)
+	FFirstPersonStaticAnimationData DefaultFirstPersonStaticAnimationData;
+	
 	UPROPERTY(Category = "Animation", EditAnywhere, BlueprintReadOnly)
 	TSubclassOf<UAnimInstance> DefaultThirdPersonAnimClass;
 
@@ -489,11 +489,4 @@ protected:
 	UPROPERTY(Category = "Sway", EditAnywhere, BlueprintReadOnly)
 	float SwaySpeedPitchDownMul;*/
 //~ End Sway
-
-//~ Begin Cached
-protected:
-	
-	//UPROPERTY(Transient)
-	//TObjectPtr<class UIDWidgetSubsystem> IDWidgetSubsystem;
-//~ End Cached
 };

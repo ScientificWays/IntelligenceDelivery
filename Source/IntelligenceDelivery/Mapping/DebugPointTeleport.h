@@ -19,14 +19,22 @@ class INTELLIGENCEDELIVERY_API ADebugPointTeleport : public AMappingActor_Base
 public:
 
 	ADebugPointTeleport();
+	
+//~ Begin Editor
+#if WITH_EDITOR
+protected:
+	virtual void EditorReplacedActor(AActor* InOldActor) override; // AActor
+#endif // WITH_EDITOR	
+//~ End Editor
+
+//~ Begin Properties
+public:
 
 	UFUNCTION(BlueprintCallable)
-	const FName& GetTeleportDebugLabel() const
-	{
-		return TeleportDebugLabel;
-	}
+	const FName& GetTeleportDebugLabel() const { return TeleportDebugLabel; }
 protected:
 
 	UPROPERTY(Category = "Properties", EditInstanceOnly)
 	FName TeleportDebugLabel;
+//~ End Properties
 };

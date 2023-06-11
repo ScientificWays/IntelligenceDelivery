@@ -20,8 +20,6 @@ void UIDASC_Building::InitializeComponent() // UActorComponent
 	Super::InitializeComponent();
 
 	SetLooseGameplayTagCount(FIDGameplayTags::Get().Effect_BlockAttack_Shove, 1);
-
-	CurrentAmmo = FirearmData.MaxMagazineAmmo;
 }
 //~ End Initialize
 
@@ -113,13 +111,13 @@ FRotator UIDASC_Building::GetShootRotation() const // UIDASC_Base
 
 const FFirearmData& UIDASC_Building::GetRelevantFirearmData() const // UIDASC_Base
 {
-	return FirearmData;
+	return Super::GetRelevantFirearmData();
 }
 
 void UIDASC_Building::GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) // UIDASC_Base
 {
 	OutMagazineAmmo = CurrentAmmo;
-	OutMaxMagazineAmmo = FirearmData.MaxMagazineAmmo;
+	OutMaxMagazineAmmo = StaticFirearmData.MaxMagazineAmmo;
 	OutReserveAmmo = 0;
 	OutMaxReserveAmmo = 0;
 }
@@ -130,7 +128,7 @@ void UIDASC_Building::SetActiveFirearmAmmo(const bool bMagazineOverride, int32 I
 
 	if (bClamp)
 	{
-		CurrentAmmo = FMath::Clamp(CurrentAmmo, 0, FirearmData.MaxMagazineAmmo);
+		CurrentAmmo = FMath::Clamp(CurrentAmmo, 0, StaticFirearmData.MaxMagazineAmmo);
 	}
 }
 //~ End Firearm

@@ -55,16 +55,17 @@ AIDAIController::AIDAIController()
 }
 
 //~ Begin Initialize
+void AIDAIController::PostInitializeComponents() // AActor
+{
+	Super::PostInitializeComponents();
+
+	UpdateAIDisabled();
+}
 void AIDAIController::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	check(HasAuthority());
-
-	UpdateAIDisabled();
-
 	CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-
 	check(CrowdManager);
 }
 
@@ -88,6 +89,11 @@ UIDASC_Character* AIDAIController::TryGetCharacterASC() const // IControllerInte
 
 void AIDAIController::OnPossess(APawn* InPawn) // AController
 {
+	if (InPawn == GetPawn())
+	{
+		UE_LOG(LogServer, Log, TEXT("%s AIDAIController::OnPossess() Trying to possess pawn %s twice! Ignoring."), *GetName(), *InPawn->GetName());
+		return;
+	}
 	Super::OnPossess(InPawn);
 
 	if (AIDCharacter_Base* IDCharacter = Cast<AIDCharacter_Base>(InPawn))
@@ -100,7 +106,7 @@ void AIDAIController::OnUnPossess() // AController
 {
 	Super::OnUnPossess();
 
-	ChangeState(NAME_Spectating);
+	//ChangeState(NAME_Spectating);
 }
 //~ End Pawn
 

@@ -17,9 +17,6 @@ AMeshMovable_Base::AMeshMovable_Base(const FObjectInitializer& InObjectInitializ
 	NetUpdateFrequency = 1.0f;
 	SetReplicatingMovement(true);
 
-	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
-	RootComponent->Mobility = EComponentMobility::Movable;
-
 	StaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMeshComponent"));
 	StaticMeshComponent->bRenderCustomDepth = false;
 	StaticMeshComponent->CustomDepthStencilValue = 8;

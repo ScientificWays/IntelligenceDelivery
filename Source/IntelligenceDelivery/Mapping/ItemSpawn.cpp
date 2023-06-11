@@ -11,7 +11,7 @@
 #include "Mapping/MappingFunctionLibrary.h"
 
 AItemSpawn::AItemSpawn(const FObjectInitializer& InObjectInitializer)
-	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
+	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("RootComponent")).DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
 {
 	PreviewMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PreviewMeshComponent"));
 
@@ -26,7 +26,7 @@ AItemSpawn::AItemSpawn(const FObjectInitializer& InObjectInitializer)
 
 //~ Begin Editor
 #if WITH_EDITOR
-void AItemSpawn::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent)
+void AItemSpawn::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
 {
 	Super::PostEditChangeProperty(InPropertyChangedEvent);
 
@@ -35,6 +35,21 @@ void AItemSpawn::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChanged
 		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
 
 		
+	}
+}
+
+void AItemSpawn::EditorReplacedActor(AActor* InOldActor) // AActor
+{
+	Super::EditorReplacedActor(InOldActor);
+
+	if (AItemSpawn* OldItemSpawnActor = Cast<AItemSpawn>(InOldActor))
+	{
+		PreviewMeshComponent->SetStaticMesh(OldItemSpawnActor->PreviewMeshComponent->GetStaticMesh());
+		ItemName = OldItemSpawnActor->ItemName;
+		bSpawnOnBeginPlay = OldItemSpawnActor->bSpawnOnBeginPlay;
+		bSimulatePhysics = OldItemSpawnActor->bSimulatePhysics;
+		bUnlimitedPickup = OldItemSpawnActor->bUnlimitedPickup;
+		bRemoveSpawnerAfterSpawn = OldItemSpawnActor->bRemoveSpawnerAfterSpawn;
 	}
 }
 #endif // WITH_EDITOR
@@ -60,7 +75,7 @@ void AItemSpawn::PostInitializeComponents()
 
 void AItemSpawn::SpawnItem()
 {
-	UGameplayFunctionLibrary::SpawnItem(this, GetActorTransform(), FInventoryItem(ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)), bSimulatePhysics, bUnlimitedPickup);
+	UGameplayFunctionLibrary::SpawnItem(this, FInventoryItem(ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)), GetActorTransform(), bSimulatePhysics, bUnlimitedPickup);
 
 	if (bRemoveSpawnerAfterSpawn)
 	{

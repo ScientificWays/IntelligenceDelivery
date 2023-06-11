@@ -40,9 +40,6 @@ protected:
 //~ Begin Info
 public:
 	
-	//UFUNCTION(Category = "Info", BlueprintCallable, meta = (GetByRef))
-	//const FName& GetInterceptorClassName() const { return InterceptorClassName; }
-	
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	bool IsSupportInterceptor() const { return bBossInterceptor; }
 	
@@ -58,18 +55,6 @@ protected:
 	bool bBossInterceptor;
 //~ End Info
 	
-//~ Begin Type
-public:
-
-	UFUNCTION(Category = Type, BlueprintCallable)
-	const FMeleeData& GetMeleeData() const { return MeleeData; }
-
-protected:
-
-	UPROPERTY(Category = Type, EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "!bInventoryBased"))
-	FMeleeData MeleeData;
-//~ End Type
-
 //~ Begin Nightvision
 protected:
 
@@ -79,6 +64,6 @@ protected:
 	
 //~ Begin GhostMode
 protected:
-	void PostGhostModeChanged() override; // APlayerCharacter
+	void HandleGhostModeChanged() override; // APlayerCharacter
 //~ End GhostMode
 };

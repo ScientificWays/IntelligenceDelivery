@@ -15,15 +15,6 @@ APathNode::APathNode(const FObjectInitializer& InObjectInitializer)
 #endif // WITH_EDITORONLY_DATA
 }
 
-//~ Begin Initialize
-void APathNode::PostInitializeComponents() // AActor
-{
-	Super::PostInitializeComponents();
-
-
-}
-//~ End Initialize
-
 //~ Begin Editor
 #if WITH_EDITOR
 void APathNode::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
@@ -44,5 +35,25 @@ void APathNode::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedE
 		}
 	}
 }
+
+void APathNode::EditorReplacedActor(AActor* InOldActor) // AActor
+{
+	Super::EditorReplacedActor(InOldActor);
+
+	if (APathNode* OldPathNode = Cast<APathNode>(InOldActor))
+	{
+		PathPercentage = OldPathNode->PathPercentage;
+		PathFraction = OldPathNode->PathFraction;
+	}
+}
 #endif // WITH_EDITOR
 //~ End Editor
+
+//~ Begin Initialize
+void APathNode::PostInitializeComponents() // AActor
+{
+	Super::PostInitializeComponents();
+
+
+}
+//~ End Initialize

@@ -4,7 +4,7 @@
 
 #include "GAS/IDASC_Base.h"
 
-UIDAbilityTask_WaitInput* UIDAbilityTask_WaitInput::WaitInputPressByInputID(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, float InExpireTime, bool bCheckAlreadyPressed)
+UIDAbilityTask_WaitInput* UIDAbilityTask_WaitInput::WaitInputPressByInputID(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, float InExpireTime, const bool bCheckAlreadyPressed)
 {
 	ThisClass* OutTaskObject = NewAbilityTask<ThisClass>(InOwningAbility);
 
@@ -19,11 +19,12 @@ UIDAbilityTask_WaitInput* UIDAbilityTask_WaitInput::WaitInputPressByInputID(UGam
 
 	OutTaskObject->ExpireTime = InExpireTime;
 	OutTaskObject->bCheckOnActivate = bCheckAlreadyPressed;
+	OutTaskObject->bReplicateInputDirectly = InOwningAbility->bReplicateInputDirectly;
 
 	return OutTaskObject;
 }
 
-UIDAbilityTask_WaitInput* UIDAbilityTask_WaitInput::WaitInputPressByInputID_Multi(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, int32 InPressNum, float InPressMaxDelay, float InExpireTime, bool bCheckAlreadyPressed)
+UIDAbilityTask_WaitInput* UIDAbilityTask_WaitInput::WaitInputPressByInputID_Multi(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, int32 InPressNum, float InPressMaxDelay, float InExpireTime, const bool bCheckAlreadyPressed)
 {
 	ThisClass* OutTaskObject = NewAbilityTask<ThisClass>(InOwningAbility);
 
@@ -38,11 +39,12 @@ UIDAbilityTask_WaitInput* UIDAbilityTask_WaitInput::WaitInputPressByInputID_Mult
 
 	OutTaskObject->ExpireTime = InExpireTime;
 	OutTaskObject->bCheckOnActivate = bCheckAlreadyPressed;
+	OutTaskObject->bReplicateInputDirectly = InOwningAbility->bReplicateInputDirectly;
 
 	return OutTaskObject;
 }
 
-UIDAbilityTask_WaitInput* UIDAbilityTask_WaitInput::WaitInputReleaseByInputID(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, float InExpireTime, bool bCheckAlreadyReleased)
+UIDAbilityTask_WaitInput* UIDAbilityTask_WaitInput::WaitInputReleaseByInputID(UGameplayAbility* InOwningAbility, EIDAbilityInputID InInputID, float InExpireTime, const bool bCheckAlreadyReleased)
 {
 	ThisClass* OutTaskObject = NewAbilityTask<ThisClass>(InOwningAbility);
 
@@ -57,6 +59,7 @@ UIDAbilityTask_WaitInput* UIDAbilityTask_WaitInput::WaitInputReleaseByInputID(UG
 
 	OutTaskObject->ExpireTime = InExpireTime;
 	OutTaskObject->bCheckOnActivate = bCheckAlreadyReleased;
+	OutTaskObject->bReplicateInputDirectly = InOwningAbility->bReplicateInputDirectly;
 
 	return OutTaskObject;
 }
@@ -76,6 +79,7 @@ UIDAbilityTask_WaitInput* UIDAbilityTask_WaitInput::WaitInputReleaseByInputID_Mu
 
 	OutTaskObject->ExpireTime = InExpireTime;
 	OutTaskObject->bCheckOnActivate = bCheckAlreadyReleased;
+	OutTaskObject->bReplicateInputDirectly = InOwningAbility->bReplicateInputDirectly;
 
 	return OutTaskObject;
 }
@@ -157,6 +161,17 @@ void UIDAbilityTask_WaitInput::OnInputTriggerCallback(int32 InInputID)
 	{
 		OnTrigger.Broadcast();
 
+		if (bReplicateInputDirectly && !BaseASC->IsOwnerActorAuthoritative())
+		{
+			if (bWaitRelease)
+			{
+				BaseASC->Server_SetInputReleasedFromWaitInputTask(InInputID);
+			}
+			else
+			{
+				BaseASC->Server_SetInputPressedFromWaitInputTask(InInputID);
+			}
+		}
 		EndTask();
 	}
 	else
