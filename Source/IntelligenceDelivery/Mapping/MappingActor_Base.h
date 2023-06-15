@@ -32,7 +32,18 @@ protected:
 protected:
 	void PostInitializeComponents() override; // AActor
 //~ End Initialize
-	
+
+//~ Begin Components
+protected:
+#if WITH_EDITORONLY_DATA
+	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UBillboardComponent> BillboardComponent;
+
+	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UArrowComponent> ArrowComponent;
+#endif // WITH_EDITORONLY_DATA
+//~ End Components
+
 //~ Begin Common
 public:
 
@@ -60,14 +71,6 @@ public:
 protected:
 	virtual void OnEnable() { bEnabled = true; }
 	virtual void OnDisable() { bEnabled = false; }
-	
-#if WITH_EDITORONLY_DATA
-	UPROPERTY(Category = "Common", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UBillboardComponent> BillboardComponent;
-
-	UPROPERTY(Category = "Common", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UArrowComponent> ArrowComponent;
-#endif // WITH_EDITORONLY_DATA
 
 	UPROPERTY(Category = "Common", EditInstanceOnly)
 	bool bEnabled;

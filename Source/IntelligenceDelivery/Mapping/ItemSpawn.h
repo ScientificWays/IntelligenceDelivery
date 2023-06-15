@@ -59,7 +59,7 @@ protected:
 	bool bSimulatePhysics;
 
 	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
-	bool bUnlimitedPickup;
+	bool bUnlimitedPickUp;
 
 	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
 	bool bRemoveSpawnerAfterSpawn;

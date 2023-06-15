@@ -56,8 +56,8 @@ void AIDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
 //~ Begin Initialize
-	DOREPLIFETIME(AIDPlayerController, ClassSelectArray);
-	DOREPLIFETIME(AIDPlayerController, bHUDVisible);
+	DOREPLIFETIME_CONDITION(ThisClass, ClassSelectArray, ELifetimeCondition::COND_AutonomousOnly);
+	DOREPLIFETIME_CONDITION(ThisClass, bHUDVisible, ELifetimeCondition::COND_AutonomousOnly);
 //~ End Initialize
 }
 
@@ -158,8 +158,8 @@ void AIDPlayerController::SetPawn(APawn* InPawn) // AController
 
 	Super::SetPawn(InPawn);
 
-	OnCharacterChanged.Broadcast();
-	UIDWidgetSubsystem::NotifyPlayerInfoChanged();
+	//OnCharacterChanged.Broadcast();
+	//UIDWidgetSubsystem::NotifyPlayerInfoChanged();
 
 	if (IsLocalController())
 	{

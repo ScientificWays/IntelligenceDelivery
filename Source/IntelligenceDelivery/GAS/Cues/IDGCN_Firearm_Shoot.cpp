@@ -7,8 +7,8 @@
 #include "Framework/IDGameState.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 
+#include "GAS/IDASC_Base.h"
 #include "GAS/IDGameplayTags.h"
-#include "GAS/IDASC_Character.h"
 #include "GAS/IDAbilitySystemGlobals.h"
 
 #include "GameplayTagsManager.h"
@@ -36,28 +36,27 @@ void UIDGCN_Firearm_Shoot::DoneAddingNativeTags()
 //~ Begin Execute
 bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGameplayCueParameters& InParameters) const // UGameplayCueNotify_Static
 {
-	UIDASC_Character* CharacterASC = UIDAbilitySystemGlobals::GetCharacterASCFromActor(InTarget);
-	const FFirearmData* FirearmData = CharacterASC->GetItemCacheBySlotType(ESlotType::Active).FirearmData;
+	UIDASC_Base* BaseASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(InTarget);
 
-	if (FirearmData == nullptr)
+	if (BaseASC == nullptr)
 	{
 		return false;
 	}
-	float RecoilScale = FirearmData->RecoilScale;
+	const FFirearmData& FirearmData = BaseASC->GetRelevantFirearmData();
+	float RecoilScale = FirearmData.RecoilScale;
 
-	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming))
+	if (BaseASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming))
 	{
 		RecoilScale *= 0.5f;
 	}
-	CharacterASC->PlayCharacterMontages_Local(FirearmData->ShootMontageData, 1.0f, 0.0f, RecoilScale);
+	BaseASC->PlayFirearmShootMontages_Local();
 
-	int32 ProcessBulletFXValue = CVarProcessBulletFX.GetValueOnGameThread();
-
-	if (ProcessBulletFXValue == 0 || (ProcessBulletFXValue == 1 && !CharacterASC->AbilityActorInfo->IsLocallyControlledPlayer()))
+	int32 ProcessBulletFXCVar = CVarProcessBulletFX.GetValueOnGameThread();
+	if (ProcessBulletFXCVar == 0 || (ProcessBulletFXCVar == 1 && !BaseASC->AbilityActorInfo->IsLocallyControlledPlayer()) || FirearmData.ShootBulletCount <= 0)
 	{
 		return false;
 	}
-	FVector TraceLocation = CharacterASC->GetShootLocation();
+	FVector TraceLocation = BaseASC->GetShootLocation();
 	FRotator TraceRotation = (InParameters.Location - TraceLocation).Rotation();
 
 	TArray<FVector> TraceEndLocationArray;
@@ -70,10 +69,10 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 		TraceRotation,
 		TraceTypeQuery_Shoot,
 		FTraceDebugData(),
-		FirearmData->ShootBulletCount,
-		FirearmData->BulletData.CaliberRadius,
-		CharacterASC->GetCurrentFirearmSpread(true),
-		FirearmData->ShootMaxRange,
+		FirearmData.ShootBulletCount,
+		FirearmData.BulletData.CaliberRadius,
+		BaseASC->GetCurrentFirearmSpread(true),
+		FirearmData.ShootMaxRange,
 		{ InTarget },
 		TraceEndLocationArray,
 		ImpactHitResultArray
@@ -81,15 +80,15 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 
 	if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
 	{
-		FVector ShootLocation = CharacterASC->GetTracerShootMuzzleFlashLocation();
+		FVector ShootLocation = BaseASC->GetTracerShootMuzzleFlashLocation();
 
 		for (const FVector& SampleImpactLocation : TraceEndLocationArray)
 		{
-			IDGameState->Local_CreateBulletTracerFX(*FirearmData, ShootLocation, SampleImpactLocation);
+			IDGameState->Local_CreateBulletTracerFX(FirearmData, ShootLocation, SampleImpactLocation);
 		}
 		for (const FHitResult& SampleHitResult : ImpactHitResultArray)
 		{
-			IDGameState->Local_CreateBulletImpactFX(*FirearmData, SampleHitResult);
+			IDGameState->Local_CreateBulletImpactFX(FirearmData, SampleHitResult);
 		}
 	}
 	return false;

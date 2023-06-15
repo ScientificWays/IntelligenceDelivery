@@ -89,7 +89,7 @@ public:
 	UFUNCTION(Category = PopUp, BlueprintCallable)
 	void SetCurrentPopUpInteractState(EPopUpInteract InCurrentPopUpInteractState);
 	
-	UFUNCTION(Server, Unreliable)
+	UFUNCTION(Server, UnReliable)
 	void ServerSetCurrentPopUpInteractState(EPopUpInteract InCurrentPopUpInteractState);
 
 protected:

@@ -21,7 +21,7 @@ AInterceptorCharacter::AInterceptorCharacter()
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 
 	CharacterType = TEXT("Interceptor");
-	DefaultTeamName = FDefaultTeams::Interceptors;
+	DefaultTeamIdentity = FTeamIdentity(FDefaultTeams::Interceptors);
 
 	NightvisionComponent = CreateDefaultSubobject<UPointLightComponent>(TEXT("NightvisionComponent"));
 	NightvisionComponent->SetVisibility(false);

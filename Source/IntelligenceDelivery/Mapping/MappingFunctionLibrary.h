@@ -14,6 +14,7 @@ class INTELLIGENCEDELIVERY_API UMappingFunctionLibrary : public UBlueprintFuncti
 {
 	GENERATED_BODY()
 	
+//~ Begin Filter
 public:
 
 	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
@@ -27,7 +28,15 @@ public:
 
 	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
 	static TArray<class AMappingActor_Base*> FilterMappingActorsByVisibility(const UObject* InWorldContextObject, const TArray<class AMappingActor_Base*>& InMappingActorArray, const TArray<APawn*> InVisibilityFilterPawnArray, const bool bReturnAllInsteadOfNothing = false);
+//~ End Filter
 
-	UFUNCTION(BlueprintCallable)
-	static void TeleportCharacterToPointActor(ACharacter* InCharacter, class AMappingActor_Base* InMappingActor);
+//~ Begin Teleport
+public:
+
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static void TeleportPawnsToDebugPointTeleportByLabel(const UObject* InWorldContextObject, const FName& InLabel, const TArray<APawn*>& InPawnArray);
+
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
+	static void TeleportPawnToPointActor(const UObject* InWorldContextObject, APawn* InPawn, class AMappingActor_Base* InMappingActor);
+//~ End Teleport
 };

@@ -29,10 +29,21 @@ class AIDCharacter_Base : public ACharacter, public IAbilitySystemInterface, pub
 public:
 
 	AIDCharacter_Base(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
+	
+//~ Begin Editor
+#if WITH_EDITOR
+protected:
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+#endif // WITH_EDITOR	
+//~ End Editor
+
+//~ Begin Replication
+protected:
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
 
 //~ Begin Initialize
 protected:
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
 	virtual void Tick(float InDeltaTime) override; // AActor
@@ -68,6 +79,20 @@ protected:
 	UFUNCTION()
 	virtual void OnRep_ReplicatedInteractData();
 //~ End Interact
+	
+//~ Begin Team
+public:
+	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+	const FTeamIdentity& GetDefaultTeamIdentity() const { return DefaultTeamIdentity; }
+
+	UFUNCTION(Category = "Team", BlueprintCallable)
+	virtual void UpdateLocalTeamBasedData() {};
+
+protected:
+	
+	UPROPERTY(Category = "Team", EditAnywhere, BlueprintReadOnly)
+	FTeamIdentity DefaultTeamIdentity;
+//~ End Team
 
 //~ Begin Info
 public:
@@ -101,20 +126,6 @@ protected:
 	FString CharacterBotName;
 //~ End Info
 	
-//~ Begin Team
-public:
-	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
-	const FName& GetDefaultTeamName() const { return DefaultTeamName; }
-
-	UFUNCTION(Category = "Team", BlueprintCallable)
-	virtual void UpdateLocalTeamBasedData() {};
-
-protected:
-	
-	UPROPERTY(Category = "Team", EditAnywhere, BlueprintReadOnly)
-	FName DefaultTeamName;
-//~ End Team
-
 //~ Begin PlayerState
 public:
 	virtual void NotifyPlayerStateChanged(AIDPlayerState* InIDPlayerState);
@@ -141,16 +152,12 @@ public:
 	class UIDASC_Character* GetCharacterASC() const;
 
 protected:
-	virtual void SetupDefaultGameplayEffects();
 	virtual void OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 
 	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UIDASC_Character> CharacterASC;
-	
-	UPROPERTY(Category = "AbilitySystem", EditAnywhere, BlueprintReadOnly)
-	TSubclassOf<UGameplayEffect> SpawnEffectClass;
 //~ End AbilitySystem
 
 //~ Begin GameplayCue
@@ -164,29 +171,21 @@ public:
 	UFUNCTION(Category = "Health", BlueprintCallable)
 	FLinearColor GetHealthStateColor() const { return HealthStateColor; }
 	
-	UFUNCTION(Category = "Health", BlueprintCallable)
-	float GetHealth() const { return CachedHealth; }
-
-	UFUNCTION(Category = "Health", BlueprintCallable)
-	bool IsFullHealth() const;
-
-	UFUNCTION(Category = "Health", BlueprintCallable)
-	void SetHealth(float InNewHealth);
-	
-	UPROPERTY(Category = "Health", BlueprintAssignable)
-	FDefaultEventSignature OnDieDelegate;
-
 protected:
 	virtual float TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) override; // AActor
-	virtual void OnHealthChanged(float InNewHealth);
-	virtual void OnMaxHealthChanged(float InNewMaxHealth);
-	virtual void UpdateHealthBasedState() {};
-	virtual void OnDie();
+	virtual void OnHealthChanged(float InHealth);
+	virtual void OnMaxHealthChanged(float InMaxHealth);
+	virtual void OnZeroHealth();
 
-	float CachedHealth;
-	float CachedMaxHealth;
+	virtual void UpdateHealthBasedState() {};
+
 	FLinearColor HealthStateColor;
 //~ End Health
+	
+//~ Begin Death
+protected:
+	virtual void HandleDeath();
+//~ End Death
 
 //~ Begin Inventory
 public:
@@ -200,8 +199,8 @@ public:
 protected:
 	FScriptDelegate OnDropItemScriptDelegate;
 	
-	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnPickupItem"))
-	void K2_OnPickupItem(const FInventoryItem& InItem);
+	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnPickUpItem"))
+	void K2_OnPickUpItem(const FInventoryItem& InItem);
 
 	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnDropItem"))
 	void K2_OnDropItem(const FInventoryItem& InItem, const FTransform& InTransform, float InInstigatorDropImpulseMul);
@@ -276,13 +275,6 @@ protected:
 	bool bFlashlightRotateToView;
 //~ End Flashlight
 	
-//~ Begin Evasion
-protected:
-
-	UFUNCTION(Category = "Evasion", BlueprintNativeEvent, meta = (DisplayName = "OnTraceShootEvade"))
-	void K2_OnTraceShootEvade(float InEvadedDamage);
-//~ End Evasion
-
 //~ Start Skin
 public:
 

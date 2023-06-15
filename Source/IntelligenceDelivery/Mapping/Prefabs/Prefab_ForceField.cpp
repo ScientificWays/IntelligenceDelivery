@@ -81,47 +81,47 @@ void APrefab_ForceField::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Toggle
-bool APrefab_ForceField::TryActivate()
+ETryResult APrefab_ForceField::TryActivate()
 {
 	check(HasAuthority());
 
 	if (bActivated)
 	{
-		return false;
+		return ETryResult::Failure;
 	}
 	bActivated = true;
 
 	UpdateActivated();
 
-	return true;
+	return ETryResult::Success;
 }
 
-bool APrefab_ForceField::TryDeactivate()
+ETryResult APrefab_ForceField::TryDeactivate()
 {
 	check(HasAuthority());
 
 	if (!bActivated)
 	{
-		return false;
+		return ETryResult::Failure;
 	}
 	bActivated = false;
 
 	UpdateActivated();
 
-	return true;
+	return ETryResult::Success;
 }
 
-void APrefab_ForceField::Toggle()
+ETryResult APrefab_ForceField::TryToggle()
 {
 	check(HasAuthority());
 
 	if (bActivated)
 	{
-		TryActivate();
+		return TryActivate();
 	}
 	else
 	{
-		TryDeactivate();
+		return TryDeactivate();
 	}
 }
 

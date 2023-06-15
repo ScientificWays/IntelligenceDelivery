@@ -6,14 +6,15 @@
 
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
-AMeshButton::AMeshButton()
+AMeshButton::AMeshButton(const FObjectInitializer& InObjectInitializer)
+	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("RootComponent")).DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
 {
 	SetHidden(false);
 
 	StaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMeshComponent"));
-	StaticMeshComponent->Mobility = EComponentMobility::Movable;
 	StaticMeshComponent->SetCanEverAffectNavigation(false);
-	StaticMeshComponent->SetupAttachment(RootComponent);
+	StaticMeshComponent->Mobility = EComponentMobility::Movable;
+	RootComponent = StaticMeshComponent;
 
 	bReplicates = true;
 	NetUpdateFrequency = 10.0f;
@@ -29,20 +30,53 @@ AMeshButton::AMeshButton()
 	AutoReleaseDelay = 2.5f;
 }
 
-//~ Begin Initialize
+//~ Begin Editor
+#if WITH_EDITOR
+void AMeshButton::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+
+	}
+}
+
+void AMeshButton::EditorReplacedActor(AActor* InOldActor) // AActor
+{
+	Super::EditorReplacedActor(InOldActor);
+
+	if (AMeshButton* OldMeshButton = Cast<AMeshButton>(InOldActor))
+	{
+		StaticMeshComponent->SetStaticMesh(OldMeshButton->StaticMeshComponent->GetStaticMesh());
+		InteractDuration = OldMeshButton->InteractDuration;
+		bToggle = OldMeshButton->bToggle;
+		bAutoRelease = OldMeshButton->bAutoRelease;
+		AutoReleaseDelay = OldMeshButton->AutoReleaseDelay;
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
+
+//~ Begin Replication
 void AMeshButton::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 //~ Begin Toggle
-	DOREPLIFETIME(AMeshButton, bPressed);
+	DOREPLIFETIME(ThisClass, bPressed);
 //~ End Toggle
 }
+//~ End Replication
 
+//~ Begin Initialize
 void AMeshButton::OnConstruction(const FTransform& InTransform) // AActor
 {
 	
 }
+
 void AMeshButton::BeginPlay() // AActor
 {
 	Super::BeginPlay();
@@ -59,7 +93,7 @@ bool AMeshButton::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> In
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
 
-		if (IDGameState->K2_CanCharacterUseButton(UsingCharacter, this))
+		if (IDGameState->K2_CanCharacterPressButton(UsingCharacter, this))
 		{
 			OutInteractDuration = InteractDuration;
 			return true;
@@ -76,7 +110,7 @@ bool AMeshButton::TryFinishReceiveInteract(const bool bWasCancelled)
 		{
 			if (bToggle)
 			{
-				Toggle();
+				TryToggle();
 			}
 			else
 			{
@@ -90,13 +124,13 @@ bool AMeshButton::TryFinishReceiveInteract(const bool bWasCancelled)
 //~ End Interact
 
 //~ Begin Toggle
-bool AMeshButton::TryPress()
+ETryResult AMeshButton::TryPress()
 {
 	check(HasAuthority());
 
 	if (bPressed)
 	{
-		return false;
+		return ETryResult::Failure;
 	}
 	bPressed = true;
 
@@ -105,46 +139,43 @@ bool AMeshButton::TryPress()
 	if (bAutoRelease)
 	{
 		FTimerManager& TimerManager = GetWorldTimerManager();
-
 		check(!AutoReleaseDelayHandle.IsValid());
 
 		TimerManager.ClearTimer(AutoReleaseDelayHandle);
-
 		TimerManager.SetTimer(AutoReleaseDelayHandle, this, &AMeshButton::OnAutoRelease, AutoReleaseDelay, false);
 	}
-	return true;
+	return ETryResult::Success;
 }
 
-bool AMeshButton::TryRelease()
+ETryResult AMeshButton::TryRelease()
 {
 	check(HasAuthority());
 
 	if (!bPressed)
 	{
-		return false;
+		return ETryResult::Failure;
 	}
 	bPressed = false;
 
 	FTimerManager& TimerManager = GetWorldTimerManager();
-
 	TimerManager.ClearTimer(AutoReleaseDelayHandle);
 
 	UpdatePressed();
 
-	return true;
+	return ETryResult::Success;
 }
 
-void AMeshButton::Toggle()
+ETryResult AMeshButton::TryToggle()
 {
 	check(HasAuthority());
 
 	if (bPressed)
 	{
-		TryRelease();
+		return TryRelease();
 	}
 	else
 	{
-		TryPress();
+		return TryPress();
 	}
 }
 

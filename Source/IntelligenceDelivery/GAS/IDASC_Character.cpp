@@ -98,8 +98,8 @@ void UIDASC_Character::OnRegister() // UActorComponent
 void UIDASC_Character::BeginPlay() // UActorComponent
 {
 	Super::BeginPlay();
-
-	if (GetOwnerRole() == ENetRole::ROLE_Authority)
+	
+	if (IsOwnerActorAuthoritative())
 	{
 		const FGameStateClassData& GameStateClassData = IDGameState->GetClassData();
 
@@ -138,6 +138,11 @@ const FTeamIdentity& UIDASC_Character::GetTeamIdentity() const
 //~ End Team
 	
 //~ Begin Info
+const FText& UIDASC_Character::GetOwnerDisplayName() const
+{
+	return OwnerCharacter ? OwnerCharacter->GetCharacterDisplayName() : FText::GetEmpty();
+}
+
 void UIDASC_Character::UpdateRelevantItemArray()
 {
 	check(OwnerCharacter);
@@ -295,7 +300,7 @@ void UIDASC_Character::UpdateLocalInvisibleState() // UIDASC_Base
 //~ Begin Damage
 void UIDASC_Character::PostReceiveDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) // UIDASC_Base
 {
-	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+	check(IsOwnerActorAuthoritative());
 
 	if (bBlocked)
 	{
@@ -329,14 +334,8 @@ void UIDASC_Character::NotifyEndViewTarget(APlayerController* InPlayerController
 //~ Begin Invetory | Common
 void UIDASC_Character::InitializeInventoryData()
 {
-	TryRemoveAbility(ShoveAbilityHandle);
-	TryRemoveAbility(ReloadAbilityHandle);
+	check(IsOwnerActorAuthoritative());
 
-	if (InventorySlotNum > 0)
-	{
-		ShoveAbilityHandle = AddInputAbility(EIDAbilityInputID::Shove, IDGameState->GetClassData().ShoveAbilityClass);
-		ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, IDGameState->GetClassData().ReloadAbilityClass);
-	}
 	if (InventoryData.FirstPersonActiveItemMesh)
 	{
 		InventoryData.FirstPersonActiveItemMesh->ConditionalBeginDestroy();
@@ -362,6 +361,11 @@ void UIDASC_Character::InitializeInventoryData()
 		SetInventoryItemBySlotIndex(SampleIndex, FInventoryItem({ SampleItem, UGameplayFunctionLibrary::GetExtraDataForItem(this, SampleItem) }));
 	}
 	UpdateInventoryCacheAndItemMeshData();
+
+	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
+	{
+		IDGameMode->K2_OnCharacterInitializeInventory(OwnerCharacter);
+	}
 }
 
 const FInventorySlot& UIDASC_Character::GetSlotDataBySlotIndex(int32 InIndex) const
@@ -534,7 +538,7 @@ bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem, int32 InTarg
 		UE_LOG(LogGameplay, Error, TEXT("%s UIDASC_Character::TryGiveItem() invalid item name"), *GetName());
 		return false;
 	}
-	if (GetOwnerRole() == ENetRole::ROLE_Authority)
+	if (IsOwnerActorAuthoritative())
 	{
 		if (InventoryType == EInventoryType::DeliveryStatic)
 		{
@@ -562,7 +566,7 @@ bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem, int32 InTarg
 		{
 			HandleEquipItem(InTargetSlotIndex);
 		}
-		OwnerCharacter->K2_OnPickupItem(InNewItem);
+		OwnerCharacter->K2_OnPickUpItem(InNewItem);
 	}
 	else
 	{
@@ -578,7 +582,7 @@ void UIDASC_Character::Server_TryGiveItem_Implementation(const FInventoryItem& I
 
 void UIDASC_Character::TryDropItemBySlotType(ESlotType InSlotType, float InInstigatorDropImpulseMul)
 {
-	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+	check(IsOwnerActorAuthoritative());
 
 	int32 SampleIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
 	check(InventoryData.SlotArray.IsValidIndex(SampleIndex));
@@ -593,7 +597,7 @@ void UIDASC_Character::Server_TryDropItemBySlotType_Implementation(ESlotType InS
 
 void UIDASC_Character::TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul)
 {
-	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+	check(IsOwnerActorAuthoritative());
 
 	const FInventoryItem& ItemToDrop = GetItemBySlotIndex(InSlotIndex);
 
@@ -845,16 +849,16 @@ void UIDASC_Character::UpdateFirstThirdPersonActiveItemMesh()
 
 	if (ActiveSlot.Item.ItemName.IsNone())
 	{
-		InventoryData.FirstPersonActiveItemMesh->SetSkeletalMesh(nullptr);
-		InventoryData.ThirdPersonActiveItemMesh->SetSkeletalMesh(nullptr);
+		InventoryData.FirstPersonActiveItemMesh->SetSkeletalMeshAsset(nullptr);
+		InventoryData.ThirdPersonActiveItemMesh->SetSkeletalMeshAsset(nullptr);
 	}
 	else
 	{
 		const FItemData* ItemData = ActiveSlot.ItemCache.ItemData;
 		check(ItemData);
 
-		InventoryData.FirstPersonActiveItemMesh->SetSkeletalMesh(ItemData->SkeletalMesh);
-		InventoryData.ThirdPersonActiveItemMesh->SetSkeletalMesh(ItemData->SkeletalMesh);
+		InventoryData.FirstPersonActiveItemMesh->SetSkeletalMeshAsset(ItemData->SkeletalMesh);
+		InventoryData.ThirdPersonActiveItemMesh->SetSkeletalMeshAsset(ItemData->SkeletalMesh);
 
 		InventoryData.FirstPersonActiveItemMesh->AttachToComponent(OwnerCharacter->GetFirstPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
 		InventoryData.ThirdPersonActiveItemMesh->AttachToComponent(OwnerCharacter->GetThirdPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
@@ -978,7 +982,7 @@ bool UIDASC_Character::HolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
 		float HolsterDuration = ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul();
 		UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, true, HolsterDuration);
 
-		if (GetOwnerRole() == ENetRole::ROLE_Authority)
+		if (IsOwnerActorAuthoritative())
 		{
 			if (HolsterDuration > 0.0f)
 			{
@@ -1005,13 +1009,13 @@ bool UIDASC_Character::HolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
 			}
 		}
 	}
-	if (GetOwnerRole() != ENetRole::ROLE_Authority)
+	if (IsOwnerActorAuthoritative())
 	{
-		Server_HolsterAndSwitchActiveItem(InSlotIndex);
+		HandleEquipItem(InSlotIndex);
 	}
 	else
 	{
-		HandleEquipItem(InSlotIndex);
+		Server_HolsterAndSwitchActiveItem(InSlotIndex);
 	}
 	return true;
 }
@@ -1023,7 +1027,7 @@ void UIDASC_Character::Server_HolsterAndSwitchActiveItem_Implementation(int32 In
 
 void UIDASC_Character::HandleEquipItem(int32 InSlotIndex)
 {
-	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+	check(IsOwnerActorAuthoritative());
 
 	if (bInventoryDisabled)
 	{
@@ -1040,21 +1044,24 @@ void UIDASC_Character::HandleEquipItem(int32 InSlotIndex)
 
 void UIDASC_Character::OnEquipNewItem()
 {
-	if (GetOwnerRole() == ENetRole::ROLE_Authority)
+	if (IsOwnerActorAuthoritative())
 	{
 		CancelAbilities(&FIDGameplayTags::Get().Ability_Item.GetSingleTagContainer());
 
-		TryRemoveAbility(UsePrimaryAbilityHandle);
-		TryRemoveAbility(UseSecondaryAbilityHandle);
+		TryRemoveAbility(Server_UsePrimaryAbilityHandle);
+		TryRemoveAbility(Server_UseSecondaryAbilityHandle);
+		TryRemoveAbility(Server_ShoveAbilityHandle);
+		TryRemoveAbility(Server_ReloadAbilityHandle);
 
 		if (const FItemData* ActiveItemData = GetItemCacheBySlotIndex(InventoryData.ActiveSlotIndex).ItemData)
 		{
-			UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, ActiveItemData->AbilityPrimary);
-			UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, ActiveItemData->AbilitySecondary);
+			Server_UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, ActiveItemData->AbilityPrimary);
+			Server_UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, ActiveItemData->AbilitySecondary);
+			Server_ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, ActiveItemData->AbilityReload);
+			Server_ShoveAbilityHandle = AddInputAbility(EIDAbilityInputID::Shove, ActiveItemData->AbilityShove);
 		}
 	}
 	ApplyEquipEffectsAndPlayMontages();
-
 	OnEquipNewItemDelegate.Broadcast();
 }
 
@@ -1185,6 +1192,17 @@ void UIDASC_Character::DisableScopeMaterialUpdate()
 //~ End Scope
 
 //~ Begin Animation
+void UIDASC_Character::PlayFirearmShootMontages_Local() // UIDASC_Base
+{
+	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
+	float RecoilScale = RelevantFirearmData.RecoilScale;
+	if (HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming))
+	{
+		RecoilScale *= 0.5f;
+	}
+	PlayCharacterMontages_Local(RelevantFirearmData.ShootMontageData, 1.0f, 0.0f, RecoilScale);
+}
+
 void UIDASC_Character::PlayCharacterMontages_Replicated(bool bPredictIfOwner, const FCharacterMontageData& InMontageData, float InTimeMul, float InStartTime, float InCameraShakeScale)
 {
 	if (bPredictIfOwner && OwnerCharacter->IsLocallyPlayerControlled())
@@ -1205,7 +1223,7 @@ void UIDASC_Character::PlayCharacterMontages_Local(const FCharacterMontageData& 
 			if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = OwnerCharacter->GetFirstPersonAnimInstance())
 			{
 				FirstPersonAnimInstance->Montage_Stop(InMontageData.FirstPersonMontage->GetDefaultBlendOutTime(), InMontageData.FirstPersonMontage);
-				FirstPersonAnimInstance->Montage_Play(InMontageData.FirstPersonMontage, 1.0f / InTimeMul, EMontagePlayReturnType::Duration, InStartTime, false);
+				FirstPersonAnimInstance->Montage_Play(InMontageData.FirstPersonMontage, 1.0f / InTimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
 			}
 		}
 		if (InMontageData.FirstPersonActiveItemMontage)
@@ -1213,7 +1231,7 @@ void UIDASC_Character::PlayCharacterMontages_Local(const FCharacterMontageData& 
 			if (UIDAnimInstance_Item* FirstPersonActiveItemAnimInstance = GetFirstPersonActiveItemAnimInstance())
 			{
 				FirstPersonActiveItemAnimInstance->Montage_Stop(InMontageData.FirstPersonActiveItemMontage->GetDefaultBlendOutTime(), InMontageData.FirstPersonActiveItemMontage);
-				FirstPersonActiveItemAnimInstance->Montage_Play(InMontageData.FirstPersonActiveItemMontage, 1.0f / InTimeMul, EMontagePlayReturnType::Duration, InStartTime, false);
+				FirstPersonActiveItemAnimInstance->Montage_Play(InMontageData.FirstPersonActiveItemMontage, 1.0f / InTimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
 			}
 		}
 		if (InMontageData.FirstPersonCameraShake && OwnerPlayerController)
@@ -1235,7 +1253,7 @@ void UIDASC_Character::PlayCharacterMontages_Local(const FCharacterMontageData& 
 			if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = OwnerCharacter->GetThirdPersonAnimInstance())
 			{
 				ThirdPersonAnimInstance->Montage_Stop(InMontageData.ThirdPersonMontage->GetDefaultBlendOutTime(), InMontageData.ThirdPersonMontage);
-				ThirdPersonAnimInstance->Montage_Play(InMontageData.ThirdPersonMontage, 1.0f / InTimeMul, EMontagePlayReturnType::Duration, InStartTime, false);
+				ThirdPersonAnimInstance->Montage_Play(InMontageData.ThirdPersonMontage, 1.0f / InTimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
 			}
 		}
 		if (InMontageData.ThirdPersonActiveItemMontage)
@@ -1243,7 +1261,7 @@ void UIDASC_Character::PlayCharacterMontages_Local(const FCharacterMontageData& 
 			if (UIDAnimInstance_Item* ThirdPersonActiveItemAnimInstance = GetThirdPersonActiveItemAnimInstance())
 			{
 				ThirdPersonActiveItemAnimInstance->Montage_Stop(InMontageData.ThirdPersonActiveItemMontage->GetDefaultBlendOutTime(), InMontageData.ThirdPersonActiveItemMontage);
-				ThirdPersonActiveItemAnimInstance->Montage_Play(InMontageData.ThirdPersonActiveItemMontage, 1.0f / InTimeMul, EMontagePlayReturnType::Duration, InStartTime, false);
+				ThirdPersonActiveItemAnimInstance->Montage_Play(InMontageData.ThirdPersonActiveItemMontage, 1.0f / InTimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
 			}
 		}
 	}
@@ -1415,7 +1433,6 @@ void UIDASC_Character::OnShoot()
 	}
 	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
 	float RecoilScale = RelevantFirearmData.RecoilScale;
-
 	if (HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming))
 	{
 		RecoilScale *= 0.5f;

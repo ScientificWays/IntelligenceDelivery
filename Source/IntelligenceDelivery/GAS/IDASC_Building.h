@@ -4,25 +4,9 @@
 
 #include "IntelligenceDelivery.h"
 
-//#include "Gameplay/Types_Gameplay.h"
 #include "GAS/IDASC_Base.h"
 
 #include "IDASC_Building.generated.h"
-
-USTRUCT(BlueprintType)
-struct FBuildingMontageData_Replicated
-{
-	GENERATED_BODY()
-		
-	UPROPERTY(Category = Montage, EditAnywhere, BlueprintReadWrite)
-	FBuildingMontageData MontageData;
-
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
-	float TimeMul = 1.0f;
-
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
-	float StartTime = 0.0f;
-};
 
 /**
  * 
@@ -36,6 +20,11 @@ public:
 
 	UIDASC_Building();
 	
+//~ Begin Replication
+protected:
+	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
+
 //~ Begin Initialize
 protected:
 	void InitializeComponent() override; // UActorComponent
@@ -46,10 +35,16 @@ public:
 	const FTeamIdentity& GetTeamIdentity() const override; // UIDASC_Base
 //~ End Team
 	
-//~ Begin Replication
+//~ Begin Info
+public:
+	virtual const FText& GetOwnerDisplayName() const override; // UIDASC_Base
+//~ End Info
+
+//~ Begin Attributes
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
-//~ End Replication
+	virtual void OnHealthChanged(const FOnAttributeChangeData& InData) override; // UIDASC_Base
+	virtual void OnMaxHealthChanged(const FOnAttributeChangeData& InData) override; // UIDASC_Base
+//~ End Attributes
 
 //~ Begin AbilitySystemComponent
 public:
@@ -58,20 +53,25 @@ public:
 	
 //~ Begin Animation
 public:
+	virtual void PlayFirearmShootMontages_Local() override; // UIDASC_Base
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
-	void TryPlayAnimation(const FBuildingMontageData_Replicated& InReplicatedData);
+	void PlayBuildingMontages_Replicated(const FBuildingMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f);
+
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
+	void PlayBuildingMontages_Local(const FBuildingMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f);
+	
+	UFUNCTION(Category = "Animation", BlueprintCallable, NetMulticast, UnReliable)
+	void NetMulticast_PlayBuildingMontages(const FBuildingMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f);
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
-	void TryStopAnimation(const FBuildingMontageData_Replicated& InReplicatedData, float InBlendOutTime = 0.25f);
-	
-protected:
-	
-	UFUNCTION(NetMulticast, Unreliable, BlueprintCosmetic)
-	void MulticastPlayAnimation(const FBuildingMontageData_Replicated& InReplicatedData);
+	void StopBuildingMontages_Replicated(const FBuildingMontageData& InMontageData, float InBlendOutTime = 0.25f);
 
-	UFUNCTION(NetMulticast, Unreliable, BlueprintCosmetic)
-	void MulticastStopAnimation(const FBuildingMontageData_Replicated& InReplicatedData, float InBlendOutTime);
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
+	void StopBuildingMontages_Local(const FBuildingMontageData& InMontageData, float InBlendOutTime = 0.25f);
+	
+	UFUNCTION(Category = "Animation", BlueprintCallable, NetMulticast, UnReliable)
+	void NetMulticast_StopBuildingMontages(const FBuildingMontageData& InMontageData, float InBlendOutTime = 0.25f);
 //~ End Animation
 	
 //~ Begin Firearm
@@ -96,6 +96,6 @@ public:
 public:
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	class AIDBuilding* OwnerBuilding;
+	TObjectPtr<class AIDBuilding> OwnerBuilding;
 //~ End Cached
 };

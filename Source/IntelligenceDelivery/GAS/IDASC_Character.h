@@ -42,9 +42,10 @@ protected:
 public:
 	const FTeamIdentity& GetTeamIdentity() const override; // UIDASC_Base
 //~ End Team
-	
+
 //~ Begin Info
 public:
+	virtual const FText& GetOwnerDisplayName() const override; // UIDASC_Base
 	
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	const TArray<FName>& GetRelevantItemArray() const { return RelevantItemArray; }
@@ -104,10 +105,10 @@ public:
 //~ Begin Inventory | Common
 public:
 
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (Keywords = "IsInventoryBased"))
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (KeyWords = "IsInventoryBased"))
 	bool IsInventoryBased() const { return bInventoryBased; }
 	
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (Keywords = "IsDelayedInventoryInitialize"))
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (KeyWords = "IsDelayedInventoryInitialize"))
 	bool IsDelayedInventoryInitialize() const { return bDelayedInventoryInitialize; }
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
@@ -173,19 +174,19 @@ public:
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	bool TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1, const bool bForceEquip = true);
 	
-	UFUNCTION(Server, Unreliable)
+	UFUNCTION(Server, UnReliable)
 	void Server_TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex);
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintAuthorityOnly)
 	void TryDropItemBySlotType(ESlotType InSlotType, float InInstigatorDropImpulseMul = 1.0f);
 	
-	UFUNCTION(Server, Unreliable)
+	UFUNCTION(Server, UnReliable)
 	void Server_TryDropItemBySlotType(ESlotType InSlotType, float InInstigatorDropImpulseMul);
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintAuthorityOnly)
 	void TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul = 1.0f);
 	
-	UFUNCTION(Server, Unreliable)
+	UFUNCTION(Server, UnReliable)
 	void Server_TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul);
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
@@ -278,7 +279,7 @@ protected:
 	UFUNCTION()
 	bool HolsterActiveItemAndRequestSwitch(int32 InSlotIndex);
 	
-	UFUNCTION(Server, Unreliable)
+	UFUNCTION(Server, UnReliable)
 	void Server_HolsterAndSwitchActiveItem(int32 InSlotIndex);
 
 	UFUNCTION()
@@ -294,7 +295,7 @@ protected:
 //~ Begin Inventory | Disabled
 public:
 	
-	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable, meta = (Keywords = "IsInventoryDisabled"))
+	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable, meta = (KeyWords = "IsInventoryDisabled"))
 	bool IsInventoryDisabled() const { return bInventoryDisabled; }
 	
 	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable)
@@ -335,6 +336,7 @@ protected:
 	
 //~ Begin Animation
 public:
+	virtual void PlayFirearmShootMontages_Local() override; // UIDASC_Base
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
 	void PlayCharacterMontages_Replicated(bool bPredictIfOwner, const FCharacterMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f);
@@ -342,7 +344,7 @@ public:
 	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
 	void PlayCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f);
 	
-	UFUNCTION(Category = "Animation", NetMulticast, Unreliable, BlueprintCallable)
+	UFUNCTION(Category = "Animation", BlueprintCallable, NetMulticast, UnReliable)
 	void NetMulticast_PlayCharacterMontages(bool bSkipForOwner, const FCharacterMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f);
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
@@ -351,7 +353,7 @@ public:
 	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
 	void StopCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InBlendOutTime = 0.25f);
 	
-	UFUNCTION(Category = "Animation", NetMulticast, Unreliable, BlueprintCallable)
+	UFUNCTION(Category = "Animation", BlueprintCallable, NetMulticast, UnReliable)
 	void NetMulticast_StopCharacterMontages(bool bSkipForOwner, const FCharacterMontageData& InMontageData, float InBlendOutTime = 0.25f);
 
 protected:
@@ -408,15 +410,10 @@ public:
 	FVector GetTracerShootMuzzleFlashLocation() const override; // UIDASC_Base
 //~ End Tracers
 
-//~ Begin Abilities
-protected:
-	FGameplayAbilitySpecHandle ShoveAbilityHandle;
-//~ End Abilities
-	
 //~ Begin Flashlight
 public:
 
-	UFUNCTION(Category = "Flashlight", BlueprintCallable, meta = (Keywords = "IsFlashlightOn"))
+	UFUNCTION(Category = "Flashlight", BlueprintCallable, meta = (KeyWords = "IsFlashlightOn"))
 	bool IsFlashlightOn() const { return bFlashlightOn; }
 
 protected:

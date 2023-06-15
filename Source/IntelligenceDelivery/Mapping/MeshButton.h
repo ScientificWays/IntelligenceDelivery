@@ -6,6 +6,7 @@
 
 #include "Mapping/MappingActor_Base.h"
 
+#include "Framework/Types_Blueprint.h"
 #include "Framework/Types_Delegates.h"
 
 #include "Interfaces/InteractInterface.h"
@@ -22,11 +23,23 @@ class INTELLIGENCEDELIVERY_API AMeshButton : public AMappingActor_Base, public I
 	
 public:	
 
-	AMeshButton();
+	AMeshButton(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 	
-//~ Begin Initialize
+//~ Begin Editor
+#if WITH_EDITOR
+protected:
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+	virtual void EditorReplacedActor(AActor* InOldActor) override; // AActor
+#endif // WITH_EDITOR	
+//~ End Editor
+	
+//~ Begin Replication
 protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
+
+//~ Begin Initialize
+protected:
 	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void BeginPlay() override; // AActor
 //~ End Initialize
@@ -44,16 +57,16 @@ protected:
 	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface // IInteractInterface
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 	
-	UPROPERTY(Category = "Properties|Interact", EditInstanceOnly)
+	UPROPERTY(Category = "Properties | Interact", EditInstanceOnly)
 	float InteractDuration;
 //~ End Interact
 
-//~ Begin Mesh
+//~ Begin Components
 public:
 	
-	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> StaticMeshComponent;
-//~ End Mesh
+//~ End Components
 
 //~ Begin Toggle
 public:
@@ -73,14 +86,14 @@ public:
 	UFUNCTION(Category = "Toggle", BlueprintCallable)
 	bool IsPressed() const { return bPressed; }
 	
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TryPress();
+	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
+	ETryResult TryPress();
 	
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TryRelease();
+	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
+	ETryResult TryRelease();
 	
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
-	void Toggle();
+	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
+	ETryResult TryToggle();
 	
 	UPROPERTY(Category = "Toggle", BlueprintAssignable, meta = (DisplayName = "On Press"))
 	FDefaultEventSignature OnPressDelegate;
@@ -92,17 +105,17 @@ protected:
 	void OnAutoRelease();
 	void UpdatePressed();
 	
-	UPROPERTY(Category = "Properties|Toggle", EditInstanceOnly)
-	bool bToggle;
+	UPROPERTY(Category = "Properties | Toggle", EditAnywhere)
+	uint32 bToggle:1;
 
-	UPROPERTY(Category = "Properties|Toggle", EditInstanceOnly)
-	bool bAutoRelease;
+	UPROPERTY(Category = "Properties | Toggle", EditAnywhere)
+	uint32 bAutoRelease:1;
 
-	UPROPERTY(Category = "Properties|Toggle", EditInstanceOnly, meta = (EditCondition = "bAutoRelease", ClampMin = "0.0"))
+	UPROPERTY(Category = "Properties | Toggle", EditAnywhere, meta = (EditCondition = "bAutoRelease", ClampMin = "0.0"))
 	float AutoReleaseDelay;
 	
-	UPROPERTY(Category = "Properties|Toggle", EditInstanceOnly, ReplicatedUsing = OnRep_Pressed)
-	bool bPressed;
+	UPROPERTY(ReplicatedUsing = "OnRep_Pressed")
+	uint32 bPressed:1;
 
 	UFUNCTION()
 	virtual void OnRep_Pressed();

@@ -48,11 +48,11 @@ protected:
 //~ Begin Materials
 #if WITH_EDITORONLY_DATA
 protected:
-	UPROPERTY(Category = Materials, Transient, EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Materials", Transient, EditInstanceOnly, BlueprintReadOnly)
 	FGeometryMaterialData MaterialData;
 
-	UPROPERTY(Category = Materials, EditInstanceOnly, BlueprintReadOnly)
-	bool bFixDynamicMaterialInstanceOnMapCheck;
+	UPROPERTY(Category = "Materials", EditInstanceOnly, BlueprintReadOnly)
+	uint32 bFixDynamicMaterialInstanceOnMapCheck:1;
 #endif // WITH_EDITORONLY_DATA
 //~ End Materials
 };

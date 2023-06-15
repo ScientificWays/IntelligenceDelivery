@@ -4,6 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/Types_Blueprint.h"
 #include "Framework/Types_Delegates.h"
 
 #include "Prefab_ForceField.generated.h"
@@ -64,18 +65,18 @@ protected:
 	TObjectPtr<USoundBase> DeactivateSound;
 //~ End Settings
 
-//~ Begin Mesh
+//~ Begin Components
 protected:
 	
-	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> LeftBaseMeshComponent;
 	
-	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> RightBaseMeshComponent;
 	
-	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> FieldMeshComponent;
-//~ End Mesh
+//~ End Components
 
 //~ Begin Toggle
 public:
@@ -83,14 +84,14 @@ public:
 	UFUNCTION(Category = "Toggle", BlueprintCallable)
 	bool IsActivated() const { return bActivated; }
 	
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TryActivate();
+	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
+	ETryResult TryActivate();
 	
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TryDeactivate();
+	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
+	ETryResult TryDeactivate();
 	
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
-	void Toggle();
+	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
+	ETryResult TryToggle();
 	
 	UPROPERTY(Category = "Toggle", BlueprintAssignable, meta = (DisplayName = "On Activate"))
 	FDefaultEventSignature OnActivateDelegate;

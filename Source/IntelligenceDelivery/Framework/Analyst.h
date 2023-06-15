@@ -86,7 +86,7 @@ public:
 	void OnNPCSpawn(class ANonPlayerCharacter* InCharacter);
 
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
-	void OnNPCDie(class ANonPlayerCharacter* InCharacter);
+	void OnNPCDied(class ANonPlayerCharacter* InCharacter);
 
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void GetRelevantDefenceHints(TArray<ASquadHint_Defence*>& OutDefenceTargetArray);

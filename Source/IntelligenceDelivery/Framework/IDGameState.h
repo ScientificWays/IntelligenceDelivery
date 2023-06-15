@@ -11,7 +11,7 @@
 
 #include "IDGameState.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPhaseChangedSignature, const FName&, InNewPhase);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPhaseChangedSignature, const FName&, InOldPhase, const FName&, InNewPhase);
 
 /**
  * 
@@ -159,58 +159,52 @@ protected:
 	virtual void OnRep_TeamDataArray();
 //~ End Teams
 
-//~ Begin Flashlight
-public:
-
-	// Should be called from flashlight gameplay ability
-	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterActivateFlashlight"))
-	bool K2_CanCharacterActivateFlashlight(class AIDCharacter_Base* InCharacter) const;
-
-	// Should be called from flashlight gameplay ability
-	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterDeactivateFlashlight"))
-	bool K2_CanCharacterDeactivateFlashlight(class AIDCharacter_Base* InCharacter) const;
-//~ End Flashlight
-	
-//~ Begin Events
+//~ Begin Damage
 public:
 	
-	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetTeamDamageMultiplier"))
+	float K2_GetTeamDamageMultiplier(const FTeamIdentity& InSourceTeamIdentity, const FTeamIdentity& InTargetTeamIdentity) const;
+	
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetBoneDamageMultiplier"))
+	float K2_GetBoneDamageMultiplier(const FName& InTargetBoneName) const;
+	
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "AdjustFallDamage"))
+	float K2_AdjustFallDamage(class AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const;
+	
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnCharacterReceivedDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage);
 	
-	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnCharacterBlockedDamage(class AIDCharacter_Base* InTargetCharacter, float InBlockedDamage);
 
-	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
-	void OnCharacterDie(AController* InDiedController, class AIDCharacter_Base* InDiedCharacter, APawn* InInstigatorPawn);
+protected:
 	
-	UFUNCTION(Category = "Events", NetMulticast, Unreliable, BlueprintCallable, BlueprintCosmetic)
-	void MulticastShowCharacterDieMessage(AController* InDiedController, AController* InInstigatorController);
-	
-	UFUNCTION(Category = "Events", NetMulticast, Unreliable, BlueprintCosmetic)
-	void MulticastCreateWorldFX(const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
-	
-	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InActorsToIgnoreSet"))
-	void CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
-	
-	UFUNCTION(Category = "Events", BlueprintCallable, BlueprintAuthorityOnly)
-	void CreateFlashImpactOnly(const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
-//~ End Events
+	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
+	float FriendlyFireDamageMultiplier; // Used for K2_GetTeamDamageMultiplier() default implementation
 
-//~ Begin Footsteps
+	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
+	TSet<FName> HighDamageBoneSet; // Used for K2_GetBoneDamageMultiplier() default implementation
+
+	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
+	float HighDamageBoneMultiplier; // Used for K2_GetBoneDamageMultiplier() default implementation
+
+	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
+	TSet<FName> LowDamageBoneSet; // Used for K2_GetBoneDamageMultiplier() default implementation
+
+	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
+	float LowDamageBoneMultiplier; // Used for K2_GetBoneDamageMultiplier() default implementation
+//~ End Damage
+	
+//~ Begin Death
 public:
+
+	UFUNCTION(Category = "Death", BlueprintCallable, BlueprintAuthorityOnly)
+	void OnPawnDied(APawn* InDiedPawn);
 	
-	UFUNCTION(Category = "Footsteps", BlueprintCallable, meta = (AutoCreateRefTerm = "InSocketName"))
-	void OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName);
-
-	UFUNCTION(Category = "Footsteps", BlueprintNativeEvent, meta = (DisplayName = "OnCharacterStep"))
-	void K2_OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound);
-
-	UFUNCTION(Category = "Footsteps", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetSurfaceStepSound"))
-	USoundBase* K2_GetSurfaceStepSound(EPhysicalSurface InSurface) const;
-
-	void TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharacter, const FName& InSocketName, float InStepStrength = 0.5f);
-//~ End Footsteps
-
+	UFUNCTION(Category = "Death", NetMulticast, UnReliable, BlueprintCallable, BlueprintCosmetic)
+	void NetMulticast_ShowPawnDiedMessage(TSubclassOf<APawn> InDiedPawnClass, class AIDPlayerState* InDiedPlayerState, class AIDPlayerState* InInstigatorPlayerState);
+//~ End Death
+	
 //~ Begin Impact
 public:
 	
@@ -244,38 +238,59 @@ protected:
 	float PhysicsImpactHeavyThreshold;
 //~ End Impact
 	
-//~ Begin Damage
+//~ Begin Flashlight
+public:
+
+	// Should be called from flashlight gameplay ability
+	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterActivateFlashlight"))
+	bool K2_CanCharacterActivateFlashlight(class AIDCharacter_Base* InCharacter) const;
+
+	// Should be called from flashlight gameplay ability
+	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterDeactivateFlashlight"))
+	bool K2_CanCharacterDeactivateFlashlight(class AIDCharacter_Base* InCharacter) const;
+//~ End Flashlight
+	
+//~ Begin FX
 public:
 	
-	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetTeamDamageMultiplier"))
-	float K2_GetTeamDamageMultiplier(const FTeamIdentity& InSourceTeamIdentity, const FTeamIdentity& InTargetTeamIdentity) const;
+	UFUNCTION(Category = "FX", NetMulticast, UnReliable, BlueprintCosmetic)
+	void NetMulticast_CreateWorldFX(const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
+//~ End FX
 	
-	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetBoneDamageMultiplier"))
-	float K2_GetBoneDamageMultiplier(const FName& InTargetBoneName) const;
-
-protected:
+//~ Begin Explosion
+public:
 	
-	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
-	float FriendlyFireDamageMultiplier; // Used for K2_GetTeamDamageMultiplier() default implementation
+	UFUNCTION(Category = "Explosion", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InActorsToIgnoreSet"))
+	void CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
+//~ End Explosion
 
-	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
-	TSet<FName> HighDamageBoneSet; // Used for K2_GetBoneDamageMultiplier() default implementation
+//~ Begin Flash
+public:
 
-	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
-	float HighDamageBoneMultiplier; // Used for K2_GetBoneDamageMultiplier() default implementation
+	UFUNCTION(Category = "Flash", BlueprintCallable, BlueprintAuthorityOnly)
+	void CreateFlashImpactOnly(const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
+//~ End Flash
 
-	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
-	TSet<FName> LowDamageBoneSet; // Used for K2_GetBoneDamageMultiplier() default implementation
+//~ Begin Footsteps
+public:
+	
+	UFUNCTION(Category = "Footsteps", BlueprintCallable, meta = (AutoCreateRefTerm = "InSocketName"))
+	void OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName);
 
-	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
-	float LowDamageBoneMultiplier; // Used for K2_GetBoneDamageMultiplier() default implementation
-//~ End Damage
+	UFUNCTION(Category = "Footsteps", BlueprintNativeEvent, meta = (DisplayName = "OnCharacterStep"))
+	void K2_OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound);
 
+	UFUNCTION(Category = "Footsteps", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetSurfaceStepSound"))
+	USoundBase* K2_GetSurfaceStepSound(EPhysicalSurface InSurface) const;
+
+	void TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharacter, const FName& InSocketName, float InStepStrength = 0.5f);
+//~ End Footsteps
+	
 //~ Begin Interact
 public:
 
-	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterPickupItem"))
-	bool K2_CanCharacterPickupItem(class AIDCharacter_Base* InCharacter, class AIDItem* InItem) const;
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterPickUpItem"))
+	bool K2_CanCharacterPickUpItem(class AIDCharacter_Base* InCharacter, class AIDItem* InItem) const;
 	
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseSupplyBag"))
 	bool K2_CanCharacterUseSupplyBag(class AIDCharacter_Base* InCharacter, class AIDSupplyBag* InSupplyBag) const;
@@ -299,25 +314,28 @@ public:
 	
 	UFUNCTION(Category = "Phases", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InNewPhase"))
 	void SetCurrentPhase(const FName& InNewPhase);
-
+	
+	UFUNCTION(Category = "Items", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseChanged"))
+	void K2_OnPhaseChanged(const FName& InOldPhase, const FName& InNewPhase);
+	
 	UPROPERTY(Category = "Phases", BlueprintAssignable)
-	FOnPhaseChangedSignature OnPhaseChangedDelegate;
+	FPhaseChangedSignature OnPhaseChangedDelegate;
 
 protected:
 	
-	UPROPERTY(ReplicatedUsing = OnRep_CurrentPhase)
+	UPROPERTY(ReplicatedUsing = "OnRep_CurrentPhase")
 	FName CurrentPhase;
 	
 	UFUNCTION()
-	virtual void OnRep_CurrentPhase();
+	virtual void OnRep_CurrentPhase(const FName& InOldPhase);
 //~ End Phases
 
-//~ Begin UI
+//~ Begin Widgets
 public:
 
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetHUDWidgetClassForPlayer"))
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetHUDWidgetClassForPlayer"))
 	TSubclassOf<class UIDWidget_HUD> K2_GetHUDWidgetClassForPlayer(class AIDPlayerController* InPlayerController);
-//~ End UI
+//~ End Widgets
 
 //~ Begin PopUp
 public:
@@ -336,7 +354,7 @@ public:
 	
 protected:
 
-	UPROPERTY(ReplicatedUsing = OnRep_PopUpInfo)
+	UPROPERTY(ReplicatedUsing = "OnRep_PopUpInfo")
 	FPopUpInfo PopUpInfo;
 
 	UFUNCTION()
@@ -359,10 +377,7 @@ protected:
 public:
 
 	UFUNCTION(Category = "GhostMode", BlueprintCallable)
-	bool IsGhostModeLocked() const
-	{
-		return bGhostModeLocked;
-	}
+	bool IsGhostModeLocked() const { return bGhostModeLocked; }
 
 	UFUNCTION(Category = "GhostMode", BlueprintCallable)
 	void SetGhostModeLocked(bool InValue);
@@ -384,7 +399,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseButton"))
-	bool K2_CanCharacterUseButton(class AIDCharacter_Base* InCharacter, class AMeshButton* InButton) const;
+	bool K2_CanCharacterPressButton(class AIDCharacter_Base* InCharacter, class AMeshButton* InButton) const;
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseMeshMovable"))
 	bool K2_CanCharacterUseMovableMesh(class AIDCharacter_Base* InCharacter, class AMeshMovable_Base* InMovableMesh) const;
@@ -409,11 +424,6 @@ protected:
 	TArray<FName> PlayerStatTypes;
 //~ End Miscellaneous
 
-//~ Begin Tags
-protected:
-	FGameplayTag DurationTag;
-//~ End Tags
-
 //~ Begin Settings
 public:
 
@@ -429,11 +439,4 @@ public:
 	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
 	bool bMarathon;
 //~ End Settings
-
-//~ Begin Cached
-protected:
-
-	//UPROPERTY(Transient)
-	//TObjectPtr<class UIDWidgetSubsystem> IDWidgetSubsystem;
-//~ End Cached
 };

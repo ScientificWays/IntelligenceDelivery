@@ -83,12 +83,12 @@ void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNew
 	{
 		if (IsABot() && TeamIdentity == FDefaultTeams::None)
 		{
-			SetTeamIdentity({ NewCharacter->GetDefaultTeamName(), INDEX_NONE });
+			SetTeamIdentity(NewCharacter->GetDefaultTeamIdentity());
 			SetPlayerName(NewCharacter->GetCharacterBotName());
 		}
 		NewCharacter->NotifyPlayerStateChanged(this);
 	}
-	UIDWidgetSubsystem::NotifyPlayerInfoChanged(this);
+	UIDWidgetSubsystem::NotifyPlayerInfoChanged();
 }
 //~ End General
 

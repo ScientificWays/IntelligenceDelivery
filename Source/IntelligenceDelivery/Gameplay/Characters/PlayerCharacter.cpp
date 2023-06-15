@@ -28,6 +28,8 @@
 #include "GAS/IDASC_Character.h"
 #include "GAS/IDAttributeSet_Character.h"
 
+#include "Mapping/MappingFunctionLibrary.h"
+
 #include "Widgets/IDWidgetSubsystem.h"
 
 #define PP_GHOST_MODE_INDEX		0
@@ -144,11 +146,11 @@ void APlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 //~ Begin Mood
-	DOREPLIFETIME(ThisClass, MoodValue);
+	DOREPLIFETIME_CONDITION(ThisClass, MoodValue, ELifetimeCondition::COND_AutonomousOnly);
 //~ End Mood
 	
 //~ Begin GhostMode
-	DOREPLIFETIME(ThisClass, bCanLeaveGhostMode);
+	DOREPLIFETIME_CONDITION(ThisClass, bCanLeaveGhostMode, ELifetimeCondition::COND_AutonomousOnly);
 //~ End GhostMode
 
 //~ Begin Incap
@@ -238,6 +240,26 @@ void APlayerCharacter::OnRep_PlayerState()  // APawn
 //~ Begin Commands
 void APlayerCharacter::Give(FName InItemName)
 {
+	Server_Give(InItemName);
+}
+
+void APlayerCharacter::Spawn(FName InClassName, FName InTeam)
+{
+	Server_Spawn(InClassName, InTeam);
+}
+
+void APlayerCharacter::SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints)
+{
+	Server_SpawnSquad(InNPCClass, InSquadSize, InSpawnPointTag, InMaxSpawnPoints);
+}
+
+void APlayerCharacter::DebugTeleport(FName InTeleportLabel, FName InOptions)
+{
+	Server_DebugTeleport(InTeleportLabel, InOptions);
+}
+
+void APlayerCharacter::Server_Give_Implementation(FName InItemName)
+{
 	bool bSuccess = CharacterASC->TryGiveItem({ InItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, InItemName) });
 
 	if (!bSuccess)
@@ -246,7 +268,7 @@ void APlayerCharacter::Give(FName InItemName)
 	}
 }
 
-void APlayerCharacter::Spawn(FName InClassName, FName InCharacterTeam)
+void APlayerCharacter::Server_Spawn_Implementation(FName InClassName, FName InTeam)
 {
 	if (IDGameMode == nullptr)
 	{
@@ -278,7 +300,7 @@ void APlayerCharacter::Spawn(FName InClassName, FName InCharacterTeam)
 		{
 			if (TSubclassOf<APlayerCharacter> PlayerCharacterClass = *ClassData->CharacterClass)
 			{
-				APlayerCharacter* SpawnedCharacter = IDGameMode->SpawnNewPlayerCharacter(PlayerCharacterClass, InCharacterTeam.IsNone() ? FDefaultTeams::None : InCharacterTeam, FString(), true, SpawnLocation, FRotator::ZeroRotator);
+				APlayerCharacter* SpawnedCharacter = IDGameMode->SpawnNewPlayerCharacter(PlayerCharacterClass, InTeam, FString(), true, SpawnLocation, FRotator::ZeroRotator);
 
 				if (SpawnedCharacter->IsInGhostMode())
 				{
@@ -310,13 +332,31 @@ void APlayerCharacter::Spawn(FName InClassName, FName InCharacterTeam)
 	}
 }
 
-void APlayerCharacter::SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints)
+void APlayerCharacter::Server_SpawnSquad_Implementation(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints)
 {
 	if (IDGameMode == nullptr)
 	{
 		return;
 	}
 	IDGameMode->SpawnNPCSquad(InNPCClass, InSquadSize, { InSpawnPointTag }, InMaxSpawnPoints);
+}
+
+void APlayerCharacter::Server_DebugTeleport_Implementation(FName InTeleportLabel, FName InOptions)
+{
+	TArray<APawn*> TargetPawnArray;
+
+	if (InOptions == TEXT("All"))
+	{
+		for (TActorIterator<APawn> SamplePawn(GetWorld()); SamplePawn; ++SamplePawn)
+		{
+			TargetPawnArray.Add(*SamplePawn);
+		}
+	}
+	else
+	{
+		TargetPawnArray.Add(this);
+	}
+	UMappingFunctionLibrary::TeleportPawnsToDebugPointTeleportByLabel(this, InTeleportLabel, TargetPawnArray);
 }
 //~ End Commands
 
@@ -325,10 +365,7 @@ void APlayerCharacter::SetInteractData(const FInteractData& InInteractData)
 {
 	Super::SetInteractData(InInteractData);
 
-	if (IsLocallyViewedFirstPerson())
-	{
-		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(ReplicatedInteractData);
-	}
+	
 }
 
 bool APlayerCharacter::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
@@ -368,10 +405,7 @@ void APlayerCharacter::OnRep_ReplicatedInteractData() // AIDCharacter_Base
 {
 	Super::OnRep_ReplicatedInteractData();
 
-	if (IsLocallyControlled())
-	{
-		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(ReplicatedInteractData);
-	}
+	
 }
 //~ End Interact
 
@@ -798,49 +832,37 @@ void APlayerCharacter::UpdateThreatenedPawnArray()
 //~ End AbilitySystem
 
 //~ Begin Health
-void APlayerCharacter::OnHealthChanged(float InNewHealth) // AIDCharacter_Base
+void APlayerCharacter::OnHealthChanged(float InHealth) // AIDCharacter_Base
 {
-	CachedHealth = InNewHealth;
-
-	if (!IDGameState)
-	{
-		return;
-	}
-	if (CachedHealth == 0.0f)
-	{
-		if (HasAuthority())
-		{
-			if (IsIncapped() || CurrentIncapNum >= IncapMaxNum)
-			{
-				OnDie();
-			}
-			else
-			{
-				OnIncapped();
-			}
-		}
-	}
-	UpdateHealthBasedState();
+	Super::OnHealthChanged(InHealth);
 
 	UIDWidgetSubsystem::NotifyPlayerInfoChanged(GetPlayerState<AIDPlayerState>());
 }
 
-void APlayerCharacter::OnDie() // AIDCharacter_Base
+void APlayerCharacter::OnZeroHealth()
 {
-	check(HasAuthority() && IDGameMode);
-
-	IDGameMode->HandlePlayerCharacterDie(this);
-
-	AController* LastController = GetController();
-
-	Super::OnDie();
-
-	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(LastController))
+	if (IsIncapped() || CurrentIncapNum >= IncapMaxNum)
 	{
-		//OwnerPlayerController->ClientGotoState(NAME_Spectating);
+		HandleDeath();
+	}
+	else
+	{
+		HandleIncapped();
 	}
 }
 //~ End Health
+
+//~ Begin Death
+void APlayerCharacter::HandleDeath() // AIDCharacter_Base
+{
+	check(HasAuthority() && IDGameMode);
+
+	AController* LastController = GetController();
+	IDGameMode->TryStartDelayedPlayerCharacterRespawn(this, LastController);
+
+	Super::HandleDeath();
+}
+//~ End Death
 
 //~ Begin Jump
 void APlayerCharacter::Landed(const FHitResult& InHitResult) // ACharacter
@@ -1131,7 +1153,7 @@ void APlayerCharacter::SetCurrentIncapNum(int32 InNum)
 	CurrentIncapNum = InNum;
 }
 
-void APlayerCharacter::OnIncapped()
+void APlayerCharacter::HandleIncapped()
 {
 	bUseControllerRotationYaw = false;
 
@@ -1164,7 +1186,7 @@ void APlayerCharacter::OnIncapped()
 	OnIncappedDelegate.Broadcast();
 }
 
-void APlayerCharacter::OnRevived()
+void APlayerCharacter::HandleRevived()
 {
 	bUseControllerRotationYaw = true;
 
@@ -1197,11 +1219,11 @@ void APlayerCharacter::OnRep_Incapped()
 {
 	if (bIncapped)
 	{
-		OnIncapped();
+		HandleIncapped();
 	}
 	else
 	{
-		OnRevived();
+		HandleRevived();
 	}
 }
 //~ End Incap

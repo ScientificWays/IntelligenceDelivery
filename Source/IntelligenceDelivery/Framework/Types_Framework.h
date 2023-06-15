@@ -79,12 +79,15 @@ USTRUCT(BlueprintType)
 struct FGameStateClassData
 {
 	GENERATED_BODY()
-
-	//UPROPERTY(Category = "Characters", BlueprintReadOnly, EditDefaultsOnly)
-	//TSubclassOf<class ANonPlayerCharacter> NonPlayerCharacterClass = nullptr;
-
+		
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> DamageEffectClass = nullptr;
+	
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> AddHealthEffectClass = nullptr;
+	
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> SetHealthEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> HealthRestoreEffectClass = nullptr;
@@ -216,42 +219,6 @@ namespace FDefaultTeamData
 	static const FTeamData None = FTeamData();
 	static FTeamData NoneEditable = FTeamData();
 }
-
-/*USTRUCT(BlueprintType)
-struct FTeamPlayerInfo
-{
-	GENERATED_BODY()
-		
-	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	bool bLocalPlayer = false;
-		
-	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	bool bUniqueSlot = false;
-		
-	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	bool bAlive = false;
-		
-	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	TSubclassOf<class APlayerCharacter> RelevantPlayerCharacterClass = nullptr;
-		
-	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	TObjectPtr<class APlayerCharacter> PlayerCharacter = nullptr;
-
-	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	TObjectPtr<class AIDPlayerState> PlayerState = nullptr;
-};*/
-
-USTRUCT(BlueprintType)
-struct FStageData
-{
-	GENERATED_BODY()
-
-	//UPROPERTY(BlueprintReadOnly)
-	//TArray<class AMapPointSpawn*> SpawnActorArray;
-
-	UPROPERTY(BlueprintReadWrite)
-	TObjectPtr<class ASafeAreaVolume> SafeAreaActor;
-};
 
 USTRUCT(BlueprintType)
 struct FStatInfo

@@ -20,7 +20,7 @@ class INTELLIGENCEDELIVERY_API AIDItem : public AActor, public IInteractInterfac
 {
 	GENERATED_BODY()
 	
-public:	
+public:
 
 	AIDItem();
 
@@ -47,11 +47,14 @@ public:
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	void SetItem(const FInventoryItem& InItem);
 	
-	const bool GetUnlimitedPickup() const { return bUnlimitedPickup; }
+	const bool IsUnlimitedPickUp() const { return bUnlimitedPickUp; }
 
 	UFUNCTION(Category = "Item", BlueprintCallable)
-	void SetUnlimitedPickup(const bool InValue) { bUnlimitedPickup = InValue; }
-
+	void SetUnlimitedPickUp(const bool InValue) { bUnlimitedPickUp = InValue; }
+	
+	UFUNCTION(Category = "Item", BlueprintCallable)
+	void SetLockPickUp(const bool InValue) { bLockPickUp = InValue; }
+	
 	void SetInstigatorDropImpulseMul(const float InValue) { InstigatorDropImpulseMul = InValue; }
 
 	void OnPickUp();
@@ -74,7 +77,10 @@ protected:
 	FInventoryItem Item;
 
 	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
-	bool bUnlimitedPickup;
+	uint32 bUnlimitedPickUp:1;
+	
+	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
+	uint32 bLockPickUp:1;
 	
 	UPROPERTY(Category = "Item", BlueprintReadOnly, EditDefaultsOnly)
 	float InstigatorDropImpulseBase;
@@ -107,13 +113,13 @@ protected:
 //~ Begin Hint
 public:
 
-	UFUNCTION(Category = "Outline", BlueprintCallable)
+	UFUNCTION(Category = "Hint", BlueprintCallable)
 	void SetHintWidgetClass(const TSubclassOf<class UIDWidget_ItemHint>& InHintWidgetClass);
 
 protected:
 
-	UPROPERTY(Category = Hint, VisibleAnywhere, BlueprintReadOnly)
-	UWidgetComponent* HintWidgetComponent;
+	UPROPERTY(Category = "Hint", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UWidgetComponent> HintWidgetComponent;
 //~ End Hint
 
 //~ Begin Outline

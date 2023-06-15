@@ -4,8 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-//#include "Gameplay/Types_Gameplay.h"
-
 #include "IDLevelScriptActor.generated.h"
 
 /**
@@ -15,6 +13,10 @@ UCLASS()
 class INTELLIGENCEDELIVERY_API AIDLevelScriptActor : public ALevelScriptActor
 {
 	GENERATED_BODY()
+
+public:
+
+	AIDLevelScriptActor();
 
 //~ Begin Events
 public:
@@ -28,11 +30,31 @@ public:
 	UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerCharacterSpawn"))
 	void K2_OnPlayerCharacterSpawn(class APlayerCharacter* InPlayerCharacter);
 //~ End Events
-	
-//~ Begin CharacterSkin
+
+//~ Begin Phases
 public:
 
-	UFUNCTION(Category = "CharacterSkin", BlueprintImplementableEvent, meta = (DisplayName = "GetCharacterSkinType"))
+	UFUNCTION(Category = "Phases", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanEndPhase", AutoCreateRefTerm = "InPhase"))
+	bool K2_CanEndPhase(const FName& InPhase) const;
+//~ End Phases
+	
+//~ Begin Skin
+public:
+
+	UFUNCTION(Category = "Skin", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetCharacterSkinType"))
 	ECharacterSkinType K2_GetCharacterSkinType(class AIDCharacter_Base* InCharacter);
-//~ End CharacterSkin
+//~ End Skin
+
+//~ Begin Cached
+public:
+	void SetIDGameMode(class AIDGameMode* InIDGameMode) { IDGameMode = InIDGameMode; }
+	void SetIDGameState(class AIDGameState* InIDGameState) { IDGameState = InIDGameState; }
+protected:
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly, Transient)
+	TObjectPtr<class AIDGameMode> IDGameMode;
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly, Transient)
+	TObjectPtr<class AIDGameState> IDGameState;
+//~ Begin Cached
 };

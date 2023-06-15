@@ -86,7 +86,7 @@ void FGameplayDebuggerCategory_Delivery::DrawData(APlayerController* OwnerPC, FG
 	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));
 	InOutCanvasContext.Printf(TEXT("{cyan}Registered NPC num: %i"), RegisteredNPCNum);
 	InOutCanvasContext.Printf(TEXT("{cyan}NPC spawned recently: %i"), NPCSpawnedRecently);
-	InOutCanvasContext.Printf(TEXT("{cyan}NPC died recently: %i"), NPCDiedRecently);
+	InOutCanvasContext.Printf(TEXT("{cyan}NPC Died recently: %i"), NPCDiedRecently);
 	InOutCanvasContext.Printf(TEXT("{cyan}NPC reset time left: %s"), *FString::SanitizeFloat(NPCCounterResetTimeLeft));
 }
 

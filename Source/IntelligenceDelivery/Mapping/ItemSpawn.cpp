@@ -48,7 +48,7 @@ void AItemSpawn::EditorReplacedActor(AActor* InOldActor) // AActor
 		ItemName = OldItemSpawnActor->ItemName;
 		bSpawnOnBeginPlay = OldItemSpawnActor->bSpawnOnBeginPlay;
 		bSimulatePhysics = OldItemSpawnActor->bSimulatePhysics;
-		bUnlimitedPickup = OldItemSpawnActor->bUnlimitedPickup;
+		bUnlimitedPickUp = OldItemSpawnActor->bUnlimitedPickUp;
 		bRemoveSpawnerAfterSpawn = OldItemSpawnActor->bRemoveSpawnerAfterSpawn;
 	}
 }
@@ -75,7 +75,7 @@ void AItemSpawn::PostInitializeComponents()
 
 void AItemSpawn::SpawnItem()
 {
-	UGameplayFunctionLibrary::SpawnItem(this, FInventoryItem(ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)), GetActorTransform(), bSimulatePhysics, bUnlimitedPickup);
+	UGameplayFunctionLibrary::SpawnItem(this, FInventoryItem(ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)), GetActorTransform(), ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, bSimulatePhysics, bUnlimitedPickUp);
 
 	if (bRemoveSpawnerAfterSpawn)
 	{
