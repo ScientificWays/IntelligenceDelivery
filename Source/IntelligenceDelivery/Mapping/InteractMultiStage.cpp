@@ -5,7 +5,7 @@
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
 AInteractMultiStage::AInteractMultiStage(const FObjectInitializer& InObjectInitializer)
-	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
+	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("RootComponent")).DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
 {
 	SetHidden(false);
 
@@ -13,27 +13,55 @@ AInteractMultiStage::AInteractMultiStage(const FObjectInitializer& InObjectIniti
 	bReplicates = true;
 	NetUpdateFrequency = 1.0f;
 
-	RootComponent->Mobility = EComponentMobility::Movable;
-
 	StaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMeshComponent"));
-	StaticMeshComponent->Mobility = EComponentMobility::Movable;
-	StaticMeshComponent->SetupAttachment(RootComponent);
+	StaticMeshComponent->Mobility = EComponentMobility::Static;
+	RootComponent = StaticMeshComponent;
 
 	InteractSubTaskNum = 4;
 	InteractSubTaskDuration = 5.0f;
 	InteractCurrentStage = 0;
 }
 
-//~ Begin Initialize
-void AInteractMultiStage::OnConstruction(const FTransform& InTransform) // AActor
+//~ Begin Editor
+#if WITH_EDITOR
+void AInteractMultiStage::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
 {
-	
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+		
+	}
 }
 
+void AInteractMultiStage::EditorReplacedActor(AActor* InOldActor) // AActor
+{
+	Super::EditorReplacedActor(InOldActor);
+
+	if (AInteractMultiStage* OldInteractMultiStage = Cast<AInteractMultiStage>(InOldActor))
+	{
+		StaticMeshComponent->SetStaticMesh(OldInteractMultiStage->StaticMeshComponent->GetStaticMesh());
+		InteractSubTaskNum = OldInteractMultiStage->InteractSubTaskNum;
+		InteractSubTaskDuration = OldInteractMultiStage->InteractSubTaskDuration;
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
+
+//~ Begin Replication
 void AInteractMultiStage::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
+
+}
+//~ End Replication
+
+//~ Begin Initialize
+void AInteractMultiStage::OnConstruction(const FTransform& InTransform) // AActor
+{
 	
 }
 

@@ -49,6 +49,13 @@ public:
 	virtual const FTeamIdentity& GetTeamIdentity() const { return FDefaultTeamIdentity::None; }
 //~ End Team
 	
+//~ Begin Info
+public:
+	
+	UFUNCTION(Category = "Info", BlueprintCallable)
+	virtual const FText& GetOwnerDisplayName() const;
+//~ End Info
+
 //~ Begin GameplayCue
 public:
 	
@@ -57,7 +64,7 @@ public:
 
 protected:
 
-	UFUNCTION(NetMulticast, Unreliable)
+	UFUNCTION(NetMulticast, UnReliable)
 	void NetMulticast_ExecuteIDGameplayCue(const FGameplayTag InGameplayCueTag, const FGameplayCueParameters& InGameplayCueParameters);
 //~ End GameplayCue
 
@@ -65,21 +72,39 @@ protected:
 public:
 	template<class T>
 	const T* GetAttributeSet() { return Cast<const T>(InitializedAttributeSet); }
+	
+	UFUNCTION(Category = "Attributes", BlueprintCallable)
+	float GetHealth() const { return CachedHealth; }
+	
+	UFUNCTION(Category = "Attributes", BlueprintCallable)
+	float GetMaxHealth() const { return CachedMaxHealth; }
 
 	UFUNCTION(Category = "Attributes", BlueprintCallable)
-	void SetHealthAttribute(float InNewHealth);
-
+	bool IsFullHealth() const;
+	
+	UFUNCTION(Category = "Attributes", BlueprintCallable)
+	void AddHealth(float InHealth);
+	
+	UFUNCTION(Category = "Attributes", BlueprintCallable)
+	void SetHealth(float InHealth);
+	
 protected:
+	virtual void OnHealthChanged(const FOnAttributeChangeData& InData);
+	virtual void OnMaxHealthChanged(const FOnAttributeChangeData& InData);
+
+	void ApplySpawnEffect();
 
 	UPROPERTY(Category = "Attributes", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDAttributeSet_Base> AttributeSetClass;
-
-	virtual void OnHealthChanged(const FOnAttributeChangeData& InData);
-	virtual void OnMaxHealthChanged(const FOnAttributeChangeData& InData);
+	
+	UPROPERTY(Category = "Attributes", BlueprintReadOnly, EditAnywhere)
+	TSubclassOf<UGameplayEffect> SpawnEffectClass;
 
 	FDelegateHandle HealthChangedDelegateHandle;
 	FDelegateHandle MaxHealthChangedDelegateHandle;
 private:
+	float CachedHealth;
+	float CachedMaxHealth;
 
 	UPROPERTY()
 	TObjectPtr<const UAttributeSet> InitializedAttributeSet;
@@ -100,12 +125,19 @@ public:
 
 	UPROPERTY(Category = "Damage", BlueprintAssignable)
 	FOnDamageEventSignature OnDamageBlocked;
-
-	void ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
+	
+	bool ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
 protected:
 	virtual bool TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
 	virtual void PostReceiveDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) {};
 //~ End Damage
+
+//~ Begin Death
+public:
+
+	UPROPERTY(Category = "Damage", BlueprintAssignable)
+	FDefaultEventSignature OnDiedDelegate;
+//~ End Death
 
 //~ Begin Shove
 public:
@@ -116,7 +148,7 @@ public:
 	UPROPERTY(Category = "Shove", BlueprintAssignable)
 	FOnShoveEventSignature OnShoveBlocked;
 
-	void ReceiveShove(float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC);
+	bool ReceiveShove(const FShoveData& InShoveData, class UIDASC_Character* InShovingASC);
 protected:
 	virtual bool TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC);
 	virtual void PostReceiveShove(const bool bBlocked, float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC) {};
@@ -127,6 +159,13 @@ public:
 	virtual void NotifyBecomeViewTarget(APlayerController* InPlayerController) {}
 	virtual void NotifyEndViewTarget(APlayerController* InPlayerController) {}
 //~ End ViewTarget
+
+//~ Begin Animation
+public:
+	
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
+	virtual void PlayFirearmShootMontages_Local();
+//~ End Animation
 
 //~ Begin Firearm
 public:
@@ -178,7 +217,7 @@ public:
 
 protected:
 
-	UFUNCTION(NetMulticast, Unreliable, BlueprintCosmetic)
+	UFUNCTION(NetMulticast, UnReliable, BlueprintCosmetic)
 	void MulticastTracerShootFX(const TArray<FVector>& InImpactPoints);
 //~ End Tracers
 
@@ -215,12 +254,16 @@ protected:
 	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditAnywhere, meta = (EditCondition = "!bInventoryBased"))
 	TSubclassOf<class UIDGA_Base> StaticAbilityReload;
 	
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditAnywhere, meta = (EditCondition = "!bInventoryBased"))
+	TSubclassOf<class UIDGA_Base> StaticAbilityShove;
+	
 	UPROPERTY()
 	TMap<const class UIDGA_Base*, float> AbilityPostEndCooldownTimeLeftMap;
 
-	FGameplayAbilitySpecHandle UsePrimaryAbilityHandle;
-	FGameplayAbilitySpecHandle UseSecondaryAbilityHandle;
-	FGameplayAbilitySpecHandle ReloadAbilityHandle;
+	FGameplayAbilitySpecHandle Server_UsePrimaryAbilityHandle;
+	FGameplayAbilitySpecHandle Server_UseSecondaryAbilityHandle;
+	FGameplayAbilitySpecHandle Server_ReloadAbilityHandle;
+	FGameplayAbilitySpecHandle Server_ShoveAbilityHandle;
 //~ End Abilities
 
 //~ Begin Effects
@@ -229,6 +272,19 @@ public:
 	UFUNCTION(Category = "Effects", BlueprintCallable)
 	FActiveGameplayEffectHandle TryApplyGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, float InDuration = -1.0f, float InLevel = 1.0f);
 //~ End Effects
+	
+//~ Begin Evasion
+public:
+
+	UFUNCTION(Category = "Evasion", BlueprintNativeEvent, meta = (DisplayName = "OnTraceShootEvade"))
+	void K2_OnTraceShootEvade(float InEvadedDamage);
+
+	UFUNCTION(Category = "Evasion", BlueprintNativeEvent, meta = (DisplayName = "OnMeleeSwingEvade"))
+	void K2_OnMeleeSwingEvade(float InEvadedDamage);
+
+	UFUNCTION(Category = "Evasion", BlueprintNativeEvent, meta = (DisplayName = "OnShoveEvade"))
+	void K2_OnShoveEvade();
+//~ End Evasion
 
 //~ Begin Input
 public:
@@ -263,14 +319,13 @@ protected:
 
 //~ Begin Preview
 public:
-	
 	class AIDPreview* GetPreviewActor() const { return PreviewActor; }
 	
 	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
-	bool SetPreviewActor(TSubclassOf<class AIDPreview> InPreviewActorClass, float InInitialYawOffset);
+	bool SpawnPreviewActor(TSubclassOf<class AIDPreview> InPreviewActorClass, float InInitialYawOffset);
 	
 	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
-	bool ResetPreviewActor();
+	bool DestroyPreviewActor();
 	
 protected:
 
@@ -296,10 +351,13 @@ protected:
 	UPROPERTY()
 	TSet<FName> PawnHiddenInGameSourceSet;
 //~ End HiddenInGame
-
+	
 //~ Begin Cached
 public:
-
+	
+	UFUNCTION(Category = "Cached", BlueprintCallable)
+	APawn* GetOwnerPawn() const { return OwnerPawn; }
+	
 	UFUNCTION(Category = "Cached", BlueprintCallable)
 	AController* GetOwnerController() const { return OwnerController; }
 	

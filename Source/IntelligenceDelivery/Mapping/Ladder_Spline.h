@@ -24,6 +24,7 @@ public:
 	
 //~ Begin Editor
 #if WITH_EDITOR
+protected:
 	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
 #endif // WITH_EDITOR	
 //~ End Editor
@@ -61,7 +62,7 @@ protected:
 	virtual bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface // IInteractInterface
 	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 
-	UFUNCTION(Category = "Interact", NetMulticast, Unreliable, BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Interact", NetMulticast, UnReliable, BlueprintCallable, BlueprintCosmetic)
 	void MulticastOnUseDisabled();
 	
 	UFUNCTION()
@@ -79,7 +80,7 @@ public:
 	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintNativeEvent)
 	bool CheckOcclusionForCharacter(class AIDCharacter_Base* InCharacter) const;
 	
-	UFUNCTION(Category = "Ladder", BlueprintCallable, meta = (Keywords = "GetCharacterAttachLocation"))
+	UFUNCTION(Category = "Ladder", BlueprintCallable, meta = (KeyWords = "GetCharacterAttachLocation"))
 	FVector GetCharacterSplineLocation(class AIDCharacter_Base* InCharacter) const;
 	
 	FVector ProcessCharacterLocation(class AIDCharacter_Base* InCharacter, float InDeltaTime, float InForwardVelocity, float InRightVelocity);

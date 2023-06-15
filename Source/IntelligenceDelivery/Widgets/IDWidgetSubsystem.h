@@ -43,7 +43,7 @@ protected:
 protected:
 	void OnViewportResizedEvent(FViewport* InViewportPtr, uint32 InIndex);
 	
-	UPROPERTY(Category = "Viewport", BlueprintAssignable, meta = (Keywords = "OnViewportSizeChanged, ViewportResizedEvent"))
+	UPROPERTY(Category = "Viewport", BlueprintAssignable, meta = (KeyWords = "OnViewportSizeChanged, ViewportResizedEvent"))
 	FDefaultEventSignature OnAnyViewportSizeChanged;
 
 	FDelegateHandle ViewportResizedEventHandle;

@@ -136,29 +136,24 @@ void AIDGameMode::PostInitializeComponents() // AActor
 		return;
 	}
 	FString MapName = GetWorld()->GetMapName();
-
 	MapName.RemoveFromStart(GetWorld()->StreamingLevelsPrefix);
-
 	bProcedural = MapName.Equals(TEXT("M_Procedural"));
 
 	IDGameState = Cast<AIDGameState>(GameState);
-
 	IDLevelScriptActor = Cast<AIDLevelScriptActor>(GetWorld()->GetLevelScriptActor());
+	IDLevelScriptActor->SetIDGameMode(this);
+	IDLevelScriptActor->SetIDGameState(IDGameState);
 
 	if (GIsEditor && IDLevelScriptActor == nullptr)
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 60.0f, FColor::Red, FString::Printf(TEXT("AIDGameMode::PostInitializeComponents() IDLevelScriptActor is nullptr!")));
-
 		//GEngine->Exec(nullptr, TEXT("QUIT_EDITOR"), *GLog);
-
 		//UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, true);
 	}
 	Analyst = SpawnAnalyst();
-
 	Architect = SpawnArchitect();
 
 	RegisterTeams();
-
 	K2_PreGameSetup();
 }
 
@@ -191,7 +186,6 @@ bool AIDGameMode::TryStartGame()
 	if (HasMatchStarted())
 	{
 		UE_LOG(LogGameMode, Warning, TEXT("TryStartGame() failed because game has already started"));
-
 		return false;
 	}
 	UE_LOG(LogGameMode, Log, TEXT("TryStartGame() game starts..."));
@@ -247,7 +241,12 @@ AArchitect* AIDGameMode::SpawnArchitect_Implementation()
 //~ Begin Phases
 //~ End Phases
 
-//~ Begin Spawning
+//~ Begin Respawn
+bool AIDGameMode::K2_ShouldDestroyUnPossessedPawn_Implementation(AIDPlayerController* InPlayerController, APawn* InPawn) const
+{
+	return true;
+}
+
 bool AIDGameMode::TryRespawnPlayer(AController* InController)
 {
 	ERespawnType RespawnType = K2_GetRespawnTypeForPlayer(InController);
@@ -427,7 +426,6 @@ APlayerCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlayer
 		IDLevelScriptActor->K2_OnPlayerCharacterSpawn(NewCharacter);
 	}
 	K2_OnPlayerCharacterSpawn(NewCharacter);
-	K2_PlayerInitializeInventory(NewCharacter);
 	return NewCharacter;
 }
 
@@ -546,7 +544,7 @@ void AIDGameMode::RestartPlayer(AController* InController) // AGameModeBase
 
 	if (MustSpectate(Cast<APlayerController>(InController)))
 	{
-		UE_LOG(LogGameMode, Verbose, TEXT("RestartPlayerAtPlayerStart: Tried to restart a spectator-only player!"));
+		UE_LOG(LogGameMode, Verbose, TEXT("RestartPlayerAtPlayerStart: Tried to restart a spectator-only player! Leaving as spectator."));
 		return;
 	}
 	if (InController->GetPawn() != nullptr)
@@ -672,18 +670,30 @@ AActor* AIDGameMode::K2_GetBestTeamSpawnForPlayer_Implementation(AController* In
 	return TArray_Random(InTeamPointSpawnArray);
 }
 
+void AIDGameMode::TryStartDelayedPlayerCharacterRespawn(APlayerCharacter* InPlayerCharacter, AController* InController)
+{
+	float RespawnDelay = -1.0f;
+
+	if (K2_OnDiedShouldRespawnPlayer(InPlayerCharacter, InController, RespawnDelay))
+	{
+		DelayedPlayerCharacterRespawn(InController, RespawnDelay);
+	}
+}
+
 void AIDGameMode::DelayedPlayerCharacterRespawn(AController* InController, float InRespawnDelay)
 {
+	FTimerManager& TimerManager = GetWorldTimerManager();
+
 	if (InRespawnDelay == 0.0f)
 	{
-		TryRespawnPlayer(InController);
+		TimerManager.SetTimerForNextTick(FTimerDelegate::CreateLambda([this, InController]
+		{
+			TryRespawnPlayer(InController);
+		}));
 	}
 	if (InRespawnDelay > 0.0f)
 	{
-		FTimerManager& TimerManager = GetWorldTimerManager();
-
 		FTimerHandle& RespawnDelayHandle = RespawnDelayHandleMap.FindOrAdd(InController);
-
 		TimerManager.ClearTimer(RespawnDelayHandle);
 
 		TimerManager.SetTimer(RespawnDelayHandle, FTimerDelegate::CreateLambda([this, InController]
@@ -694,7 +704,13 @@ void AIDGameMode::DelayedPlayerCharacterRespawn(AController* InController, float
 		}), InRespawnDelay, false);
 	}
 }
-//~ End Spawning
+
+void AIDGameMode::DisableBlueprintCharacterSpawn(bool bPlayerCharacters, bool bNonPlayerCharacters)
+{
+	bDisableBlueprintCharacterSpawn_PlayerCharacters = bPlayerCharacters;
+	bDisableBlueprintCharacterSpawn_NonPlayerCharacters = bNonPlayerCharacters;
+}
+//~ End Respawn
 
 //~ Begin Teams
 const FLobbyTeamUniqueSlotClassData& AIDGameMode::GetTeamUniqueSlotClassData(const FName& InTeamName) const
@@ -803,11 +819,6 @@ void AIDGameMode::OnPlayerLeaveTeam(AIDPlayerController* InPlayerController, con
 	IDPlayerState->SetTeamIdentity(FDefaultTeamIdentity::None);
 }
 
-bool AIDGameMode::K2_ShouldDestroyUnPossessedPawn_Implementation(AIDPlayerController* InPlayerController, APawn* InPawn) const
-{
-	return true;
-}
-
 bool AIDGameMode::K2_TrySelectUniqueSlotForPlayerJoiningNewTeam_Implementation(AIDPlayerController* InPlayerController, const FName& InNewTeamName, const TArray<int32>& InFreeUniqueSlotArray, int32& OutNewUniqueSlotIndex) const
 {
 	check(InFreeUniqueSlotArray.Num() > 0)
@@ -836,43 +847,7 @@ void AIDGameMode::RegisterTeams()
 }
 //~ End Teams
 
-//~ Begin Characters
-float AIDGameMode::K2_AdjustFallDamage_Implementation(AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const
-{
-	return InDamage;
-}
-
-void AIDGameMode::SetAllCharactersFreeze(const bool bFreezed)
-{
-	for (TActorIterator<ACharacter> SampleCharacter(GetWorld()); SampleCharacter; ++SampleCharacter)
-	{
-		//ACharacter* SampleCharacter = Iterator->Get();
-
-		//check(SampleCharacter);
-
-		SampleCharacter->GetCharacterMovement()->SetMovementMode(bFreezed ? MOVE_None : MOVE_Walking);
-	}
-}
-
-void AIDGameMode::UpdateAllCharactersSkinType()
-{
-	for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
-	{
-		SamplePlayerCharacter->UpdateSkinTypeFromLevelScriptActor();
-	}
-}
-
-void AIDGameMode::ReviveIncappedPlayerCharacters()
-{
-	for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
-	{
-		if (SamplePlayerCharacter->IsIncapped())
-		{
-			SamplePlayerCharacter->Revive();
-		}
-	}
-}
-
+//~ Begin GhostMode
 void AIDGameMode::UnGhostAllPlayerCharacters(const bool bBotsOnly)
 {
 	for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
@@ -888,26 +863,44 @@ void AIDGameMode::UnGhostAllPlayerCharacters(const bool bBotsOnly)
 		SamplePlayerCharacter->RemoveGhostModeEffect();
 	}
 }
+//~ End GhostMode
 
-void AIDGameMode::HandlePlayerCharacterDie(APlayerCharacter* InPlayerCharacter)
+//~ Begin Freeze
+void AIDGameMode::SetAllCharactersFreeze(const bool bFreezed)
 {
-	float RespawnDelay = -1.0f;
-
-	if (AController* Controller = InPlayerCharacter->GetController())
+	for (TActorIterator<ACharacter> SampleCharacter(GetWorld()); SampleCharacter; ++SampleCharacter)
 	{
-		if (K2_OnDieShouldRespawnPlayer(InPlayerCharacter, Controller, RespawnDelay))
+		//ACharacter* SampleCharacter = Iterator->Get();
+
+		//check(SampleCharacter);
+
+		SampleCharacter->GetCharacterMovement()->SetMovementMode(bFreezed ? MOVE_None : MOVE_Walking);
+	}
+}
+//~ End Freeze
+
+//~ Begin Skin
+void AIDGameMode::UpdateAllCharactersSkinType()
+{
+	for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
+	{
+		SamplePlayerCharacter->UpdateSkinTypeFromLevelScriptActor();
+	}
+}
+//~ End Skin
+
+//~ Begin Incap
+void AIDGameMode::ReviveIncappedPlayerCharacters()
+{
+	for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
+	{
+		if (SamplePlayerCharacter->IsIncapped())
 		{
-			DelayedPlayerCharacterRespawn(Controller, RespawnDelay);
+			SamplePlayerCharacter->Revive();
 		}
 	}
 }
-
-void AIDGameMode::DisableBlueprintCharacterSpawn(bool bPlayerCharacters, bool bNonPlayerCharacters)
-{
-	bDisableBlueprintCharacterSpawn_PlayerCharacters = bPlayerCharacters;
-	bDisableBlueprintCharacterSpawn_NonPlayerCharacters = bNonPlayerCharacters;
-}
-//~ End Characters
+//~ End Incap
 
 //~ Begin Items
 bool AIDGameMode::K2_ShouldSpawnItemDrop_Implementation(const FInventoryItem& InItem, const FVector& InLocation) const
@@ -924,7 +917,7 @@ bool AIDGameMode::K2_ShouldSpawnItemDrop_Implementation(const FInventoryItem& In
 		
 		check(SampleItem);
 		
-		if (SampleItem->GetItem().ItemName == InItem.ItemName && SampleItem->GetUnlimitedPickup())
+		if (SampleItem->GetItem().ItemName == InItem.ItemName && SampleItem->IsUnlimitedPickUp())
 		{
 			return false;
 		}
@@ -939,7 +932,6 @@ bool AIDGameMode::K2_SpawnNPC(const TSubclassOf<ANonPlayerCharacter>& InNPCClass
 	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
 	{
 		UE_LOG(LogGameMode, Log, TEXT("K2_SpawnNPC() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
-
 		return nullptr;
 	}
 	return SpawnNPC(InNPCClass, InLocation, InRotation);
@@ -1081,13 +1073,13 @@ void AIDGameMode::EndForcedNPCAssault()
 	OnForceNPCAssaultStateChangedDelegate.Broadcast();
 }
 
-void AIDGameMode::HandleNPCDie(ANonPlayerCharacter* InCharacter)
+void AIDGameMode::OnNPCDied(ANonPlayerCharacter* InCharacter)
 {
 	const bool bRemovedNPC = (bool)NPCSet.Remove(InCharacter);
 
 	if (bRemovedNPC && Analyst)
 	{
-		Analyst->OnNPCDie(InCharacter);
+		Analyst->OnNPCDied(InCharacter);
 	}
 }
 
@@ -1159,7 +1151,7 @@ void AIDGameMode::SetAllPlayersHUDVisibility(const bool bVisible)
 //~ End UI
 
 //~ Start PopUp
-void AIDGameMode::ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& InPopUpType, TArray<FName> InAffectedTeamArray, const float InMaxTime)
+void AIDGameMode::ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& InPopUpType, TArray<FName> InShowToTeamArray, const float InMaxTime)
 {
 	check(IDGameState);
 
@@ -1171,7 +1163,7 @@ void AIDGameMode::ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& I
 
 	ResetPopUpState();
 
-	IDGameState->SetPopUpInfo({InPopUpType, InAffectedTeamArray});
+	IDGameState->SetPopUpInfo({ InPopUpType, InShowToTeamArray });
 
 	GetWorldTimerManager().SetTimer(PopUpCloseHandle, FTimerDelegate::CreateLambda([this]
 	{
@@ -1267,7 +1259,7 @@ void AIDGameMode::ResetPopUpState()
 //~ End PopUp
 
 //~ Begin Reset
-void AIDGameMode::CustomResetLevel(const bool bResetControllers, const bool bResetPawns, const bool bResetOtherActors, const bool bResetGameMode, const bool bCallLevelReset)
+void AIDGameMode::ResetLevelAdvanced(const bool bResetControllers, const bool bResetPawns, const bool bResetOtherActors, const bool bResetGameMode, const bool bCallLevelScriptActorLevelReset)
 {
 	if (bResetControllers)
 	{
@@ -1303,7 +1295,7 @@ void AIDGameMode::CustomResetLevel(const bool bResetControllers, const bool bRes
 	{
 		Reset();
 	}
-	if (bCallLevelReset)
+	if (bCallLevelScriptActorLevelReset)
 	{
 		if (IDLevelScriptActor)
 		{

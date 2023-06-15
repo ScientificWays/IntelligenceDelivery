@@ -23,16 +23,16 @@ void UIDAttributeSet_Character::GetLifetimeReplicatedProps(TArray<FLifetimePrope
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(UIDAttributeSet_Character, RestorableHealth);
-	DOREPLIFETIME(UIDAttributeSet_Character, MaxWalkSpeed);
-	DOREPLIFETIME(UIDAttributeSet_Character, MaxWalkSpeedCrouched);
-	DOREPLIFETIME(UIDAttributeSet_Character, MaxAcceleration);
-	DOREPLIFETIME(UIDAttributeSet_Character, BrakingDecelerationWalking);
-	DOREPLIFETIME(UIDAttributeSet_Character, GravityScale);
-	DOREPLIFETIME(UIDAttributeSet_Character, AirControl);
-	DOREPLIFETIME(UIDAttributeSet_Character, InteractSpeedMul);
-	DOREPLIFETIME(UIDAttributeSet_Character, ItemSwitchSpeedMul);
-	DOREPLIFETIME(UIDAttributeSet_Character, MeleeDamageMul);
+	DOREPLIFETIME(ThisClass, RestorableHealth);
+	DOREPLIFETIME(ThisClass, MaxWalkSpeed);
+	DOREPLIFETIME(ThisClass, MaxWalkSpeedCrouched);
+	DOREPLIFETIME(ThisClass, MaxAcceleration);
+	DOREPLIFETIME(ThisClass, BrakingDecelerationWalking);
+	DOREPLIFETIME(ThisClass, GravityScale);
+	DOREPLIFETIME(ThisClass, AirControl);
+	DOREPLIFETIME(ThisClass, InteractSpeedMul);
+	DOREPLIFETIME(ThisClass, ItemSwitchSpeedMul);
+	DOREPLIFETIME(ThisClass, MeleeDamageMul);
 }
 
 void UIDAttributeSet_Character::PreAttributeChange(const FGameplayAttribute& InAttribute, float& InNewValue)

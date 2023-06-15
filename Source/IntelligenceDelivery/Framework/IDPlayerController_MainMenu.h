@@ -51,7 +51,7 @@ public:
 	
 protected:
 	
-	UFUNCTION(Server, Unreliable)
+	UFUNCTION(Server, UnReliable)
 	void ServerTryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
 //~ End Team
 	

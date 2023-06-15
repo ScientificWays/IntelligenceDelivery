@@ -37,6 +37,7 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void BeginPlay() override; // AActor
+	void PrepareStopFractionArray();
 //~ End Initialize
 	
 //~ Begin Interact
@@ -105,7 +106,7 @@ public:
 	void SetAllowedMoveDirection(EMoveDirection InAllowedMoveDirection, const bool bUpdateMove = false);
 	
 	UFUNCTION(Category = "Move", BlueprintCallable)
-	void SetStopFractionSet(const TSet<float>& InSet) { StopFractionSet = InSet; }
+	void SetStopFractionArray(const TArray<float>& InArray);
 	
 protected:
 	virtual EMoveDirection GetInteractStartMoveDirection();
@@ -114,22 +115,22 @@ protected:
 	void MoveTick();
 	void SetIsMoving(const bool bNewIsMoving);
 	
-	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Properties | Move", EditAnywhere, BlueprintReadWrite)
 	bool bStopIfBlocked;
 	
-	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Properties | Move", EditAnywhere, BlueprintReadWrite)
 	EMoveDirection AllowedMoveDirection;
 
-	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Properties | Move", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
 	float MoveTime;
 	
-	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "1.0"))
-	TSet<float> StopFractionSet;
+	UPROPERTY(Category = "Properties | Move", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	TArray<float> StopFractionArray;
 	
-	UPROPERTY(Category = "Properties|Move", ReplicatedUsing = "OnRep_CurrentFraction", EditAnywhere, meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	UPROPERTY(Category = "Properties | Move", ReplicatedUsing = "OnRep_CurrentFraction", EditAnywhere, meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float CurrentFraction;
 
-	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties | Move", EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<UCurveFloat> FractionRemapCurve;
 	
 	UPROPERTY(ReplicatedUsing = "OnRep_IsMoving")
@@ -155,19 +156,19 @@ public:
 	void Lock();
 	
 	UFUNCTION(Category = "Lock", BlueprintCallable, BlueprintAuthorityOnly)
-	void Unlock();
+	void UnLock();
 
 protected:
 	void SetIsLocked(const bool bNewIsLocked);
 	
-	UFUNCTION(Category = "Lock", NetMulticast, Unreliable, BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Lock", NetMulticast, UnReliable, BlueprintCallable, BlueprintCosmetic)
 	void MulticastOnStartLocked();
 	
 	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Lock"))
 	FDefaultEventSignature OnLockDelegate;
 	
-	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Unlock"))
-	FDefaultEventSignature OnUnlockDelegate;
+	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On UnLock"))
+	FDefaultEventSignature OnUnLockDelegate;
 	
 	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Start Locked"))
 	FDefaultEventSignature OnStartLocked;

@@ -98,7 +98,7 @@ bool AIDItem::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSour
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
 
-		if (IDGameState->K2_CanCharacterPickupItem(PickingCharacter, this))
+		if (!bLockPickUp && IDGameState->K2_CanCharacterPickUpItem(PickingCharacter, this))
 		{
 			if (!HasAuthority() || PickingCharacter->CanPickUpItem(Item))
 			{
@@ -119,7 +119,7 @@ bool AIDItem::TryFinishReceiveInteract(const bool bWasCancelled) // IInteractInt
 			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 			check(IDGameState);
 
-			if (IDGameState->K2_CanCharacterPickupItem(PickingCharacter, this))
+			if (!bLockPickUp && IDGameState->K2_CanCharacterPickUpItem(PickingCharacter, this))
 			{
 				if (!HasAuthority() || PickingCharacter->TryGiveItem(Item))
 				{
@@ -157,7 +157,7 @@ void AIDItem::OnPickUp()
 {
 	OnPickUpDelegate.Broadcast();
 
-	if (!GetUnlimitedPickup())
+	if (!IsUnlimitedPickUp())
 	{
 		Destroy();
 	}

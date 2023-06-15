@@ -48,9 +48,7 @@ AIDAIController::AIDAIController()
 	IDAIPerceptionComponent->ConfigureSense(*HearingConfig);
 
 	CrowdFollowingComponent = CreateDefaultSubobject<UCrowdFollowingComponent>("CrowdFollowingComponent");
-
 	SetPathFollowingComponent(CrowdFollowingComponent);
-
 	CrowdFollowingComponent->SetCrowdAvoidanceQuality(ECrowdAvoidanceQuality::Good);
 }
 
@@ -95,18 +93,13 @@ void AIDAIController::OnPossess(APawn* InPawn) // AController
 		return;
 	}
 	Super::OnPossess(InPawn);
-
-	if (AIDCharacter_Base* IDCharacter = Cast<AIDCharacter_Base>(InPawn))
-	{
-		RunBehaviorTree(IDCharacter->GetDefaultBehaviorTree());
-	}
 }
 
 void AIDAIController::OnUnPossess() // AController
 {
 	Super::OnUnPossess();
 
-	//ChangeState(NAME_Spectating);
+	
 }
 //~ End Pawn
 

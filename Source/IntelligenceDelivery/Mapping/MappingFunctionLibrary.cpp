@@ -4,7 +4,9 @@
 
 #include "Mapping/MapPointSpawn.h"
 #include "Mapping/MappingActor_Base.h"
+#include "Mapping/DebugPointTeleport.h"
 
+//~ Begin Filter
 void UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWorldContextObject, TArray<AMappingActor_Base*>& OutMappingActorArray, TSubclassOf<AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly)
 {
 	for (TActorIterator<AMappingActor_Base> SampleMappingActor(InWorldContextObject->GetWorld(), InMappingActorClass); SampleMappingActor; ++SampleMappingActor)
@@ -40,7 +42,6 @@ TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByDistan
 	TArray<AMappingActor_Base*> OutMappingActorArray;
 
 	const float RadiusMinSquared = InRadiusMin * InRadiusMin;
-
 	const float RadiusMaxSquared = InRadiusMax * InRadiusMax;
 
 	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
@@ -90,14 +91,41 @@ TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByVisibi
 	}
 	return OutMappingActorArray;
 }
+//~ End Filter
 
-void UMappingFunctionLibrary::TeleportCharacterToPointActor(ACharacter* InCharacter, AMappingActor_Base* InMappingActor)
+//~ Begin Teleport
+void UMappingFunctionLibrary::TeleportPawnsToDebugPointTeleportByLabel(const UObject* InWorldContextObject, const FName& InLabel, const TArray<APawn*>& InPawnArray)
 {
-	const FTransform& SpawnTransform = InMappingActor->GetActorTransform();
+	ADebugPointTeleport* TargetTeleport = nullptr;
 
-	InCharacter->TeleportTo(SpawnTransform.GetLocation(), SpawnTransform.Rotator(), false, true);
-
-	InCharacter->GetController()->SetControlRotation(SpawnTransform.Rotator());
-
-	InCharacter->AddActorWorldOffset({0.0f, 0.0f, InCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()});
+	for (TActorIterator<ADebugPointTeleport> SampleTeleport(InWorldContextObject->GetWorld()); SampleTeleport; ++SampleTeleport)
+	{
+		if (SampleTeleport->GetTeleportDebugLabel() == InLabel)
+		{
+			TargetTeleport = *SampleTeleport;
+			break;
+		}
+	}
+	if (TargetTeleport == nullptr)
+	{
+		return;
+	}
+	for (APawn* SamplePawn : InPawnArray)
+	{
+		TeleportPawnToPointActor(InWorldContextObject, SamplePawn, TargetTeleport);
+	}
 }
+
+void UMappingFunctionLibrary::TeleportPawnToPointActor(const UObject* InWorldContextObject, APawn* InPawn, AMappingActor_Base* InMappingActor)
+{
+	if (InMappingActor == nullptr)
+	{
+		return;
+	}
+	const FTransform& SpawnTransform = InMappingActor->GetActorTransform();
+	InPawn->TeleportTo(SpawnTransform.GetLocation(), SpawnTransform.Rotator(), false, true);
+
+	InPawn->GetController()->SetControlRotation(SpawnTransform.Rotator());
+	//InCharacter->AddActorWorldOffset({0.0f, 0.0f, InCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()});
+}
+//~ End Teleport

@@ -124,7 +124,6 @@ void UIDAnimNotify_MuzzleFlash::Notify(USkeletalMeshComponent* InMeshComponent, 
 		}
 	}
 	SpawnedParticleSystem = SpawnParticleSystem(InMeshComponent, InAnimationSequenceBase);
-
 	SpawnSound(InMeshComponent, InAnimationSequenceBase);
 }
 //~ End Notify

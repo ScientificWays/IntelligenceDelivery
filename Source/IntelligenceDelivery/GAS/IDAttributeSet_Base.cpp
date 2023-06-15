@@ -6,7 +6,9 @@
 
 UIDAttributeSet_Base::UIDAttributeSet_Base()
 {
-	InitEvasionChance(0.0f);
+	InitTraceShootEvasionChance(0.0f);
+	InitMeleeSwingEvasionChance(0.0f);
+	InitShoveEvasionChance(0.0f);
 	//InitHealth(100.0f);
 	//InitMaxHealth(100.0f);
 }
@@ -16,9 +18,11 @@ void UIDAttributeSet_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(UIDAttributeSet_Base, Health);
-	DOREPLIFETIME(UIDAttributeSet_Base, MaxHealth);
-	DOREPLIFETIME(UIDAttributeSet_Base, EvasionChance);
+	DOREPLIFETIME(ThisClass, Health);
+	DOREPLIFETIME(ThisClass, MaxHealth);
+	DOREPLIFETIME(ThisClass, TraceShootEvasionChance);
+	DOREPLIFETIME(ThisClass, MeleeSwingEvasionChance);
+	DOREPLIFETIME(ThisClass, ShoveEvasionChance);
 }
 
 void UIDAttributeSet_Base::PreAttributeChange(const FGameplayAttribute& InAttribute, float& InNewValue)
@@ -29,7 +33,19 @@ void UIDAttributeSet_Base::PreAttributeChange(const FGameplayAttribute& InAttrib
 	{
 		InNewValue = FMath::Clamp(InNewValue, 0.0f, GetMaxHealth());
 	}
-	else if (InAttribute == GetEvasionChanceAttribute())
+	else if (InAttribute == GetMaxHealthAttribute())
+	{
+		InNewValue = FMath::Max(0.0f, InNewValue);
+	}
+	else if (InAttribute == GetTraceShootEvasionChanceAttribute())
+	{
+		InNewValue = FMath::Clamp(InNewValue, 0.0f, 1.0f);
+	}
+	else if (InAttribute == GetMeleeSwingEvasionChanceAttribute())
+	{
+		InNewValue = FMath::Clamp(InNewValue, 0.0f, 1.0f);
+	}
+	else if (InAttribute == GetShoveEvasionChanceAttribute())
 	{
 		InNewValue = FMath::Clamp(InNewValue, 0.0f, 1.0f);
 	}
@@ -41,7 +57,17 @@ void UIDAttributeSet_Base::PostAttributeChange(const FGameplayAttribute& InAttri
 
 	if (InAttribute == GetMaxHealthAttribute())
 	{
-		SetHealth(InNewValue);
+		if (InOldValue == 0.0f || InNewValue == 0.0f || GetHealth() == 0.0f)
+		{
+			SetHealth(InNewValue);
+		}
+		else
+		{
+			check(InNewValue > 0.0f && GetHealth() < InOldValue);
+
+			float AdjustedHealth = GetHealth() * InNewValue / InOldValue;
+			SetHealth(GetHealth() * InNewValue / InOldValue);
+		}
 	}
 }
 
@@ -69,9 +95,23 @@ void UIDAttributeSet_Base::OnRep_MaxHealth(const FGameplayAttributeData& InOldMa
 
 }
 
-void UIDAttributeSet_Base::OnRep_EvasionChance(const FGameplayAttributeData& InOldEvasionChance)
+void UIDAttributeSet_Base::OnRep_TraceShootEvasionChance(const FGameplayAttributeData& InOldTraceShootEvasionChance)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, EvasionChance, InOldEvasionChance);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, TraceShootEvasionChance, InOldTraceShootEvasionChance);
+
+
+}
+
+void UIDAttributeSet_Base::OnRep_MeleeSwingEvasionChance(const FGameplayAttributeData& InOldMeleeSwingEvasionChance)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MeleeSwingEvasionChance, InOldMeleeSwingEvasionChance);
+
+
+}
+
+void UIDAttributeSet_Base::OnRep_ShoveEvasionChance(const FGameplayAttributeData& InOldShoveEvasionChance)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, ShoveEvasionChance, InOldShoveEvasionChance);
 
 
 }

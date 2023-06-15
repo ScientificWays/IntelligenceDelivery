@@ -13,9 +13,6 @@
 
 #include "IDAIController.generated.h"
 
-class UCrowdFollowingComponent;
-class UCrowdManager;
-
 /**
  * 
  */
@@ -80,7 +77,7 @@ public:
 	TObjectPtr<class UIDCrowdManager> CrowdManager;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Components")
-	TObjectPtr<UCrowdFollowingComponent> CrowdFollowingComponent;
+	TObjectPtr<class UCrowdFollowingComponent> CrowdFollowingComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
 	TObjectPtr<class UAISenseConfig_Sight> SightConfig;

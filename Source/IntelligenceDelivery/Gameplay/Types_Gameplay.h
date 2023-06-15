@@ -98,7 +98,7 @@ struct FIntelligenceData
 	float DroppedChargeDamage = 10.0f;
 
 	UPROPERTY(Category = "Intelligence", BlueprintReadOnly, EditDefaultsOnly)
-	float UnlockTime = 1.0f;
+	float UnLockTime = 1.0f;
 };
 
 USTRUCT(BlueprintType)

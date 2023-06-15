@@ -8,14 +8,17 @@
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
 AMeshMovable_Base::AMeshMovable_Base(const FObjectInitializer& InObjectInitializer)
-	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("BillboardComponent")))
+	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
 {
 	SetHidden(false);
 
 	bNetLoadOnClient = true;
 	bReplicates = true;
-	NetUpdateFrequency = 1.0f;
+	NetUpdateFrequency = 10.0f;
+	MinNetUpdateFrequency = 10.0f;
 	SetReplicatingMovement(true);
+
+	RootComponent->Mobility = EComponentMobility::Movable;
 
 	StaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMeshComponent"));
 	StaticMeshComponent->bRenderCustomDepth = false;
@@ -45,7 +48,7 @@ AMeshMovable_Base::AMeshMovable_Base(const FObjectInitializer& InObjectInitializ
 
 	InteractDuration = 0.2f;
 
-	StopFractionSet = { 1.0f };
+	StopFractionArray = { 0.0f, 1.0f };
 }
 
 //~ Begin Editor
@@ -58,9 +61,10 @@ void AMeshMovable_Base::PostEditChangeProperty(FPropertyChangedEvent& InProperty
 	{
 		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
 
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(AMeshMovable_Base, StopFractionSet))
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, StopFractionArray))
 		{
-			StopFractionSet.Add(1.0f);
+			StopFractionArray.AddUnique(0.0f);
+			StopFractionArray.AddUnique(1.0f);
 		}
 	}
 }
@@ -82,12 +86,12 @@ void AMeshMovable_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 //~ Begin Move
-	DOREPLIFETIME(AMeshMovable_Base, CurrentFraction);
-	DOREPLIFETIME(AMeshMovable_Base, bIsMoving);
+	DOREPLIFETIME(ThisClass, CurrentFraction);
+	DOREPLIFETIME(ThisClass, bIsMoving);
 //~ End Move
 
 //~ Begin Lock
-	DOREPLIFETIME(AMeshMovable_Base, bIsLocked);
+	DOREPLIFETIME(ThisClass, bIsLocked);
 //~ End Lock
 }
 
@@ -96,8 +100,14 @@ void AMeshMovable_Base::BeginPlay() // AActor
 	Super::BeginPlay();
 
 	CurrentFraction_Linear = CurrentFraction;
+	PrepareStopFractionArray();
+}
 
-	StopFractionSet.Add(0.0f);
+void AMeshMovable_Base::PrepareStopFractionArray()
+{
+	TSet<float> StopFractionSet = TSet<float>(StopFractionArray);
+	StopFractionArray = StopFractionSet.Array();
+	StopFractionArray.Sort();
 }
 //~ End Initialize
 
@@ -134,7 +144,7 @@ bool AMeshMovable_Base::TryFinishReceiveInteract(const bool bWasCancelled)
 	{
 		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 		{
-			if (!bWasCancelled)
+			if (HasAuthority() && !bWasCancelled)
 			{
 				ToggleMove(GetInteractStartMoveDirection());
 			}
@@ -184,11 +194,7 @@ void AMeshMovable_Base::StartMove(const EMoveDirection InMoveDirection)
 	{
 		return;
 	}
-	TArray<float> StopFractionSortedArray = StopFractionSet.Array();
-
-	StopFractionSortedArray.Sort();
-
-	TargetFraction = UFrameworkFunctionLibrary::RoundFloatBySortedFloatArray(StopFractionSortedArray, CurrentFraction_Linear, bStartMoveForward);
+	TargetFraction = UFrameworkFunctionLibrary::RoundFloatBySortedFloatArray(StopFractionArray, CurrentFraction_Linear, bStartMoveForward);
 	
 	float TimeSeconds = GetWorld()->GetTimeSeconds();
 
@@ -253,6 +259,12 @@ void AMeshMovable_Base::SetAllowedMoveDirection(EMoveDirection InAllowedMoveDire
 	}
 }
 
+void AMeshMovable_Base::SetStopFractionArray(const TArray<float>& InArray)
+{
+	StopFractionArray = InArray;
+	PrepareStopFractionArray();
+}
+
 EMoveDirection AMeshMovable_Base::GetInteractStartMoveDirection()
 {
 	if (CurrentFraction_Linear == 0.0f)
@@ -274,8 +286,9 @@ void AMeshMovable_Base::SetCurrentFraction(float InFraction, const bool bSweep, 
 	check(HasAuthority());
 
 	CurrentFraction = FractionRemapCurve ? FractionRemapCurve->GetFloatValue(InFraction) : InFraction;
-
 	UpdateMeshTransform(bSweep, OutSweepHitResult);
+
+	ForceNetUpdate();
 }
 
 void AMeshMovable_Base::MoveTick()
@@ -287,7 +300,6 @@ void AMeshMovable_Base::MoveTick()
 		return;
 	}
 	float TimeSeconds = GetWorld()->GetTimeSeconds();
-
 	float DeltaTime = TimeSeconds - LastTickTime;
 
 	float DeltaFraction = DeltaTime / MoveTime;
@@ -301,7 +313,6 @@ void AMeshMovable_Base::MoveTick()
 	if (bMoveForward ? (CurrentFraction_Linear > TargetFraction) : (CurrentFraction_Linear < TargetFraction))
 	{
 		CurrentFraction_Linear = TargetFraction;
-
 		SetCurrentFraction(CurrentFraction_Linear);
 
 		StopMove();
@@ -309,7 +320,6 @@ void AMeshMovable_Base::MoveTick()
 	else
 	{
 		FHitResult MoveHitResult;
-
 		SetCurrentFraction(CurrentFraction_Linear, bStopIfBlocked, &MoveHitResult);
 
 		if (bStopIfBlocked && MoveHitResult.bBlockingHit)
@@ -357,7 +367,7 @@ void AMeshMovable_Base::Lock()
 	SetIsLocked(true);
 }
 
-void AMeshMovable_Base::Unlock()
+void AMeshMovable_Base::UnLock()
 {
 	check(HasAuthority());
 
@@ -378,7 +388,7 @@ void AMeshMovable_Base::SetIsLocked(const bool bNewIsLocked)
 	}
 	else
 	{
-		OnUnlockDelegate.Broadcast();
+		OnUnLockDelegate.Broadcast();
 	}
 }
 

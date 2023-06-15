@@ -8,7 +8,7 @@
 
 namespace FDefaultTeams
 {
-	const FName None = FName(TEXT("None"));
+	const FName None = NAME_None;
 	const FName Neutrals = FName(TEXT("Neutrals"));
 	const FName Agents = FName(TEXT("Agents"));
 	const FName Interceptors = FName(TEXT("Interceptors"));
@@ -20,7 +20,7 @@ struct FTeamIdentity
 {
 	GENERATED_BODY()
 
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FName TeamName = NAME_None;
 
 	UPROPERTY(BlueprintReadWrite)
@@ -42,5 +42,4 @@ struct FTeamIdentity
 namespace FDefaultTeamIdentity
 {
 	const FTeamIdentity None = FTeamIdentity(FDefaultTeams::None, INDEX_NONE);
-	const FTeamIdentity Spectators = FTeamIdentity(FDefaultTeams::Spectators, INDEX_NONE);
 }

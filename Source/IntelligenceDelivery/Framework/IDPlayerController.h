@@ -220,15 +220,15 @@ public:
 
 protected:
 	
-	UFUNCTION(Server, Unreliable)
+	UFUNCTION(Server, UnReliable)
 	void ServerTryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
 //~ End Team
 	
 //~ Begin Character
 public:
 
-	UPROPERTY(Category = "Events", BlueprintAssignable)
-	FDefaultEventSignature OnCharacterChanged;
+	//UPROPERTY(Category = "Character", BlueprintAssignable)
+	//FDefaultEventSignature OnCharacterChanged;
 //~ End Character
 	
 //~ Begin AI
@@ -274,7 +274,7 @@ public:
 
 protected:
 	
-	UFUNCTION(Server, Unreliable)
+	UFUNCTION(Server, UnReliable)
 	void Server_SelectClass(int32 InIndex);
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ClassSelectArray", Transient)
@@ -290,7 +290,7 @@ protected:
 //~ Begin Flash
 public:
 	
-	UFUNCTION(Category = Flash, Client, Unreliable, BlueprintCallable)
+	UFUNCTION(Category = Flash, Client, UnReliable, BlueprintCallable)
 	void ClientApplyFlash(float InDuration);
 	
 	UPROPERTY(Category = Flash, BlueprintAssignable)

@@ -111,7 +111,7 @@ void AAnalyst::OnNPCSpawn(ANonPlayerCharacter* InCharacter)
 	++NPCSpawnedRecently;
 }
 
-void AAnalyst::OnNPCDie(ANonPlayerCharacter* InCharacter)
+void AAnalyst::OnNPCDied(ANonPlayerCharacter* InCharacter)
 {
 	++NPCDiedRecently;
 }

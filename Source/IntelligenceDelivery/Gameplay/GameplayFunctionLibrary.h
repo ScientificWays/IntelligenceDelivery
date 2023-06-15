@@ -58,7 +58,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	static class AIDItem* SpawnItem(const UObject* InWorldContextObject, const struct FInventoryItem& InItem, const FTransform& InTransform, const bool bSimulatePhysics = false, const bool bUnlimitedPickup = false, class AIDCharacter_Base* InInstigator = nullptr, float InInstigatorDropImpulseMul = -1.0f);
+	static class AIDItem* SpawnItem(const UObject* InWorldContextObject, const struct FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, const bool bSimulatePhysics = false, const bool bUnlimitedPickUp = false, const bool bLockPickUp = false, class AIDCharacter_Base* InInstigator = nullptr, float InInstigatorDropImpulseMul = -1.0f);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InItemName"))
 	static bool TryGiveItemToCharacter(class AIDCharacter_Base* InCharacter, const FName& InItemName);
@@ -80,13 +80,13 @@ public:
 	static FGameplayEffectSpecHandle& SetGameplayEffectPeriod(UPARAM(ref) FGameplayEffectSpecHandle& InEffectHandle, float InNewPeriod);
 
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	static void TryApplyBulletDamage(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const struct FFirearmData& InFirearmData);
+	static void HandleFirearmBulletHit(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const struct FFirearmData& InFirearmData);
 	
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	static void TryApplyMeleeDamage(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData);
+	static void HandleMeleeSwingHit(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData);
 	
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	static void TryApplyShove(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData);
+	static void HandleShoveHit(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData);
 	
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
 	static void CreateWorldFX(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
@@ -192,7 +192,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Preview", BlueprintCallable)
-	static void GetPreviewActorTransform(class AIDPreview* InPreviewActor, AController* InOwnerController, float InMaxEmplaceDistance, float InValidFloorZ, ETraceTypeQuery InTraceTypeQuery, FTransform& OutTransform, bool& OutCanBePlaced);
+	static void GetPreviewActorTransform(class AIDPreview* InPreviewActor, APawn* InOwnerPawn, float InMaxEmplaceDistance, float InValidFloorZ, ETraceTypeQuery InTraceTypeQuery, FTransform& OutTransform, bool& OutCanBePlaced);
 //~ End Preview
 
 //~ Begin Utility
@@ -233,7 +233,7 @@ public:
 //~ Begin Audio
 public:
 
-	//UFUNCTION(Category = Audio, BlueprintCallable, meta = (WorldContext = "InWorldContextObject", AdvancedDisplay = "3", UnsafeDuringActorConstruction = "true", Keywords = "play"))
+	//UFUNCTION(Category = Audio, BlueprintCallable, meta = (WorldContext = "InWorldContextObject", AdvancedDisplay = "3", UnsafeDuringActorConstruction = "true", KeyWords = "play"))
 	//static void PlaySoundWithParametersAtLocation(const UObject* InWorldContextObject, USoundBase* Sound, FVector Location, FRotator Rotation, float VolumeMultiplier = 1.0f, float PitchMultiplier = 1.0f, float StartTime = 0.0f, class USoundAttenuation* AttenuationSettings = nullptr, USoundConcurrency* ConcurrencySettings = nullptr, const AActor* OwningActor = nullptr, TArray<FAudioParameter> InParameterArray = TArray<FAudioParameter>());
 //~ End Audio
 

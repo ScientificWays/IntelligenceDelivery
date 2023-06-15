@@ -31,7 +31,6 @@ void AMeshMovable_Spline::BeginPlay() // AActor
 void AMeshMovable_Spline::UpdateMeshTransform(const bool bSweep, FHitResult* OutSweepHitResult) // AMeshMovable_Base
 {
 	FVector SampleLocation = SplineComponent->GetLocationAtTime(CurrentFraction, ESplineCoordinateSpace::Local);
-
 	FRotator SampleRotation = SplineComponent->GetRotationAtTime(CurrentFraction, ESplineCoordinateSpace::Local);
 
 	StaticMeshComponent->SetRelativeLocationAndRotation(SampleLocation, SampleRotation, bSweep, OutSweepHitResult);

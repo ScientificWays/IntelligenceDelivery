@@ -17,6 +17,7 @@
 #include "GAS/IDGA_Base.h"
 #include "GAS/IDGameplayTags.h"
 #include "GAS/IDASC_Character.h"
+#include "GAS/IDAbilitySystemGlobals.h"
 #include "GAS/IDAttributeSet_Character.h"
 
 #include "Camera/IDPlayerCameraManager.h"
@@ -166,7 +167,6 @@ bool UGameplayFunctionLibrary::IsCharacterInsideWall(ACharacter* InCharacter)
 	EDrawDebugTrace::Type DrawDebugTraceType = /*EDrawDebugTrace::ForDuration*/EDrawDebugTrace::None;
 
 	FHitResult TraceHitResult;
-
 	const bool bBlockingHit = UKismetSystemLibrary::CapsuleTraceSingleForObjects(InCharacter, CharacterLocation, CharacterLocation, CapsuleComponent->GetScaledCapsuleRadius(), CapsuleComponent->GetScaledCapsuleHalfHeight(), { EObjectTypeQuery::ObjectTypeQuery1, EObjectTypeQuery::ObjectTypeQuery2 }, false, { InCharacter }, DrawDebugTraceType, TraceHitResult, true);
 
 	return bBlockingHit;
@@ -194,7 +194,6 @@ TArray<ACharacter*> UGameplayFunctionLibrary::GetAllCharactersInRadius(const UOb
 TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByVisibility(const UObject* InWorldContextObject, const TArray<ACharacter*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible)
 {
 	UWorld* World = InWorldContextObject->GetWorld();
-
 	check(World);
 
 	TArray<ACharacter*> OutCharacterArray;
@@ -234,10 +233,11 @@ TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByTeam(const TArra
 //~ End Characters
 
 //~ Begin Items
-AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWorldContextObject, const FInventoryItem& InItem, const FTransform& InTransform,  const bool bSimulatePhysics, const bool bUnlimitedPickup, AIDCharacter_Base* InInstigator, float InInstigatorDropImpulseMul)
+AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWorldContextObject, const FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod, const bool bSimulatePhysics, const bool bUnlimitedPickUp, const bool bLockPickUp, AIDCharacter_Base* InInstigator, float InInstigatorDropImpulseMul)
 {
 	UWorld* World = InWorldContextObject->GetWorld();
 	check(World);
+	check(!World->IsNetMode(ENetMode::NM_Client));
 
 	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
 	check(IDGameState);
@@ -250,9 +250,10 @@ AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWorldContextObject
 		UE_LOG(LogGameplay, Error, TEXT("UGameplayFunctionLibrary::SpawnItem() Trying to spawn invalid item!"), *InItem.ItemName.ToString());
 		return nullptr;
 	}
-	AIDItem* SpawnedItem = World->SpawnActorDeferred<AIDItem>(IDGameState->GetClassData().ItemClass, InTransform, nullptr, InInstigator, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+	AIDItem* SpawnedItem = World->SpawnActorDeferred<AIDItem>(IDGameState->GetClassData().ItemClass, InTransform, nullptr, InInstigator, InCollisionHandlingMethod);
 	SpawnedItem->GetItemMeshComponent()->BodyInstance.bSimulatePhysics = bSimulatePhysics;
-	SpawnedItem->SetUnlimitedPickup(bUnlimitedPickup);
+	SpawnedItem->SetUnlimitedPickUp(bUnlimitedPickUp);
+	SpawnedItem->SetLockPickUp(bLockPickUp);
 	SpawnedItem->SetInstigatorDropImpulseMul(InInstigatorDropImpulseMul);
 	SpawnedItem->SetItem(InItem);
 	SpawnedItem->FinishSpawning(FTransform(), true);
@@ -262,9 +263,7 @@ AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWorldContextObject
 bool UGameplayFunctionLibrary::TryGiveItemToCharacter(AIDCharacter_Base* InCharacter, const FName& InItemName)
 {
 	UIDASC_Character* CharacterASC = InCharacter->GetCharacterASC();
-
 	check(!CharacterASC->IsNetMode(ENetMode::NM_Client));
-
 	return CharacterASC->TryGiveItem(FInventoryItem(InItemName, GetExtraDataForItem(CharacterASC, InItemName)));
 }
 
@@ -412,98 +411,140 @@ FGameplayEffectSpecHandle& UGameplayFunctionLibrary::SetGameplayEffectPeriod(FGa
 	return InEffectHandle;
 }
 
-void UGameplayFunctionLibrary::TryApplyBulletDamage(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData)
+void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData)
 {
 	if (InShootingASC == nullptr)
 	{
-		UE_LOG(LogServer, Error, TEXT("TryApplyTraceShootDamage() InShootingASC is nullptr!"));
-
+		UE_LOG(LogServer, Error, TEXT("UGameplayFunctionLibrary::HandleFirearmBulletHit() InShootingASC is nullptr!"));
 		return;
 	}
-	AActor* HitActor = InHitResult.GetActor();
+	check(InShootingASC->IsOwnerActorAuthoritative());
 
+	AActor* HitActor = InHitResult.GetActor();
 	if (HitActor && HitActor->CanBeDamaged())
 	{
 		float DamageFalloff = InFirearmData.ShootDamageFalloffCurve->GetFloatValue(InHitResult.Distance / InFirearmData.ShootMaxRange);
-
 		float AdjustedDamage = InFirearmData.ShootImpactDamage * DamageFalloff;
 
 		if (AdjustedDamage <= 0.0f)
 		{
 			return;
 		}
-		if (AIDCharacter_Base* TargetCharacter = Cast<AIDCharacter_Base>(HitActor)) // TODO: Move evasion system to IDCharacter_Base
+		UIDASC_Base* TargetASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(HitActor);
+		if (TargetASC)
 		{
-			const UIDAttributeSet_Base* TargetAttributeSet = TargetCharacter->GetCharacterASC()->GetAttributeSet<UIDAttributeSet_Base>();
-
+			const UIDAttributeSet_Base* TargetAttributeSet = TargetASC->GetAttributeSet<UIDAttributeSet_Base>();
 			check(TargetAttributeSet);
 
-			float EvasionChance = TargetAttributeSet->GetEvasionChance();
-
-			if (FMath::FRand() <= EvasionChance)
+			float TraceShootEvasionChance = TargetAttributeSet->GetTraceShootEvasionChance();
+			if (FMath::FRand() <= TraceShootEvasionChance)
 			{
-				//TargetCharacterInterface->OnTraceShootEvade(AdjustedDamage);
-
+				TargetASC->K2_OnTraceShootEvade(AdjustedDamage);
 				return;
 			}
 		}
+		APawn* ShootingPawn = InShootingASC->GetOwnerPawn();
 		AController* ShootingController = InShootingASC->GetOwnerController();
 
-		APawn* ShootingPawn = ShootingController->GetPawn();
-
 		FVector DirectionVector = ShootingPawn->GetActorLocation() - HitActor->GetActorLocation();
-
 		DirectionVector.Normalize();
 
-		ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, DirectionVector, InHitResult, ShootingController, UIDDamageType_Bullet::StaticClass());
-
+		if (TargetASC)
+		{
+			if (TargetASC->ReceiveDamage(AdjustedDamage, UIDDamageType_Bullet::StaticClass(), ShootingController, ShootingPawn))
+			{
+				TargetASC->TryApplyGameplayEffectByClass(InFirearmData.ShootTargetEffect);
+			}
+		}
+		else
+		{
+			ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, DirectionVector, InHitResult, ShootingController, UIDDamageType_Bullet::StaticClass());
+		}
 		TryApplyHitImpulse(InHitResult, InFirearmData.ShootImpactImpulseScale);
 	}
 }
 
-void UGameplayFunctionLibrary::TryApplyMeleeDamage(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData)
+void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData)
 {
-	AActor* HitActor = InHitResult.GetActor();
+	if (InSwingingASC == nullptr)
+	{
+		UE_LOG(LogServer, Error, TEXT("UGameplayFunctionLibrary::HandleMeleeSwingHit() InSwingingASC is nullptr!"));
+		return;
+	}
+	check(InSwingingASC->IsOwnerActorAuthoritative());
 
+	AActor* HitActor = InHitResult.GetActor();
 	if (HitActor && HitActor->CanBeDamaged())
 	{
-		if (InSwingingASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Riposting))
-		{
-			if (InMeleeData.BlockData.RiposteTargetEffect)
-			{
-				if (UAbilitySystemComponent* TargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(HitActor))
-				{
-					FGameplayEffectSpecHandle RiposteTargetEffectHandle = TargetASC->MakeOutgoingSpec(InMeleeData.BlockData.RiposteTargetEffect, 1.0f, TargetASC->MakeEffectContext());
+		const UIDAttributeSet_Character* AttributeSet = InSwingingASC->GetAttributeSet<UIDAttributeSet_Character>();
+		check(AttributeSet);
 
-					TargetASC->ApplyGameplayEffectSpecToSelf(*RiposteTargetEffectHandle.Data);
+		float AdjustedDamage = InMeleeData.SwingDamage * AttributeSet->GetMeleeDamageMul();
+
+		UIDASC_Base* TargetASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(HitActor);
+		if (TargetASC)
+		{
+			const UIDAttributeSet_Base* TargetAttributeSet = TargetASC->GetAttributeSet<UIDAttributeSet_Base>();
+			check(TargetAttributeSet);
+
+			float MeleeSwingEvasionChance = TargetAttributeSet->GetMeleeSwingEvasionChance();
+			if (FMath::FRand() <= MeleeSwingEvasionChance)
+			{
+				TargetASC->K2_OnMeleeSwingEvade(AdjustedDamage);
+				return;
+			}
+		}
+		ACharacter* SwingingCharacter = InSwingingASC->GetOwnerCharacter();
+		AController* SwingingController = InSwingingASC->GetOwnerController();
+
+		FVector DirectionVector = SwingingCharacter->GetActorLocation() - HitActor->GetActorLocation();
+		DirectionVector.Normalize();
+
+		if (TargetASC)
+		{
+			if (TargetASC->ReceiveDamage(AdjustedDamage, UIDDamageType_Melee::StaticClass(), SwingingController, SwingingCharacter))
+			{
+				const bool bRiposting = InSwingingASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Riposting);
+				if (bRiposting && InMeleeData.BlockData.RiposteTargetEffect)
+				{
+					TargetASC->TryApplyGameplayEffectByClass(InMeleeData.BlockData.RiposteTargetEffect);
+				}
+				if (!bRiposting || InMeleeData.bApplySwingTargetEffectOnRiposte)
+				{
+					TargetASC->TryApplyGameplayEffectByClass(InMeleeData.SwingTargetEffect);
 				}
 			}
 		}
-		const UIDAttributeSet_Character* AttributeSet = InSwingingASC->GetAttributeSet<UIDAttributeSet_Character>();
-
-		check(AttributeSet);
-
-		float FinalDamage = InMeleeData.SwingDamage * AttributeSet->GetMeleeDamageMul();
-
-		ACharacter* SwingingCharacter = InSwingingASC->GetOwnerCharacter();
-
-		FVector DirectionVector = SwingingCharacter->GetActorLocation() - HitActor->GetActorLocation();
-
-		DirectionVector.Normalize();
-
-		ApplyPointDamage(SwingingCharacter, HitActor, FinalDamage, DirectionVector, InHitResult, SwingingCharacter->GetController(), UIDDamageType_Melee::StaticClass());
-
+		else
+		{
+			ApplyPointDamage(SwingingCharacter, HitActor, AdjustedDamage, DirectionVector, InHitResult, SwingingController, UIDDamageType_Melee::StaticClass());
+		}
 		TryApplyHitImpulse(InHitResult, InMeleeData.SwingImpactImpulseScale);
 	}
 }
 
-void UGameplayFunctionLibrary::TryApplyShove(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData)
+void UGameplayFunctionLibrary::HandleShoveHit(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData)
 {
-	AActor* HitActor = InHitResult.GetActor();
-
-	if (UIDASC_Base* TargetASC = Cast<UIDASC_Base>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(HitActor)))
+	if (InShovingASC == nullptr)
 	{
-		TargetASC->ReceiveShove(InShoveData.StumbleDuration, InShoveData.StumbleEffect, InShovingASC);
+		UE_LOG(LogServer, Error, TEXT("UGameplayFunctionLibrary::HandleShoveHit() InShovingASC is nullptr!"));
+		return;
+	}
+	check(InShovingASC->IsOwnerActorAuthoritative());
+
+	AActor* HitActor = InHitResult.GetActor();
+	if (UIDASC_Base* TargetASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(HitActor))
+	{
+		const UIDAttributeSet_Base* TargetAttributeSet = TargetASC->GetAttributeSet<UIDAttributeSet_Base>();
+		check(TargetAttributeSet);
+
+		float ShoveEvasionChance = TargetAttributeSet->GetShoveEvasionChance();
+		if (FMath::FRand() <= ShoveEvasionChance)
+		{
+			TargetASC->K2_OnShoveEvade();
+			return;
+		}
+		const bool bBlocked = TargetASC->ReceiveShove(InShoveData, InShovingASC);
 	}
 	TryApplyHitImpulse(InHitResult, InShoveData.ImpactImpulseScale);
 }
@@ -518,7 +559,7 @@ void UGameplayFunctionLibrary::CreateWorldFX(const UObject* InWorldContextObject
 	}
 	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
 	{
-		IDGameState->MulticastCreateWorldFX(InLocation, InNiagaraFX);
+		IDGameState->NetMulticast_CreateWorldFX(InLocation, InNiagaraFX);
 	}
 }
 
@@ -563,12 +604,14 @@ void UGameplayFunctionLibrary::CreateFlashImpactOnly(const UObject* InWorldConte
 //~ Begin Damage
 float UGameplayFunctionLibrary::ApplyPointDamage(AActor* InSourceActor, AActor* InTargetActor, float InDamage, const FVector& InHitFromDirection, const FHitResult& InHitResult, AController* InInstigator, const TSubclassOf<UDamageType>& InDamageTypeClass)
 {
-	AIDGameState* IDGameState = InSourceActor->GetWorld()->GetGameState<AIDGameState>();
-
+	if (InTargetActor == nullptr)
+	{
+		return 0.0f;
+	}
+	AIDGameState* IDGameState = InTargetActor->GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState);
 
 	TScriptInterface<ITeamInterface> SourceTeamInterface = InSourceActor;
-
 	TScriptInterface<ITeamInterface> TargetTeamInterface = InTargetActor;
 
 	InDamage *= IDGameState->K2_GetTeamDamageMultiplier(
@@ -589,7 +632,6 @@ float UGameplayFunctionLibrary::ApplyPointDamage(AActor* InSourceActor, AActor* 
 	const TSubclassOf<UDamageType> ValidDamageTypeClass = InDamageTypeClass ? InDamageTypeClass : TSubclassOf<UDamageType>(UDamageType::StaticClass());
 
 	FPointDamageEvent PointDamageEvent = { InDamage, InHitResult, InHitFromDirection, ValidDamageTypeClass };
-
 	return InTargetActor->TakeDamage(InDamage, PointDamageEvent, InInstigator, InSourceActor);
 }
 //~ End Damage
@@ -605,10 +647,10 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWorldContextObj
 
 	if (InTargetInteractInterface->TryReceiveInteractFrom(InSourceInteractInterface, InteractDuration))
 	{
-		UWorld* World = InWorldContextObject->GetWorld();
-		check(World);
+		AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(InWorldContextObject));
+		check(IDGameState);
 
-		float TimeSeconds = World->GetTimeSeconds();
+		float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
 
 		InSourceInteractInterface->SetInteractData({Cast<AActor>(InSourceInteractInterface.GetObject()), Cast<AActor>(InTargetInteractInterface.GetObject()), TimeSeconds, TimeSeconds + InteractDuration});
 		InTargetInteractInterface->SetInteractData(InSourceInteractInterface->GetInteractData());
@@ -624,26 +666,18 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWorldContextOb
 	{
 		return false;
 	}
-	const FInteractData& InteractData = InSourceInteractInterface->GetInteractData();
-
-	UWorld* World = InWorldContextObject->GetWorld();
-
-	check(World);
-
-	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
-
+	AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(InWorldContextObject));
 	check(IDGameState);
 
-	float TimeSeconds = World->GetTimeSeconds();
-
+	float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
 	const float InteractDistance = IDGameState->K2_GetInteractMaxDistance();
 
+	const FInteractData& InteractData = InSourceInteractInterface->GetInteractData();
 	const bool bForceCancel = bWasCancelled || InteractData.SourceActor->GetDistanceTo(InteractData.TargetActor) > InteractDistance;
 
 	if (InteractData.TargetActor && (bForceCancel || TimeSeconds >= InteractData.FinishTime))
 	{
 		TScriptInterface<IInteractInterface> TargetInteractInterface = InteractData.TargetActor;
-
 		const bool bFinished = TargetInteractInterface->TryFinishReceiveInteract(bForceCancel);
 
 		if (bFinished)
@@ -933,54 +967,39 @@ void UGameplayFunctionLibrary::TryApplyHitImpulse(const FHitResult& InHitResult,
 //~ End Physics
 
 //~ Begin Preview
-void UGameplayFunctionLibrary::GetPreviewActorTransform(AIDPreview* InPreviewActor, AController* InOwnerController, float InMaxEmplaceDistance, float InValidFloorZ, ETraceTypeQuery InTraceTypeQuery, FTransform& OutTransform, bool& OutCanBePlaced)
+void UGameplayFunctionLibrary::GetPreviewActorTransform(AIDPreview* InPreviewActor, APawn* InOwnerPawn, float InMaxEmplaceDistance, float InValidFloorZ, ETraceTypeQuery InTraceTypeQuery, FTransform& OutTransform, bool& OutCanBePlaced)
 {
-	APawn* PawnOwner = InOwnerController->GetPawn();
-
-	check(PawnOwner);
-
-	const FRotator& TraceRotation = PawnOwner->GetControlRotation();
-
-	const FVector& TraceStart = PawnOwner->GetPawnViewLocation();
-
+	const FRotator& TraceRotation = InOwnerPawn->GetBaseAimRotation();
+	const FVector& TraceStart = InOwnerPawn->GetPawnViewLocation();
 	const FVector& TraceEnd = TraceStart + (TraceRotation.Vector() * InMaxEmplaceDistance);
 
 	EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::None;
-
 	FHitResult TraceHitResult;
 
-	const bool bBlockingHit = UKismetSystemLibrary::SphereTraceSingle(PawnOwner, TraceStart, TraceEnd, 32.0f, InTraceTypeQuery, false, { InPreviewActor, PawnOwner }, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Yellow, FLinearColor::Green, 1.0f);
-
-	FQuat OutQuat = FQuat(FRotator(0.0f, InPreviewActor->UseControllerYaw() ? TraceRotation.Yaw : 0.0f, 0.0f) + InPreviewActor->GetPreviewRotationOffset());
+	const bool bBlockingHit = UKismetSystemLibrary::SphereTraceSingle(InOwnerPawn, TraceStart, TraceEnd, 32.0f, InTraceTypeQuery, false, { InPreviewActor, InOwnerPawn }, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Yellow, FLinearColor::Green, 1.0f);
+	FQuat OutQuat = FQuat(FRotator(0.0f, InPreviewActor->IsUsingControllerYaw() ? TraceRotation.Yaw : 0.0f, 0.0f) + InPreviewActor->GetPreviewRotationOffset());
 
 	FVector OutLocation = TraceEnd;
-
 	bool bPreviewOverlap = false;
 
 	if (bBlockingHit)
 	{
 		//const bool bNormalX = FVector::DotProduct(TraceHitResult.ImpactNormal, FVector::ForwardVector) > 0.5f;
-
 		//const FVector& RotatedNormal = (bNormalX ? FRotator(-90.0f, 0.0f, 0.0f) : FRotator(0.0f, 0.0f, 90.0f)).RotateVector(TraceHitResult.ImpactNormal);
 	
 		const FQuat& NormalQuat = TraceHitResult.ImpactNormal.ToOrientationQuat();
-
 		const FQuat& RotatedNormalQuat = NormalQuat * FQuat(FRotator(-90.0f, 0.0f, 0.0f));
 
 		OutQuat = RotatedNormalQuat * OutQuat;
-
 		OutLocation = TraceHitResult.ImpactPoint + TraceHitResult.ImpactNormal;
 
 		//DrawDebugLine(InPreviewActor->GetWorld(), OutLocation, OutLocation + RotatedNormalQuat.Vector() * 50.0f, FColor::Green, false, 15.0f);
 
 		TSet<UPrimitiveComponent*> OverlappingComponentSet;
-
 		InPreviewActor->GetBoundsComponent()->GetOverlappingComponents(OverlappingComponentSet);
-
 		bPreviewOverlap = !OverlappingComponentSet.IsEmpty();
 	}
 	OutTransform = FTransform(OutQuat, OutLocation);
-
 	OutCanBePlaced = bBlockingHit && !bPreviewOverlap && FVector::DotProduct(TraceHitResult.ImpactNormal, FVector::UpVector) > InValidFloorZ;
 }
 //~ End Preview

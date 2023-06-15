@@ -22,6 +22,8 @@ AIDGameState::AIDGameState()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
+	ServerWorldTimeSecondsUpdateFrequency = 10.0f;
+
 	ShootImpactDecalLifeSpan = 30.0f;
 
 	//PhysicsImpactLightThreshold = 200.0f;
@@ -597,19 +599,30 @@ void AIDGameState::OnRep_TeamDataArray()
 }
 //~ End Teams
 
-//~ Begin Flashlight
-bool AIDGameState::K2_CanCharacterActivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
+//~ Begin Damage
+float AIDGameState::K2_GetTeamDamageMultiplier_Implementation(const FTeamIdentity& InSourceTeamIdentity, const FTeamIdentity& InTargetTeamIdentity) const
 {
-	return true;
+	return InSourceTeamIdentity.TeamName == InTargetTeamIdentity.TeamName ? FriendlyFireDamageMultiplier : 1.0f;
 }
 
-bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
+float AIDGameState::K2_GetBoneDamageMultiplier_Implementation(const FName& InTargetBoneName) const
 {
-	return true;
+	if (HighDamageBoneSet.Contains(InTargetBoneName))
+	{
+		return HighDamageBoneMultiplier;
+	}
+	else if (LowDamageBoneSet.Contains(InTargetBoneName))
+	{
+		return LowDamageBoneMultiplier;
+	}
+	return 1.0f;
 }
-//~ End Flashlight
 
-//~ Begin Events
+float AIDGameState::K2_AdjustFallDamage_Implementation(AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const
+{
+	return InDamage;
+}
+
 void AIDGameState::OnCharacterReceivedDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage)
 {
 	check(HasAuthority() && InTargetCharacter);
@@ -650,171 +663,53 @@ void AIDGameState::OnCharacterBlockedDamage(AIDCharacter_Base* InTargetCharacter
 		TargetPlayerState->AddStatValue(FName(TEXT("BlockedDamage")), InBlockedDamage);
 	}
 }
+//~ End Damage
 
-void AIDGameState::OnCharacterDie(AController* InDiedController, AIDCharacter_Base* InDiedCharacter, APawn* InInstigatorPawn)
+//~ Begin Death
+void AIDGameState::OnPawnDied(APawn* InPawn)
 {
 	check(HasAuthority());
-	
-	check(InDiedController && InDiedCharacter);
 
-	if (AIDPlayerState* DiedPlayerState = Cast<AIDPlayerState>(InDiedController->PlayerState))
+	if (InPawn == nullptr)
+	{
+		return;
+	}
+	AController* DiedController = InPawn->GetController();
+	AController* InstigatorController = InPawn->LastHitBy;
+
+	AIDPlayerState* DiedPlayerState = DiedController ? Cast<AIDPlayerState>(DiedController->PlayerState) : nullptr;
+	AIDPlayerState* InstigatorPlayerState = InstigatorController ? Cast<AIDPlayerState>(InstigatorController->PlayerState) : nullptr;
+
+	if (DiedPlayerState)
 	{
 		DiedPlayerState->AddStatValue(FName(TEXT("Deaths")), 1.0f);
 	}
-	if (InInstigatorPawn)
+	if (InstigatorPlayerState)
 	{
-		if (AIDPlayerState* InstigatorPlayerState = Cast<AIDPlayerState>(InInstigatorPawn->GetPlayerState()))
+		FText DiedPawnDisplayName = FText::FromString(TEXT("Unknown"));
+
+		if (UIDASC_Base* DiedBaseASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(InPawn))
 		{
-			TScriptInterface<ITeamInterface> DiedTeamInterface = InDiedCharacter;
-
-			const FString& KillType = DiedTeamInterface && DiedTeamInterface->GetTeamIdentity().TeamName == InstigatorPlayerState->GetTeamIdentity().TeamName
-					? TEXT("Teamkills")
-					: TEXT("Frags");
-
-			InstigatorPlayerState->AddStatValue(FName(InDiedCharacter->GetCharacterType().ToString() + KillType), 1.0f);
+			DiedPawnDisplayName = DiedBaseASC->GetOwnerDisplayName();
 		}
+		TScriptInterface<ITeamInterface> DiedTeamInterface = InPawn;
+
+		const FText& KillType = DiedTeamInterface && DiedTeamInterface->GetTeamIdentity().TeamName == InstigatorPlayerState->GetTeamIdentity().TeamName
+			? FText::FromString(TEXT("Teamkills"))
+			: FText::FromString(TEXT("Frags"));
+
+		InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *DiedPawnDisplayName.ToString(), *KillType.ToString())), 1.0f);
 	}
-	MulticastShowCharacterDieMessage(InDiedController, InInstigatorPawn ? InInstigatorPawn->GetController() : nullptr);
+	NetMulticast_ShowPawnDiedMessage(InPawn->GetClass(), DiedPlayerState, InstigatorPlayerState);
 }
 
-void AIDGameState::MulticastShowCharacterDieMessage_Implementation(AController* InDiedController, AController* InInstigatorController)
+void AIDGameState::NetMulticast_ShowPawnDiedMessage_Implementation(TSubclassOf<APawn> InDiedPawnClass, AIDPlayerState* InDiedPlayerState, AIDPlayerState* InInstigatorPlayerState)
 {
 	check(!IsNetMode(ENetMode::NM_DedicatedServer));
 
 
 }
-
-void AIDGameState::MulticastCreateWorldFX_Implementation(const FVector& InLocation, UNiagaraSystem* InExplosionFX)
-{
-	check(!IsNetMode(ENetMode::NM_DedicatedServer));
-
-	UNiagaraComponent* ExplosionFXComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, InExplosionFX, InLocation, FRotator::ZeroRotator);
-}
-
-void AIDGameState::CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
-{
-	check(HasAuthority());
-
-	const float RadiusSquared = InRadius * InRadius;
-
-	TArray<AActor*> AffectedActorArray;
-	UKismetSystemLibrary::SphereOverlapActors(this, InLocation, InRadius, InAffectedObjectTypeSet.Array(), nullptr, InActorsToIgnoreSet.Array(), AffectedActorArray);
-
-	for (AActor* SampleAffectedActor : AffectedActorArray)
-	{
-		if (!SampleAffectedActor->CanBeDamaged())
-		{
-			continue;
-		}
-		const float DistanceSquared = (SampleAffectedActor->GetActorLocation() - InLocation).SizeSquared();
-		const float DamageFalloff = 1.0f - DistanceSquared / RadiusSquared;
-		const float FinalDamage = InMaxDamage * DamageFalloff;
-		const float FinalDuration = InStumbleEffectMaxDuration * DamageFalloff;
-
-		UGameplayStatics::ApplyDamage(SampleAffectedActor, FinalDamage, InEventInstigator, InDamageCauser, UDamageType::StaticClass());
-
-		if (FinalDuration > 0.01f)
-		{
-			if (UIDASC_Base* AffectedBaseASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(SampleAffectedActor))
-			{
-				if (InStumbleEffectClass)
-				{
-					AffectedBaseASC->TryApplyGameplayEffectByClass(InStumbleEffectClass, FinalDuration);
-				}
-			}
-		}
-	}
-}
-
-void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration)
-{
-	check(HasAuthority());
-
-	const float RadiusSquared = InRadius * InRadius;
-
-	TArray<AActor*> AffectedActorArray;
-
-	UKismetSystemLibrary::SphereOverlapActors(this, InLocation, InRadius, TArray<TEnumAsByte<EObjectTypeQuery>>(), ACharacter::StaticClass(), {}, AffectedActorArray);
-
-	for (AActor* SampleAffectedActor : AffectedActorArray)
-	{
-		if (AIDCharacter_Base* SampleAffectedCharacter = Cast<AIDCharacter_Base>(SampleAffectedActor))
-		{
-			const float DistanceSquared = (SampleAffectedActor->GetActorLocation() - InLocation).SizeSquared();
-
-			const float DurationFalloff = 1.0f - DistanceSquared / RadiusSquared;
-
-			const float FinalDuration = InFlashMaxDuration * DurationFalloff;
-
-			SampleAffectedCharacter->ApplyFlash(FinalDuration);
-		}
-	}
-}
-//~ End Events
-
-//~ Begin Footsteps
-void AIDGameState::OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName)
-{
-	bool bTryPlayDefaultStepSound = false;
-
-	K2_OnCharacterStep(InCharacter, InSocketName, bTryPlayDefaultStepSound);
-
-	if (bTryPlayDefaultStepSound)
-	{
-		UCharacterMovementComponent* CharacterMovementComponent = InCharacter->GetCharacterMovement();
-
-		TryPlayDefaultCharacterStepSound(InCharacter, InSocketName, FMath::Min(CharacterMovementComponent->Velocity.Size() / 800.0f, 1.0f));
-	}
-
-}
-
-void AIDGameState::K2_OnCharacterStep_Implementation(AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound)
-{
-	bTryPlayDefaultStepSound = true;
-}
-
-void AIDGameState::TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharacter, const FName& InSocketName, float InStepStrength)
-{
-	UWorld* World = GetWorld();
-
-	check(World);
-
-	USkeletalMeshComponent* CharacterMesh = InCharacter->GetThirdPersonMesh();
-
-	FVector StepLocation = CharacterMesh->GetSocketLocation(InSocketName);
-
-	FRotator StepRotation = CharacterMesh->GetSocketRotation(InSocketName);
-
-	UCapsuleComponent* CharacterCapsuleComponent = InCharacter->GetCapsuleComponent();
-
-	StepLocation.Z = CharacterCapsuleComponent->GetComponentLocation().Z - CharacterCapsuleComponent->GetScaledCapsuleHalfHeight();
-
-	const FName& CharacterCollisionProfileName = CharacterCapsuleComponent->GetCollisionProfileName();
-
-	FHitResult TraceHitResult;
-
-	if (UKismetSystemLibrary::LineTraceSingleByProfile(this, StepLocation + FVector(0.0f, 0.0f, 16.0f), StepLocation - FVector(0.0f, 0.0f, 16.0f), CharacterCollisionProfileName, false, TArray<AActor*>(), EDrawDebugTrace::None, TraceHitResult, true))
-	{
-		EPhysicalSurface StepSurface = UGameplayStatics::GetSurfaceType(TraceHitResult);
-
-		if (USoundBase* StepSound = K2_GetSurfaceStepSound(StepSurface))
-		{
-			//UGameplayStatics::PlaySoundAtLocation(this, StepSound, StepLocation, InCharacter->GetActorRotation(), InVolumeMultiplier);
-
-			if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
-			{
-				//float StepVolume = FMath::Max(InStepStrength * 0.5f, 0.1f);
-
-				//UE_LOG(LogServer, Log, TEXT("StepVolume %f"), StepVolume);
-
-				TArray<FAudioParameter> ParameterArray = { {"Strength", InStepStrength} };
-
-				AudioDevice->PlaySoundAtLocation(StepSound, World, 1.0f, 1.0f, 0.0f, StepLocation, StepRotation, nullptr, nullptr, &ParameterArray, nullptr);
-			}
-		}
-	}
-}
-//~ End Footsteps
+//~ End Death
 
 //~ Begin Impact
 void AIDGameState::Local_CreateBulletTracerFX(const FFirearmData& InFirearmData, const FVector& InStart, const FVector& InEnd)
@@ -918,28 +813,151 @@ void AIDGameState::Local_CreatePhysicsImpactFX(const FVector& InImpactLocation, 
 }
 //~ End Impact
 
-//~ Begin Damage
-float AIDGameState::K2_GetTeamDamageMultiplier_Implementation(const FTeamIdentity& InSourceTeamIdentity, const FTeamIdentity& InTargetTeamIdentity) const
+//~ Begin Flashlight
+bool AIDGameState::K2_CanCharacterActivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
 {
-	return InSourceTeamIdentity.TeamName == InTargetTeamIdentity.TeamName ? FriendlyFireDamageMultiplier : 1.0f;
+	return true;
 }
 
-float AIDGameState::K2_GetBoneDamageMultiplier_Implementation(const FName& InTargetBoneName) const
+bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
 {
-	if (HighDamageBoneSet.Contains(InTargetBoneName))
-	{
-		return HighDamageBoneMultiplier;
-	}
-	else if (LowDamageBoneSet.Contains(InTargetBoneName))
-	{
-		return LowDamageBoneMultiplier;
-	}
-	return 1.0f;
+	return true;
 }
-//~ End Damage
+//~ End Flashlight
+
+//~ Begin FX
+void AIDGameState::NetMulticast_CreateWorldFX_Implementation(const FVector& InLocation, UNiagaraSystem* InNiagaraFX)
+{
+	check(!IsNetMode(ENetMode::NM_DedicatedServer));
+
+	UNiagaraComponent* NiagaraFXComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, InNiagaraFX, InLocation, FRotator::ZeroRotator);
+}
+//~ End FX
+
+//~ Begin Explosion
+void AIDGameState::CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
+{
+	check(HasAuthority());
+
+	const float RadiusSquared = InRadius * InRadius;
+
+	TArray<AActor*> AffectedActorArray;
+	UKismetSystemLibrary::SphereOverlapActors(this, InLocation, InRadius, InAffectedObjectTypeSet.Array(), nullptr, InActorsToIgnoreSet.Array(), AffectedActorArray);
+
+	for (AActor* SampleAffectedActor : AffectedActorArray)
+	{
+		if (!SampleAffectedActor->CanBeDamaged())
+		{
+			continue;
+		}
+		const float DistanceSquared = (SampleAffectedActor->GetActorLocation() - InLocation).SizeSquared();
+		const float DamageFalloff = 1.0f - DistanceSquared / RadiusSquared;
+		const float FinalDamage = InMaxDamage * DamageFalloff;
+		const float FinalDuration = InStumbleEffectMaxDuration * DamageFalloff;
+
+		UGameplayStatics::ApplyDamage(SampleAffectedActor, FinalDamage, InEventInstigator, InDamageCauser, UDamageType::StaticClass());
+
+		if (FinalDuration > 0.01f)
+		{
+			if (UIDASC_Base* AffectedBaseASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(SampleAffectedActor))
+			{
+				if (InStumbleEffectClass)
+				{
+					AffectedBaseASC->TryApplyGameplayEffectByClass(InStumbleEffectClass, FinalDuration);
+				}
+			}
+		}
+	}
+}
+//~ End Explosion
+
+//~ Begin Flash
+void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration)
+{
+	check(HasAuthority());
+
+	const float RadiusSquared = InRadius * InRadius;
+
+	TArray<AActor*> AffectedActorArray;
+
+	UKismetSystemLibrary::SphereOverlapActors(this, InLocation, InRadius, TArray<TEnumAsByte<EObjectTypeQuery>>(), ACharacter::StaticClass(), {}, AffectedActorArray);
+
+	for (AActor* SampleAffectedActor : AffectedActorArray)
+	{
+		if (AIDCharacter_Base* SampleAffectedCharacter = Cast<AIDCharacter_Base>(SampleAffectedActor))
+		{
+			const float DistanceSquared = (SampleAffectedActor->GetActorLocation() - InLocation).SizeSquared();
+
+			const float DurationFalloff = 1.0f - DistanceSquared / RadiusSquared;
+
+			const float FinalDuration = InFlashMaxDuration * DurationFalloff;
+
+			SampleAffectedCharacter->ApplyFlash(FinalDuration);
+		}
+	}
+}
+//~ End Flash
+
+//~ Begin Footsteps
+void AIDGameState::OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName)
+{
+	bool bTryPlayDefaultStepSound = false;
+
+	K2_OnCharacterStep(InCharacter, InSocketName, bTryPlayDefaultStepSound);
+
+	if (bTryPlayDefaultStepSound)
+	{
+		UCharacterMovementComponent* CharacterMovementComponent = InCharacter->GetCharacterMovement();
+
+		TryPlayDefaultCharacterStepSound(InCharacter, InSocketName, FMath::Min(CharacterMovementComponent->Velocity.Size() / 800.0f, 1.0f));
+	}
+
+}
+
+void AIDGameState::K2_OnCharacterStep_Implementation(AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound)
+{
+	bTryPlayDefaultStepSound = true;
+}
+
+void AIDGameState::TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharacter, const FName& InSocketName, float InStepStrength)
+{
+	UWorld* World = GetWorld();
+	check(World);
+
+	USkeletalMeshComponent* CharacterMesh = InCharacter->GetThirdPersonMesh();
+	FVector StepLocation = CharacterMesh->GetSocketLocation(InSocketName);
+	FRotator StepRotation = CharacterMesh->GetSocketRotation(InSocketName);
+
+	UCapsuleComponent* CharacterCapsuleComponent = InCharacter->GetCapsuleComponent();
+	StepLocation.Z = CharacterCapsuleComponent->GetComponentLocation().Z - CharacterCapsuleComponent->GetScaledCapsuleHalfHeight();
+
+	const FName& CharacterCollisionProfileName = CharacterCapsuleComponent->GetCollisionProfileName();
+
+	FHitResult TraceHitResult;
+	if (UKismetSystemLibrary::LineTraceSingleByProfile(this, StepLocation + FVector(0.0f, 0.0f, 16.0f), StepLocation - FVector(0.0f, 0.0f, 16.0f), CharacterCollisionProfileName, false, TArray<AActor*>(), EDrawDebugTrace::None, TraceHitResult, true))
+	{
+		EPhysicalSurface StepSurface = UGameplayStatics::GetSurfaceType(TraceHitResult);
+
+		if (USoundBase* StepSound = K2_GetSurfaceStepSound(StepSurface))
+		{
+			//UGameplayStatics::PlaySoundAtLocation(this, StepSound, StepLocation, InCharacter->GetActorRotation(), InVolumeMultiplier);
+
+			if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
+			{
+				//float StepVolume = FMath::Max(InStepStrength * 0.5f, 0.1f);
+
+				//UE_LOG(LogServer, Log, TEXT("StepVolume %f"), StepVolume);
+
+				TArray<FAudioParameter> ParameterArray = { {"Strength", InStepStrength} };
+				AudioDevice->PlaySoundAtLocation(StepSound, World, 1.0f, 1.0f, 0.0f, StepLocation, StepRotation, nullptr, nullptr, &ParameterArray, nullptr);
+			}
+		}
+	}
+}
+//~ End Footsteps
 
 //~ Begin Interact
-bool AIDGameState::K2_CanCharacterPickupItem_Implementation(AIDCharacter_Base* InCharacter, AIDItem* InItem) const
+bool AIDGameState::K2_CanCharacterPickUpItem_Implementation(AIDCharacter_Base* InCharacter, AIDItem* InItem) const
 {
 	return true;
 }
@@ -967,19 +985,22 @@ void AIDGameState::SetCurrentPhase(const FName& InNewPhase)
 {
 	check(HasAuthority());
 
+	FName OldPhase = CurrentPhase;
 	CurrentPhase = InNewPhase;
 
-	OnRep_CurrentPhase();
+	K2_OnPhaseChanged(OldPhase, CurrentPhase);
+	OnPhaseChangedDelegate.Broadcast(OldPhase, CurrentPhase);
 }
 
-void AIDGameState::OnRep_CurrentPhase()
+void AIDGameState::OnRep_CurrentPhase(const FName& InOldPhase)
 {
-	OnPhaseChangedDelegate.Broadcast(CurrentPhase);
+	K2_OnPhaseChanged(InOldPhase, CurrentPhase);
+	OnPhaseChangedDelegate.Broadcast(InOldPhase, CurrentPhase);
 }
 //~ End Phases
 
-//~ Begin UI
-//~ End UI
+//~ Begin Widgets
+//~ End Widgets
 
 //~ Begin PopUp
 void AIDGameState::OnRep_PopUpInfo()
@@ -1003,7 +1024,7 @@ float AIDGameState::K2_GetInteractMaxDistance_Implementation() const
 //~ End Interact
 
 //~ Begin Mapping
-bool AIDGameState::K2_CanCharacterUseButton_Implementation(AIDCharacter_Base* InCharacter, AMeshButton* InButton) const
+bool AIDGameState::K2_CanCharacterPressButton_Implementation(AIDCharacter_Base* InCharacter, AMeshButton* InButton) const
 {
 	return true;
 }

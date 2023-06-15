@@ -2,8 +2,12 @@
 
 #include "Gameplay/IDBuilding.h"
 
-#include "Gameplay/GameplayFunctionLibrary.h"
 #include "AI/IDAIController_Building.h"
+
+#include "Framework/IDGameState.h"
+
+#include "Gameplay/GameplayFunctionLibrary.h"
+
 #include "GAS/IDASC_Building.h"
 #include "GAS/IDAttributeSet_Building.h"
 
@@ -14,6 +18,7 @@ AIDBuilding::AIDBuilding()
 	PrimaryActorTick.bCanEverTick = true;
 
 	AIControllerClass = AIDAIController_Building::StaticClass();
+	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
 
@@ -42,7 +47,30 @@ AIDBuilding::AIDBuilding()
 	BuildingASC = CreateDefaultSubobject<UIDASC_Building>(TEXT("BuildingASC"));
 	BuildingASC->SetIsReplicated(true);
 	BuildingASC->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
+
+	DefaultTeamIdentity = FTeamIdentity(FDefaultTeams::Neutrals);
+
+	BuildingDisplayName = FText::GetEmpty();
 }
+
+//~ Begin Editor
+#if WITH_EDITOR
+void AIDBuilding::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, DefaultTeamIdentity))
+		{
+			DefaultTeamIdentity.UniqueSlotIndex = INDEX_NONE;
+		}
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
 
 //~ Begin Replication
 void AIDBuilding::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
@@ -54,10 +82,27 @@ void AIDBuilding::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
 //~ End Replication
 
 //~ Begin Initialize
+void AIDBuilding::PostInitializeComponents() // AActor
+{
+	Super::PostInitializeComponents();
+
+	if (!GetWorld() || !GetWorld()->IsGameWorld())
+	{
+		return;
+	}
+}
+
 void AIDBuilding::BeginPlay() // AActor
 {
 	Super::BeginPlay();
-	
+
+	BuildingASC->InitAbilityActorInfo(GetOwner() ? GetOwner() : this, this);
+}
+
+void AIDBuilding::Destroyed() // AActor
+{
+	Super::Destroyed();
+
 	
 }
 //~ End Initialize
@@ -75,16 +120,14 @@ void AIDBuilding::Tick(float InDeltaTime) // AActor
 void AIDBuilding::PossessedBy(AController* InController) // APawn
 {
 	Super::PossessedBy(InController);
+	check(InController == Controller);
 
-	AIDAIController* NewController = Cast<AIDAIController>(InController);
+	BuildingASC->InitAbilityActorInfo(GetOwner() ? GetOwner() : this, this);
 
-	check(NewController && ControllerBehaviorTree);
-
-	if (ControllerBehaviorTree)
+	if (AAIController* AIController = Cast<AAIController>(InController))
 	{
-		NewController->RunBehaviorTree(ControllerBehaviorTree);
+		AIController->RunBehaviorTree(GetDefaultBehaviorTree());
 	}
-	BuildingASC->InitAbilityActorInfo(NewController, this);
 }
 //~ End Controller
 
@@ -93,17 +136,57 @@ UAbilitySystemComponent* AIDBuilding::GetAbilitySystemComponent() const // IAbil
 {
 	return BuildingASC;
 }
+//~ End AbilitySystem
 
+//~ Begin Health
 float AIDBuilding::TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) // AActor
 {
 	check(HasAuthority());
 
 	float AdjustedDamage = Super::TakeDamage(InDamageAmount, InDamageEvent, InEventInstigator, InDamageCauser);
-	BuildingASC->ReceiveDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
+	AdjustedDamage = BuildingASC->ReceiveDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
 
 	return AdjustedDamage;
 }
-//~ End AbilitySystem
+
+void AIDBuilding::OnHealthChanged(float InHealth)
+{
+	if (HasAuthority())
+	{
+		if (InHealth == 0.0f)
+		{
+			OnZeroHealth();
+		}
+	}
+}
+
+void AIDBuilding::OnMaxHealthChanged(float InMaxHealth)
+{
+	
+}
+
+void AIDBuilding::OnZeroHealth()
+{
+	HandleDeath();
+}
+//~ End Health
+
+//~ Begin Death
+void AIDBuilding::HandleDeath()
+{
+	check(HasAuthority());
+
+	BuildingASC->DestroyActiveState();
+
+	if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
+	{
+		IDGameState->OnPawnDied(this);
+	}
+	BuildingASC->OnDiedDelegate.Broadcast();
+
+	Destroy(true);
+}
+//~ End Death
 
 //~ Begin Animation
 UIDAnimInstance_Building* AIDBuilding::GetBuildingAnimInstance() const
@@ -115,13 +198,13 @@ UIDAnimInstance_Building* AIDBuilding::GetBuildingAnimInstance() const
 //~ Begin Team
 const FTeamIdentity& AIDBuilding::GetTeamIdentity() const // ITeamInterface
 {
-	if (TScriptInterface<ITeamInterface> OwnerTeamInterface = GetInstigator())
+	if (this != GetInstigator())
 	{
-		return OwnerTeamInterface->GetTeamIdentity();
+		if (TScriptInterface<ITeamInterface> InstigatorTeamInterface = GetInstigator())
+		{
+			return InstigatorTeamInterface->GetTeamIdentity();
+		}
 	}
-	else
-	{
-		return FDefaultTeamIdentity::None;
-	}
+	return GetDefaultTeamIdentity();
 }
 //~ End Team

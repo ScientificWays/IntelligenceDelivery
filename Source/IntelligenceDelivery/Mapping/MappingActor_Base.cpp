@@ -56,7 +56,8 @@ AMappingActor_Base::AMappingActor_Base(const FObjectInitializer& InObjectInitial
 	bNetLoadOnClient = false;
 	bReplicates = false;
 	SetReplicatingMovement(false);
-	//NetUpdateFrequency = 1.0f;
+	NetUpdateFrequency = 10.0f;
+	MinNetUpdateFrequency = 10.0f;
 
 	SetHidden(true);
 	SetCanBeDamaged(false);

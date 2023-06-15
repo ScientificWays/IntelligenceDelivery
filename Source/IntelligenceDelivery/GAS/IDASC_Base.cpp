@@ -22,6 +22,8 @@ UIDASC_Base::UIDASC_Base()
 	AttributeSetClass = UIDAttributeSet_Base::StaticClass();
 
 	StaticFirearmData = FDefaultFirearmData::None;
+
+	
 }
 
 //~ Begin Replication
@@ -29,7 +31,7 @@ void UIDASC_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(ThisClass, PreviewActor);
+	DOREPLIFETIME_CONDITION(ThisClass, PreviewActor, ELifetimeCondition::COND_AutonomousOnly);
 }
 //~ End Replication
 
@@ -94,8 +96,10 @@ void UIDASC_Base::BeginPlay() // UActorComponent
 	IDGameState = GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState);
 
-	if (GetOwnerRole() == ENetRole::ROLE_Authority)
+	if (IsOwnerActorAuthoritative())
 	{
+		ApplySpawnEffect();
+		
 		InitializeStaticAbilities();
 	}
 }
@@ -115,11 +119,18 @@ void UIDASC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActor
 
 //~ Begin Team
 //~ End Team
-	
+
+//~ Begin Info
+const FText& UIDASC_Base::GetOwnerDisplayName() const
+{
+	return FText::GetEmpty();
+}
+//~ End Info
+
 //~ Begin GameplayCue
 void UIDASC_Base::ExecuteIDGameplayCue(const FGameplayTag InGameplayCueTag, const FGameplayCueParameters& InGameplayCueParameters)
 {
-	if (GetOwnerRole() == ENetRole::ROLE_Authority)
+	if (IsOwnerActorAuthoritative())
 	{
 		NetMulticast_ExecuteIDGameplayCue(InGameplayCueTag, InGameplayCueParameters);
 	}
@@ -136,23 +147,67 @@ void UIDASC_Base::NetMulticast_ExecuteIDGameplayCue_Implementation(const FGamepl
 //~ End GameplayCue
 
 //~ Begin Attributes
+bool UIDASC_Base::IsFullHealth() const
+{
+	return CachedHealth == CachedMaxHealth;
+}
+
+void UIDASC_Base::AddHealth(float InHealth)
+{
+	if (IDGameState == nullptr)
+	{
+		return;
+	}
+	if (TSubclassOf<UGameplayEffect> AddHealthEffectClass = IDGameState->GetClassData().AddHealthEffectClass)
+	{
+		FGameplayEffectSpecHandle AddHealthEffectHandle = MakeOutgoingSpec(AddHealthEffectClass, 1.0f, MakeEffectContext());
+		AddHealthEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Health, InHealth);
+		ApplyGameplayEffectSpecToSelf(*AddHealthEffectHandle.Data.Get());
+	}
+	else
+	{
+		UE_LOG(LogServer, Log, TEXT("UIDASC_Base::AddHealth() AddHealthEffectClass == nullptr! Can't add health."));
+	}
+}
+
+void UIDASC_Base::SetHealth(float InHealth)
+{
+	if (IDGameState == nullptr)
+	{
+		return;
+	}
+	if (TSubclassOf<UGameplayEffect> SetHealthEffectClass = IDGameState->GetClassData().SetHealthEffectClass)
+	{
+		FGameplayEffectSpecHandle SetHealthEffectHandle = MakeOutgoingSpec(SetHealthEffectClass, 1.0f, MakeEffectContext());
+		SetHealthEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Health, InHealth);
+		ApplyGameplayEffectSpecToSelf(*SetHealthEffectHandle.Data.Get());
+	}
+	else
+	{
+		UE_LOG(LogServer, Log, TEXT("UIDASC_Base::SetHealth() SetHealthEffectClass == nullptr! Can't set health."));
+	}
+}
+
 void UIDASC_Base::OnHealthChanged(const FOnAttributeChangeData& InData)
 {
-	
+	CachedHealth = InData.NewValue;
 }
 
 void UIDASC_Base::OnMaxHealthChanged(const FOnAttributeChangeData& InData)
 {
-
+	CachedMaxHealth = InData.NewValue;
 }
 
-void UIDASC_Base::SetHealthAttribute(float InNewHealth)
+void UIDASC_Base::ApplySpawnEffect()
 {
-	// TODO: apply effect which sets health to InNewHealth instead
-	const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
-	check(AttributeSet);
-
-	SetNumericAttributeBase(AttributeSet->GetHealthAttribute(), InNewHealth);
+	if (SpawnEffectClass)
+	{
+		TryApplyGameplayEffectByClass(SpawnEffectClass);
+	}
+	else
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, FString::Printf(TEXT("%s UIDASC_Base::ApplySpawnEffect() Invalid SpawnEffectClass! Possibly OnZeroHealth() will be called."), *GetName()));
+	}
 }
 //~ End Attributes
 
@@ -178,10 +233,14 @@ void UIDASC_Base::UpdateLocalInvisibleState()
 //~ End Tags
 
 //~ Begin Damage
-void UIDASC_Base::ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
+bool UIDASC_Base::ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
 {
-	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+	check(IsOwnerActorAuthoritative());
 
+	if (IDGameState == nullptr)
+	{
+		return 0.0f;
+	}
 	const bool bBlocked = TryBlockDamage(InDamage, InDamageTypeClass, InInstigator, InSource);
 
 	if (bBlocked)
@@ -190,22 +249,29 @@ void UIDASC_Base::ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& 
 	}
 	else
 	{
-		FGameplayEffectContextHandle DamageEffectContext = MakeEffectContext();
-		DamageEffectContext.AddSourceObject(this);
-		DamageEffectContext.AddInstigator(InInstigator, InSource);
+		if (TSubclassOf<UGameplayEffect> DamageEffectClass = IDGameState->GetClassData().DamageEffectClass)
+		{
+			FGameplayEffectContextHandle DamageEffectContext = MakeEffectContext();
+			DamageEffectContext.AddSourceObject(this);
+			DamageEffectContext.AddInstigator(InInstigator, InSource);
 
-		FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(IDGameState->GetClassData().DamageEffectClass, 1.0f, DamageEffectContext);
-		DamageEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Damage, -InDamage);
-		ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
-
+			FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(DamageEffectClass, 1.0f, DamageEffectContext);
+			DamageEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Health, -InDamage);
+			ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
+		}
+		else
+		{
+			UE_LOG(LogServer, Log, TEXT("UIDASC_Base::ReceiveDamage() DamageEffectClass == nullptr! Can't apply damage."));
+		}
 		OnDamageTaken.Broadcast(InDamage, InDamageTypeClass, InInstigator, InSource);
 	}
 	PostReceiveDamage(bBlocked, InDamage, InDamageTypeClass, InInstigator, InSource);
+	return !bBlocked;
 }
 
 bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
 {
-	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+	check(IsOwnerActorAuthoritative());
 
 	if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Bullet) && InDamageTypeClass == UIDDamageType_Bullet::StaticClass())
 	{
@@ -220,31 +286,30 @@ bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<U
 //~ End Damage
 
 //~ Begin Shove
-void UIDASC_Base::ReceiveShove(float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, UIDASC_Character* InShovingASC)
+bool UIDASC_Base::ReceiveShove(const FShoveData& InShoveData, UIDASC_Character* InShovingASC)
 {
-	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+	check(IsOwnerActorAuthoritative());
 
-	const bool bBlocked = TryBlockShove(InStumbleDuration, InStumbleEffect, InShovingASC);
+	float FinalStumbleDuration = InShoveData.StumbleDuration;
+	const bool bBlocked = TryBlockShove(FinalStumbleDuration, InShoveData.StumbleEffect, InShovingASC);
 
 	if (bBlocked)
 	{
-		OnShoveBlocked.Broadcast(InStumbleDuration, InStumbleEffect, InShovingASC);
+		OnShoveBlocked.Broadcast(FinalStumbleDuration, InShoveData.StumbleEffect, InShovingASC);
 	}
 	else
 	{
-		FGameplayEffectSpecHandle StumbleEffectHandle = MakeOutgoingSpec(InStumbleEffect, 1.0f, MakeEffectContext());
-		StumbleEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Duration, InStumbleDuration);
-		ApplyGameplayEffectSpecToSelf(*StumbleEffectHandle.Data, InShovingASC->GetPredictionKeyForNewAction());
-
+		TryApplyGameplayEffectByClass(InShoveData.StumbleEffect, FinalStumbleDuration);
 		CancelAbilities(&FIDGameplayTags::Get().Ability_Cancel_StumbleReceive.GetSingleTagContainer());
 
-		OnShoveReceived.Broadcast(InStumbleDuration, InStumbleEffect, InShovingASC);
+		OnShoveReceived.Broadcast(FinalStumbleDuration, InShoveData.StumbleEffect, InShovingASC);
 	}
+	return !bBlocked;
 }
 
 bool UIDASC_Base::TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, UIDASC_Character* InShovingASC)
 {
-	check(GetOwnerRole() == ENetRole::ROLE_Authority);
+	check(IsOwnerActorAuthoritative());
 
 	if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Shove))
 	{
@@ -254,8 +319,12 @@ bool UIDASC_Base::TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<
 }
 //~ End Shove
 
-//~ Begin Animations
-//~ End Animations
+//~ Begin Animation
+void UIDASC_Base::PlayFirearmShootMontages_Local()
+{
+
+}
+//~ End Animation
 
 //~ Begin Firearm
 FVector UIDASC_Base::GetShootLocation() const
@@ -417,13 +486,17 @@ void UIDASC_Base::AbilityPostEndCooldownTick(float InDeltaTime)
 
 void UIDASC_Base::InitializeStaticAbilities()
 {
-	TryRemoveAbility(UsePrimaryAbilityHandle);
-	TryRemoveAbility(UseSecondaryAbilityHandle);
-	TryRemoveAbility(ReloadAbilityHandle);
+	check(IsOwnerActorAuthoritative());
 
-	UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, StaticAbilityPrimary);
-	UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, StaticAbilitySecondary);
-	ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, StaticAbilityReload);
+	TryRemoveAbility(Server_UsePrimaryAbilityHandle);
+	TryRemoveAbility(Server_UseSecondaryAbilityHandle);
+	TryRemoveAbility(Server_ReloadAbilityHandle);
+	TryRemoveAbility(Server_ShoveAbilityHandle);
+
+	Server_UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, StaticAbilityPrimary);
+	Server_UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, StaticAbilitySecondary);
+	Server_ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, StaticAbilityReload);
+	Server_ShoveAbilityHandle = AddInputAbility(EIDAbilityInputID::Shove, StaticAbilityShove);  
 }
 //~ End Abilities
 
@@ -443,6 +516,23 @@ FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclass
 	return ApplyGameplayEffectSpecToSelf(*EffectSpecHandle.Data);
 }
 //~ End Effects
+
+//~ Begin Evasion
+void UIDASC_Base::K2_OnTraceShootEvade_Implementation(float InEvadedDamage)
+{
+
+}
+
+void UIDASC_Base::K2_OnMeleeSwingEvade_Implementation(float InEvadedDamage)
+{
+
+}
+
+void UIDASC_Base::K2_OnShoveEvade_Implementation()
+{
+
+}
+//~ End Evasion
 
 //~ Begin Input
 bool UIDASC_Base::IsInputPressed(int32 InInputID) const
@@ -492,42 +582,36 @@ void UIDASC_Base::AbilityLocalInputReleased(int32 InInputID) // UAbilitySystemCo
 //~ End Input
 
 //~ Begin Preview
-bool UIDASC_Base::SetPreviewActor(TSubclassOf<AIDPreview> InPreviewActorClass, float InInitialYawOffset)
+bool UIDASC_Base::SpawnPreviewActor(TSubclassOf<AIDPreview> InPreviewActorClass, float InInitialYawOffset)
 {
 	check(IsOwnerActorAuthoritative());
 
 	if (InPreviewActorClass)
 	{
 		FActorSpawnParameters ActorSpawnParams;
-
-		ActorSpawnParams.Owner = GetOwnerActor();
-
+		check(OwnerPawn);
+		ActorSpawnParams.Owner = OwnerPawn;
 		ActorSpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
 		if (AIDPreview* SpawnedPreviewActor = GetWorld()->SpawnActor<AIDPreview>(InPreviewActorClass, ActorSpawnParams))
 		{
-			ResetPreviewActor();
-
+			DestroyPreviewActor();
 			PreviewActor = SpawnedPreviewActor;
-
 			PreviewActor->SetPreviewRotationOffset({ 0.0f, InInitialYawOffset, 0.0f });
-
 			return true;
 		}
 	}
 	return false;
 }
 
-bool UIDASC_Base::ResetPreviewActor()
+bool UIDASC_Base::DestroyPreviewActor()
 {
 	check(IsOwnerActorAuthoritative());
 
 	if (PreviewActor)
 	{
 		PreviewActor->Destroy();
-
 		PreviewActor = nullptr;
-
 		return true;
 	}
 	return false;

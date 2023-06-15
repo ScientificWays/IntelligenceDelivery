@@ -12,13 +12,23 @@
 UIDASC_Building::UIDASC_Building()
 {
 	AttributeSetClass = UIDAttributeSet_Building::StaticClass();
+
+	
 }
+
+//~ Begin Replication
+void UIDASC_Building::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+
+}
+//~ End Replication
 
 //~ Begin Initialize
 void UIDASC_Building::InitializeComponent() // UActorComponent
 {
 	Super::InitializeComponent();
-
 	SetLooseGameplayTagCount(FIDGameplayTags::Get().Effect_BlockAttack_Shove, 1);
 }
 //~ End Initialize
@@ -27,19 +37,30 @@ void UIDASC_Building::InitializeComponent() // UActorComponent
 const FTeamIdentity& UIDASC_Building::GetTeamIdentity() const
 {
 	check(OwnerBuilding);
-
 	return OwnerBuilding->GetTeamIdentity();
 }
 //~ End Team
 
-//~ Begin Replication
-void UIDASC_Building::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+//~ Begin Info
+const FText& UIDASC_Building::GetOwnerDisplayName() const
 {
-	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-
-	
+	return OwnerBuilding ? OwnerBuilding->GetBuildingDisplayName() : FText::GetEmpty();
 }
-//~ End Replication
+//~ End Info
+
+//~ Begin Attributes
+void UIDASC_Building::OnHealthChanged(const FOnAttributeChangeData& InData) // UIDASC_Base
+{
+	Super::OnHealthChanged(InData);
+	OwnerBuilding->OnHealthChanged(InData.NewValue);
+}
+
+void UIDASC_Building::OnMaxHealthChanged(const FOnAttributeChangeData& InData) // UIDASC_Base
+{
+	Super::OnMaxHealthChanged(InData);
+	OwnerBuilding->OnMaxHealthChanged(InData.NewValue);
+}
+//~ End Attributes
 
 //~ Begin AbilitySystemComponent
 void UIDASC_Building::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor)
@@ -51,50 +72,58 @@ void UIDASC_Building::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvata
 		return;
 	}
 	OwnerBuilding = Cast<AIDBuilding>(InAvatarActor);
-
 	check(OwnerBuilding);
 }
 //~ End AbilitySystemComponent
 
 //~ Begin Animation
-void UIDASC_Building::TryPlayAnimation(const FBuildingMontageData_Replicated& InReplicatedData)
+void UIDASC_Building::PlayFirearmShootMontages_Local() // UIDASC_Base
 {
-	MulticastPlayAnimation(InReplicatedData);
+	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
+	PlayBuildingMontages_Local({ RelevantFirearmData.ShootMontageData.ThirdPersonMontage });
 }
 
-void UIDASC_Building::TryStopAnimation(const FBuildingMontageData_Replicated& InReplicatedData, float InBlendOutTime)
+void UIDASC_Building::PlayBuildingMontages_Replicated(const FBuildingMontageData& InMontageData, float InTimeMul, float InStartTime)
 {
-	MulticastStopAnimation(InReplicatedData, InBlendOutTime);
+	NetMulticast_PlayBuildingMontages(InMontageData, InTimeMul, InStartTime);
 }
 
-void UIDASC_Building::MulticastPlayAnimation_Implementation(const FBuildingMontageData_Replicated& InReplicatedData)
+void UIDASC_Building::PlayBuildingMontages_Local(const FBuildingMontageData& InMontageData, float InTimeMul, float InStartTime)
 {
-	check(!IsRunningDedicatedServer());
-
-	const FBuildingMontageData& MontageData = InReplicatedData.MontageData;
-
-	if (MontageData.MeshMontage)
+	if (InMontageData.MeshMontage)
 	{
 		if (UIDAnimInstance_Building* BuildingAnimInstance = OwnerBuilding->GetBuildingAnimInstance())
 		{
-			BuildingAnimInstance->Montage_Play(MontageData.MeshMontage, 1.0f / InReplicatedData.TimeMul, EMontagePlayReturnType::MontageLength, InReplicatedData.StartTime, false);
+			BuildingAnimInstance->Montage_Stop(InMontageData.MeshMontage->GetDefaultBlendOutTime(), InMontageData.MeshMontage);
+			BuildingAnimInstance->Montage_Play(InMontageData.MeshMontage, 1.0f / InTimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
 		}
 	}
 }
 
-void UIDASC_Building::MulticastStopAnimation_Implementation(const FBuildingMontageData_Replicated& InReplicatedData, float InBlendOutTime)
+void UIDASC_Building::NetMulticast_PlayBuildingMontages_Implementation(const FBuildingMontageData& InMontageData, float InTimeMul, float InStartTime)
 {
-	check(!IsRunningDedicatedServer());
+	PlayBuildingMontages_Local(InMontageData, InTimeMul, InStartTime);
+}
 
-	const FBuildingMontageData& MontageData = InReplicatedData.MontageData;
+void UIDASC_Building::StopBuildingMontages_Replicated(const FBuildingMontageData& InMontageData, float InBlendOutTime)
+{
+	NetMulticast_StopBuildingMontages(InMontageData, InBlendOutTime);
+}
 
-	if (MontageData.MeshMontage)
+void UIDASC_Building::StopBuildingMontages_Local(const FBuildingMontageData& InMontageData, float InBlendOutTime)
+{
+	if (InMontageData.MeshMontage)
 	{
 		if (UIDAnimInstance_Building* BuildingAnimInstance = OwnerBuilding->GetBuildingAnimInstance())
 		{
-			BuildingAnimInstance->Montage_Stop(InBlendOutTime, MontageData.MeshMontage);
+			BuildingAnimInstance->Montage_Stop(InBlendOutTime, InMontageData.MeshMontage);
 		}
 	}
+}
+
+void UIDASC_Building::NetMulticast_StopBuildingMontages_Implementation(const FBuildingMontageData& InMontageData, float InBlendOutTime)
+{
+	StopBuildingMontages_Local(InMontageData, InBlendOutTime);
 }
 //~ End Animation
 

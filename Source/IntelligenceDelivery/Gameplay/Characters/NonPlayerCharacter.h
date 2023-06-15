@@ -37,16 +37,14 @@ public:
 //~ Begin Team
 public:
 
-	virtual const FTeamIdentity& GetTeamIdentity() const override { return TeamIdentity; } // ITeamInterface
+	virtual const FTeamIdentity& GetTeamIdentity() const override { return DefaultTeamIdentity; } // ITeamInterface
 protected:
-
-	FTeamIdentity TeamIdentity;
 //~ End Team
 	
-//~ Begin Health
+//~ Begin Death
 protected:
-	virtual void OnDie() override; // AIDCharacter_Base
-//~ End Health
+	virtual void HandleDeath() override; // AIDCharacter_Base
+//~ End Death
 	
 //~ Begin Input
 protected:

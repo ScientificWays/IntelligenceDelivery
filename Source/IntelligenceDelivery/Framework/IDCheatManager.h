@@ -16,10 +16,7 @@ class INTELLIGENCEDELIVERY_API UIDCheatManager : public UCheatManager
 {
 	GENERATED_BODY()
 
-//~ Begin Game
 public:
 
-	UFUNCTION(Exec, Category = "Game", BlueprintCallable)
-	virtual void DebugTeleport(FString InLabelString, FString InOptionsString);
-//~ End Game
+	UIDCheatManager();
 };

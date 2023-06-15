@@ -14,7 +14,7 @@ AAgentCharacter::AAgentCharacter()
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 
 	CharacterType = TEXT("Agent");
-	DefaultTeamName = FDefaultTeams::Agents;
+	DefaultTeamIdentity = FTeamIdentity(FDefaultTeams::Agents);
 
 	CharacterASC->bInventoryBased = true;
 	CharacterASC->bDelayedInventoryInitialize = false;
@@ -59,7 +59,9 @@ void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
 	{
 		return;
 	}
-	if (CachedHealth == 0.0f || bIncapped)
+	float CurrentHealth = CharacterASC->GetHealth();
+
+	if (CurrentHealth == 0.0f || bIncapped)
 	{
 		HealthStateColor = FLinearColor(0.5f, 0.0f, 0.0f, 1.0f);
 
@@ -67,9 +69,9 @@ void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
 	}
 	TSubclassOf<UGameplayEffect> NewHealthBasedEffectClass = nullptr;
 
-	if (CachedHealth < AverageHealthThreshold)
+	if (CurrentHealth < AverageHealthThreshold)
 	{
-		if (CachedHealth < LowHealthThreshold)
+		if (CurrentHealth < LowHealthThreshold)
 		{
 			HealthStateColor = FLinearColor::Red;
 			NewHealthBasedEffectClass = LowHealthThresholdEffectClass;

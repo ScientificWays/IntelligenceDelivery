@@ -8,31 +8,111 @@
 #include "GAS/IDASC_Character.h"
 
 AItemAcceptor::AItemAcceptor(const FObjectInitializer& InObjectInitializer)
-	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
+	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("RootComponent")).DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
 {
 	SetHidden(false);
 
 	bNetLoadOnClient = true;
 	bReplicates = true;
-	NetUpdateFrequency = 1.0f;
-
-	RootComponent->Mobility = EComponentMobility::Movable;
+	NetUpdateFrequency = 10.0f;
+	MinNetUpdateFrequency = 10.0f;
 
 	AcceptorMeshComponent = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("AcceptorMeshComponent"));
-	AcceptorMeshComponent->SetupAttachment(RootComponent);
 	AcceptorMeshComponent->Mobility = EComponentMobility::Movable;
+	RootComponent = AcceptorMeshComponent;
+
+	ItemAttachmentSocket = FName(TEXT("AcceptedItemAttachment"));
+
+	ToggleDuration = 0.25f;
+	AcceptDuration = 0.5f;
+
+	bStartOpen = true;
+	bLockReturnOnClose = true;
 }
+
+//~ Begin Editor
+#if WITH_EDITOR
+void AItemAcceptor::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+
+	}
+}
+
+void AItemAcceptor::EditorReplacedActor(AActor* InOldActor) // AActor
+{
+	Super::EditorReplacedActor(InOldActor);
+
+	if (AItemAcceptor* OldItemAcceptor = Cast<AItemAcceptor>(InOldActor))
+	{
+		AcceptorMeshComponent->SetSkeletalMeshAsset(OldItemAcceptor->AcceptorMeshComponent->GetSkeletalMeshAsset());
+		ItemAttachmentSocket = OldItemAcceptor->ItemAttachmentSocket;
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
+
+//~ Begin Replication
+void AItemAcceptor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, bOpen);
+	DOREPLIFETIME(ThisClass, bLocked);
+	DOREPLIFETIME(ThisClass, ItemActor);
+}
+//~ End Replication
+
+//~ Begin Initialize
+void AItemAcceptor::OnConstruction(const FTransform& InTransform) // AActor
+{
+
+}
+
+void AItemAcceptor::BeginPlay() // AActor
+{
+	Super::BeginPlay();
+
+	if (HasAuthority())
+	{
+		if (bStartOpen)
+		{
+			bStartOpen = true;
+			K2_OnOpen(true);
+		}
+		if (bStartLocked)
+		{
+			bStartLocked = true;
+			K2_OnLock(true);
+		}
+	}
+}
+//~ End Initialize
 
 //~ Begin Interact
 bool AItemAcceptor::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
+	if (IsLocked())
+	{
+		return false;
+	}
 	if (AIDCharacter_Base* GivingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		const FInventoryItem& ActiveItem = GivingCharacter->GetCharacterASC()->GetItemBySlotType(ESlotType::Active);
 
-		if (Item == nullptr && K2_CanAcceptItem(ActiveItem))
+		if (K2_CanAcceptItem(ActiveItem))
 		{
-			OutInteractDuration = InteractDuration;
+			OutInteractDuration = AcceptDuration;
+			return true;
+		}
+		else if (IsOpen() ? K2_CanClose() : K2_CanOpen())
+		{
+			OutInteractDuration = ToggleDuration;
 			return true;
 		}
 	}
@@ -41,17 +121,26 @@ bool AItemAcceptor::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> 
 
 bool AItemAcceptor::TryFinishReceiveInteract(const bool bWasCancelled)
 {
+	if (IsLocked())
+	{
+		return false;
+	}
 	if (AIDCharacter_Base* GivingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
-		if (!bWasCancelled)
+		if (HasAuthority() && !bWasCancelled)
 		{
 			UIDASC_Character* GivingCharacterASC = GivingCharacter->GetCharacterASC();
+			check(GivingCharacterASC);
 
 			const FInventoryItem& ActiveItem = GivingCharacterASC->GetItemBySlotType(ESlotType::Active);
 
-			if (TryAcceptItem(ActiveItem))
+			if (TryAcceptItem(ActiveItem) == ETryResult::Success)
 			{
 				GivingCharacterASC->SetInventoryItemBySlotType(ESlotType::Active, FDefaultInventoryItem::None);
+			}
+			else if (TryOpen() == ETryResult::Failure)
+			{
+				TryClose();
 			}
 		}
 		return true;
@@ -60,30 +149,191 @@ bool AItemAcceptor::TryFinishReceiveInteract(const bool bWasCancelled)
 }
 //~ End Interact
 
-//~ Begin Item
-bool AItemAcceptor::TryAcceptItem(const FInventoryItem& InItem)
+//~ Begin Toggle
+bool AItemAcceptor::K2_CanOpen_Implementation() const
 {
-	if (Item != nullptr || !K2_CanAcceptItem(InItem))
-	{
-		return false;
-	}
-	Item = UGameplayFunctionLibrary::SpawnItem(this, InItem, GetActorTransform());
-	check(Item);
-	Item->AttachToComponent(AcceptorMeshComponent, FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), ItemAttachmentSocket);
-	Item->OnPickUpDelegate.AddDynamic(this, &AItemAcceptor::OnReturnItem);
-
-	OnAcceptDelegate.Broadcast();
-	return true;
+	return !IsLocked() && !IsOpen();
 }
 
+bool AItemAcceptor::K2_CanClose_Implementation() const
+{
+	return !IsLocked() && IsOpen();
+}
+
+ETryResult AItemAcceptor::TryOpen()
+{
+	check(HasAuthority());
+
+	if (!K2_CanOpen())
+	{
+		return ETryResult::Failure;
+	}
+	bOpen = true;
+
+	if (bLockReturnOnClose && ItemActor) // Enable accepted item pickup
+	{
+		ItemActor->SetLockPickUp(false);
+	}
+	K2_OnOpen();
+	OnOpenDelegate.Broadcast();
+
+	ForceNetUpdate();
+
+	return ETryResult::Success;
+}
+
+ETryResult AItemAcceptor::TryClose()
+{
+	check(HasAuthority());
+
+	if (!K2_CanClose())
+	{
+		return ETryResult::Failure;
+	}
+	bOpen = false;
+
+	if (bLockReturnOnClose && ItemActor) // Disable accepted item pickup
+	{
+		ItemActor->SetLockPickUp(true);
+	}
+	K2_OnClose();
+	OnCloseDelegate.Broadcast();
+
+	ForceNetUpdate();
+
+	return ETryResult::Success;
+}
+
+void AItemAcceptor::Lock()
+{
+	check(HasAuthority());
+
+	bLocked = true;
+
+	ForceNetUpdate();
+
+	K2_OnLock();
+	OnLockDelegate.Broadcast();
+}
+
+void AItemAcceptor::UnLock()
+{
+	check(HasAuthority());
+
+	bLocked = false;
+
+	ForceNetUpdate();
+
+	K2_OnUnLock();
+	OnUnLockDelegate.Broadcast();
+}
+
+void AItemAcceptor::OnRep_Open()
+{
+	if (IsOpen())
+	{
+		K2_OnOpen();
+		OnOpenDelegate.Broadcast();
+	}
+	else
+	{
+		K2_OnClose();
+		OnCloseDelegate.Broadcast();
+	}
+}
+
+void AItemAcceptor::OnRep_Locked()
+{
+	if (IsLocked())
+	{
+		K2_OnLock();
+		OnLockDelegate.Broadcast();
+	}
+	else
+	{
+		K2_OnUnLock();
+		OnUnLockDelegate.Broadcast();
+	}
+}
+//~ End Toggle
+
+//~ Begin Item
 bool AItemAcceptor::K2_CanAcceptItem_Implementation(const FInventoryItem& InItem) const
 {
-	return true;
+	return !InItem.ItemName.IsNone() && IsOpen() && ItemActor == nullptr;
+}
+
+const FInventoryItem& AItemAcceptor::GetItemData() const
+{
+	return ItemActor ? ItemActor->GetItem() : FDefaultInventoryItem::None;
+}
+
+ETryResult AItemAcceptor::TryAcceptItem(const FInventoryItem& InItem)
+{
+	check(HasAuthority());
+
+	if (!K2_CanAcceptItem(InItem))
+	{
+		return ETryResult::Failure;
+	}
+	OverrideAcceptedItem(InItem);
+
+	return ETryResult::Success;
+}
+
+void AItemAcceptor::OverrideAcceptedItem(const FInventoryItem& InItem)
+{
+	check(HasAuthority());
+
+	TryDestroyItemActor();
+	
+	ItemActor = UGameplayFunctionLibrary::SpawnItem(this, InItem, GetActorTransform(), ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	check(ItemActor);
+	ItemActor->AttachToComponent(AcceptorMeshComponent, FAttachmentTransformRules::SnapToTargetNotIncludingScale, ItemAttachmentSocket);
+	ItemActor->OnPickUpDelegate.AddDynamic(this, &AItemAcceptor::OnReturnItem);
+
+	K2_OnAcceptItem();
+	OnAcceptDelegate.Broadcast();
+
+	ForceNetUpdate();
+}
+
+ETryResult AItemAcceptor::TryDestroyItemActor()
+{
+	check(HasAuthority());
+
+	if (ItemActor)
+	{
+		ItemActor->Destroy(true);
+		ItemActor = nullptr;
+		return ETryResult::Success;
+	}
+	else
+	{
+		return ETryResult::Failure;
+	}
 }
 
 void AItemAcceptor::OnReturnItem()
 {
-	Item = nullptr;
+	check(HasAuthority());
+
+	ItemActor = nullptr;
+	K2_OnReturnItem();
 	OnReturnDelegate.Broadcast();
+}
+
+void AItemAcceptor::OnRep_ItemActor()
+{
+	if (ItemActor)
+	{
+		K2_OnAcceptItem();
+		OnAcceptDelegate.Broadcast();
+	}
+	else
+	{
+		K2_OnReturnItem();
+		OnReturnDelegate.Broadcast();
+	}
 }
 //~ End Item

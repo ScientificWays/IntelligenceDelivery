@@ -24,6 +24,8 @@
 
 #include "Mapping/Ladder_Spline.h"
 
+#include "Widgets/IDWidgetSubsystem.h"
+
 AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.SetDefaultSubobjectClass<UIDCMC_Base>(ACharacter::CharacterMovementComponentName))
 {
@@ -43,8 +45,8 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 
 	CharacterType = TEXT("Generic");
-	CharacterDisplayName = FText();
-	DefaultTeamName = FDefaultTeams::Neutrals;
+	CharacterDisplayName = FText::GetEmpty();
+	DefaultTeamIdentity = FDefaultTeamIdentity::None;
 
 	CharacterASC = CreateDefaultSubobject<UIDASC_Character>(TEXT("CharacterASC"));
 	CharacterASC->SetIsReplicated(true);
@@ -60,13 +62,32 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 	FallDamageInitial = 1.0f;
 }
 
-//~ Begin Initialize
+//~ Begin Editor
+#if WITH_EDITOR
+void AIDCharacter_Base::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, DefaultTeamIdentity))
+		{
+			DefaultTeamIdentity.UniqueSlotIndex = INDEX_NONE;
+		}
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
+
+//~ Begin Replication
 void AIDCharacter_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
 //~ Begin Interact
-	DOREPLIFETIME(ThisClass, ReplicatedInteractData);
+	DOREPLIFETIME_CONDITION(ThisClass, ReplicatedInteractData, ELifetimeCondition::COND_AutonomousOnly);
 //~ Begin Interact
 
 //~ Begin Vehicle
@@ -81,11 +102,11 @@ void AIDCharacter_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(ThisClass, SkinType);
 //~ End Skin
 }
+//~ End Replication
 
+//~ Begin Initialize
 void AIDCharacter_Base::PostInitializeComponents() // AActor
 {
-	CharacterASC->InitAbilityActorInfo(this, this);
-
 	Super::PostInitializeComponents();
 
 	if (!GetWorld() || !GetWorld()->IsGameWorld())
@@ -106,6 +127,8 @@ void AIDCharacter_Base::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
+	CharacterASC->InitAbilityActorInfo(GetOwner() ? GetOwner() : this, this);
+
 	IDGameState = GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState);
 
@@ -116,8 +139,6 @@ void AIDCharacter_Base::BeginPlay() // AActor
 
 		CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
 		check(CrowdManager);
-
-		SetupDefaultGameplayEffects();
 
 		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
 		{
@@ -132,8 +153,7 @@ void AIDCharacter_Base::BeginPlay() // AActor
 			}
 		}));
 	}
-	OnHealthChanged(CachedHealth);
-
+	UpdateHealthBasedState();
 	UpdateLocalTeamBasedData();
 }
 
@@ -147,14 +167,6 @@ void AIDCharacter_Base::Tick(float InDeltaTime) // AActor
 	}
 }
 //~ End Initialize
-
-//~ Begin Info
-bool AIDCharacter_Base::IsAlive() const
-{
-	check(CharacterASC);
-	return !CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Dead);
-}
-//~ End Info
 
 //~ Begin View
 void AIDCharacter_Base::GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const // AActor
@@ -184,11 +196,19 @@ void AIDCharacter_Base::EndViewTarget(APlayerController* InPlayerController) // 
 void AIDCharacter_Base::SetInteractData(const FInteractData& InInteractData) // IInteractInterface
 {
 	ReplicatedInteractData = InInteractData;
+
+	if (IsLocallyViewedFirstPerson())
+	{
+		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(ReplicatedInteractData);
+	}
 }
 
 void AIDCharacter_Base::OnRep_ReplicatedInteractData()
 {
-
+	if (IsLocallyViewedFirstPerson())
+	{
+		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(ReplicatedInteractData);
+	}
 }
 //~ End Interact
 
@@ -196,9 +216,17 @@ void AIDCharacter_Base::OnRep_ReplicatedInteractData()
 const FTeamIdentity& AIDCharacter_Base::GetTeamIdentity() const // ITeamInterface
 {
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
+	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : GetDefaultTeamIdentity();
 }
 //~ End Team
+
+//~ Begin Info
+bool AIDCharacter_Base::IsAlive() const
+{
+	check(CharacterASC);
+	return !CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Dead);
+}
+//~ End Info
 
 //~ Begin PlayerState
 void AIDCharacter_Base::NotifyPlayerStateChanged(AIDPlayerState* InIDPlayerState)
@@ -224,6 +252,7 @@ void AIDCharacter_Base::PossessedBy(AController* InController) // APawn
 	UE_LOG(LogServer, Log, TEXT("%s AIDCharacter_Base::PossessedBy() Controller: %s"), *GetName(), *InController->GetName());
 
 	Super::PossessedBy(InController);
+	check(InController == GetController());
 
 	if (InController->IsPlayerController())
 	{
@@ -233,6 +262,11 @@ void AIDCharacter_Base::PossessedBy(AController* InController) // APawn
 	else
 	{
 		BotController = Cast<AIDAIController>(InController);
+
+		if (BotController)
+		{
+			BotController->RunBehaviorTree(GetDefaultBehaviorTree());
+		}
 		CharacterASC->SetReplicationMode(EGameplayEffectReplicationMode::Minimal);
 	}
 }
@@ -265,22 +299,6 @@ UAbilitySystemComponent* AIDCharacter_Base::GetAbilitySystemComponent() const //
 UIDASC_Character* AIDCharacter_Base::GetCharacterASC() const
 {
 	return CharacterASC;
-}
-
-void AIDCharacter_Base::SetupDefaultGameplayEffects()
-{
-	check(HasAuthority());
-
-	if (SpawnEffectClass)
-	{
-		FGameplayEffectSpecHandle StartupEffectHandle = CharacterASC->MakeOutgoingSpec(SpawnEffectClass, 1.0f, CharacterASC->MakeEffectContext());
-
-		CharacterASC->ApplyGameplayEffectSpecToSelf(*StartupEffectHandle.Data.Get());
-	}
-	else
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, FString::Printf(TEXT("AIDCharacter_Base::SetupDefaultGameplayEffects() Character %s has invalid SpawnEffectClass! Possibly OnDie() will be called."), *GetName()));
-	}
 }
 
 void AIDCharacter_Base::OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
@@ -322,50 +340,45 @@ void AIDCharacter_Base::HandleGameplayCue(UObject* InSelf, FGameplayTag InGamepl
 //~ End GameplayCue
 
 //~ Begin Health
-bool AIDCharacter_Base::IsFullHealth() const
-{
-	return CachedHealth == CachedMaxHealth;
-}
-
-void AIDCharacter_Base::SetHealth(float InNewHealth)
-{
-	CharacterASC->SetHealthAttribute(InNewHealth);
-}
-
 float AIDCharacter_Base::TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) // AActor
 {
 	check(HasAuthority());
 
 	float AdjustedDamage = Super::TakeDamage(InDamageAmount, InDamageEvent, InEventInstigator, InDamageCauser);
-	CharacterASC->ReceiveDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
+	AdjustedDamage = CharacterASC->ReceiveDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
 
 	return AdjustedDamage;
 }
 
-void AIDCharacter_Base::OnHealthChanged(float InNewHealth)
+void AIDCharacter_Base::OnHealthChanged(float InHealth)
 {
-	CachedHealth = InNewHealth;
-
 	if (!IDGameState)
 	{
 		return;
 	}
-	if (CachedHealth == 0.0f)
+	if (HasAuthority())
 	{
-		if (HasAuthority())
+		if (InHealth == 0.0f)
 		{
-			OnDie();
+			OnZeroHealth();
 		}
 	}
 	UpdateHealthBasedState();
 }
 
-void AIDCharacter_Base::OnMaxHealthChanged(float InNewMaxHealth)
+void AIDCharacter_Base::OnMaxHealthChanged(float InMaxHealth)
 {
-	CachedMaxHealth = InNewMaxHealth;
+
 }
 
-void AIDCharacter_Base::OnDie()
+void AIDCharacter_Base::OnZeroHealth()
+{
+	HandleDeath();
+}
+//~ End Health
+
+//~ Begin Death
+void AIDCharacter_Base::HandleDeath()
 {
 	check(HasAuthority());
 
@@ -374,8 +387,8 @@ void AIDCharacter_Base::OnDie()
 
 	CrowdManager->RemoveCrowdPawn(this);
 
-	IDGameState->OnCharacterDie(GetController(), this, LastHitBy ? LastHitBy->GetPawn() : nullptr);
-	OnDieDelegate.Broadcast();
+	IDGameState->OnPawnDied(this);
+	CharacterASC->OnDiedDelegate.Broadcast();
 
 	if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
 	{
@@ -383,7 +396,7 @@ void AIDCharacter_Base::OnDie()
 	}
 	Destroy(true);
 }
-//~ End Health
+//~ End Death
 
 //~ Begin Inventory
 bool AIDCharacter_Base::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex) const
@@ -396,7 +409,7 @@ bool AIDCharacter_Base::TryGiveItem(const FInventoryItem& InNewItem)
 	return CharacterASC->TryGiveItem(InNewItem);
 }
 
-void AIDCharacter_Base::K2_OnPickupItem_Implementation(const FInventoryItem& InItem)
+void AIDCharacter_Base::K2_OnPickUpItem_Implementation(const FInventoryItem& InItem)
 {
 	
 }
@@ -407,7 +420,7 @@ void AIDCharacter_Base::K2_OnDropItem_Implementation(const FInventoryItem& InIte
 
 	if (IDGameMode->K2_ShouldSpawnItemDrop(InItem, GetActorLocation()))
 	{
-		UGameplayFunctionLibrary::SpawnItem(this, InItem, InTransform, true, false, this, InInstigatorDropImpulseMul);
+		UGameplayFunctionLibrary::SpawnItem(this, InItem, InTransform, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, true, false, false, this, InInstigatorDropImpulseMul);
 	}
 }
 //~ End Inventory
@@ -433,7 +446,7 @@ void AIDCharacter_Base::Landed(const FHitResult& InHitResult) // ACharacter
 		if (FallVelocity > FallDamageMinVelocity)
 		{
 			float FallDamage = FallDamageInitial + (FallVelocity - FallDamageMinVelocity) / FallDamageMinVelocity;
-			FallDamage = IDGameMode->K2_AdjustFallDamage(this, FallDamage, FallVelocity, InHitResult);
+			FallDamage = IDGameState->K2_AdjustFallDamage(this, FallDamage, FallVelocity, InHitResult);
 			UGameplayFunctionLibrary::ApplyPointDamage(this, this, FallDamage, FVector::UpVector, InHitResult, GetController(), UDamageType::StaticClass());
 			//UE_LOG(LogServer, Log, TEXT("Land FallDamage = %f"), FallDamage);
 		}
@@ -479,13 +492,6 @@ void AIDCharacter_Base::FlashlightRotateToViewTick(float InDeltaTime)
 	FlashlightComponent->SetWorldRotation(GetViewRotation());
 }
 //~ Begin Flashlight
-
-//~ Begin Evasion
-void AIDCharacter_Base::K2_OnTraceShootEvade_Implementation(float InEvadedDamage)
-{
-
-}
-//~ End Evasion
 
 //~ Begin Skin
 void AIDCharacter_Base::SetSkinType(ECharacterSkinType InType)

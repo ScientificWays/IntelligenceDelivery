@@ -69,6 +69,12 @@ struct FFirearmData : public FTableRowBase
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> ShootOwnerEffect = nullptr;
 	
+	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
+	bool bRemoveShootOwnerEffectOnAbilityEnd = true;
+
+	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> ShootTargetEffect = nullptr;
+	
 	UPROPERTY(Category = "Reload", BlueprintReadOnly, EditDefaultsOnly)
 	bool bCanReload = false;
 	
@@ -218,6 +224,18 @@ struct FMeleeData : public FTableRowBase
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<FMeleePatternData> SwingPatternArray = TArray<FMeleePatternData>();
 	
+	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> SwingOwnerEffect = nullptr;
+	
+	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
+	bool bRemoveSwingOwnerEffectOnAbilityEnd = true;
+
+	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> SwingTargetEffect = nullptr;
+	
+	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
+	bool bApplySwingTargetEffectOnRiposte = true;
+
 	UPROPERTY(Category = "Block", BlueprintReadOnly, EditDefaultsOnly)
 	FMeleeBlockData BlockData = FMeleeBlockData();
 };
@@ -374,6 +392,18 @@ struct FItemData : public FTableRowBase
 	
 	UPROPERTY(Category = "Type", BlueprintReadOnly, EditDefaultsOnly)
 	FName ExtraDataTableRow = NAME_None;
+	
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayAbility> AbilityPrimary = nullptr;
+	
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayAbility> AbilitySecondary = nullptr;
+	
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayAbility> AbilityReload = nullptr;
+	
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayAbility> AbilityShove = nullptr;
 
 	UPROPERTY(Category = "Equip", BlueprintReadOnly, EditDefaultsOnly)
 	FCharacterMontageData EquipMontageData = FCharacterMontageData();
@@ -428,12 +458,6 @@ struct FItemData : public FTableRowBase
 	
 	UPROPERTY(Category = "Flashlight", BlueprintReadOnly, EditDefaultsOnly)
 	bool bAttachFlashlight = false;
-	
-	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayAbility> AbilityPrimary = nullptr;
-	
-	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayAbility> AbilitySecondary = nullptr;
 
 	UPROPERTY(Category = "Shove", BlueprintReadOnly, EditDefaultsOnly)
 	FShoveData ShoveData = FShoveData();

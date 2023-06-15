@@ -24,6 +24,7 @@ public:
 	
 //~ Begin Editor
 #if WITH_EDITOR
+protected:
 	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
 #endif // WITH_EDITOR	
 //~ End Editor
@@ -51,6 +52,23 @@ public:
 	
 	UFUNCTION(Exec)
 	void SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints);
+	
+	UFUNCTION(Exec)
+	void DebugTeleport(FName InTeleportLabel, FName InOptions);
+
+private:
+	
+	UFUNCTION(Server, UnReliable)
+	void Server_Give(FName InItemName);
+
+	UFUNCTION(Server, UnReliable)
+	void Server_Spawn(FName InClassName, FName InTeam);
+
+	UFUNCTION(Server, UnReliable)
+	void Server_SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints);
+
+	UFUNCTION(Server, UnReliable)
+	void Server_DebugTeleport(FName InTeleportLabel, FName InOptions);
 //~ End Commands
 	
 //~ Begin Interact
@@ -63,15 +81,15 @@ protected:
 	virtual void OnRep_ReplicatedInteractData() override; // AIDCharacter_Base
 //~ End Interact
 
-//~ Begin Info
-public:
-	bool IsPlayerCharacter() const override { return true; } // AIDCharacter_Base
-//~ End Info
-
 //~ Begin Team
 public:
 	virtual void UpdateLocalTeamBasedData() override; // AIDCharacter_Base
 //~ End Team
+	
+//~ Begin Info
+public:
+	bool IsPlayerCharacter() const override { return true; } // AIDCharacter_Base
+//~ End Info
 
 //~ Begin Controller
 	virtual void PossessedBy(AController* InController) override; // APawn
@@ -211,9 +229,14 @@ protected:
 
 //~ Begin Health
 protected:
-	virtual void OnHealthChanged(float InNewHealth) override; // AIDCharacter_Base
-	virtual void OnDie() override; // AIDCharacter_Base
+	virtual void OnHealthChanged(float InHealth) override; // AIDCharacter_Base
+	virtual void OnZeroHealth() override; // AIDCharacter_Base
 //~ End Health
+	
+//~ Begin Death
+protected:
+	virtual void HandleDeath() override; // AIDCharacter_Base
+//~ End Death
 
 //~ Begin Jump
 protected:
@@ -383,16 +406,16 @@ public:
 	bool IsIncapped() const { return bIncapped; }
 	
 	UFUNCTION()
-	virtual void OnIncapped();
+	virtual void HandleIncapped();
 
 	UFUNCTION(Category = "Incap", BlueprintImplementableEvent, meta = (DisplayName = "OnIncapped"))
 	void K2_OnIncapped();
 
 	UFUNCTION(Category = "Incap", BlueprintCallable)
-	void Revive() { OnRevived(); };
+	void Revive() { HandleRevived(); };
 
 	UFUNCTION()
-	virtual void OnRevived();
+	virtual void HandleRevived();
 
 	UFUNCTION(Category = "Incap", BlueprintImplementableEvent, meta = (DisplayName = "OnRevived"))
 	void K2_OnRevived();
