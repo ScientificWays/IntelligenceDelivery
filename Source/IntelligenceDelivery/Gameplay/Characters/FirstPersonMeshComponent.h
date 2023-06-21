@@ -32,7 +32,7 @@ public:
 protected:
 	virtual FMatrix GetRenderMatrix() const override; // UPrimitiveComponent
 //~ End FOV
-	
+
 //~ Begin Cached
 protected:
 

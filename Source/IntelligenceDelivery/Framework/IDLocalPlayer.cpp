@@ -17,7 +17,7 @@
 UIDLocalPlayer::UIDLocalPlayer()
 {
 //~ Begin Input
-	PlayerMappedKeysSlotName = TEXT("PlayerMappedKeys");
+	PlayerMappedKeysSaveSlotName = TEXT("PlayerMappedKeys");
 //~ End Input
 }
 
@@ -25,21 +25,18 @@ UIDLocalPlayer::UIDLocalPlayer()
 void UIDLocalPlayer::PlayerAdded(UGameViewportClient* InViewportClient, int32 InControllerID) // Initialize
 {
 	Super::PlayerAdded(InViewportClient, InControllerID);
-
 	PostPlayerAdded();
 }
 
 void UIDLocalPlayer::PlayerAdded(UGameViewportClient* InViewportClient, FPlatformUserId InUserId) // Initialize
 {
 	Super::PlayerAdded(InViewportClient, InUserId);
-
 	PostPlayerAdded();
 }
 
 void UIDLocalPlayer::PostPlayerAdded()
 {
 	IDGameInstance = Cast<UIDGameInstance>(GetGameInstance());
-
 	check(IDGameInstance);
 }
 
@@ -53,7 +50,7 @@ bool UIDLocalPlayer::SpawnPlayActor(const FString& InURL, FString& OutError, UWo
 }
 //~ End Initialize
 
-//~ Begin UI
+//~ Begin Widgets
 void UIDLocalPlayer::UpdateWidgetSet(const bool bGameSet)
 {
 	if (MenuWidget) // Keep menu widget between maps
@@ -73,20 +70,18 @@ void UIDLocalPlayer::UpdateWidgetSet(const bool bGameSet)
 		RemoveLobbyWidget();
 
 		CreateGameWidget();
-
 		CreateHUDWidget();
 
-		PostCreateGameUI.Broadcast();
+		PostCreateGameWidgets.Broadcast();
 	}
 	else
 	{
 		RemoveHUDWidget();
-
 		RemoveGameWidget();
 
 		CreateLobbyWidget();
 
-		PostCreateMainMenuUI.Broadcast();
+		PostCreateMainMenuWidgets.Broadcast();
 	}
 }
 
@@ -119,7 +114,6 @@ void UIDLocalPlayer::CreateLobbyWidget()
 	if (LobbyWidgetClass)
 	{
 		LobbyWidget = CreateWidgetObject<UIDWidget_Lobby>(LobbyWidgetClass);
-
 		check(LobbyWidget);
 
 		LobbyWidget->AddToPlayerScreen(ZOrder_Lobby);
@@ -141,7 +135,6 @@ void UIDLocalPlayer::CreateGameWidget()
 	if (GameWidgetClass)
 	{
 		GameWidget = CreateWidgetObject<UIDWidget_Game>(GameWidgetClass);
-
 		check(GameWidget);
 
 		GameWidget->SetExtraWidget(EExtraWidgetType::None);
@@ -163,19 +156,16 @@ void UIDLocalPlayer::CreateHUDWidget()
 	RemoveHUDWidget();
 
 	UWorld* World = GetWorld();
-
 	if (World == nullptr)
 	{
 		return;
 	}
 	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
-
 	if (IDGameState == nullptr)
 	{
 		return;
 	}
 	AIDPlayerController* IDPlayerController = Cast<AIDPlayerController>(PlayerController);
-
 	if (IDPlayerController == nullptr)
 	{
 		return;
@@ -183,11 +173,9 @@ void UIDLocalPlayer::CreateHUDWidget()
 	if (TSubclassOf<UIDWidget_HUD> HUDWidgetClass = IDGameState->K2_GetHUDWidgetClassForPlayer(IDPlayerController))
 	{
 		HUDWidget = CreateWidgetObject<UIDWidget_HUD>(HUDWidgetClass);
-
 		check(HUDWidget);
 
 		IDPlayerController->TryUpdateHUDWidgetVisibility();
-
 		HUDWidget->AddToPlayerScreen(ZOrder_HUD);
 	}
 }
@@ -197,7 +185,6 @@ void UIDLocalPlayer::RemoveHUDWidget()
 	if (HUDWidget)
 	{
 		HUDWidget->RemoveFromParent();
-
 		HUDWidget = nullptr;
 	}
 }
@@ -205,15 +192,12 @@ void UIDLocalPlayer::RemoveHUDWidget()
 template<class T>
 T* UIDLocalPlayer::CreateWidgetObject(const TSubclassOf<T>& InClass)
 {
-	T* NewWidget = NewObject<T>(this, InClass, NAME_None, RF_Transactional);
-
+	T* NewWidget = NewObject<T>(GetWorld(), InClass, NAME_None, RF_Transactional);
 	NewWidget->SetPlayerContext(FLocalPlayerContext(this, GetWorld()));
-	
 	NewWidget->Initialize();
-
 	return NewWidget;
 }
-//~ End UI
+//~ End Widgets
 
 //~ Begin Input
 void UIDLocalPlayer::AddPlayerMappedInput(const FName& InName, const FKey& InKey)
@@ -233,12 +217,11 @@ void UIDLocalPlayer::RemoveAllPlayerMappedKeys()
 
 bool UIDLocalPlayer::LoadPlayerMappedKeys()
 {
-	USaveGame* SaveGameObject = UGameplayStatics::LoadGameFromSlot(PlayerMappedKeysSlotName, 0);
+	USaveGame* SaveGameObject = UGameplayStatics::LoadGameFromSlot(PlayerMappedKeysSaveSlotName, 0);
 
 	if (UIDSave_PlayerMappedKeys* PlayerMappedKeysSaveObject = Cast<UIDSave_PlayerMappedKeys>(SaveGameObject))
 	{
 		PlayerMappedKeys = PlayerMappedKeysSaveObject->PlayerMappedKeys;
-
 		return true;
 	}
 	return false;
@@ -249,8 +232,7 @@ bool UIDLocalPlayer::SavePlayerMappedKeys()
 	if (UIDSave_PlayerMappedKeys* PlayerMappedKeysSaveObject = NewObject<UIDSave_PlayerMappedKeys>(GetTransientPackage(), UIDSave_PlayerMappedKeys::StaticClass()))
 	{
 		PlayerMappedKeysSaveObject->PlayerMappedKeys = PlayerMappedKeys;
-
-		return UGameplayStatics::SaveGameToSlot(PlayerMappedKeysSaveObject, PlayerMappedKeysSlotName, 0);
+		return UGameplayStatics::SaveGameToSlot(PlayerMappedKeysSaveObject, PlayerMappedKeysSaveSlotName, 0);
 	}
 	return false;
 }

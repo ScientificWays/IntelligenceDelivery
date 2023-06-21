@@ -63,9 +63,6 @@ void UIDAttributeSet_Base::PostAttributeChange(const FGameplayAttribute& InAttri
 		}
 		else
 		{
-			check(InNewValue > 0.0f && GetHealth() < InOldValue);
-
-			float AdjustedHealth = GetHealth() * InNewValue / InOldValue;
 			SetHealth(GetHealth() * InNewValue / InOldValue);
 		}
 	}

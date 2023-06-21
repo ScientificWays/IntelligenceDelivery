@@ -33,8 +33,8 @@ public:
 	UFUNCTION(Category = "StaticData", BlueprintCallable, BlueprintCosmetic)
 	static void ToggleCharacterEnableIdleAnimation(class AIDCharacter_Base* InCharacter, const bool bEnable, const bool bFirstPerson = true, const bool bThirdPerson = true);
 	
-	UFUNCTION(Category = "StaticData", BlueprintCallable, BlueprintCosmetic)
-	static void ToggleCharacterHideUpperBody(class AIDCharacter_Base* InCharacter, const bool bHide);
+	//UFUNCTION(Category = "StaticData", BlueprintCallable, BlueprintCosmetic)
+	//static void ToggleCharacterHideUpperBody(class AIDCharacter_Base* InCharacter, const bool bHide);
 //~ End StaticData
 
 //~ Begin Cached

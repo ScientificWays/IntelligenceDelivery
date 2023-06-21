@@ -76,7 +76,7 @@ public:
 //~ Begin Effects
 public:
 
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Effects", BlueprintCallable)
 	static FGameplayEffectSpecHandle& SetGameplayEffectPeriod(UPARAM(ref) FGameplayEffectSpecHandle& InEffectHandle, float InNewPeriod);
 
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)

@@ -896,7 +896,7 @@ void AIDGameMode::ReviveIncappedPlayerCharacters()
 	{
 		if (SamplePlayerCharacter->IsIncapped())
 		{
-			SamplePlayerCharacter->Revive();
+			SamplePlayerCharacter->TryRevive();
 		}
 	}
 }

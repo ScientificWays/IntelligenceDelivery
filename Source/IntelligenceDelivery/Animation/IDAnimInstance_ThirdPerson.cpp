@@ -4,26 +4,25 @@
 
 UIDAnimInstance_ThirdPerson::UIDAnimInstance_ThirdPerson()
 {
-	bHideUpperBody = false;
+	
 }
 
 //~ Begin Static
 void UIDAnimInstance_ThirdPerson::SetStaticAnimationData(const FThirdPersonStaticAnimationData& InStaticAnimationData)
 {
 	CurrentStaticAnimationData = InStaticAnimationData;
-
 	K2_OnUpdateStaticAnimationData();
 }
 
 void UIDAnimInstance_ThirdPerson::SetDefaultStaticAnimationData(const FThirdPersonStaticAnimationData& InStaticAnimationData)
 {
 	DefaultStaticAnimationData = InStaticAnimationData;
+	K2_OnUpdateDefaultStaticAnimationData();
 }
 
-void UIDAnimInstance_ThirdPerson::SetHideUpperBody(const bool bHide)
+/*void UIDAnimInstance_ThirdPerson::SetHideUpperBody(const bool bHide)
 {
 	bHideUpperBody = bHide;
-
 	K2_OnUpdateHideUpperBody();
-}
+}*/
 //~ End Static

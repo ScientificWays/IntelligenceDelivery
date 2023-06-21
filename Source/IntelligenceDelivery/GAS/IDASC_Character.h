@@ -355,6 +355,18 @@ public:
 	
 	UFUNCTION(Category = "Animation", BlueprintCallable, NetMulticast, UnReliable)
 	void NetMulticast_StopCharacterMontages(bool bSkipForOwner, const FCharacterMontageData& InMontageData, float InBlendOutTime = 0.25f);
+	
+	UFUNCTION(Category = "Animation", BlueprintCallable)
+	void PlayHolsterCharacterMontages_Replicated(bool bPredictIfOwner);
+	
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
+	void PlayHolsterCharacterMontages_Local();
+	
+	UFUNCTION(Category = "Animation", BlueprintCallable, NetMulticast, UnReliable)
+	void NetMulticast_PlayHolsterCharacterMontages(bool bSkipForOwner);
+
+	UFUNCTION(Category = "Animation", BlueprintCallable)
+	void UpdateLocalThirdPersonAnimationState();
 
 protected:
 	
@@ -416,9 +428,11 @@ public:
 	UFUNCTION(Category = "Flashlight", BlueprintCallable, meta = (KeyWords = "IsFlashlightOn"))
 	bool IsFlashlightOn() const { return bFlashlightOn; }
 
+	UFUNCTION(Category = "Flashlight", BlueprintCallable)
+	virtual void UpdateFlashlightAttachment();
+
 protected:
 	virtual void OnFlashlightOnTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
-	virtual void UpdateFlashlightAttachment();
 
 	UFUNCTION()
 	virtual void OnFlashligtOn();

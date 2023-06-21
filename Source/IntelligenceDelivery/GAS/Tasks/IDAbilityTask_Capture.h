@@ -21,14 +21,13 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_Capture : public UAbilityTask
 	FGenericGameplayTaskDelegate OnFail;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_Capture* TryCapture(UGameplayAbility* InOwningAbility, class APlayerCharacter* InCapturingPlayerCharacter, TSubclassOf<UGameplayEffect> InCapturingEffectClass, class APlayerCharacter* InCapturedPlayerCharacter, TSubclassOf<UGameplayEffect> InCapturedEffectClass, const FName& InAttachmentSocket, float InCapturePriority, bool bInNotIncappedOnly);
+	static UIDAbilityTask_Capture* TryCapture(UGameplayAbility* InOwningAbility, class APlayerCharacter* InCapturingPlayerCharacter, TSubclassOf<UGameplayEffect> InCapturingEffectClass, class APlayerCharacter* InCapturedPlayerCharacter, TSubclassOf<UGameplayEffect> InCapturedEffectClass, const FName& InAttachmentSocket, float InCapturePriority, bool bCanCaptureIncapped);
 
+//~ Begin Initialize
 protected:
-
-	//~ Begin UGameplayTask Interface
-	virtual void Activate() override;
-	virtual void OnDestroy(bool bAbilityIsEnding) override;
-	//~ End UGameplayTask Interface
+	virtual void Activate() override; // UGameplayTask
+	virtual void OnDestroy(bool bAbilityIsEnding) override; // UGameplayTask
+//~ End Initialize
 
 	UPROPERTY()
 	TObjectPtr<class APlayerCharacter> CapturingPlayerCharacter;
@@ -44,7 +43,7 @@ protected:
 
 	FName AttachmentSocket;
 	float CapturePriority;
-	bool bNotIncappedOnly;
+	bool bCanCaptureIncapped;
 	FName CapturingOldCollisionProfileName;
 
 	FActiveGameplayEffectHandle CapturingEffectHandle;

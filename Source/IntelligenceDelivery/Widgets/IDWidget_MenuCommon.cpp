@@ -23,10 +23,10 @@ void UIDWidget_MenuCommon::NativeOnInitialized() // UUserWidget
 	check(IDLocalPlayer);
 
 	UpdateAsGameWidgetDelegate.BindUFunction(this, TEXT("UpdateAsGameWidget"));
-	IDLocalPlayer->PostCreateGameUI.Add(UpdateAsGameWidgetDelegate);
+	IDLocalPlayer->PostCreateGameWidgets.Add(UpdateAsGameWidgetDelegate);
 
 	UpdateAsMainMenuWidgetDelegate.BindUFunction(this, TEXT("UpdateAsMainMenuWidget"));
-	IDLocalPlayer->PostCreateMainMenuUI.Add(UpdateAsMainMenuWidgetDelegate);
+	IDLocalPlayer->PostCreateMainMenuWidgets.Add(UpdateAsMainMenuWidgetDelegate);
 
 	IDPlayerController = GetOwningPlayer<AIDPlayerController>();
 	IDPlayerController_MainMenu = GetOwningPlayer<AIDPlayerController_MainMenu>();

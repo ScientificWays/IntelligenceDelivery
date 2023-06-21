@@ -41,6 +41,9 @@ public:
 	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateStaticAnimationData"))
 	void K2_OnUpdateStaticAnimationData();
 	
+	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateDefaultStaticAnimationData"))
+	void K2_OnUpdateDefaultStaticAnimationData();
+	
 	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateEnableHolsterStaticAnimationData"))
 	void K2_OnUpdateUseHolsterStaticAnimationData();
 	
@@ -52,19 +55,19 @@ public:
 	
 protected:
 
-	UPROPERTY(Category = "Static", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditAnywhere)
 	bool bUseHolsterStaticAnimationData;
 	
-	UPROPERTY(Category = "Static", BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditAnywhere)
 	float CurrentHolsterStaticAnimationDataBlendTime;
 
-	UPROPERTY(Category = "Static", BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditAnywhere)
 	bool bUseAlternativeBasePose;
 
-	UPROPERTY(Category = "Static", BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditAnywhere)
 	float CurrentAlternativeBasePoseBlendTime;
 
-	UPROPERTY(Category = "Static", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditAnywhere)
 	bool bEnableIdleAnimation;
 //~ End Static
 

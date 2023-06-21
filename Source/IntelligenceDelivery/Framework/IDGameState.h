@@ -201,7 +201,7 @@ public:
 	UFUNCTION(Category = "Death", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnPawnDied(APawn* InDiedPawn);
 	
-	UFUNCTION(Category = "Death", NetMulticast, UnReliable, BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Death", NetMulticast, UnReliable, BlueprintCallable)
 	void NetMulticast_ShowPawnDiedMessage(TSubclassOf<APawn> InDiedPawnClass, class AIDPlayerState* InDiedPlayerState, class AIDPlayerState* InInstigatorPlayerState);
 //~ End Death
 	
@@ -253,7 +253,7 @@ public:
 //~ Begin FX
 public:
 	
-	UFUNCTION(Category = "FX", NetMulticast, UnReliable, BlueprintCosmetic)
+	UFUNCTION(Category = "FX", NetMulticast, UnReliable)
 	void NetMulticast_CreateWorldFX(const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
 //~ End FX
 	

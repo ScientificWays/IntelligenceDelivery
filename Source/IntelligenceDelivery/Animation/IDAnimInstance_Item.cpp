@@ -11,7 +11,6 @@ UIDAnimInstance_Item::UIDAnimInstance_Item()
 void UIDAnimInstance_Item::SetStaticAnimationData(const FItemStaticAnimationData& InStaticAnimationData)
 {
 	CurrentStaticAnimationData = InStaticAnimationData;
-
 	K2_OnUpdateStaticAnimationData();
 }
 //~ End Static

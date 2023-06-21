@@ -100,13 +100,19 @@ struct FGameStateClassData
 
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> IncapEffectClass = nullptr;
-
+	
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> BeingRevivedEffectClass = nullptr;
+	
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> ReviveEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> GhostModeEffectClass = nullptr;
 	
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> ThirdPersonViewEffectClass = nullptr;
+
 	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> JumpAbilityClass = nullptr;
 
@@ -139,7 +145,7 @@ struct FGameStateClassData
 	
 	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> ClingAbilityClass = nullptr;
-
+	
 	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> CharacterClassDataTable = nullptr;
 

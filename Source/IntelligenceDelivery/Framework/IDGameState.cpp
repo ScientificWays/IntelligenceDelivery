@@ -705,9 +705,10 @@ void AIDGameState::OnPawnDied(APawn* InPawn)
 
 void AIDGameState::NetMulticast_ShowPawnDiedMessage_Implementation(TSubclassOf<APawn> InDiedPawnClass, AIDPlayerState* InDiedPlayerState, AIDPlayerState* InInstigatorPlayerState)
 {
-	check(!IsNetMode(ENetMode::NM_DedicatedServer));
+	if (!IsNetMode(ENetMode::NM_DedicatedServer))
+	{
 
-
+	}
 }
 //~ End Death
 
@@ -828,9 +829,10 @@ bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(AIDCharact
 //~ Begin FX
 void AIDGameState::NetMulticast_CreateWorldFX_Implementation(const FVector& InLocation, UNiagaraSystem* InNiagaraFX)
 {
-	check(!IsNetMode(ENetMode::NM_DedicatedServer));
-
-	UNiagaraComponent* NiagaraFXComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, InNiagaraFX, InLocation, FRotator::ZeroRotator);
+	if (!IsNetMode(ENetMode::NM_DedicatedServer))
+	{
+		UNiagaraComponent* NiagaraFXComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, InNiagaraFX, InLocation, FRotator::ZeroRotator);
+	}
 }
 //~ End FX
 

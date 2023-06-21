@@ -221,7 +221,7 @@ void UIDASC_Base::UpdateLocalInvisibleState()
 {
 	const FGameplayTag& InvisibleTag = FIDGameplayTags::Get().State_Invisible;
 
-	if (GetGameplayTagCount(InvisibleTag) > 0)
+	if (GetGameplayTagCount(InvisibleTag) > 0 && !OwnerPawn->IsLocallyViewed())
 	{
 		EnablePawnHiddenInGameSource_Local(InvisibleTag.GetTagName());
 	}
@@ -350,7 +350,6 @@ float UIDASC_Base::GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive
 void UIDASC_Base::OnShoot()
 {
 	LastFirearmShootTime = GetWorld()->GetTimeSeconds();
-
 	OnShootDelegate.Broadcast();
 }
 //~ End Firearm
@@ -359,7 +358,6 @@ void UIDASC_Base::OnShoot()
 FVector UIDASC_Base::GetTracerShootMuzzleFlashLocation() const
 {
 	FVector MuzzleFlashLocation = GetAvatarActor() ? GetAvatarActor()->GetActorLocation() : FVector::ZeroVector;
-
 	return MuzzleFlashLocation;
 }
 
@@ -375,10 +373,78 @@ void UIDASC_Base::MulticastTracerShootFX_Implementation(const TArray<FVector>& I
 //~ End Tracers
 
 //~ Begin Abilities
+template<class T>
+void UIDASC_Base::AppendAbilityInstancesOrCDO(const FGameplayAbilitySpec& InSpec, TArray<T*>& OutArray) const
+{
+	TArray<UGameplayAbility*> SampleInstanceArray = InSpec.GetAbilityInstances();
+
+	if (SampleInstanceArray.Num())
+	{
+		for (UGameplayAbility* SampleInstance : SampleInstanceArray)
+		{
+			if (T* SampleAbility = Cast<T>(SampleInstance))
+			{
+				OutArray.Add(SampleAbility);
+			}
+		}
+	}
+	else
+	{
+		if (T* SampleAbilityCDO = Cast<T>(InSpec.Ability))
+		{
+			OutArray.Add(SampleAbilityCDO);
+		}
+	}
+}
+
+UIDGA_Base* UIDASC_Base::GetStaticAbilityByInput(EIDAbilityInputID InInputID) const
+{
+	TSubclassOf<UIDGA_Base> SampleAbilityClass = nullptr;
+
+	switch (InInputID)
+	{
+		case EIDAbilityInputID::UsePrimary:
+		{
+			SampleAbilityClass = StaticAbilityPrimary;
+			break;
+		}
+		case EIDAbilityInputID::UseSecondary:
+		{
+			SampleAbilityClass = StaticAbilitySecondary;
+			break;
+		}
+		case EIDAbilityInputID::Reload:
+		{
+			SampleAbilityClass = StaticAbilityReload;
+			break;
+		}
+		case EIDAbilityInputID::Shove:
+		{
+			SampleAbilityClass = StaticAbilityShove;
+			break;
+		}
+	}
+	if (SampleAbilityClass)
+	{
+		for (const FGameplayAbilitySpec& SampleSpec : GetActivatableAbilities())
+		{
+			if (SampleSpec.Ability->GetClass() == SampleAbilityClass)
+			{
+				TArray<UIDGA_Base*> StaticAbilityArray;
+				AppendAbilityInstancesOrCDO(SampleSpec, StaticAbilityArray);
+
+				if (StaticAbilityArray.IsValidIndex(0))
+				{
+					return StaticAbilityArray[0];
+				}
+			}
+		}
+	}
+	return nullptr;
+}
+
 void UIDASC_Base::GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<UIDGA_Base*>& OutAbilityArray) const
 {
-	//ABILITYLIST_SCOPE_LOCK();
-
 	OutAbilityArray.Empty();
 
 	for (const FGameplayAbilitySpec& SampleSpec : GetActivatableAbilities())
@@ -387,25 +453,7 @@ void UIDASC_Base::GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<UIDGA_
 		{
 			continue;
 		}
-		TArray<UGameplayAbility*> SampleInstanceArray = SampleSpec.GetAbilityInstances();
-
-		if (SampleInstanceArray.Num())
-		{
-			for (UGameplayAbility* SampleInstance : SampleInstanceArray)
-			{
-				if (UIDGA_Base* SampleAbility = Cast<UIDGA_Base>(SampleInstance))
-				{
-					OutAbilityArray.Add(SampleAbility);
-				}
-			}
-		}
-		else
-		{
-			if (UIDGA_Base* SampleAbilityCDO = Cast<UIDGA_Base>(SampleSpec.Ability))
-			{
-				OutAbilityArray.Add(SampleAbilityCDO);
-			}
-		}
+		AppendAbilityInstancesOrCDO(SampleSpec, OutAbilityArray);
 	}
 }
 

@@ -524,10 +524,6 @@ bool UIDASC_Character::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTa
 
 bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex, const bool bForceEquip)
 {
-	if (!CanPickUpItem(InNewItem, InTargetSlotIndex))
-	{
-		return false;
-	}
 	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
 	check(ItemDataTable);
 
@@ -536,6 +532,10 @@ bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem, int32 InTarg
 	if (!NewItemData)
 	{
 		UE_LOG(LogGameplay, Error, TEXT("%s UIDASC_Character::TryGiveItem() invalid item name"), *GetName());
+		return false;
+	}
+	if (!CanPickUpItem(InNewItem, InTargetSlotIndex))
+	{
 		return false;
 	}
 	if (IsOwnerActorAuthoritative())
@@ -685,11 +685,9 @@ void UIDASC_Character::UpdateInventoryCacheAndItemMeshData()
 					check(InventoryData.ThirdPersonActiveItemMesh);
 				}
 				InventoryData.ActiveSlotItemName = SampleItemName;
-
 				UpdateFirstThirdPersonActiveItemMesh();
 
 				UAnimationFunctionLibrary::SetCharacterStaticAnimationData(OwnerCharacter, SampleSlot.ItemCache.ItemData);
-
 				OnEquipNewItem();
 
 				UpdateLocalAimingState();
@@ -815,8 +813,15 @@ void UIDASC_Character::CreateFirstPersonActiveItemMeshComponent(TObjectPtr<UFirs
 	InMeshComponent->bCastHiddenShadow = false;
 	InMeshComponent->SetOwnerNoSee(false);
 	InMeshComponent->SetOnlyOwnerSee(true);
+	InMeshComponent->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	InMeshComponent->SetCollisionProfileName(TEXT("CharacterMesh"));
 	InMeshComponent->RegisterComponent();
+
+	if (ScopeSceneCaptureComponent)
+	{
+		ScopeSceneCaptureComponent->HideComponent(InMeshComponent);
+	}
+	OwnerCharacter->AddFirstPersonComponent(InMeshComponent);
 }
 
 void UIDASC_Character::CreateThirdPersonActiveItemMeshComponent(TObjectPtr<USkeletalMeshComponent>& InMeshComponent)
@@ -827,8 +832,15 @@ void UIDASC_Character::CreateThirdPersonActiveItemMeshComponent(TObjectPtr<USkel
 	InMeshComponent->bCastHiddenShadow = true;
 	InMeshComponent->SetOwnerNoSee(true);
 	InMeshComponent->SetOnlyOwnerSee(false);
+	InMeshComponent->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	InMeshComponent->SetCollisionProfileName(TEXT("CharacterMesh"));
 	InMeshComponent->RegisterComponent();
+
+	if (ScopeSceneCaptureComponent)
+	{
+		ScopeSceneCaptureComponent->HideComponent(InMeshComponent);
+	}
+	OwnerCharacter->AddThirdPersonComponent(InMeshComponent);
 }
 
 void UIDASC_Character::CreateIncativeItemMeshComponent(TObjectPtr<UStaticMeshComponent>& InMeshComponent)
@@ -837,10 +849,16 @@ void UIDASC_Character::CreateIncativeItemMeshComponent(TObjectPtr<UStaticMeshCom
 
 	InMeshComponent->CastShadow = true;
 	InMeshComponent->bCastHiddenShadow = true;
-	InMeshComponent->SetOwnerNoSee(true);
-	InMeshComponent->SetOnlyOwnerSee(false);
+	//InMeshComponent->SetOwnerNoSee(true);
+	//InMeshComponent->SetOnlyOwnerSee(false);
 	InMeshComponent->SetCollisionProfileName(TEXT("CharacterMesh"));
 	InMeshComponent->RegisterComponent();
+
+	if (ScopeSceneCaptureComponent)
+	{
+		ScopeSceneCaptureComponent->HideComponent(InMeshComponent);
+	}
+	//OwnerCharacter->AddThirdPersonComponent(InMeshComponent);
 }
 
 void UIDASC_Character::UpdateFirstThirdPersonActiveItemMesh()
@@ -976,18 +994,16 @@ bool UIDASC_Character::HolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
 	}
 	if (const FItemData* ActiveItemData = GetItemCacheBySlotType(ESlotType::Active).ItemData)
 	{
-		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
-		check(AttributeSet);
-
-		float HolsterDuration = ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul();
-		UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, true, HolsterDuration);
-
 		if (IsOwnerActorAuthoritative())
 		{
+			const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
+			check(AttributeSet);
+
+			float HolsterDuration = ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul();
 			if (HolsterDuration > 0.0f)
 			{
-				// Skip playing montages for owner if owner is not server local player controller
-				NetMulticast_PlayCharacterMontages(!OwnerCharacter->IsLocallyPlayerControlled(), ActiveItemData->HolsterMontageData, HolsterDuration);
+				// Skip playing montages for owner if owner is not server local player
+				NetMulticast_PlayHolsterCharacterMontages(!OwnerCharacter->IsLocallyPlayerControlled());
 				TryApplyGameplayEffectByClass(IDGameState->GetClassData().BlockItemEffectClass, HolsterDuration);
 
 				FTimerManager& TimerManager = GetWorld()->GetTimerManager();
@@ -1003,10 +1019,7 @@ bool UIDASC_Character::HolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
 		}
 		else
 		{
-			if (HolsterDuration > 0.0f)
-			{
-				PlayCharacterMontages_Local(ActiveItemData->HolsterMontageData, HolsterDuration);
-			}
+			PlayHolsterCharacterMontages_Local();
 		}
 	}
 	if (IsOwnerActorAuthoritative())
@@ -1036,9 +1049,6 @@ void UIDASC_Character::HandleEquipItem(int32 InSlotIndex)
 	InventoryData.ActiveSlotIndex = InSlotIndex;
 
 	UpdateInventoryCacheAndItemMeshData();
-
-	//InventoryData.ActiveSlotItemName = GetItemBySlotIndex(InventoryData.ActiveSlotIndex).ItemName;
-
 	OnEquipNewItem();
 }
 
@@ -1132,7 +1142,7 @@ void UIDASC_Character::Local_SetInventoryDisabled(const bool bNewState)
 		{
 			// Call this to stop DefaultGroup montages like Holster without auto blend out
 			UAnimationFunctionLibrary::SetCharacterStaticAnimationData(OwnerCharacter, ActiveItemData);
-			ApplyEquipEffectsAndPlayMontages();
+			ApplyEquipEffectsAndPlayMontages(); // ToggleCharacterHolsterStaticAnimationData will be called here
 		}
 	}
 }
@@ -1148,7 +1158,7 @@ void UIDASC_Character::UpdateScopeMaterialState()
 
 	const FFirearmData* ActiveItemFirearmData = GetItemCacheBySlotType(ESlotType::Active).FirearmData;
 
-	if (OwnerCharacter->IsLocallyViewedFirstPerson() && ActiveItemFirearmData && ActiveItemFirearmData->bUseScopeMaterial)
+	if (OwnerCharacter->IsLocallyViewed() && ActiveItemFirearmData && ActiveItemFirearmData->bUseScopeMaterial)
 	{
 		EnableScopeMaterialUpdate(ActiveItemFirearmData->ScopeFOV);
 	}
@@ -1216,7 +1226,7 @@ void UIDASC_Character::PlayCharacterMontages_Local(const FCharacterMontageData& 
 {
 	check(!IsRunningDedicatedServer());
 
-	if (OwnerCharacter->IsLocallyViewedFirstPerson())
+	if (OwnerCharacter->IsLocallyViewed()) // Support first-third person view toggle during montage play
 	{
 		if (InMontageData.FirstPersonMontage)
 		{
@@ -1334,6 +1344,52 @@ void UIDASC_Character::NetMulticast_StopCharacterMontages_Implementation(bool bS
 	}
 	StopCharacterMontages_Local(InMontageData, InBlendOutTime);
 }
+
+void UIDASC_Character::PlayHolsterCharacterMontages_Replicated(bool bPredictIfOwner)
+{
+	if (bPredictIfOwner && OwnerCharacter->IsLocallyPlayerControlled())
+	{
+		PlayHolsterCharacterMontages_Local();
+	}
+	NetMulticast_PlayHolsterCharacterMontages(bPredictIfOwner);
+}
+
+void UIDASC_Character::PlayHolsterCharacterMontages_Local()
+{
+	check(!IsRunningDedicatedServer());
+
+	if (const FItemData* ActiveItemData = GetItemCacheBySlotType(ESlotType::Active).ItemData)
+	{
+		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
+		check(AttributeSet);
+
+		float HolsterDuration = ActiveItemData->HolsterDuration / AttributeSet->GetItemSwitchSpeedMul();
+		if (HolsterDuration > 0.0f)
+		{
+			UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, true, HolsterDuration);
+			PlayCharacterMontages_Local(ActiveItemData->HolsterMontageData, HolsterDuration);
+		}
+	}
+}
+
+void UIDASC_Character::NetMulticast_PlayHolsterCharacterMontages_Implementation(bool bSkipForOwner)
+{
+	if (bSkipForOwner && OwnerCharacter->IsLocallyPlayerControlled())
+	{
+		return;
+	}
+	PlayHolsterCharacterMontages_Local();
+}
+
+void UIDASC_Character::UpdateLocalThirdPersonAnimationState()
+{
+	if (const FItemData* ActiveItemData = GetItemCacheBySlotType(ESlotType::Active).ItemData)
+	{
+		UAnimationFunctionLibrary::SetCharacterStaticAnimationData(OwnerCharacter, ActiveItemData);
+	}
+	UpdateLocalAimingState();
+	UpdateLocalBlockingState();
+}
 //~ End Animation
 
 //~ Begin Firearm
@@ -1427,7 +1483,7 @@ void UIDASC_Character::OnShoot()
 {
 	Super::OnShoot();
 
-	if (OwnerCharacter->IsLocallyViewedFirstPerson())
+	if (OwnerCharacter->IsLocallyViewed())
 	{
 		UIDWidgetSubsystem::NotifyLocalFirearmShoot();
 	}
@@ -1519,32 +1575,12 @@ FVector UIDASC_Character::GetTracerShootMuzzleFlashLocation() const
 	USkeletalMeshComponent* ActiveItemMesh = OwnerCharacter->IsLocallyViewedFirstPerson() ? GetFirstPersonActiveItemMesh() : GetThirdPersonActiveItemMesh();
 	check(ActiveItemMesh);
 
-	FVector MuzzleFlashLocation = ActiveItemMesh->GetSocketLocation(TEXT("MuzzleFlash"));
+	FVector MuzzleFlashLocation = ActiveItemMesh->GetSocketLocation(TEXT("MuzzleFlashAttachment"));
 	return MuzzleFlashLocation;
 }
 //~ End Tracers
 
 //~ Begin Flashlight
-void UIDASC_Character::OnFlashlightOnTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
-{
-	const bool bNewFlashlightOn = InNewCount > 0;
-
-	if (bNewFlashlightOn != bFlashlightOn)
-	{
-		bFlashlightOn = bNewFlashlightOn;
-
-		if (bFlashlightOn)
-		{
-			check(InNewCount == 1);
-			OnFlashligtOn();
-		}
-		else
-		{
-			OnFlashligtOff();
-		}
-	}
-}
-
 void UIDASC_Character::UpdateFlashlightAttachment()
 {
 	USpotLightComponent* FlashlightComponent = OwnerCharacter->GetFlashlightComponent();
@@ -1566,6 +1602,26 @@ void UIDASC_Character::UpdateFlashlightAttachment()
 	}
 	check(AttachmentComponent);
 	FlashlightComponent->AttachToComponent(AttachmentComponent, FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("FlashlightAttachment"));
+}
+
+void UIDASC_Character::OnFlashlightOnTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	const bool bNewFlashlightOn = InNewCount > 0;
+
+	if (bNewFlashlightOn != bFlashlightOn)
+	{
+		bFlashlightOn = bNewFlashlightOn;
+
+		if (bFlashlightOn)
+		{
+			check(InNewCount == 1);
+			OnFlashligtOn();
+		}
+		else
+		{
+			OnFlashligtOff();
+		}
+	}
 }
 
 void UIDASC_Character::OnFlashligtOn()

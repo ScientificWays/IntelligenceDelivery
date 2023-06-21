@@ -71,7 +71,7 @@ protected:
 //~ Begin Attributes
 public:
 	template<class T>
-	const T* GetAttributeSet() { return Cast<const T>(InitializedAttributeSet); }
+	const T* GetAttributeSet() const { return Cast<const T>(InitializedAttributeSet); }
 	
 	UFUNCTION(Category = "Attributes", BlueprintCallable)
 	float GetHealth() const { return CachedHealth; }
@@ -223,7 +223,12 @@ protected:
 
 //~ Begin Abilities
 public:
-
+	template<class T>
+	void AppendAbilityInstancesOrCDO(const FGameplayAbilitySpec& InSpec, TArray<T*>& OutArray) const;
+	
+	UFUNCTION(Category = "Abilities", BlueprintCallable)
+	class UIDGA_Base* GetStaticAbilityByInput(EIDAbilityInputID InInputID) const;
+	
 	UFUNCTION(Category = "Abilities", BlueprintCallable)
 	void GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<class UIDGA_Base*>& OutAbilityArray) const;
 	

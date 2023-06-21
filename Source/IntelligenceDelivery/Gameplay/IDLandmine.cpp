@@ -81,7 +81,6 @@ void AIDLandmine::SetTriggerDelay(float InDelay)
 void AIDLandmine::ForceDetonate()
 {
 	K2_OnDetonate();
-
 	Destroy();
 }
 

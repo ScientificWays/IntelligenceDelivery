@@ -76,6 +76,8 @@ public:
 //~ End Aim
 
 //~ Begin Input
+public:
+	virtual void AddPitchInput(float InValue) override; // APlayerController
 protected:
 	void SetupInputComponent() override; // APlayerController
 	

@@ -65,7 +65,7 @@ void UIDAbilityTask_WaitHit::OnHitCallback(UPrimitiveComponent* InHitComponent, 
 	{
 		return;
 	}
-	if (HitClassFilter && InOtherActor->IsA(HitClassFilter))
+	if (HitClassFilter && !InOtherActor->IsA(HitClassFilter))
 	{
 		return;
 	}

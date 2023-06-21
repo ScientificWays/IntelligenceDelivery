@@ -18,6 +18,11 @@ struct FItemStaticAnimationData
 	TObjectPtr<UAnimSequence> AlternativeBasePose = nullptr;
 };
 
+namespace FDefaultItemStaticAnimationData
+{
+	static const FItemStaticAnimationData None = FItemStaticAnimationData();
+}
+
 USTRUCT(BlueprintType)
 struct FFirstPersonStaticAnimationData
 {
@@ -42,6 +47,11 @@ struct FFirstPersonStaticAnimationData
 	float AlternativeBasePosePitchIKScale = 0.05f;
 };
 
+namespace FDefaultFirstPersonStaticAnimationData
+{
+	static const FFirstPersonStaticAnimationData None = FFirstPersonStaticAnimationData();
+}
+
 USTRUCT(BlueprintType)
 struct FThirdPersonStaticAnimationData
 {
@@ -51,11 +61,16 @@ struct FThirdPersonStaticAnimationData
 	TObjectPtr<UAnimSequence> UpperBodyIdle = nullptr;
 
 	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UAimOffsetBlendSpace1D> UpperBodyAimOffset = nullptr;
+	TObjectPtr<UAimOffsetBlendSpace> UpperBodyAimOffset = nullptr;
 
 	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UAimOffsetBlendSpace1D> UpperBodyAlternativeAimOffset = nullptr;
+	TObjectPtr<UAimOffsetBlendSpace> UpperBodyAlternativeAimOffset = nullptr;
 };
+
+namespace FDefaultThirdPersonStaticAnimationData
+{
+	static const FThirdPersonStaticAnimationData None = FThirdPersonStaticAnimationData();
+}
 
 USTRUCT(BlueprintType)
 struct FBuildingStaticAnimationData
@@ -65,6 +80,11 @@ struct FBuildingStaticAnimationData
 	UPROPERTY(Category = "Static", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAnimSequence> BasePose = nullptr;
 };
+
+namespace FDefaultBuildingStaticAnimationData
+{
+	static const FBuildingStaticAnimationData None = FBuildingStaticAnimationData();
+}
 
 USTRUCT(BlueprintType)
 struct FCharacterMontageData

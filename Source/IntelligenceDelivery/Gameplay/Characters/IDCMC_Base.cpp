@@ -2,7 +2,6 @@
 
 #include "Gameplay/Characters/IDCMC_Base.h"
 
-//#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
 #include "Framework/IDGameState.h"
@@ -11,10 +10,10 @@
 
 UIDCMC_Base::UIDCMC_Base()
 {
-	//FMovementProperties& MovementProperties = GetNavAgentPropertiesRef();
 	NavAgentProps.bCanCrouch = true;
-
 	SetWalkableFloorAngle(50.0f);
+
+	NetworkSmoothingMode = ENetworkSmoothingMode::Linear;
 	
 //~ Begin Character Movement: Physics Interaction
 	RepulsionForce = 2000.0f;
@@ -45,7 +44,6 @@ void UIDCMC_Base::OnRegister() // UObject
 	if (GetWorld() && GetWorld()->IsGameWorld())
 	{
 		IDCharacterOwner = Cast<AIDCharacter_Base>(CharacterOwner);
-
 		check(IDCharacterOwner);
 	}
 }
@@ -55,7 +53,6 @@ void UIDCMC_Base::BeginPlay() // UActorComponent
 	Super::BeginPlay();
 
 	IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
 	check(IDGameState);
 }
 //~ End Initialize

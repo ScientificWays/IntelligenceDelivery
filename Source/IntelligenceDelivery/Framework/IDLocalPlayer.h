@@ -28,59 +28,59 @@ protected:
 	virtual void PostPlayerAdded();
 //~ End Initialize
 	
-//~ Begin UI
+//~ Begin Widgets
 public:
 	
-	UFUNCTION(Category = "UI", BlueprintCallable)
+	UFUNCTION(Category = "Widgets", BlueprintCallable)
 	class UIDWidget_Menu* GetMenuWidget() const { return MenuWidget; }
 
-	UFUNCTION(Category = "UI", BlueprintCallable)
+	UFUNCTION(Category = "Widgets", BlueprintCallable)
 	class UIDWidget_Lobby* GetLobbyWidget() const { return LobbyWidget; }
 
-	UFUNCTION(Category = "UI", BlueprintCallable)
+	UFUNCTION(Category = "Widgets", BlueprintCallable)
 	class UIDWidget_Game* GetGameWidget() const { return GameWidget; }
 	
-	UFUNCTION(Category = "UI", BlueprintCallable)
+	UFUNCTION(Category = "Widgets", BlueprintCallable)
 	class UIDWidget_HUD* GetHUDWidget() const { return HUDWidget; }
 	
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void UpdateWidgetSet(const bool bGameSet);
 	
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void CreateMenuWidget();
 	
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void RemoveMenuWidget();
 
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void CreateLobbyWidget();
 	
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void RemoveLobbyWidget();
 
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void CreateGameWidget();
 	
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void RemoveGameWidget();
 
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void CreateHUDWidget();
 	
-	UFUNCTION(Category = "UI", BlueprintCallable, BlueprintCosmetic)
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void RemoveHUDWidget();
 	
-	UPROPERTY(Category = "UI", BlueprintAssignable)
+	UPROPERTY(Category = "Widgets", BlueprintAssignable)
 	FDefaultEventSignature OnMenuWidgetOpen;
 	
-	UPROPERTY(Category = "UI", BlueprintAssignable)
+	UPROPERTY(Category = "Widgets", BlueprintAssignable)
 	FDefaultEventSignature OnMenuWidgetClose;
 
 	UPROPERTY(Category = "GameMode", BlueprintAssignable)
-	FDefaultEventSignature PostCreateGameUI;
+	FDefaultEventSignature PostCreateGameWidgets;
 
 	UPROPERTY(Category = "GameMode", BlueprintAssignable)
-	FDefaultEventSignature PostCreateMainMenuUI;
+	FDefaultEventSignature PostCreateMainMenuWidgets;
 	
 protected:
 	template<class T>
@@ -106,7 +106,7 @@ protected:
 
 	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
 	TObjectPtr<class UIDWidget_HUD> HUDWidget;
-//~ End UI
+//~ End Widgets
 	
 //~ Begin Input
 public:
@@ -138,7 +138,7 @@ protected:
 	TMap<FName, FKey> PlayerMappedKeys;
 	
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	FString PlayerMappedKeysSlotName;
+	FString PlayerMappedKeysSaveSlotName;
 //~ End Input
 
 //~ Begin Cached
