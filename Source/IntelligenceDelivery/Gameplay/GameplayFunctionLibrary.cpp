@@ -639,6 +639,8 @@ float UGameplayFunctionLibrary::ApplyPointDamage(AActor* InSourceActor, AActor* 
 //~ Begin Interact
 bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData)
 {
+	OutInteractData = FInteractData();
+
 	if (InSourceInteractInterface == nullptr || InTargetInteractInterface == nullptr)
 	{
 		return false;
@@ -652,9 +654,10 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWorldContextObj
 
 		float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
 
-		InSourceInteractInterface->SetInteractData({Cast<AActor>(InSourceInteractInterface.GetObject()), Cast<AActor>(InTargetInteractInterface.GetObject()), TimeSeconds, TimeSeconds + InteractDuration});
-		InTargetInteractInterface->SetInteractData(InSourceInteractInterface->GetInteractData());
+		OutInteractData = { Cast<AActor>(InSourceInteractInterface.GetObject()), Cast<AActor>(InTargetInteractInterface.GetObject()), TimeSeconds, TimeSeconds + InteractDuration };
 
+		InSourceInteractInterface->SetInteractData(OutInteractData);
+		InTargetInteractInterface->SetInteractData(OutInteractData);
 		return true;
 	}
 	return false;

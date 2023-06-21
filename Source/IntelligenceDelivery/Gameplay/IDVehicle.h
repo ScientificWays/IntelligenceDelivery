@@ -4,8 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-//#include "Gameplay/Types_Gameplay.h"
-
 #include "Interfaces/InteractInterface.h"
 
 #include "IDVehicle.generated.h"
@@ -15,11 +13,17 @@ struct FVehicleSeatData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Seat, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Seat", BlueprintReadOnly, EditDefaultsOnly)
 	FName AttachmentSocket;
 
-	UPROPERTY(Category = Seat, BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Seat", BlueprintReadOnly, EditDefaultsOnly)
 	FName LeaveTeleportSocket;
+	
+	UPROPERTY(Category = "Seat", BlueprintReadOnly, EditDefaultsOnly)
+	FName HandSocket;
+	
+	UPROPERTY(Category = "Seat", BlueprintReadOnly, Transient)
+	TObjectPtr<AActor> SittingActor;
 };
 
 /**
@@ -90,6 +94,9 @@ public:
 	FTransform GetDriverAttachmentTransform() const;
 	
 	UFUNCTION(Category = "Seats", BlueprintCallable)
+	FTransform GetDriverHandAttachmentTransform() const;
+	
+	UFUNCTION(Category = "Seats", BlueprintCallable)
 	const FVehicleSeatData& GetDriverSeatData() const { return DriverSeatData; }
 	
 	UFUNCTION(Category = "Seats", BlueprintCallable)
@@ -111,12 +118,12 @@ protected:
 public:
 
 	UFUNCTION(Category = "Leave", BlueprintCallable)
-	bool ShouldSetLeaveViewRotation() const { return bSetLeaveViewRotation; }
+	bool ShouldUpdateViewRotationOnLeave() const { return bUpdateViewRotationOnLeave; }
 	
 protected:
 
 	UPROPERTY(Category = "Leave", EditAnywhere)
-	bool bSetLeaveViewRotation;
+	bool bUpdateViewRotationOnLeave;
 //~ End Leave
 
 //~ Begin Cached

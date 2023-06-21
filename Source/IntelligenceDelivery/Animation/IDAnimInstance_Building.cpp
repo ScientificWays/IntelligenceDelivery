@@ -17,7 +17,7 @@ void UIDAnimInstance_Building::PostEditChangeProperty(FPropertyChangedEvent& InP
 	{
 		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
 
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(UIDAnimInstance_Building, DefaultStaticAnimationData))
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, DefaultStaticAnimationData))
 		{
 			ResetToDefaultStaticAnimationData();
 		}
@@ -25,3 +25,17 @@ void UIDAnimInstance_Building::PostEditChangeProperty(FPropertyChangedEvent& InP
 }
 #endif // WITH_EDITOR
 //~ End Editor
+
+//~ Begin Static
+void UIDAnimInstance_Building::SetStaticAnimationData(const FBuildingStaticAnimationData& InStaticAnimationData)
+{
+	CurrentStaticAnimationData = InStaticAnimationData;
+	K2_OnUpdateStaticAnimationData();
+}
+
+void UIDAnimInstance_Building::SetDefaultStaticAnimationData(const FBuildingStaticAnimationData& InStaticAnimationData)
+{
+	DefaultStaticAnimationData = InStaticAnimationData;
+	K2_OnUpdateDefaultStaticAnimationData();
+}
+//~ End Static

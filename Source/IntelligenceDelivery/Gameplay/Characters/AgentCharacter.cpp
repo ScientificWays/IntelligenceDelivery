@@ -61,10 +61,9 @@ void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
 	}
 	float CurrentHealth = CharacterASC->GetHealth();
 
-	if (CurrentHealth == 0.0f || bIncapped)
+	if (CurrentHealth == 0.0f || IsIncapped())
 	{
 		HealthStateColor = FLinearColor(0.5f, 0.0f, 0.0f, 1.0f);
-
 		return;
 	}
 	TSubclassOf<UGameplayEffect> NewHealthBasedEffectClass = nullptr;

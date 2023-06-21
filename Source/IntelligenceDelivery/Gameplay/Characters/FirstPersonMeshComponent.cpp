@@ -34,19 +34,15 @@ FMatrix UFirstPersonMeshComponent::GetRenderMatrix() const // UPrimitiveComponen
 		return Super::GetRenderMatrix();
 	}
 	const float WorldFOV = PlayerCameraManager->GetFOVAngle();
-
 	const float FirstPersonFOV = CVarFOVFP.GetValueOnGameThread() * (WorldFOV / PlayerCameraManager->DefaultFOV);
 
 	FVector ViewOrigin;
-
 	FRotator ViewRotation;
 
 	PlayerCameraManager->GetCameraViewPoint(ViewOrigin, ViewRotation);
 
 	const float WorldHalfFOVRadians = FMath::DegreesToRadians(FMath::Max(0.001f, WorldFOV)) * 0.5f;
-
 	const float OverrideHalfFOVRadians = FMath::DegreesToRadians(FMath::Max(0.001f, FirstPersonFOV)) * 0.5f;
-
 	const float FOVRatio = WorldHalfFOVRadians / OverrideHalfFOVRadians;
 
 	const FMatrix PerspectiveAdjustmentMatrix = FMatrix(
@@ -64,13 +60,10 @@ FMatrix UFirstPersonMeshComponent::GetRenderMatrix() const // UPrimitiveComponen
 	if (!ViewRotationMatrix.GetOrigin().IsNearlyZero(0.0f))
 	{
 		ViewOrigin += ViewRotationMatrix.InverseTransformPosition(FVector::ZeroVector);
-
 		ViewRotationMatrix = ViewRotationMatrix.RemoveTranslation();
 	}
 	const FMatrix ViewMatrix = FTranslationMatrix(-ViewOrigin) * ViewRotationMatrix;
-
 	const FMatrix InverseViewMatrix = FTranslationMatrix(-ViewMatrix.GetOrigin()) * ViewMatrix.RemoveTranslation().GetTransposed();
-
 	const FMatrix AdjustedRenderMatrix = GetComponentToWorld().ToMatrixWithScale() * ViewMatrix * PerspectiveAdjustmentMatrix * InverseViewMatrix;
 
 	return AdjustedRenderMatrix;

@@ -15,6 +15,19 @@ UCLASS()
 class INTELLIGENCEDELIVERY_API UFrameworkFunctionLibrary : public UBlueprintFunctionLibrary
 {
 	GENERATED_BODY()
+		
+//~ Begin Editor
+public:
+#if WITH_EDITOR
+	static void CheckStaticMeshFullOverlap(UStaticMeshComponent* InStaticMeshComponent);
+	static void TryFixStaticMeshDynamicMaterial(UStaticMeshComponent* InStaticMeshComponent);
+
+	static void GetOriginOffsetFromStaticMesh(FVector& OutOffset, UStaticMeshComponent* InStaticMeshComponent);
+	static void ApplyOriginOffsetToStaticMesh(const FVector& InOffset, UStaticMeshComponent* InStaticMeshComponent);
+	static void GetOrInitMaterialDataFromStaticMesh(FGeometryMaterialData& OutData, UStaticMeshComponent* InStaticMeshComponent);
+	static void ApplyMaterialDataToStaticMesh(const FGeometryMaterialData& InData, UStaticMeshComponent* InStaticMeshComponent);
+#endif // WITH_EDITOR
+//~ End Editor
 
 //~ Begin Initialize
 public:
@@ -22,6 +35,13 @@ public:
 	UFUNCTION(Category = "Initialize", BlueprintCallable)
 	static void Reset();
 //~ End Initialize
+	
+//~ Begin Visibility
+public:
+
+	UFUNCTION(Category = "Arrays", BlueprintCallable, BlueprintPure)
+	static bool IsComponentVisibleFor(UPrimitiveComponent* InComponent, AActor* ForActor);
+//~ End Visibility
 
 //~ Begin Arrays
 public:
@@ -68,19 +88,6 @@ public:
 	UFUNCTION(Category = Materials, BlueprintCallable)
 	static float GetMaterialScalarParameterValue(UMaterialInterface* InMaterialInterface, FName InParameterName, EMaterialParameterAssociation InParameterAssociation);
 //~ End Materials
-
-//~ Begin Editor
-public:
-#if WITH_EDITOR
-	static void CheckStaticMeshFullOverlap(UStaticMeshComponent* InStaticMeshComponent);
-	static void TryFixStaticMeshDynamicMaterial(UStaticMeshComponent* InStaticMeshComponent);
-
-	static void GetOriginOffsetFromStaticMesh(FVector& OutOffset, UStaticMeshComponent* InStaticMeshComponent);
-	static void ApplyOriginOffsetToStaticMesh(const FVector& InOffset, UStaticMeshComponent* InStaticMeshComponent);
-	static void GetOrInitMaterialDataFromStaticMesh(FGeometryMaterialData& OutData, UStaticMeshComponent* InStaticMeshComponent);
-	static void ApplyMaterialDataToStaticMesh(const FGeometryMaterialData& InData, UStaticMeshComponent* InStaticMeshComponent);
-#endif // WITH_EDITOR
-//~ End Editor
 
 //~ Begin Cached
 public:

@@ -18,6 +18,7 @@
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
 #include "Gameplay/Characters/FirstPersonMeshComponent.h"
+#include "Gameplay/Characters/ThirdPersonMeshPivotComponent.h"
 
 #include "GAS/IDGameplayTags.h"
 #include "GAS/IDASC_Character.h"
@@ -37,12 +38,20 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 	BaseCMC = Cast<UIDCMC_Base>(GetCharacterMovement());
 
 	DefaultCapsuleCollisionProfile = TEXT("Pawn");
-	GhostModeCapsuleCollisionProfile = TEXT("PawnGhost");
 	CapturingCapsuleCollisionProfile = TEXT("PawnCapturing");
 	DriverCapsuleCollisionProfile = TEXT("Driver");
 
+	ThirdPersonMeshPivot = CreateDefaultSubobject<UThirdPersonMeshPivotComponent>(TEXT("ThirdPersonMeshPivot"));
+	ThirdPersonMeshPivot->SetUsingDelayedRotation(false);
+	ThirdPersonMeshPivot->SetupAttachment(RootComponent);
+
+	GetThirdPersonMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	GetThirdPersonMesh()->SetupAttachment(ThirdPersonMeshPivot);
+
 	GetCapsuleComponent()->InitCapsuleSize(30.0f, 90.0f);
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
+
+	BaseEyeHeight = 70.0f;
 
 	CharacterType = TEXT("Generic");
 	CharacterDisplayName = FText::GetEmpty();
@@ -87,7 +96,7 @@ void AIDCharacter_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
 //~ Begin Interact
-	DOREPLIFETIME_CONDITION(ThisClass, ReplicatedInteractData, ELifetimeCondition::COND_AutonomousOnly);
+	DOREPLIFETIME(ThisClass, ReplicatedInteractData);
 //~ Begin Interact
 
 //~ Begin Vehicle
@@ -113,7 +122,12 @@ void AIDCharacter_Base::PostInitializeComponents() // AActor
 	{
 		return;
 	}
-	UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(this, FFirstPersonStaticAnimationData(), DefaultThirdPersonStaticAnimationData, true);
+	ThirdPersonMeshPivot->SetTargetMeshComponent(GetThirdPersonMesh());
+	ThirdPersonMeshPivot->SetTargetCMC(GetBaseCMC());
+	ThirdPersonMeshPivot->SetRelativeRotation(GetActorRotation());
+
+	AddFirstPersonComponent(GetFirstPersonMesh());
+	AddThirdPersonComponent(GetThirdPersonMesh());
 
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Stumbled, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnStumbledTagChanged);
 
@@ -121,13 +135,26 @@ void AIDCharacter_Base::PostInitializeComponents() // AActor
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Capturing, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnCapturingTagChanged);
 
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Clinging, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnClingingTagChanged);
+
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
+	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_None, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
+	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Walking, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
+	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_NavWalking, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
+	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Falling, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
+	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Swimming, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
+	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Flying, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
+	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Custom, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
 }
 
 void AIDCharacter_Base::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
+	GetThirdPersonMesh()->OnAnimInitialized.AddDynamic(this, &AIDCharacter_Base::OnThirdPersonMeshAnimInstanceInitialize);
+	OnThirdPersonMeshAnimInstanceInitialize();
+
 	CharacterASC->InitAbilityActorInfo(GetOwner() ? GetOwner() : this, this);
+	CharacterASC->UpdateLocalThirdPersonAnimationState();
 
 	IDGameState = GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState);
@@ -175,6 +202,38 @@ void AIDCharacter_Base::GetActorEyesViewPoint(FVector& OutLocation, FRotator& Ou
 	OutRotation = GetViewRotation();
 }
 
+void AIDCharacter_Base::AddFirstPersonComponent(UPrimitiveComponent* InComponent)
+{
+	if (InComponent)
+	{
+		FirstPersonComponentArray.AddUnique(InComponent);
+	}
+}
+
+void AIDCharacter_Base::RemoveFirstPersonComponent(UPrimitiveComponent* InComponent)
+{
+	if (InComponent)
+	{
+		FirstPersonComponentArray.Remove(InComponent);
+	}
+}
+
+void AIDCharacter_Base::AddThirdPersonComponent(UPrimitiveComponent* InComponent)
+{
+	if (InComponent)
+	{
+		ThirdPersonComponentArray.AddUnique(InComponent);
+	}
+}
+
+void AIDCharacter_Base::RemoveThirdPersonComponent(UPrimitiveComponent* InComponent)
+{
+	if (InComponent)
+	{
+		ThirdPersonComponentArray.Remove(InComponent);
+	}
+}
+
 void AIDCharacter_Base::BecomeViewTarget(APlayerController* InPlayerController) // AActor
 {
 	Super::BecomeViewTarget(InPlayerController);
@@ -197,15 +256,15 @@ void AIDCharacter_Base::SetInteractData(const FInteractData& InInteractData) // 
 {
 	ReplicatedInteractData = InInteractData;
 
-	if (IsLocallyViewedFirstPerson())
+	if (IsLocallyViewed())
 	{
 		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(ReplicatedInteractData);
 	}
 }
 
-void AIDCharacter_Base::OnRep_ReplicatedInteractData()
+void AIDCharacter_Base::OnRep_ReplicatedInteractData(const FInteractData& InOldInteractData)
 {
-	if (IsLocallyViewedFirstPerson())
+	if (IsLocallyViewed())
 	{
 		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(ReplicatedInteractData);
 	}
@@ -315,20 +374,7 @@ void AIDCharacter_Base::OnCapturedTagChanged(const FGameplayTag InCallbackTag, i
 
 void AIDCharacter_Base::OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	if (InNewCount > 0)
-	{
-		check(InNewCount == 1);
-
-		BaseCMC->SetMovementMode(EMovementMode::MOVE_None);
-
-		GetCapsuleComponent()->SetCollisionProfileName(CapturingCapsuleCollisionProfile);
-	}
-	else
-	{
-		BaseCMC->SetMovementMode(EMovementMode::MOVE_Walking);
-
-		GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
-	}
+	UpdateCapsuleCollisionProfile();
 }
 //~ End AbilitySystem
 
@@ -425,6 +471,45 @@ void AIDCharacter_Base::K2_OnDropItem_Implementation(const FInventoryItem& InIte
 }
 //~ End Inventory
 
+//~ Begin Movement
+void AIDCharacter_Base::OnMovementModeTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	UpdateCharacterMovementMode();
+}
+
+void AIDCharacter_Base::UpdateCharacterMovementMode()
+{
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_None))
+	{
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_None);
+	}
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Walking))
+	{
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_Walking);
+	}
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_NavWalking))
+	{
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_NavWalking);
+	}
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Falling))
+	{
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_Falling);
+	}
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Swimming))
+	{
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_Swimming);
+	}
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Flying))
+	{
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_Flying);
+	}
+	else
+	{
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_Walking);
+	}
+}
+//~ End Movement
+
 //~ Begin Jump
 void AIDCharacter_Base::Jump() // ACharacter
 {
@@ -453,6 +538,13 @@ void AIDCharacter_Base::Landed(const FHitResult& InHitResult) // ACharacter
 	}
 }
 //~ End Jump
+
+//~ Begin Meshes
+float AIDCharacter_Base::GetThirdPersonMeshRotationDeltaYaw() const
+{
+	return ThirdPersonMeshPivot->GetRotationDeltaYaw();
+}
+//~ End Meshes
 
 //~ Begin Flash
 void AIDCharacter_Base::ApplyFlash(float InDuration)
@@ -486,9 +578,7 @@ void AIDCharacter_Base::SetFlashlightRotateToView(const bool bNewState)
 void AIDCharacter_Base::FlashlightRotateToViewTick(float InDeltaTime)
 {
 	USpotLightComponent* FlashlightComponent = GetFlashlightComponent();
-
 	check(FlashlightComponent);
-
 	FlashlightComponent->SetWorldRotation(GetViewRotation());
 }
 //~ Begin Flashlight
@@ -539,6 +629,21 @@ UIDAnimInstance_Item* AIDCharacter_Base::GetFirstPersonActiveItemAnimInstance() 
 UIDAnimInstance_Item* AIDCharacter_Base::GetThirdPersonActiveItemAnimInstance() const
 {
 	return CharacterASC->GetThirdPersonActiveItemAnimInstance();
+}
+
+bool AIDCharacter_Base::GetDesiredHandSocketTransform(FTransform& OutTransform) const
+{
+	if (ActiveVehicle)
+	{
+		OutTransform = ActiveVehicle->GetDriverHandAttachmentTransform();
+		return true;
+	}
+	return false;
+}
+
+void AIDCharacter_Base::OnThirdPersonMeshAnimInstanceInitialize()
+{
+	UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(this, FDefaultFirstPersonStaticAnimationData::None, DefaultThirdPersonStaticAnimationData, true);
 }
 //~ End Animation
 
@@ -605,16 +710,15 @@ void AIDCharacter_Base::HandleEnterVehicle()
 {
 	check(HasAuthority());
 
-	bUseControllerRotationYaw = false;
-	BaseCMC->SetMovementMode(MOVE_None);
+	ThirdPersonMeshPivot->IncrementForceUpdateRotationDeltaYawCounter();
+	ThirdPersonMeshPivot->IncrementForceDisableRotationCounter();
 
 	if (!DrivingEffectHandle.IsValid())
 	{
 		check(DrivingEffectClass);
 		DrivingEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(DrivingEffectClass);
 	}
-	check(GetCapsuleComponent()->GetCollisionProfileName() != GhostModeCapsuleCollisionProfile);
-	GetCapsuleComponent()->SetCollisionProfileName(DriverCapsuleCollisionProfile);
+	UpdateCapsuleCollisionProfile();
 
 	const FName& AttachmentSocket = ActiveVehicle->GetDriverSeatData().AttachmentSocket;
 	AttachToActor(ActiveVehicle, FAttachmentTransformRules::SnapToTargetNotIncludingScale, AttachmentSocket);
@@ -625,15 +729,14 @@ void AIDCharacter_Base::HandleLeaveVehicle()
 {
 	check(HasAuthority());
 
-	bUseControllerRotationYaw = true;
-	BaseCMC->SetMovementMode(EMovementMode::MOVE_Walking);
+	ThirdPersonMeshPivot->DecrementForceUpdateRotationDeltaYawCounter();
+	ThirdPersonMeshPivot->DecrementForceDisableRotationCounter();
 
 	if (DrivingEffectHandle.IsValid())
 	{
 		CharacterASC->RemoveActiveGameplayEffect(DrivingEffectHandle);
 	}
-	check(GetCapsuleComponent()->GetCollisionProfileName() != GhostModeCapsuleCollisionProfile);
-	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
+	UpdateCapsuleCollisionProfile();
 
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 
@@ -649,7 +752,7 @@ void AIDCharacter_Base::HandleLeaveVehicle()
 	{
 		TeleportTo(TeleportLocation, TeleportRotation, false, true);
 	}
-	if (ActiveVehicle->ShouldSetLeaveViewRotation())
+	if (ActiveVehicle->ShouldUpdateViewRotationOnLeave() && Controller)
 	{
 		Controller->SetControlRotation(TeleportRotation);
 	}
@@ -766,3 +869,21 @@ void AIDCharacter_Base::OnClingingTagChanged(const FGameplayTag InCallbackTag, i
 	}*/
 }
 //~ End Cling
+
+//~ Begin Collision
+void AIDCharacter_Base::UpdateCapsuleCollisionProfile()
+{
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Capturing))
+	{
+		GetCapsuleComponent()->SetCollisionProfileName(CapturingCapsuleCollisionProfile);
+	}
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Driving))
+	{
+		GetCapsuleComponent()->SetCollisionProfileName(DriverCapsuleCollisionProfile);
+	}
+	else
+	{
+		GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
+	}
+}
+//~ End Collision

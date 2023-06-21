@@ -28,10 +28,14 @@ protected:
 	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
 #endif // WITH_EDITOR	
 //~ End Editor
+	
+//~ Begin Replication
+protected:
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
 
 //~ Begin Initialize
 protected:
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
@@ -54,6 +58,9 @@ public:
 	void SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints);
 	
 	UFUNCTION(Exec)
+	void ThirdPersonView(const bool InEnable);
+	
+	UFUNCTION(Exec)
 	void DebugTeleport(FName InTeleportLabel, FName InOptions);
 
 private:
@@ -66,7 +73,10 @@ private:
 
 	UFUNCTION(Server, UnReliable)
 	void Server_SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints);
-
+	
+	UFUNCTION(Server, UnReliable)
+	void Server_ThirdPersonView(const bool InEnable);
+	
 	UFUNCTION(Server, UnReliable)
 	void Server_DebugTeleport(FName InTeleportLabel, FName InOptions);
 //~ End Commands
@@ -78,7 +88,7 @@ public:
 	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 protected:
-	virtual void OnRep_ReplicatedInteractData() override; // AIDCharacter_Base
+	virtual void OnRep_ReplicatedInteractData(const FInteractData& InOldInteractData) override; // AIDCharacter_Base
 //~ End Interact
 
 //~ Begin Team
@@ -102,7 +112,15 @@ protected:
 
 //~ Begin View
 public:
-
+	virtual bool IsInThirdPersonView() const override; // AIDCharacter_Base
+	virtual void AddFirstPersonComponent(UPrimitiveComponent* InComponent) override; // AIDCharacter_Base
+	virtual void RemoveFirstPersonComponent(UPrimitiveComponent* InComponent) override; // AIDCharacter_Base
+	virtual void AddThirdPersonComponent(UPrimitiveComponent* InComponent) override; // AIDCharacter_Base
+	virtual void RemoveThirdPersonComponent(UPrimitiveComponent* InComponent) override; // AIDCharacter_Base
+	
+	UFUNCTION(Category = "View", BlueprintCallable)
+	UCameraSpringArmComponent* GetCameraSpringArm() const { return CameraSpringArm; }
+	
 	UFUNCTION(Category = "View", BlueprintCallable)
 	UCameraComponent* GetCameraComponent() const { return CameraComponent; }
 	
@@ -115,11 +133,36 @@ protected:
 	void BecomeViewTarget(APlayerController* InPlayerController) override; // AActor
 	void EndViewTarget(APlayerController* InPlayerController) override; // AActor
 
+	virtual void CalcCamera(float InDeltaTime, FMinimalViewInfo& OutResult) override; // AActor
+	virtual bool HasActiveCameraComponent() const override; // AActor
+	virtual bool HasActivePawnControlCameraComponent() const override; // AActor
+
+	virtual void OnThirdPersonViewTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+	virtual void HandleThirdPersonViewChanged();
+	virtual void UpdateThirdPersonViewMeshes();
+
+	UFUNCTION()
+	void EnableThirdPersonViewMeshes();
+
+	UFUNCTION()
+	void DisableThirdPersonViewMeshes();
+	
+	UPROPERTY(Category = "View", BlueprintAssignable)
+	FDefaultEventSignature OnThirdPersonViewEnableDelegate;
+	
+	UPROPERTY(Category = "View", BlueprintAssignable)
+	FDefaultEventSignature OnThirdPersonViewDisableDelegate;
+	
+	UPROPERTY(Category = "View", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<class UCameraSpringArmComponent> CameraSpringArm;
+
 	UPROPERTY(Category = "View", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UCameraComponent> CameraComponent;
 
 	UPROPERTY(Category = "View", BlueprintReadOnly)
 	TSet<class AIDPlayerController*> LocalViewingPlayerSet;
+
+	FActiveGameplayEffectHandle Server_ThirdPersonActiveEffectHandle;
 //~ End View
 	
 //~ Begin Input
@@ -265,13 +308,14 @@ protected:
 public:
 
 	UFUNCTION(Category = "Meshes", BlueprintCallable)
-	virtual USkeletalMeshComponent* GetFirstPersonLegsMesh() const { return FirstPersonLegsMesh; }
-
+	USkeletalMeshComponent* GetFirstPersonLegsMesh() const { return FirstPersonLegsMesh; }
+	
 protected:
 	class UFirstPersonMeshComponent* GetFirstPersonMesh() const override { return FirstPersonMesh; } // AIDCharacter_Base
+	virtual void UpdateFirstPersonLegsOffset();
 	
 	UPROPERTY(Category = "Meshes", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<class UFirstPersonSpringArmComponent> FirstPersonSpringArm;
+	TObjectPtr<class UFirstPersonMeshSpringArmComponent> FirstPersonMeshSpringArm;
 
 	UPROPERTY(Category = "Meshes", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UFirstPersonMeshComponent> FirstPersonMesh;
@@ -281,6 +325,8 @@ protected:
 
 	UPROPERTY(Category = "Meshes", BlueprintReadOnly, EditDefaultsOnly)
 	FVector FirstPersonLegsOffset;
+
+	bool bFirstPersonLegsOffsetApplied;
 //~ End Meshes
 
 //~ Begin Skin
@@ -373,6 +419,65 @@ protected:
 	virtual void OnRep_CanLeaveGhostMode();
 //~ End GhostMode
 
+//~ Begin Incap
+public:
+	
+	UFUNCTION(Category = "Incap", BlueprintCallable)
+	bool IsIncapped() const;
+	
+	UFUNCTION(Category = "Incap", BlueprintCallable)
+	bool IsBeingRevived() const;
+	
+	UFUNCTION(Exec, Category = "Incap", BlueprintCallable, BlueprintAuthorityOnly)
+	bool TryIncap();
+
+	UFUNCTION(Exec, Category = "Incap", BlueprintCallable, BlueprintAuthorityOnly)
+	bool TryRevive();
+
+	UFUNCTION(Category = "Incap", BlueprintCallable)
+	int32 GetCurrentIncapNum() const { return CurrentIncapNum; }
+	
+	UFUNCTION(Category = "Incap", BlueprintCallable, BlueprintAuthorityOnly)
+	void SetCurrentIncapNum(int32 InNum);
+
+	UFUNCTION(Category = "Incap", BlueprintImplementableEvent, meta = (DisplayName = "OnIncapped"))
+	void K2_OnIncapped();
+
+	UFUNCTION(Category = "Incap", BlueprintImplementableEvent, meta = (DisplayName = "OnRevived"))
+	void K2_OnRevived();
+
+	UPROPERTY(Category = "Incap", BlueprintAssignable)
+	FDefaultEventSignature OnIncappedDelegate;
+
+	UPROPERTY(Category = "Incap", BlueprintAssignable)
+	FDefaultEventSignature OnRevivedDelegate;
+
+protected:
+	virtual void OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+	virtual void HandleIncappedChanged();
+
+	virtual void OnReviveStart();
+	virtual void OnReviveEnd();
+
+	virtual void OnBeingRevivedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+	virtual void HandleBeingRevivedChanged();
+
+	UPROPERTY(Category = "Incap", BlueprintReadOnly, EditDefaultsOnly)
+	int32 IncapMaxNum;
+
+	UPROPERTY(Category = "Incap", BlueprintReadOnly, EditDefaultsOnly)
+	float ReviveTime;
+	
+	UPROPERTY(Category = "Incap", EditAnywhere, BlueprintReadWrite)
+	float IncappedEyeHeight;
+	
+	UPROPERTY(Replicated)
+	int32 CurrentIncapNum;
+
+	FActiveGameplayEffectHandle Server_BeingRevivedEffectHandle;
+	FActiveGameplayEffectHandle Server_IncapEffectHandle;
+//~ End Incap
+	
 //~ Begin Outline
 protected:
 	void UpdateOcclusionOutlineVisibility();
@@ -393,80 +498,24 @@ protected:
 	int32 OcclusionOutlineID;
 //~ End Outline
 	
-//~ Begin Incap
-public:
-
-	UFUNCTION(Category = "Incap", BlueprintCallable)
-	int32 GetCurrentIncapNum() const { return CurrentIncapNum; }
-	
-	UFUNCTION(Category = "Incap", BlueprintCallable, BlueprintAuthorityOnly)
-	void SetCurrentIncapNum(int32 InNum);
-
-	UFUNCTION(Category = "Incap", BlueprintCallable)
-	bool IsIncapped() const { return bIncapped; }
-	
-	UFUNCTION()
-	virtual void HandleIncapped();
-
-	UFUNCTION(Category = "Incap", BlueprintImplementableEvent, meta = (DisplayName = "OnIncapped"))
-	void K2_OnIncapped();
-
-	UFUNCTION(Category = "Incap", BlueprintCallable)
-	void Revive() { HandleRevived(); };
-
-	UFUNCTION()
-	virtual void HandleRevived();
-
-	UFUNCTION(Category = "Incap", BlueprintImplementableEvent, meta = (DisplayName = "OnRevived"))
-	void K2_OnRevived();
-
-	UPROPERTY(Category = "Incap", BlueprintAssignable)
-	FDefaultEventSignature OnIncappedDelegate;
-
-	UPROPERTY(Category = "Incap", BlueprintAssignable)
-	FDefaultEventSignature OnRevivedDelegate;
-
-protected:
-
-	UPROPERTY(Category = "Incap", BlueprintReadOnly, EditDefaultsOnly)
-	int32 IncapMaxNum;
-
-	UPROPERTY(Category = "Incap", BlueprintReadOnly, EditDefaultsOnly)
-	float ReviveTime;
-	
-	UPROPERTY(Category = "Incap", EditAnywhere, BlueprintReadWrite)
-	float IncappedEyeHeight;
-	
-	UPROPERTY(Replicated)
-	int32 CurrentIncapNum;
-
-	UPROPERTY(ReplicatedUsing = "OnRep_Incapped")
-	bool bIncapped;
-
-	FActiveGameplayEffectHandle IncapEffectHandle;
-
-	FTimerHandle UpdateRevivePercentageHandle;
-
-	UFUNCTION()
-	virtual void OnRep_Incapped();
-//~ End Incap
-	
 //~ Begin Animation
 public:
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
-	class UIDAnimInstance_ThirdPerson* GetFirstPersonLegsAnimInstance() const;
+	class UIDAnimInstance_FirstPersonLegs* GetFirstPersonLegsAnimInstance() const;
 
 protected:
-	
-	UPROPERTY(Category = "Animation", BlueprintReadOnly, EditDefaultsOnly)
+	virtual void OnThirdPersonMeshAnimInstanceInitialize() override; // AIDCharacter_Base
+
+	UPROPERTY(Category = "Animation", BlueprintReadOnly, EditAnywhere)
 	FFirstPersonStaticAnimationData DefaultFirstPersonStaticAnimationData;
 	
-	UPROPERTY(Category = "Animation", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Animation", BlueprintReadOnly, EditAnywhere)
 	TSubclassOf<UAnimInstance> DefaultThirdPersonAnimClass;
 
-	UPROPERTY(Category = "Animation", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Animation", BlueprintReadOnly, EditAnywhere)
 	TSubclassOf<UAnimInstance> IncappedThirdPersonAnimClass;
+
 //~ End Animation
 
 //~ Begin Flash
@@ -485,6 +534,18 @@ protected:
 	TObjectPtr<USpotLightComponent> FlashlightComponent;
 //~ End Flashlight
 	
+//~ Begin Collision
+public:
+	virtual void UpdateCapsuleCollisionProfile() override; // AIDCharacter_Base
+protected:
+	
+	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
+	FName GhostCapsuleCollisionProfile;
+	
+	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
+	FName IncappedCapsuleCollisionProfile;
+//~ End Collision
+
 //~ Begin Sway
 /*public:
 

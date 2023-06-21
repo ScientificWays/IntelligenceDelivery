@@ -102,33 +102,20 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	AddTag(Effect_BlockEffect_HealthRestore, "Effect.BlockEffect.HealthRestore", "TODO: Add description");
 	AddTag(Effect_HealthRestore, "Effect.HealthRestore", "TODO: Add description");
 	AddTag(Effect_Flash, "Effect.Flash", "TODO: Add description");
+	AddTag(Effect_ThirdPersonView, "Effect.ThirdPersonView", "TODO: Add description");
 
-	AddMovementModeTag(Movement_Mode_Walking, "Movement.Mode.Walking", MOVE_Walking);
-	AddMovementModeTag(Movement_Mode_NavWalking, "Movement.Mode.NavWalking", MOVE_NavWalking);
-	AddMovementModeTag(Movement_Mode_Falling, "Movement.Mode.Falling", MOVE_Falling);
-	AddMovementModeTag(Movement_Mode_Swimming, "Movement.Mode.Swimming", MOVE_Swimming);
-	AddMovementModeTag(Movement_Mode_Flying, "Movement.Mode.Flying", MOVE_Flying);
-	AddMovementModeTag(Movement_Mode_Custom, "Movement.Mode.Custom", MOVE_Custom);
+	AddTag(MovementMode, "MovementMode", "Used to check for any movement mode tag");
+
+	AddMovementModeTag(MovementMode_None, "MovementMode.None", MOVE_None);
+	AddMovementModeTag(MovementMode_Walking, "MovementMode.Walking", MOVE_Walking);
+	AddMovementModeTag(MovementMode_NavWalking, "MovementMode.NavWalking", MOVE_NavWalking);
+	AddMovementModeTag(MovementMode_Falling, "MovementMode.Falling", MOVE_Falling);
+	AddMovementModeTag(MovementMode_Swimming, "MovementMode.Swimming", MOVE_Swimming);
+	AddMovementModeTag(MovementMode_Flying, "MovementMode.Flying", MOVE_Flying);
+	AddMovementModeTag(MovementMode_Custom, "MovementMode.Custom", MOVE_Custom);
 
 	AddTag(GameplayCue_Firearm_Shoot, "GameplayCue.Firearm.Shoot", "Complex cue which handles animations, tracers, and impacts");
 }
-
-/*void FIDGameplayTags::AddTag(FGameplayTag& OutTag, const ANSICHAR* TagName, const ANSICHAR* TagComment)
-{
-	OutTag = UGameplayTagsManager::Get().AddNativeGameplayTag(FName(TagName), FString(TEXT("(Native) ")) + FString(TagComment));
-}
-
-void FIDGameplayTags::AddMovementModeTag(FGameplayTag& OutTag, const ANSICHAR* TagName, uint8 MovementMode)
-{
-	AddTag(OutTag, TagName, "Character movement mode tag.");
-	GameplayTags.MovementModeTagMap.Add(MovementMode, OutTag);
-}
-
-void FIDGameplayTags::AddCustomMovementModeTag(FGameplayTag& OutTag, const ANSICHAR* TagName, uint8 CustomMovementMode)
-{
-	AddTag(OutTag, TagName, "Character custom movement mode tag.");
-	GameplayTags.CustomMovementModeTagMap.Add(CustomMovementMode, OutTag);
-}*/
 
 FGameplayTag FIDGameplayTags::FindTagByString(FString InString, bool bMatchPartialString)
 {

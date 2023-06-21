@@ -23,6 +23,11 @@ protected:
 	void PostInitializeComponents() override; // AActor
 //~ End Initialize
 
+//~ Begin ViewTarget
+public:
+	virtual void AssignViewTarget(AActor* InNewTarget, FTViewTarget& InVT, struct FViewTargetTransitionParams InTransitionParams = FViewTargetTransitionParams()) override; // APlayerCameraManager
+//~ End ViewTarget
+
 //~ Begin Aim
 public:
 
@@ -40,7 +45,15 @@ protected:
 
 //~ Begin Rotation
 public:
+	void UpdateViewRotationLimits();
 	void LimitViewRotation(FRotator& InOutViewRotation);
+protected:
+
+	UPROPERTY(Category = "Rotation", BlueprintReadWrite, EditAnywhere)
+	float IncappedViewPitchMin;
+
+	float CachedViewPitchMin;
+	float CachedViewPitchMax;
 //~ End Rotation
 
 //~ Begin Shake

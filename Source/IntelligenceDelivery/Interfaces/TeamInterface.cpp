@@ -2,9 +2,9 @@
 
 #include "Interfaces/TeamInterface.h"
 
-const bool ITeamInterface::IsEnemy(AController* InController) const
+const bool ITeamInterface::IsEnemy(AActor* InActor) const
 {
-	if (TScriptInterface<ITeamInterface> OtherTeamInterface = InController)
+	if (TScriptInterface<ITeamInterface> OtherTeamInterface = InActor)
 	{
 		const FTeamIdentity& OtherTeamIdentity = OtherTeamInterface->GetTeamIdentity();
 
@@ -14,6 +14,20 @@ const bool ITeamInterface::IsEnemy(AController* InController) const
 			{
 				return true;
 			}
+		}
+	}
+	return false;
+}
+
+const bool ITeamInterface::IsEqualTeam(AActor* InActor) const
+{
+	if (TScriptInterface<ITeamInterface> OtherTeamInterface = InActor)
+	{
+		const FTeamIdentity& OtherTeamIdentity = OtherTeamInterface->GetTeamIdentity();
+
+		if (GetTeamIdentity().TeamName == OtherTeamIdentity.TeamName)
+		{
+			return true;
 		}
 	}
 	return false;

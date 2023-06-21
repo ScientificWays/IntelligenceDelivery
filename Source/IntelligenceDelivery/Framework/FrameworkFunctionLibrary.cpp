@@ -23,182 +23,6 @@ TArray<AMapPointSpawn*> UFrameworkFunctionLibrary::SpawnActorArray = TArray<AMap
 TArray<ASafeAreaVolume*> UFrameworkFunctionLibrary::SafeAreaActorArray = TArray<ASafeAreaVolume*>();
 //~ End Cached
 
-//~ Begin Initialize
-void UFrameworkFunctionLibrary::Reset()
-{
-	MapSettingsActor = nullptr;
-
-	SpawnActorArray.Empty();
-
-	SafeAreaActorArray.Empty();
-}
-//~ End Initialize
-
-//~ Begin Arrays
-int32 UFrameworkFunctionLibrary::GetRandomIndexFromWeightArray(const TArray<float>& InArray)
-{
-	float TotalWeights = 0.0f;
-
-	for (float SampleWeight : InArray)
-	{
-		TotalWeights += SampleWeight;
-	}
-	float RandomValue = FMath::FRand() * TotalWeights;
-
-	for (int32 SampleIndex = 0; SampleIndex < InArray.Num(); ++SampleIndex)
-	{
-		RandomValue -= InArray[SampleIndex];
-
-		if (RandomValue <= 0.0f)
-		{
-			return SampleIndex;
-		}
-	}
-	return INDEX_NONE;
-}
-
-void UFrameworkFunctionLibrary::GetUniqueRandomElementsFromArray(const TArray<FName>& InArray, int32 InNum, TArray<FName>& OutArray)
-{
-	TArray<FName> UnusedArray = InArray;
-
-	for (int32 LoopIndex = 0; LoopIndex < InNum; ++LoopIndex)
-	{
-		int32 AddIndex = TArray_RandomIndex(UnusedArray);
-
-		OutArray.Add(UnusedArray[AddIndex]);
-
-		UnusedArray.RemoveAtSwap(AddIndex);
-
-		if (UnusedArray.Num() <= 0)
-		{
-			break;
-		}
-	}
-}
-
-float UFrameworkFunctionLibrary::RoundFloatBySortedFloatArray(const TArray<float>& InArray, float InValue, const bool bRoundUp)
-{
-	if (bRoundUp)
-	{
-		for (int32 SampleIndex = 0; SampleIndex < InArray.Num(); ++SampleIndex)
-		{
-			const float& SampleFloat = InArray[SampleIndex];
-
-			if (SampleFloat > InValue)
-			{
-				return SampleFloat;
-			}
-		}
-	}
-	else
-	{
-		for (int32 SampleIndex = InArray.Num() - 1; SampleIndex >= 0; --SampleIndex)
-		{
-			const float& SampleFloat = InArray[SampleIndex];
-
-			if (SampleFloat < InValue)
-			{
-				return SampleFloat;
-			}
-		}
-	}
-	return -1.0f;
-}
-//~ End Arrays
-
-//~ Begin Mapping
-void UFrameworkFunctionLibrary::InitMappingActors(const UObject* InWorldContextObject)
-{
-	AIDGameMode* IDGameMode = InWorldContextObject->GetWorld()->GetAuthGameMode<AIDGameMode>();
-
-	check(IDGameMode);
-	
-	if (MapSettingsActor)
-	{
-		for (const TPair<FName, FString>& SampleSetting : MapSettingsActor->GetSettings())
-		{
-			IDGameMode->K2_ApplyMapSetting(SampleSetting.Key, SampleSetting.Value);
-		}
-	}
-	for (AMapPointSpawn* SampleSpawnActor : SpawnActorArray)
-	{
-		IDGameMode->K2_RegisterSpawnActor(SampleSpawnActor);
-	}
-	for (ASafeAreaVolume* SampleSafeArea : SafeAreaActorArray)
-	{
-		IDGameMode->K2_RegisterSafeArea(SampleSafeArea);
-	}
-}
-//~ End Mapping
-
-//~ Begin Input
-void UFrameworkFunctionLibrary::ReloadInputConfig()
-{
-	UInputSettings* InputSettings = UInputSettings::GetInputSettings();
-
-	check(InputSettings);
-
-	InputSettings->ReloadConfig();
-}
-
-FInputActionKeyMapping UFrameworkFunctionLibrary::InputChordToInputAction(const FName& InActionName, const FInputChord& InInputChord)
-{
-	return FInputActionKeyMapping(InActionName, InInputChord.Key, InInputChord.bShift, InInputChord.bCtrl, InInputChord.bAlt, InInputChord.bCmd);
-}
-
-FInputChord UFrameworkFunctionLibrary::InputActionToInputChord(const FInputActionKeyMapping& InInputAction)
-{
-	return FInputChord(InInputAction.Key, InInputAction.bShift, InInputAction.bCtrl, InInputAction.bAlt, InInputAction.bCmd);
-}
-
-void UFrameworkFunctionLibrary::SetActionInputChord(const FName& InActionName, const FInputChord& InInputChord)
-{
-	UInputSettings* InputSettings = UInputSettings::GetInputSettings();
-
-	check(InputSettings);
-
-	TArray<FInputActionKeyMapping> ActionMappings;
-
-	InputSettings->GetActionMappingByName(InActionName, ActionMappings);
-
-	for (FInputActionKeyMapping& SampleMapping : ActionMappings)
-	{
-		InputSettings->RemoveActionMapping(SampleMapping);
-	}
-	InputSettings->AddActionMapping(InputChordToInputAction(InActionName, InInputChord));
-}
-
-void UFrameworkFunctionLibrary::SetAxisInputKey(const FName& InAxisName, FKey InKey, float InScale)
-{
-	UInputSettings* InputSettings = UInputSettings::GetInputSettings();
-
-	check(InputSettings);
-
-	TArray<FInputAxisKeyMapping> AxisMappings;
-
-	InputSettings->GetAxisMappingByName(InAxisName, AxisMappings);
-
-	for (FInputAxisKeyMapping& SampleMapping : AxisMappings)
-	{
-		InputSettings->RemoveAxisMapping(SampleMapping);
-	}
-	InputSettings->AddAxisMapping({ InAxisName, InKey, InScale });
-}
-//~ End Input
-
-//~ Begin Materials
-float UFrameworkFunctionLibrary::GetMaterialScalarParameterValue(UMaterialInterface* InMaterialInterface, FName InParameterName, EMaterialParameterAssociation InParameterAssociation)
-{
-	float OutResult = 0.0f;
-
-	if (InMaterialInterface)
-	{
-		InMaterialInterface->GetScalarParameterValue(FHashedMaterialParameterInfo(InParameterName, InParameterAssociation, InParameterAssociation == EMaterialParameterAssociation::LayerParameter ? 0 : INDEX_NONE), OutResult);
-	}
-	return OutResult;
-}
-//~ End Materials
-
 #define LOCTEXT_NAMESPACE "StaticMesh_Custom"
 
 //~ Begin Editor
@@ -290,7 +114,7 @@ void UFrameworkFunctionLibrary::GetOriginOffsetFromStaticMesh(FVector& OutOffset
 	FVector RelativeLocation = InStaticMeshComponent->GetRelativeLocation();
 
 	FBox MeshBoundingBox = InStaticMeshComponent->GetStaticMesh()->GetBoundingBox();
-	
+
 	FVector NormalizedOffset = {
 		FMath::GetRangePct(MeshBoundingBox.Min.X, MeshBoundingBox.Max.X, RelativeLocation.X),
 		FMath::GetRangePct(MeshBoundingBox.Min.Y, MeshBoundingBox.Max.Y, RelativeLocation.Y),
@@ -362,3 +186,203 @@ void UFrameworkFunctionLibrary::ApplyMaterialDataToStaticMesh(const FGeometryMat
 //~ End Editor
 
 #undef LOCTEXT_NAMESPACE
+
+//~ Begin Initialize
+void UFrameworkFunctionLibrary::Reset()
+{
+	MapSettingsActor = nullptr;
+
+	SpawnActorArray.Empty();
+
+	SafeAreaActorArray.Empty();
+}
+//~ End Initialize
+
+//~ Begin Visibility
+bool UFrameworkFunctionLibrary::IsComponentVisibleFor(UPrimitiveComponent* InComponent, AActor* ForActor)
+{
+	if (!InComponent->IsVisible())
+	{
+		return false;
+	}
+	else
+	{
+		if (APawn* OwnerPawn = Cast<APawn>(ForActor))
+		{
+			if (InComponent->bOwnerNoSee && OwnerPawn->IsLocallyViewed())
+			{
+				return false;
+			}
+			else if (InComponent->bOnlyOwnerSee && !OwnerPawn->IsLocallyViewed())
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+//~ End Visibility
+
+//~ Begin Arrays
+int32 UFrameworkFunctionLibrary::GetRandomIndexFromWeightArray(const TArray<float>& InArray)
+{
+	float TotalWeights = 0.0f;
+
+	for (float SampleWeight : InArray)
+	{
+		TotalWeights += SampleWeight;
+	}
+	float RandomValue = FMath::FRand() * TotalWeights;
+
+	for (int32 SampleIndex = 0; SampleIndex < InArray.Num(); ++SampleIndex)
+	{
+		RandomValue -= InArray[SampleIndex];
+
+		if (RandomValue <= 0.0f)
+		{
+			return SampleIndex;
+		}
+	}
+	return INDEX_NONE;
+}
+
+void UFrameworkFunctionLibrary::GetUniqueRandomElementsFromArray(const TArray<FName>& InArray, int32 InNum, TArray<FName>& OutArray)
+{
+	TArray<FName> UnusedArray = InArray;
+
+	for (int32 LoopIndex = 0; LoopIndex < InNum; ++LoopIndex)
+	{
+		int32 AddIndex = TArray_RandomIndex(UnusedArray);
+
+		OutArray.Add(UnusedArray[AddIndex]);
+
+		UnusedArray.RemoveAtSwap(AddIndex);
+
+		if (UnusedArray.Num() <= 0)
+		{
+			break;
+		}
+	}
+}
+
+float UFrameworkFunctionLibrary::RoundFloatBySortedFloatArray(const TArray<float>& InArray, float InValue, const bool bRoundUp)
+{
+	if (bRoundUp)
+	{
+		for (int32 SampleIndex = 0; SampleIndex < InArray.Num(); ++SampleIndex)
+		{
+			const float& SampleFloat = InArray[SampleIndex];
+
+			if (SampleFloat > InValue)
+			{
+				return SampleFloat;
+			}
+		}
+	}
+	else
+	{
+		for (int32 SampleIndex = InArray.Num() - 1; SampleIndex >= 0; --SampleIndex)
+		{
+			const float& SampleFloat = InArray[SampleIndex];
+
+			if (SampleFloat < InValue)
+			{
+				return SampleFloat;
+			}
+		}
+	}
+	return -1.0f;
+}
+//~ End Arrays
+
+//~ Begin Mapping
+void UFrameworkFunctionLibrary::InitMappingActors(const UObject* InWorldContextObject)
+{
+	AIDGameMode* IDGameMode = InWorldContextObject->GetWorld()->GetAuthGameMode<AIDGameMode>();
+	check(IDGameMode);
+	
+	if (MapSettingsActor)
+	{
+		for (const TPair<FName, FString>& SampleSetting : MapSettingsActor->GetSettings())
+		{
+			IDGameMode->K2_ApplyMapSetting(SampleSetting.Key, SampleSetting.Value);
+		}
+	}
+	for (AMapPointSpawn* SampleSpawnActor : SpawnActorArray)
+	{
+		IDGameMode->K2_RegisterSpawnActor(SampleSpawnActor);
+	}
+	for (ASafeAreaVolume* SampleSafeArea : SafeAreaActorArray)
+	{
+		IDGameMode->K2_RegisterSafeArea(SampleSafeArea);
+	}
+}
+//~ End Mapping
+
+//~ Begin Input
+void UFrameworkFunctionLibrary::ReloadInputConfig()
+{
+	UInputSettings* InputSettings = UInputSettings::GetInputSettings();
+
+	check(InputSettings);
+
+	InputSettings->ReloadConfig();
+}
+
+FInputActionKeyMapping UFrameworkFunctionLibrary::InputChordToInputAction(const FName& InActionName, const FInputChord& InInputChord)
+{
+	return FInputActionKeyMapping(InActionName, InInputChord.Key, InInputChord.bShift, InInputChord.bCtrl, InInputChord.bAlt, InInputChord.bCmd);
+}
+
+FInputChord UFrameworkFunctionLibrary::InputActionToInputChord(const FInputActionKeyMapping& InInputAction)
+{
+	return FInputChord(InInputAction.Key, InInputAction.bShift, InInputAction.bCtrl, InInputAction.bAlt, InInputAction.bCmd);
+}
+
+void UFrameworkFunctionLibrary::SetActionInputChord(const FName& InActionName, const FInputChord& InInputChord)
+{
+	UInputSettings* InputSettings = UInputSettings::GetInputSettings();
+
+	check(InputSettings);
+
+	TArray<FInputActionKeyMapping> ActionMappings;
+
+	InputSettings->GetActionMappingByName(InActionName, ActionMappings);
+
+	for (FInputActionKeyMapping& SampleMapping : ActionMappings)
+	{
+		InputSettings->RemoveActionMapping(SampleMapping);
+	}
+	InputSettings->AddActionMapping(InputChordToInputAction(InActionName, InInputChord));
+}
+
+void UFrameworkFunctionLibrary::SetAxisInputKey(const FName& InAxisName, FKey InKey, float InScale)
+{
+	UInputSettings* InputSettings = UInputSettings::GetInputSettings();
+
+	check(InputSettings);
+
+	TArray<FInputAxisKeyMapping> AxisMappings;
+
+	InputSettings->GetAxisMappingByName(InAxisName, AxisMappings);
+
+	for (FInputAxisKeyMapping& SampleMapping : AxisMappings)
+	{
+		InputSettings->RemoveAxisMapping(SampleMapping);
+	}
+	InputSettings->AddAxisMapping({ InAxisName, InKey, InScale });
+}
+//~ End Input
+
+//~ Begin Materials
+float UFrameworkFunctionLibrary::GetMaterialScalarParameterValue(UMaterialInterface* InMaterialInterface, FName InParameterName, EMaterialParameterAssociation InParameterAssociation)
+{
+	float OutResult = 0.0f;
+
+	if (InMaterialInterface)
+	{
+		InMaterialInterface->GetScalarParameterValue(FHashedMaterialParameterInfo(InParameterName, InParameterAssociation, InParameterAssociation == EMaterialParameterAssociation::LayerParameter ? 0 : INDEX_NONE), OutResult);
+	}
+	return OutResult;
+}
+//~ End Materials

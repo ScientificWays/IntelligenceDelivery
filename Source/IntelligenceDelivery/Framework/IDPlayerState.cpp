@@ -106,18 +106,17 @@ void AIDPlayerState::OnSetTeamIdentity()
 	{
 		if (IDPlayerController->IsLocalController())
 		{
-			for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
-			{
-				SamplePlayerCharacter->UpdateLocalTeamBasedData();
-			}
 			if (UIDLocalPlayer* IDLocalPlayer = IDPlayerController->GetIDLocalPlayer())
 			{
 				IDLocalPlayer->CreateHUDWidget();
 			}
+			for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
+			{
+				SamplePlayerCharacter->UpdateLocalTeamBasedData();
+			}
 		}
 	}
 	UIDWidgetSubsystem::NotifyPlayerInfoChanged();
-
 	ForceNetUpdate();
 }
 

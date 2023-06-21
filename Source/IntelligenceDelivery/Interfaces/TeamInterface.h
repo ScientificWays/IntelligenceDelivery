@@ -29,7 +29,10 @@ public:
 	UFUNCTION(Category = "Team", BlueprintCallable)
 	virtual const FTeamIdentity& GetTeamIdentity() const = 0;
 
-	UFUNCTION(Category = "Team", BlueprintCallable)
-	virtual const bool IsEnemy(AController* InController) const;
+	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "Same, Friendly, Enemy"))
+	virtual const bool IsEnemy(AActor* InActor) const;
+
+	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "Same, Friendly, Enemy"))
+	virtual const bool IsEqualTeam(AActor* InActor) const;
 //~ End Team
 };

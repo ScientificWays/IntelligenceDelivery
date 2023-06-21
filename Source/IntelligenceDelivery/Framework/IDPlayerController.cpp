@@ -236,6 +236,13 @@ void AIDPlayerController::DisableCameraAimModifier(const FFirearmData& InFirearm
 //~ End Aim
 
 //~ Begin Input
+void AIDPlayerController::AddPitchInput(float InValue) // APlayerController
+{
+	Super::AddPitchInput(InValue);
+
+	
+}
+
 void AIDPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();

@@ -93,13 +93,17 @@ public:
 	FGameplayTag Effect_BlockEffect_HealthRestore;
 	FGameplayTag Effect_HealthRestore;
 	FGameplayTag Effect_Flash;
+	FGameplayTag Effect_ThirdPersonView;
 
-	FGameplayTag Movement_Mode_Walking;
-	FGameplayTag Movement_Mode_NavWalking;
-	FGameplayTag Movement_Mode_Falling;
-	FGameplayTag Movement_Mode_Swimming;
-	FGameplayTag Movement_Mode_Flying;
-	FGameplayTag Movement_Mode_Custom;
+	FGameplayTag MovementMode;
+
+	FGameplayTag MovementMode_None;
+	FGameplayTag MovementMode_Walking;
+	FGameplayTag MovementMode_NavWalking;
+	FGameplayTag MovementMode_Falling;
+	FGameplayTag MovementMode_Swimming;
+	FGameplayTag MovementMode_Flying;
+	FGameplayTag MovementMode_Custom;
 
 	TMap<uint8, FGameplayTag> MovementModeTagMap;
 	TMap<uint8, FGameplayTag> CustomMovementModeTagMap;

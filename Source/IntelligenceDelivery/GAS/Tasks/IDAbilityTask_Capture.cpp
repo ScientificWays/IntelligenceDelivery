@@ -7,7 +7,7 @@
 #include "GAS/IDASC_Character.h"
 #include "GAS/IDGameplayTags.h"
 
-UIDAbilityTask_Capture* UIDAbilityTask_Capture::TryCapture(UGameplayAbility* InOwningAbility, APlayerCharacter* InCapturingPlayerCharacter, TSubclassOf<UGameplayEffect> InCapturingEffectClass, APlayerCharacter* InCapturedPlayerCharacter, TSubclassOf<UGameplayEffect> InCapturedEffectClass, const FName& InAttachmentSocket, float InCapturePriority, bool bInNotIncappedOnly)
+UIDAbilityTask_Capture* UIDAbilityTask_Capture::TryCapture(UGameplayAbility* InOwningAbility, APlayerCharacter* InCapturingPlayerCharacter, TSubclassOf<UGameplayEffect> InCapturingEffectClass, APlayerCharacter* InCapturedPlayerCharacter, TSubclassOf<UGameplayEffect> InCapturedEffectClass, const FName& InAttachmentSocket, float InCapturePriority, bool bCanCaptureIncapped)
 {
 	UIDAbilityTask_Capture* OutTaskObject = NewAbilityTask<UIDAbilityTask_Capture>(InOwningAbility);
 	OutTaskObject->CapturingPlayerCharacter = InCapturingPlayerCharacter;
@@ -16,11 +16,12 @@ UIDAbilityTask_Capture* UIDAbilityTask_Capture::TryCapture(UGameplayAbility* InO
 	OutTaskObject->CapturedEffectClass = InCapturedEffectClass;
 	OutTaskObject->AttachmentSocket = InAttachmentSocket;
 	OutTaskObject->CapturePriority = InCapturePriority;
-	OutTaskObject->bNotIncappedOnly = bInNotIncappedOnly;
+	OutTaskObject->bCanCaptureIncapped = bCanCaptureIncapped;
 	return OutTaskObject;
 }
 
-void UIDAbilityTask_Capture::Activate()
+//~ Begin Initialize
+void UIDAbilityTask_Capture::Activate() // UGameplayTask
 {
 	check(CapturedPlayerCharacter && CapturingEffectClass && CapturingPlayerCharacter && CapturedEffectClass);
 
@@ -40,7 +41,7 @@ void UIDAbilityTask_Capture::Activate()
 			return;
 		}
 	}
-	if (bNotIncappedOnly && CapturedPlayerCharacter->IsIncapped())
+	if (!bCanCaptureIncapped && CapturedPlayerCharacter->IsIncapped())
 	{
 		OnFail.Broadcast();
 		EndTask();
@@ -55,7 +56,7 @@ void UIDAbilityTask_Capture::Activate()
 	Super::Activate();
 }
 
-void UIDAbilityTask_Capture::OnDestroy(bool bAbilityIsEnding)
+void UIDAbilityTask_Capture::OnDestroy(bool bAbilityIsEnding) // UGameplayTask
 {
 	if (CapturingEffectHandle.IsValid())
 	{
@@ -69,3 +70,4 @@ void UIDAbilityTask_Capture::OnDestroy(bool bAbilityIsEnding)
 
 	Super::OnDestroy(bAbilityIsEnding);
 }
+//~ End Initialize

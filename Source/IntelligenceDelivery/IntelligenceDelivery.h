@@ -97,6 +97,7 @@
 #include "GameFramework/WorldSettings.h"
 #include "GameFramework/PhysicsVolume.h"
 #include "GameFramework/SpectatorPawn.h"
+#include "Animation/AimOffsetBlendSpace.h"
 #include "Components/BillboardComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Blueprint/WidgetLayoutLibrary.h"

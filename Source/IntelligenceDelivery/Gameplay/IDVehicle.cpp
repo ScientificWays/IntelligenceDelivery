@@ -13,13 +13,14 @@ AIDVehicle::AIDVehicle()
 	AutoPossessAI = EAutoPossessAI::Disabled;
 	AIControllerClass = AIDAIController::StaticClass();
 
+	GetMesh()->BodyInstance.bSimulatePhysics = true;
+
 	bCanReceiveInteract = true;
 
 	EnterDelay = 1.0f;
-
 	LeaveDelay = 1.0f;
 
-	bSetLeaveViewRotation = true;
+	bUpdateViewRotationOnLeave = true;
 }
 
 //~ Begin Initialize
@@ -41,8 +42,7 @@ bool AIDVehicle::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 	}
 	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		// Leave vehicle
-		if (AIDVehicle* CharacterActiveVehicle = SourceCharacter->GetActiveVehicle())
+		if (AIDVehicle* CharacterActiveVehicle = SourceCharacter->GetActiveVehicle()) // Leave vehicle
 		{
 			if (IDGameState->K2_CanCharacterLeaveVehicle(SourceCharacter, this))
 			{
@@ -54,8 +54,7 @@ bool AIDVehicle::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 				}
 			}
 		}
-		// Enter vehicle
-		else
+		else // Enter vehicle
 		{
 			if (IDGameState->K2_CanCharacterEnterVehicle(SourceCharacter, this))
 			{
@@ -108,6 +107,11 @@ void AIDVehicle::SetVehicleInput(float InForwardValue, float InRightValue)
 FTransform AIDVehicle::GetDriverAttachmentTransform() const
 {
 	return GetMesh()->GetSocketTransform(GetDriverSeatData().AttachmentSocket, RTS_World);
+}
+
+FTransform AIDVehicle::GetDriverHandAttachmentTransform() const
+{
+	return GetMesh()->GetSocketTransform(GetDriverSeatData().HandSocket, RTS_World);
 }
 //~ End Seats
 

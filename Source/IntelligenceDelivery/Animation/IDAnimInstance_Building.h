@@ -28,12 +28,21 @@ public:
 
 //~ Begin Static
 public:
+	
+	UFUNCTION(Category = "Static", BlueprintCallable)
+	void SetStaticAnimationData(const FBuildingStaticAnimationData& InStaticAnimationData);
+	
+	UFUNCTION(Category = "Static", BlueprintCallable)
+	void SetDefaultStaticAnimationData(const FBuildingStaticAnimationData& InStaticAnimationData);
 
 	UFUNCTION(Category = "Static", BlueprintCallable)
-	void SetStaticAnimationData(const FBuildingStaticAnimationData& InStaticAnimationData) { CurrentStaticAnimationData = InStaticAnimationData; }
-
-	UFUNCTION(Category = "Static", BlueprintCallable)
-	void ResetToDefaultStaticAnimationData() { CurrentStaticAnimationData = DefaultStaticAnimationData; }
+	void ResetToDefaultStaticAnimationData() { SetStaticAnimationData(DefaultStaticAnimationData); }
+	
+	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateStaticAnimationData"))
+	void K2_OnUpdateStaticAnimationData();
+	
+	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateStaticAnimationData"))
+	void K2_OnUpdateDefaultStaticAnimationData();
 	
 protected:
 

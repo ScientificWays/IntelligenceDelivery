@@ -7,6 +7,7 @@
 #include "Animation/AnimationFunctionLibrary.h"
 #include "Animation/IDAnimInstance_FirstPerson.h"
 #include "Animation/IDAnimInstance_ThirdPerson.h"
+#include "Animation/IDAnimInstance_FirstPersonLegs.h"
 
 #include "Camera/IDPlayerCameraManager.h"
 
@@ -21,11 +22,14 @@
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
 #include "Gameplay/Characters/NonPlayerCharacter.h"
+#include "Gameplay/Characters/CameraSpringArmComponent.h"
 #include "Gameplay/Characters/FirstPersonMeshComponent.h"
-#include "Gameplay/Characters/FirstPersonSpringArmComponent.h"
+#include "Gameplay/Characters/ThirdPersonMeshPivotComponent.h"
+#include "Gameplay/Characters/FirstPersonMeshSpringArmComponent.h"
 
 #include "GAS/IDGameplayTags.h"
 #include "GAS/IDASC_Character.h"
+#include "GAS/IDAbilitySystemGlobals.h"
 #include "GAS/IDAttributeSet_Character.h"
 
 #include "Mapping/MappingFunctionLibrary.h"
@@ -40,43 +44,54 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& InObjectInitializer
 
 	NavigationInvokerComponent->SetGenerationRadii(10000.0f, 12000.0f);
 
+	GhostCapsuleCollisionProfile = TEXT("PawnGhost");
+	IncappedCapsuleCollisionProfile = TEXT("PawnIncapped");
+
+	ThirdPersonMeshPivot->SetUsingDelayedRotation(true);
+
 	GetThirdPersonMesh()->bCastHiddenShadow = true;
 	GetThirdPersonMesh()->SetOwnerNoSee(true);
 	GetThirdPersonMesh()->bRenderCustomDepth = true;
-
+	
 	OcclusionOutlineID = 1;
 	GetThirdPersonMesh()->CustomDepthStencilValue = OcclusionOutlineID;
 
-	CameraComponent = CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
-	CameraComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 70.0f));
-	CameraComponent->bUsePawnControlRotation = true;
-	CameraComponent->SetupAttachment(GetCapsuleComponent());
+	CameraSpringArm = CreateDefaultSubobject<UCameraSpringArmComponent>(TEXT("CameraSpringArm"));
+	CameraSpringArm->SetRelativeLocation(FVector(0.0f, 0.0f, 70.0f));
+	CameraSpringArm->SetupAttachment(GetCapsuleComponent());
 
-	FirstPersonSpringArm = CreateDefaultSubobject<UFirstPersonSpringArmComponent>(TEXT("FirstPersonSpringArm"));
-	FirstPersonSpringArm->TargetArmLength = 0.0f;
-	FirstPersonSpringArm->bDoCollisionTest = false;
-	FirstPersonSpringArm->bEnableCameraLag = true;
-	FirstPersonSpringArm->bEnableCameraRotationLag = true;
-	FirstPersonSpringArm->bUseCameraLagSubstepping = false;
-	FirstPersonSpringArm->AimLagSpeed = 70.0f;
-	FirstPersonSpringArm->AimRotationLagSpeed = 50.0f;
-	FirstPersonSpringArm->AimLagMaxDistance = 0.2f;
-	FirstPersonSpringArm->CameraLagSpeed = 50.0f;
-	FirstPersonSpringArm->CameraRotationLagSpeed = 30.0f;
-	FirstPersonSpringArm->CameraLagMaxDistance = 1.0f;
-	FirstPersonSpringArm->SetupAttachment(CameraComponent);
+	CameraComponent = CreateDefaultSubobject<UCameraComponent>(TEXT("CameraComponent"));
+	CameraComponent->SetupAttachment(CameraSpringArm);
+
+	CameraSpringArm->SetTargetCameraComponent(CameraComponent);
+
+	FirstPersonMeshSpringArm = CreateDefaultSubobject<UFirstPersonMeshSpringArmComponent>(TEXT("FirstPersonMeshSpringArm"));
+	FirstPersonMeshSpringArm->TargetArmLength = 0.0f;
+	FirstPersonMeshSpringArm->bDoCollisionTest = false;
+	FirstPersonMeshSpringArm->bEnableCameraLag = true;
+	FirstPersonMeshSpringArm->bEnableCameraRotationLag = true;
+	FirstPersonMeshSpringArm->bUseCameraLagSubstepping = false;
+	FirstPersonMeshSpringArm->AimLagSpeed = 70.0f;
+	FirstPersonMeshSpringArm->AimRotationLagSpeed = 50.0f;
+	FirstPersonMeshSpringArm->AimLagMaxDistance = 0.2f;
+	FirstPersonMeshSpringArm->CameraLagSpeed = 50.0f;
+	FirstPersonMeshSpringArm->CameraRotationLagSpeed = 30.0f;
+	FirstPersonMeshSpringArm->CameraLagMaxDistance = 1.0f;
+	FirstPersonMeshSpringArm->SetupAttachment(CameraComponent);
 
 	FirstPersonMesh = CreateDefaultSubobject<UFirstPersonMeshComponent>(TEXT("FirstPersonMesh"));
 	FirstPersonMesh->SetOnlyOwnerSee(true);
 	FirstPersonMesh->bCastDynamicShadow = false;
 	FirstPersonMesh->CastShadow = false;
+	FirstPersonMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	FirstPersonMesh->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, 0.0f), FRotator(0.0f, -90.0f, 0.0f));
-	FirstPersonMesh->SetupAttachment(FirstPersonSpringArm);
+	FirstPersonMesh->SetupAttachment(FirstPersonMeshSpringArm);
 
 	FirstPersonLegsMesh = CreateDefaultSubobject<UFirstPersonMeshComponent>(TEXT("FirstPersonLegsMesh"));
 	FirstPersonLegsMesh->SetOnlyOwnerSee(true);
 	FirstPersonLegsMesh->bCastDynamicShadow = false;
 	FirstPersonLegsMesh->CastShadow = false;
+	FirstPersonLegsMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	FirstPersonLegsMesh->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, 0.0f), FRotator(0.0f, 0.0f, 0.0f));
 	FirstPersonLegsMesh->SetupAttachment(GetThirdPersonMesh());
 
@@ -102,7 +117,7 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& InObjectInitializer
 
 	IncapMaxNum = 0;
 	ReviveTime = 5.0f;
-	IncappedEyeHeight = 16.0f;
+	IncappedEyeHeight = -40.0f;
 
 	/*SwaySpeed = 15.0f;
 	SwayRollSpeedMul = 0.2f;
@@ -140,30 +155,31 @@ void APlayerCharacter::PostEditChangeProperty(FPropertyChangedEvent& InPropertyC
 #endif // WITH_EDITOR
 //~ End Editor
 
-//~ Begin Initialize
+//~ Begin Replication
 void APlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 //~ Begin Mood
-	DOREPLIFETIME_CONDITION(ThisClass, MoodValue, ELifetimeCondition::COND_AutonomousOnly);
+	DOREPLIFETIME(ThisClass, MoodValue);
 //~ End Mood
 	
 //~ Begin GhostMode
-	DOREPLIFETIME_CONDITION(ThisClass, bCanLeaveGhostMode, ELifetimeCondition::COND_AutonomousOnly);
+	DOREPLIFETIME(ThisClass, bCanLeaveGhostMode);
 //~ End GhostMode
 
 //~ Begin Incap
 	DOREPLIFETIME(ThisClass, CurrentIncapNum);
-	DOREPLIFETIME(ThisClass, bIncapped);
 //~ End Incap
 }
+//~ End Replication
 
+//~ Begin Initialize
 void APlayerCharacter::OnConstruction(const FTransform& InTransform) // AActor
 {
 	Super::OnConstruction(InTransform);
 
-	//DefaultThirdPersonAnimClass = Cast<UIDAnimInstance_ThirdPerson>(GetThirdPersonMesh()->GetAnimClass());
+	
 }
 
 void APlayerCharacter::PostInitializeComponents() // AActor
@@ -174,7 +190,7 @@ void APlayerCharacter::PostInitializeComponents() // AActor
 	{
 		return;
 	}
-	UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(this, DefaultFirstPersonStaticAnimationData, DefaultThirdPersonStaticAnimationData, true);
+	AddFirstPersonComponent(GetFirstPersonLegsMesh());
 
 	if (GhostModePostProcessMaterial)
 	{
@@ -189,22 +205,24 @@ void APlayerCharacter::PostInitializeComponents() // AActor
 	{
 		CameraComponent->PostProcessSettings.AddBlendable(ForcedOutlinePostProcessMaterial.Get(), 1.0f);
 	}
-	if (UIDAnimInstance_ThirdPerson* FirstPersonLegsAnimInstance = GetFirstPersonLegsAnimInstance())
-	{
-		FirstPersonLegsAnimInstance->SetHideUpperBody(true);
-	}
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Aiming, EGameplayTagEventType::NewOrRemoved).AddUObject<UFirstPersonSpringArmComponent>(FirstPersonSpringArm, &UFirstPersonSpringArmComponent::OnAimingTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().Effect_ThirdPersonView, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnThirdPersonViewTagChanged);
+
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Aiming, EGameplayTagEventType::NewOrRemoved).AddUObject<UFirstPersonMeshSpringArmComponent>(FirstPersonMeshSpringArm, &UFirstPersonMeshSpringArmComponent::OnAimingTagChanged);
 
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Ghost, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnGhostModeTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Incapped, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnIncappedTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_BeingRevived, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnBeingRevivedTagChanged);
 }
 
 void APlayerCharacter::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
+	CameraSpringArm->OnThirdPersonViewFullyDisabledDelegate.AddDynamic(this, &APlayerCharacter::DisableThirdPersonViewMeshes);
+
 	if (HasAuthority())
 	{
-		check(GetCapsuleComponent()->GetCollisionProfileName() == DefaultCapsuleCollisionProfile);
+		//check(GetCapsuleComponent()->GetCollisionProfileName() == DefaultCapsuleCollisionProfile);
 
 		if (bSpawnInGhostMode)
 		{
@@ -253,6 +271,11 @@ void APlayerCharacter::SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InS
 	Server_SpawnSquad(InNPCClass, InSquadSize, InSpawnPointTag, InMaxSpawnPoints);
 }
 
+void APlayerCharacter::ThirdPersonView(const bool bEnable)
+{
+	Server_ThirdPersonView(bEnable);
+}
+
 void APlayerCharacter::DebugTeleport(FName InTeleportLabel, FName InOptions)
 {
 	Server_DebugTeleport(InTeleportLabel, InOptions);
@@ -260,7 +283,7 @@ void APlayerCharacter::DebugTeleport(FName InTeleportLabel, FName InOptions)
 
 void APlayerCharacter::Server_Give_Implementation(FName InItemName)
 {
-	bool bSuccess = CharacterASC->TryGiveItem({ InItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, InItemName) });
+	bool bSuccess = TryGiveItem({ InItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, InItemName) });
 
 	if (!bSuccess)
 	{
@@ -341,6 +364,36 @@ void APlayerCharacter::Server_SpawnSquad_Implementation(FName InNPCClass, int32 
 	IDGameMode->SpawnNPCSquad(InNPCClass, InSquadSize, { InSpawnPointTag }, InMaxSpawnPoints);
 }
 
+void APlayerCharacter::Server_ThirdPersonView_Implementation(const bool bEnable)
+{
+	if (IDGameMode == nullptr)
+	{
+		return;
+	}
+	if (const TSubclassOf<UGameplayEffect>& ThirdPersonViewEffectClass = IDGameState->GetClassData().ThirdPersonViewEffectClass)
+	{
+		if (bEnable)
+		{
+			if (!Server_ThirdPersonActiveEffectHandle.IsValid())
+			{
+				Server_ThirdPersonActiveEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(ThirdPersonViewEffectClass);
+			}
+		}
+		else 
+		{
+			if (Server_ThirdPersonActiveEffectHandle.IsValid())
+			{
+				CharacterASC->RemoveActiveGameplayEffect(Server_ThirdPersonActiveEffectHandle);
+				Server_ThirdPersonActiveEffectHandle.Invalidate();
+			}
+		}
+	}
+	else
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, TEXT("ThirdPersonView: GameState does not have third person view effect class!"));
+	}
+}
+
 void APlayerCharacter::Server_DebugTeleport_Implementation(FName InTeleportLabel, FName InOptions)
 {
 	TArray<APawn*> TargetPawnArray;
@@ -372,14 +425,21 @@ bool APlayerCharacter::TryReceiveInteractFrom(TScriptInterface<IInteractInterfac
 {
 	if (IsIncapped() && ReplicatedInteractData.TargetActor != this)
 	{
-		if (APlayerCharacter* RevivingPlayerCharacter = Cast<APlayerCharacter>(InSourceInteractInterface.GetObject()))
+		if (AActor* RevivingActor = Cast<AActor>(InSourceInteractInterface.GetObject()))
 		{
-			const UIDAttributeSet_Character* RevivingAttributeSet = RevivingPlayerCharacter->GetCharacterASC()->GetAttributeSet<UIDAttributeSet_Character>();
-			check(RevivingAttributeSet);
+			if (IsEqualTeam(RevivingActor))
+			{
+				OutInteractDuration = ReviveTime;
 
-			OutInteractDuration = ReviveTime * RevivingAttributeSet->GetInteractSpeedMul();
-
-			return true;
+				if (UIDASC_Character* RevivingCharacterASC = UIDAbilitySystemGlobals::GetCharacterASCFromActor(RevivingActor))
+				{
+					const UIDAttributeSet_Character* RevivingAttributeSet = RevivingCharacterASC->GetAttributeSet<UIDAttributeSet_Character>();
+					check(RevivingAttributeSet);
+					OutInteractDuration *= RevivingAttributeSet->GetInteractSpeedMul();
+				}
+				OnReviveStart();
+				return true;
+			}
 		}
 	}
 	return false;
@@ -391,21 +451,25 @@ bool APlayerCharacter::TryFinishReceiveInteract(const bool bWasCancelled)
 	{
 		if (IsIncapped())
 		{
-			if (!bWasCancelled)
+			if (!bWasCancelled && HasAuthority())
 			{
-				Revive();
+				TryRevive();
 			}
+			OnReviveEnd();
 			return true;
 		}
 	}
 	return false;
 }
 
-void APlayerCharacter::OnRep_ReplicatedInteractData() // AIDCharacter_Base
+void APlayerCharacter::OnRep_ReplicatedInteractData(const FInteractData& InOldInteractData) // AIDCharacter_Base
 {
-	Super::OnRep_ReplicatedInteractData();
+	Super::OnRep_ReplicatedInteractData(InOldInteractData);
 
-	
+	if (IsBeingRevived())
+	{
+		HandleBeingRevivedChanged();
+	}
 }
 //~ End Interact
 
@@ -420,7 +484,7 @@ void APlayerCharacter::UpdateLocalTeamBasedData()
 //~ Begin Pawn
 void APlayerCharacter::RecalculateBaseEyeHeight() // APawn
 {
-	if (bIncapped)
+	if (IsIncapped())
 	{
 		BaseEyeHeight = IncappedEyeHeight;
 	}
@@ -451,6 +515,39 @@ void APlayerCharacter::PossessedBy(AController* InController) // APawn
 //~ End Controller
 
 //~ Begin View
+bool APlayerCharacter::IsInThirdPersonView() const // AIDCharacter_Base
+{
+	return CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().Effect_ThirdPersonView) > 0;
+}
+
+void APlayerCharacter::AddFirstPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
+{
+	Super::AddFirstPersonComponent(InComponent);
+
+	UpdateThirdPersonViewMeshes();
+}
+
+void APlayerCharacter::RemoveFirstPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
+{
+	Super::RemoveFirstPersonComponent(InComponent);
+
+	UpdateThirdPersonViewMeshes();
+}
+
+void APlayerCharacter::AddThirdPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
+{
+	Super::AddThirdPersonComponent(InComponent);
+
+	UpdateThirdPersonViewMeshes();
+}
+
+void APlayerCharacter::RemoveThirdPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
+{
+	Super::RemoveThirdPersonComponent(InComponent);
+
+	UpdateThirdPersonViewMeshes();
+}
+
 void APlayerCharacter::UpdateViewingPlayerAimingState(AIDPlayerController* InIDPlayerController)
 {
 	if (InIDPlayerController == nullptr || !InIDPlayerController->IsLocalController())
@@ -473,27 +570,22 @@ void APlayerCharacter::UpdateViewingPlayerAimingState(AIDPlayerController* InIDP
 
 FVector APlayerCharacter::GetPawnViewLocation() const // APawn
 {
-	check(CameraComponent);
-	return CameraComponent->GetComponentLocation();
+	check(CameraSpringArm);
+	return CameraSpringArm->GetComponentLocation();
 }
 
 void APlayerCharacter::BecomeViewTarget(APlayerController* InPlayerController) // AActor
 {
 	Super::BecomeViewTarget(InPlayerController);
 
-	if (AIDPlayerController* LocalViewingPlayer = Cast<AIDPlayerController>(InPlayerController))
+	if (AIDPlayerController* SampleViewingPlayer = Cast<AIDPlayerController>(InPlayerController))
 	{
-		LocalViewingPlayerSet.Add(LocalViewingPlayer);
-
-		UpdateViewingPlayerAimingState(LocalViewingPlayer);
-
-		if (LocalViewingPlayerSet.Num() == 1)
+		if (SampleViewingPlayer->IsLocalController())
 		{
-			check(GetThirdPersonMesh());
-			GetThirdPersonMesh()->AddRelativeLocation(FirstPersonLegsOffset);
+			LocalViewingPlayerSet.Add(SampleViewingPlayer);
 
-			//check(FirstPersonLegsMesh);
-			//FirstPersonLegsMesh->AddRelativeLocation(FirstPersonLegsOffset);
+			UpdateViewingPlayerAimingState(SampleViewingPlayer);
+			UpdateFirstPersonLegsOffset();
 		}
 	}
 }
@@ -502,19 +594,114 @@ void APlayerCharacter::EndViewTarget(APlayerController* InPlayerController) // A
 {
 	Super::EndViewTarget(InPlayerController);
 
-	if (AIDPlayerController* LocalViewingPlayer = Cast<AIDPlayerController>(InPlayerController))
+	if (AIDPlayerController* SampleViewingPlayer = Cast<AIDPlayerController>(InPlayerController))
 	{
-		LocalViewingPlayerSet.Remove(LocalViewingPlayer);
-
-		UpdateViewingPlayerAimingState(LocalViewingPlayer);
-
-		if (LocalViewingPlayerSet.Num() == 0)
+		if (SampleViewingPlayer->IsLocalController())
 		{
-			check(GetThirdPersonMesh());
-			GetThirdPersonMesh()->AddRelativeLocation(-FirstPersonLegsOffset);
+			LocalViewingPlayerSet.Remove(SampleViewingPlayer);
 
-			//check(FirstPersonLegsMesh);
-			//FirstPersonLegsMesh->AddRelativeLocation(-FirstPersonLegsOffset);
+			UpdateViewingPlayerAimingState(SampleViewingPlayer);
+			UpdateFirstPersonLegsOffset();
+		}
+	}
+}
+
+void APlayerCharacter::CalcCamera(float InDeltaTime, FMinimalViewInfo& OutResult)
+{
+	if (CameraComponent->IsActive())
+	{
+		CameraComponent->GetCameraView(InDeltaTime, OutResult);
+	}
+	Super::CalcCamera(InDeltaTime, OutResult);
+}
+
+bool APlayerCharacter::HasActiveCameraComponent() const
+{
+	if (CameraComponent->IsActive())
+	{
+		return true;
+	}
+	return Super::HasActiveCameraComponent();
+}
+
+bool APlayerCharacter::HasActivePawnControlCameraComponent() const
+{
+	if (CameraComponent->IsActive() && (CameraComponent->bUsePawnControlRotation || CameraSpringArm->bUsePawnControlRotation))
+	{
+		return true;
+	}
+	return Super::HasActivePawnControlCameraComponent();
+}
+
+void APlayerCharacter::OnThirdPersonViewTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	HandleThirdPersonViewChanged();
+}
+
+void APlayerCharacter::HandleThirdPersonViewChanged()
+{
+	if (IsInThirdPersonView())
+	{
+		CameraSpringArm->TryEnableThirdPersonView(true);
+		OnThirdPersonViewEnableDelegate.Broadcast();
+	}
+	else
+	{
+		CameraSpringArm->TryDisableThirdPersonView(true);
+		OnThirdPersonViewDisableDelegate.Broadcast();
+	}
+	UpdateThirdPersonViewMeshes();
+	CharacterASC->UpdateFlashlightAttachment();
+}
+
+void APlayerCharacter::UpdateThirdPersonViewMeshes()
+{
+	if (IsInThirdPersonView())
+	{
+		EnableThirdPersonViewMeshes();
+	}
+	else if (CameraSpringArm->IsThirdPersonViewFullyDisabled())
+	{
+		DisableThirdPersonViewMeshes();
+	}
+	else
+	{
+		// DisableThirdPersonViewMeshes() will be called from CameraSpringArm callback later
+	}
+}
+
+void APlayerCharacter::EnableThirdPersonViewMeshes()
+{
+	for (UPrimitiveComponent* SampleComponent : FirstPersonComponentArray)
+	{
+		if (IsValid(SampleComponent))
+		{
+			SampleComponent->SetVisibility(false);
+		}
+	}
+	for (UPrimitiveComponent* SampleComponent : ThirdPersonComponentArray)
+	{
+		if (IsValid(SampleComponent))
+		{
+			SampleComponent->SetOwnerNoSee(false);
+		}
+	}
+}
+
+void APlayerCharacter::DisableThirdPersonViewMeshes()
+{
+	for (UPrimitiveComponent* SampleComponent : FirstPersonComponentArray)
+	{
+		if (IsValid(SampleComponent))
+		{
+			SampleComponent->SetVisibility(true);
+		}
+	}
+	for (UPrimitiveComponent* SampleComponent : ThirdPersonComponentArray)
+	{
+		if (IsValid(SampleComponent))
+		{
+			SampleComponent->SetOwnerNoSee(true);
 		}
 	}
 }
@@ -847,7 +1034,7 @@ void APlayerCharacter::OnZeroHealth()
 	}
 	else
 	{
-		HandleIncapped();
+		TryIncap();
 	}
 }
 //~ End Health
@@ -885,21 +1072,40 @@ void APlayerCharacter::Landed(const FHitResult& InHitResult) // ACharacter
 	}
 	for (AIDPlayerController* SampleLocalViewingPlayer : LocalViewingPlayerSet)
 	{
-		if (AIDPlayerCameraManager* CameraManager = SampleLocalViewingPlayer->GetIDPlayerCameraManager())
+		if (AIDPlayerCameraManager* SampleCameraManager = SampleLocalViewingPlayer->GetIDPlayerCameraManager())
 		{
 			// Multiple camera shakes crash bug workaround
-			if (CameraManager->HasAnyActiveCameraShake())
+			if (SampleCameraManager->HasAnyActiveCameraShake())
 			{
 				continue;
 			}
 			float CameraShakeScale = FMath::Clamp(LandShakeStartScale + (FallVelocity - LandShakeMinVelocity) / (LandShakeMinVelocity * LandShakeScaleMul), LandShakeMinScale, LandShakeMaxScale);
-			CameraManager->StartCameraShake(LandCameraShake, CameraShakeScale);
+			SampleCameraManager->StartCameraShake(LandCameraShake, CameraShakeScale);
 
 			//UE_LOG(LogServer, Log, TEXT("Land CameraShakeScale = %f"), CameraShakeScale);
 		}
 	}
 }
 //~ End Jump
+
+//~ Begin Meshes
+void APlayerCharacter::UpdateFirstPersonLegsOffset()
+{
+	bool bApplyFirstPersonLegsOffset = false;
+
+	if (LocalViewingPlayerSet.Num() > 0 && !IsIncapped())
+	{
+		bApplyFirstPersonLegsOffset = true;
+	}
+	if (bApplyFirstPersonLegsOffset != bFirstPersonLegsOffsetApplied)
+	{
+		check(GetThirdPersonMesh());
+		ThirdPersonMeshPivot->AddRelativeLocation(bApplyFirstPersonLegsOffset ? FirstPersonLegsOffset : -FirstPersonLegsOffset);
+
+		bFirstPersonLegsOffsetApplied = bApplyFirstPersonLegsOffset;
+	}
+}
+//~ End Meshes
 
 //~ Begin Skin
 void APlayerCharacter::SetSkinType(ECharacterSkinType InType)
@@ -912,9 +1118,14 @@ void APlayerCharacter::SetSkinType(ECharacterSkinType InType)
 //~ End Skin
 
 //~ Begin Animation
-UIDAnimInstance_ThirdPerson* APlayerCharacter::GetFirstPersonLegsAnimInstance() const
+UIDAnimInstance_FirstPersonLegs* APlayerCharacter::GetFirstPersonLegsAnimInstance() const
 {
-	return GetFirstPersonLegsMesh() ? Cast<UIDAnimInstance_ThirdPerson>(GetFirstPersonLegsMesh()->GetAnimInstance()) : nullptr;
+	return GetFirstPersonLegsMesh() ? Cast<UIDAnimInstance_FirstPersonLegs>(GetFirstPersonLegsMesh()->GetAnimInstance()) : nullptr;
+}
+
+void APlayerCharacter::OnThirdPersonMeshAnimInstanceInitialize() // AIDCharacter_Base
+{
+	UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(this, DefaultFirstPersonStaticAnimationData, DefaultThirdPersonStaticAnimationData, true);
 }
 //~ Begin Animation
 
@@ -927,9 +1138,7 @@ void APlayerCharacter::UpdateMoodValue()
 	check(HasAuthority());
 
 	float OldMoodValue = MoodValue;
-
 	check(IDGameMode);
-
 	MoodValue = IDGameMode->GetPlayerMoodValue(this);
 
 	if (OldMoodValue != MoodValue)
@@ -952,9 +1161,9 @@ bool APlayerCharacter::IsInGhostMode() const
 
 void APlayerCharacter::ApplyGhostModeEffect()
 {
-	if (!Server_GhostModeActiveEffectHandle.IsValid())
+	if (const TSubclassOf<UGameplayEffect>& GhostModeEffectClass = IDGameState->GetClassData().GhostModeEffectClass)
 	{
-		if (TSubclassOf<UGameplayEffect> GhostModeEffectClass = IDGameState->GetClassData().GhostModeEffectClass)
+		if (!Server_GhostModeActiveEffectHandle.IsValid())
 		{
 			Server_GhostModeActiveEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(GhostModeEffectClass);
 		}
@@ -963,9 +1172,9 @@ void APlayerCharacter::ApplyGhostModeEffect()
 
 void APlayerCharacter::RemoveGhostModeEffect()
 {
-	if (Server_GhostModeActiveEffectHandle.IsValid())
+	if (const TSubclassOf<UGameplayEffect>& GhostModeEffectClass = IDGameState->GetClassData().GhostModeEffectClass)
 	{
-		if (TSubclassOf<UGameplayEffect> GhostModeEffectClass = IDGameState->GetClassData().GhostModeEffectClass)
+		if (Server_GhostModeActiveEffectHandle.IsValid())
 		{
 			CharacterASC->RemoveActiveGameplayEffect(Server_GhostModeActiveEffectHandle);
 			Server_GhostModeActiveEffectHandle.Invalidate();
@@ -985,10 +1194,6 @@ void APlayerCharacter::HandleGhostModeChanged()
 		UGameplayFunctionLibrary::GetActorAllMaterialsMap(this, DefaultMaterialMap);
 		UGameplayFunctionLibrary::SetActorAllMaterials(this, GhostModeMeshMaterial);
 
-		GetThirdPersonMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		check(GetCapsuleComponent()->GetCollisionProfileName() != DriverCapsuleCollisionProfile);
-		GetCapsuleComponent()->SetCollisionProfileName(GhostModeCapsuleCollisionProfile);
-
 		if (GhostModePostProcessMaterial)
 		{
 			check(CameraComponent->PostProcessSettings.WeightedBlendables.Array[PP_GHOST_MODE_INDEX].Object == GhostModePostProcessMaterial);
@@ -1000,10 +1205,6 @@ void APlayerCharacter::HandleGhostModeChanged()
 		UGameplayFunctionLibrary::ApplyActorAllMaterialsMap(this, DefaultMaterialMap);
 		DefaultMaterialMap.Empty();
 
-		GetThirdPersonMesh()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		check(GetCapsuleComponent()->GetCollisionProfileName() != DriverCapsuleCollisionProfile);
-		GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
-
 		if (GhostModePostProcessMaterial)
 		{
 			check(CameraComponent->PostProcessSettings.WeightedBlendables.Array[PP_GHOST_MODE_INDEX].Object == GhostModePostProcessMaterial);
@@ -1013,6 +1214,7 @@ void APlayerCharacter::HandleGhostModeChanged()
 		SetSkinType(SkinType);
 	}
 	UpdateGhostModeVisibility();
+	UpdateCapsuleCollisionProfile();
 
 	OnGhostModeChanged.Broadcast();
 
@@ -1084,6 +1286,147 @@ void APlayerCharacter::OnRep_CanLeaveGhostMode()
 }
 //~ End GhostMode
 
+//~ Begin Incap
+bool APlayerCharacter::IsIncapped() const
+{
+	return CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().State_Incapped) > 0;
+}
+
+bool APlayerCharacter::IsBeingRevived() const
+{
+	return CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().State_BeingRevived) > 0;
+}
+
+bool APlayerCharacter::TryIncap()
+{
+	check(HasAuthority());
+	Server_IncapEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(IDGameState->GetClassData().IncapEffectClass);
+	return Server_IncapEffectHandle.IsValid();
+}
+
+bool APlayerCharacter::TryRevive()
+{
+	check(HasAuthority());
+	return CharacterASC->RemoveActiveGameplayEffect(Server_IncapEffectHandle);
+}
+
+void APlayerCharacter::SetCurrentIncapNum(int32 InNum)
+{
+	CurrentIncapNum = InNum;
+}
+
+void APlayerCharacter::OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	HandleIncappedChanged();
+}
+
+void APlayerCharacter::HandleIncappedChanged()
+{
+	if (IsIncapped())
+	{
+		ThirdPersonMeshPivot->IncrementForceUpdateRotationDeltaYawCounter();
+		ThirdPersonMeshPivot->IncrementForceDisableRotationCounter();
+
+		GetThirdPersonMesh()->SetAnimInstanceClass(IncappedThirdPersonAnimClass);
+		GetFirstPersonLegsAnimInstance()->SetIncapped(true);
+		
+		SetCurrentIncapNum(CurrentIncapNum - 1);
+		AddForcedOutline(9);
+
+		check(CameraSpringArm);
+		CameraSpringArm->BlendToRelativeLocation(FVector(0.0f, 0.0f, IncappedEyeHeight), 0.25f, 5.0f);
+
+		K2_OnIncapped();
+		OnIncappedDelegate.Broadcast();
+	}
+	else
+	{
+		ThirdPersonMeshPivot->DecrementForceUpdateRotationDeltaYawCounter();
+		ThirdPersonMeshPivot->DecrementForceDisableRotationCounter();
+
+		GetThirdPersonMesh()->SetAnimInstanceClass(DefaultThirdPersonAnimClass);
+		GetFirstPersonLegsAnimInstance()->SetIncapped(false);
+		
+		RemoveForcedOutline(9);
+
+		check(CameraSpringArm);
+		CameraSpringArm->BlendToRelativeLocation(FVector(0.0f, 0.0f, BaseEyeHeight), 0.25f);
+
+		if (HasAuthority())
+		{
+			if (Server_BeingRevivedEffectHandle.IsValid())
+			{
+				CharacterASC->RemoveActiveGameplayEffect(Server_BeingRevivedEffectHandle);
+			}
+			CharacterASC->TryApplyGameplayEffectByClass(IDGameState->GetClassData().ReviveEffectClass);
+		}
+		K2_OnRevived();
+		OnRevivedDelegate.Broadcast();
+	}
+	CharacterASC->UpdateLocalThirdPersonAnimationState();
+
+	UpdateCapsuleCollisionProfile();
+	UpdateFirstPersonLegsOffset();
+
+	for (AIDPlayerController* SampleLocalViewingPlayer : LocalViewingPlayerSet)
+	{
+		if (AIDPlayerCameraManager* SampleCameraManager = SampleLocalViewingPlayer->GetIDPlayerCameraManager())
+		{
+			SampleCameraManager->UpdateViewRotationLimits();
+		}
+	}
+	UIDWidgetSubsystem::NotifyPlayerInfoChanged(GetPlayerState<AIDPlayerState>());
+}
+
+void APlayerCharacter::OnReviveStart()
+{
+	if (HasAuthority())
+	{
+		if (!Server_BeingRevivedEffectHandle.IsValid())
+		{
+			Server_BeingRevivedEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(IDGameState->GetClassData().BeingRevivedEffectClass);
+		}
+	}
+}
+
+void APlayerCharacter::OnReviveEnd()
+{
+	if (HasAuthority())
+	{
+		if (Server_BeingRevivedEffectHandle.IsValid())
+		{
+			CharacterASC->RemoveActiveGameplayEffect(Server_BeingRevivedEffectHandle);
+			Server_BeingRevivedEffectHandle.Invalidate();
+		}
+	}
+}
+
+void APlayerCharacter::OnBeingRevivedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	HandleBeingRevivedChanged();
+}
+
+void APlayerCharacter::HandleBeingRevivedChanged()
+{
+	if (IsBeingRevived())
+	{
+		if (ReplicatedInteractData.TargetActor != this) // Wait for interact data replication
+		{
+			return;
+		}
+		float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
+
+		check(CameraSpringArm);
+		CameraSpringArm->BlendToRelativeLocation(FVector(0.0f, 0.0f, BaseEyeHeight), ReplicatedInteractData.FinishTime - TimeSeconds);
+	}
+	else if (IsIncapped())
+	{
+		check(CameraSpringArm);
+		CameraSpringArm->BlendToRelativeLocation(FVector(0.0f, 0.0f, IncappedEyeHeight), 0.4f);
+	}
+}
+//~ End Incap
+
 //~ Begin Outline
 void APlayerCharacter::UpdateOcclusionOutlineVisibility()
 {
@@ -1102,13 +1445,11 @@ void APlayerCharacter::UpdateOcclusionOutlineVisibility()
 		if (AIDPlayerController* LocalPlayerController = IDGameState->GetLocalPlayerController())
 		{
 			const FTeamIdentity& LocalPlayerTeamIdentity = LocalPlayerController->GetTeamIdentity();
-
 			const FTeamIdentity& CharacterTeamIdentity = GetTeamIdentity();
 
 			if (IDGameState->K2_GetTeamBasedOcclusionOutline(LocalPlayerTeamIdentity, CharacterTeamIdentity, OcclusionOutlineID))
 			{
 				GetThirdPersonMesh()->SetRenderCustomDepth(true);
-
 				GetThirdPersonMesh()->SetCustomDepthStencilValue(OcclusionOutlineID);
 			}
 			else
@@ -1122,7 +1463,6 @@ void APlayerCharacter::UpdateOcclusionOutlineVisibility()
 void APlayerCharacter::AddForcedOutline(int32 InID)
 {
 	ForcedOutlineIDArray.Add(InID);
-
 	UpdateForcedOutline();
 }
 
@@ -1146,87 +1486,6 @@ void APlayerCharacter::UpdateForcedOutline()
 	}
 }
 //~ End Outline
-
-//~ Begin Incap
-void APlayerCharacter::SetCurrentIncapNum(int32 InNum)
-{
-	CurrentIncapNum = InNum;
-}
-
-void APlayerCharacter::HandleIncapped()
-{
-	bUseControllerRotationYaw = false;
-
-	GetThirdPersonMesh()->SetAnimInstanceClass(IncappedThirdPersonAnimClass);
-
-	AddForcedOutline(9);
-
-	if (HasAuthority())
-	{
-		bIncapped = true;
-
-		FGameplayEffectSpecHandle IncapEffectSpecHandle = CharacterASC->MakeOutgoingSpec(IDGameState->GetClassData().IncapEffectClass, 1.0f, CharacterASC->MakeEffectContext());
-
-		IncapEffectHandle = CharacterASC->ApplyGameplayEffectSpecToSelf(*IncapEffectSpecHandle.Data.Get());
-
-		const UIDAttributeSet_Character* AttributeSet = CharacterASC->GetAttributeSet<UIDAttributeSet_Character>();
-
-		check(AttributeSet);
-
-		CharacterASC->SetNumericAttributeBase(AttributeSet->GetMoveSpeedMulAttribute(), 0.0f);
-
-		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-		SetCurrentIncapNum(CurrentIncapNum);
-	}
-	RecalculateBaseEyeHeight();
-
-	K2_OnIncapped();
-
-	OnIncappedDelegate.Broadcast();
-}
-
-void APlayerCharacter::HandleRevived()
-{
-	bUseControllerRotationYaw = true;
-
-	GetThirdPersonMesh()->SetAnimInstanceClass(DefaultThirdPersonAnimClass);
-
-	RemoveForcedOutline(9);
-
-	if (HasAuthority())
-	{
-		bIncapped = false;
-
-		CharacterASC->RemoveActiveGameplayEffect(IncapEffectHandle);
-
-		FGameplayEffectSpecHandle ReviveEffectSpecHandle = CharacterASC->MakeOutgoingSpec(IDGameState->GetClassData().ReviveEffectClass, 1.0f, CharacterASC->MakeEffectContext());
-
-		CharacterASC->ApplyGameplayEffectSpecToSelf(*ReviveEffectSpecHandle.Data.Get());
-
-		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	}
-	RecalculateBaseEyeHeight();
-
-	//OnChangeSelectedItem();
-
-	K2_OnRevived();
-
-	OnRevivedDelegate.Broadcast();
-}
-
-void APlayerCharacter::OnRep_Incapped()
-{
-	if (bIncapped)
-	{
-		HandleIncapped();
-	}
-	else
-	{
-		HandleRevived();
-	}
-}
-//~ End Incap
 
 //~ Begin Flash
 void APlayerCharacter::ApplyFlash(float InDuration)
@@ -1267,6 +1526,24 @@ void APlayerCharacter::FlashlightRotateToViewTick(float InDeltaTime)
 	FlashlightComponent->SetWorldRotation(CameraComponent->GetComponentQuat());
 }
 //~ Begin Flashlight
+
+//~ Begin Collision
+void APlayerCharacter::UpdateCapsuleCollisionProfile()
+{
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Ghost))
+	{
+		GetCapsuleComponent()->SetCollisionProfileName(GhostCapsuleCollisionProfile);
+	}
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Incapped))
+	{
+		GetCapsuleComponent()->SetCollisionProfileName(IncappedCapsuleCollisionProfile);
+	}
+	else
+	{
+		Super::UpdateCapsuleCollisionProfile();
+	}
+}
+//~ End Collision
 
 //~ Begin Sway
 /*void APlayerCharacter::SetSwayData(float InSwaySpeed, float InSwayRollSpeedMul, float InSwaySpeedRotationMul, float InSwaySpeedRollClamp, float InSwaySpeedPitchDownMul)

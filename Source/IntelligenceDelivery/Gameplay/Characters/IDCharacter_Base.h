@@ -54,17 +54,41 @@ public:
 	virtual void GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const override; // AActor
 	
 	UFUNCTION(Category = "View", BlueprintCallable)
-	bool IsLocallyViewedFirstPerson() const { return IsLocallyViewed(); };
+	virtual bool IsInThirdPersonView() const { return false; }
+	
+	UFUNCTION(Category = "View", BlueprintCallable)
+	bool IsLocallyViewedFirstPerson() const { return IsLocallyViewed() && !IsInThirdPersonView(); }
+	
+	UFUNCTION(Category = "View", BlueprintCallable)
+	bool IsLocallyViewedThirdPerson() const { return IsLocallyViewed() && IsInThirdPersonView(); }
 
 	UFUNCTION(Category = "View", BlueprintCallable)
 	FVector GetViewLocation() const { return GetPawnViewLocation(); }
 	
 	UFUNCTION(Category = "View", BlueprintCallable)
 	FRotator GetAimRotation() const { return GetBaseAimRotation(); }
+	
+	UFUNCTION(Category = "View", BlueprintCallable)
+	virtual void AddFirstPersonComponent(UPrimitiveComponent* InComponent);
+	
+	UFUNCTION(Category = "View", BlueprintCallable)
+	virtual void RemoveFirstPersonComponent(UPrimitiveComponent* InComponent);
+
+	UFUNCTION(Category = "View", BlueprintCallable)
+	virtual void AddThirdPersonComponent(UPrimitiveComponent* InComponent);
+	
+	UFUNCTION(Category = "View", BlueprintCallable)
+	virtual void RemoveThirdPersonComponent(UPrimitiveComponent* InComponent);
 
 protected:
 	void BecomeViewTarget(APlayerController* InPlayerController) override; // AActor
 	void EndViewTarget(APlayerController* InPlayerController) override; // AActor
+	
+	UPROPERTY(Transient)
+	TArray<UPrimitiveComponent*> FirstPersonComponentArray;
+
+	UPROPERTY(Transient)
+	TArray<UPrimitiveComponent*> ThirdPersonComponentArray;
 //~ End View
 	
 //~ Begin Interact
@@ -73,11 +97,11 @@ public:
 	virtual void SetInteractData(const FInteractData& InInteractData) override; // IInteractInterface
 protected:
 
-	UPROPERTY(Category = "Interact", ReplicatedUsing = "OnRep_ReplicatedInteractData", BlueprintReadOnly)
+	UPROPERTY(ReplicatedUsing = "OnRep_ReplicatedInteractData")
 	FInteractData ReplicatedInteractData;
 
 	UFUNCTION()
-	virtual void OnRep_ReplicatedInteractData();
+	virtual void OnRep_ReplicatedInteractData(const FInteractData& InOldInteractData);
 //~ End Interact
 	
 //~ Begin Team
@@ -209,10 +233,12 @@ protected:
 //~ Begin Movement
 public:
 	
-	UFUNCTION(Category = "Movement", BlueprintCallable, meta = (KeyWords = "GetCharacterMovementComponent"))
+	UFUNCTION(Category = "Movement", BlueprintCallable, meta = (KeyWords = "GetCharacterMovementComponent, GetCMCBase"))
 	class UIDCMC_Base* GetBaseCMC() const { return BaseCMC; }
 
 protected:
+	virtual void OnMovementModeTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+	virtual void UpdateCharacterMovementMode();
 
 	UPROPERTY()
 	TObjectPtr<class UIDCMC_Base> BaseCMC;
@@ -237,7 +263,18 @@ public:
 	virtual class UFirstPersonMeshComponent* GetFirstPersonMesh() const { return nullptr; }
 
 	UFUNCTION(Category = "Meshes", BlueprintCallable)
-	virtual USkeletalMeshComponent* GetThirdPersonMesh() const { return GetMesh(); }
+	USkeletalMeshComponent* GetThirdPersonMesh() const { return GetMesh(); }
+	
+	UFUNCTION(Category = "Meshes", BlueprintCallable)
+	class UThirdPersonMeshPivotComponent* GetThirdPersonMeshPivot() const { return ThirdPersonMeshPivot; }
+	
+	UFUNCTION(Category = "Rotation", BlueprintCallable)
+	float GetThirdPersonMeshRotationDeltaYaw() const;
+	
+protected:
+	
+	UPROPERTY(Category = "Meshes", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<class UThirdPersonMeshPivotComponent> ThirdPersonMeshPivot;
 //~ End Meshes
 
 //~ Begin AI
@@ -310,8 +347,14 @@ public:
 	
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
 	class UIDAnimInstance_Item* GetThirdPersonActiveItemAnimInstance() const;
+	
+	UFUNCTION(Category = "Vehicle", BlueprintCallable)
+	bool GetDesiredHandSocketTransform(FTransform& OutTransform) const;
 
 protected:
+
+	UFUNCTION()
+	virtual void OnThirdPersonMeshAnimInstanceInitialize();
 	
 	UPROPERTY(Category = "Animation", BlueprintReadOnly, EditDefaultsOnly)
 	FThirdPersonStaticAnimationData DefaultThirdPersonStaticAnimationData;
@@ -322,7 +365,7 @@ public:
 
 	UFUNCTION(Category = "Vehicle", BlueprintCallable)
 	class AIDVehicle* GetActiveVehicle() const { return ActiveVehicle; }
-
+	
 	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintAuthorityOnly)
 	bool TryEnterVehicle(class AIDVehicle* InVehicle);
 
@@ -392,13 +435,15 @@ protected:
 //~ End Cling
 	
 //~ Begin Collision
+public:
+	
+	UFUNCTION(Category = "Collision", BlueprintCallable)
+	virtual void UpdateCapsuleCollisionProfile();
+	
 protected:
 	
 	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
 	FName DefaultCapsuleCollisionProfile;
-	
-	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
-	FName GhostModeCapsuleCollisionProfile;
 	
 	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
 	FName CapturingCapsuleCollisionProfile;
