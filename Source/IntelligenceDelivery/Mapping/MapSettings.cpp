@@ -17,9 +17,11 @@ AMapSettings::AMapSettings(const FObjectInitializer& InObjectInitializer)
 #endif // WITH_EDITORONLY_DATA
 }
 
-void AMapSettings::PostInitializeComponents()
+//~ Begin Initialize
+void AMapSettings::PostInitializeComponents() // AActor
 {
 	Super::PostInitializeComponents();
 
-	UFrameworkFunctionLibrary::MapSettingsActor = this;
+	
 }
+//~ End Initialize

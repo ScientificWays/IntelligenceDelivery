@@ -36,10 +36,9 @@ protected:
 //~ Begin Update
 protected:
 	virtual void TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) override; // UActorComponent
-	
-	void OnOwnerTransformChanged(USceneComponent* InUpdatedComponent, EUpdateTransformFlags InUpdateTransformFlags, ETeleportType InTeleportType);
+	virtual void TryDisableComponentTick();
 
-	void TryDisableComponentTick();
+	virtual void OnOwnerTransformChanged(USceneComponent* InUpdatedComponent, EUpdateTransformFlags InUpdateTransformFlags, ETeleportType InTeleportType);
 
 	uint8 FramesUntilDisableTick;
 	FDelegateHandle OwnerTransformUpdatedHandle;

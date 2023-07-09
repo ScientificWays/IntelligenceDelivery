@@ -21,8 +21,9 @@ public:
 //~ Begin Editor
 protected:
 #if WITH_EDITOR
-	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
-	void CheckForErrors() override; // UObject
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+	virtual void CheckForErrors() override; // UObject
+	virtual void EditorReplacedActor(AActor* InOldActor) override; // AActor
 #endif // WITH_EDITOR	
 //~ End Editor
 	

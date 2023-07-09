@@ -105,6 +105,12 @@ protected:
 	void OnAutoRelease();
 	void UpdatePressed();
 	
+	UFUNCTION(Category = "Toggle", BlueprintImplementableEvent, meta = (DisplayName = "OnPress"))
+	void K2_OnPress();
+	
+	UFUNCTION(Category = "Toggle", BlueprintImplementableEvent, meta = (DisplayName = "OnRelease"))
+	void K2_OnRelease();
+
 	UPROPERTY(Category = "Properties | Toggle", EditAnywhere)
 	uint32 bToggle:1;
 
@@ -122,4 +128,41 @@ protected:
 
 	FTimerHandle AutoReleaseDelayHandle;
 //~ End Toggle
+
+//~ Begin Lock
+public:
+	
+	UFUNCTION(Category = "Lock", BlueprintCallable)
+	bool IsLocked() const { return bLocked; }
+	
+	UFUNCTION(Category = "Lock", BlueprintCallable, BlueprintAuthorityOnly)
+	void Lock();
+	
+	UFUNCTION(Category = "Lock", BlueprintCallable, BlueprintAuthorityOnly)
+	void UnLock();
+	
+	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Lock"))
+	FDefaultEventSignature OnLockDelegate;
+	
+	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On UnLock"))
+	FDefaultEventSignature OnUnLockDelegate;
+
+protected:
+	void UpdateLocked();
+
+	UFUNCTION(Category = "Lock", BlueprintImplementableEvent, meta = (DisplayName = "OnLock"))
+	void K2_OnLock(const bool bFromStartLocked = false);
+	
+	UFUNCTION(Category = "Lock", BlueprintImplementableEvent, meta = (DisplayName = "OnUnLock"))
+	void K2_OnUnLock();
+
+	UPROPERTY(Category = "Properties | Lock", EditAnywhere, BlueprintReadOnly)
+	uint32 bStartLocked:1;
+
+	UPROPERTY(ReplicatedUsing = "OnRep_Locked")
+	uint32 bLocked:1;
+
+	UFUNCTION()
+	virtual void OnRep_Locked();
+//~ End Lock
 };

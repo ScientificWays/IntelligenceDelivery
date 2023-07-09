@@ -33,14 +33,17 @@ AIDItem::AIDItem()
 	HintWidgetComponent->SetupAttachment(ItemMeshComponent);
 }
 
-//~ Begin Initialize
+//~ Begin Replication
 void AIDItem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(AIDItem, StaticMesh);
+	DOREPLIFETIME(ThisClass, StaticMesh);
+	DOREPLIFETIME(ThisClass, bLockPickUp);
 }
+//~ End Replication
 
+//~ Begin Initialize
 void AIDItem::OnConstruction(const FTransform& InTransform) // AActor
 {
 	Super::OnConstruction(InTransform);

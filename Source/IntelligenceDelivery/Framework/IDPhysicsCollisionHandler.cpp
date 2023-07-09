@@ -6,8 +6,8 @@
 
 UIDPhysicsCollisionHandler::UIDPhysicsCollisionHandler()
 {
-	ImpactThreshold = 400.0f;
-	AngularImpactThreshold = 400.0f;
+	ImpactVelocityThreshold = 400.0f;
+	AngularImpactVelocityThreshold = 400.0f;
 }
 
 //~ Begin Initialize
@@ -86,11 +86,11 @@ void UIDPhysicsCollisionHandler::HandleSingleImpact(const FRigidBodyCollisionInf
 		{
 			EPhysicalSurface ImpactSurface = UPhysicalMaterial::DetermineSurfaceType(ContactInfo.PhysMaterial[0]);
 
-			if (ImpactVelocity > ImpactThreshold)
+			if (ImpactVelocity > ImpactVelocityThreshold)
 			{
 				IDGameState->Local_CreatePhysicsImpactFX(ContactInfo.ContactPosition, ContactInfo.ContactNormal.ToOrientationRotator(), ImpactSurface, ImpactVelocity);
 			}
-			else if (AngularVelocity > AngularImpactThreshold)
+			else if (AngularVelocity > AngularImpactVelocityThreshold)
 			{
 				IDGameState->Local_CreatePhysicsImpactFX(ContactInfo.ContactPosition, ContactInfo.ContactNormal.ToOrientationRotator(), ImpactSurface, AngularVelocity);
 			}

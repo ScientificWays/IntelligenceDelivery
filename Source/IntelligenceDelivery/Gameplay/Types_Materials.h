@@ -57,17 +57,17 @@ struct FGeometryMaterialData
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = Materials, Transient, EditInstanceOnly)
-	FVector TextureSize = FVector(500.0f, 500.0f, 500.0f);
+	UPROPERTY(Category = "Tile", Transient, EditInstanceOnly)
+	FVector TileSize = FVector(200.0f, 200.0f, 200.0f);
 
-	UPROPERTY(Category = Materials, Transient, EditInstanceOnly)
-	FVector TextureOffset = FVector(0.0f, 0.0f, 0.0f);
+	UPROPERTY(Category = "Tile", Transient, EditInstanceOnly)
+	FVector TileOffset = FVector(0.0f, 0.0f, 0.0f);
 
-	UPROPERTY(Category = Materials, Transient, EditInstanceOnly, meta = (ClampMin = "-180.0", ClampMax = "180.0"))
-	float TextureRotation = 0.0f;
+	UPROPERTY(Category = "Tile", Transient, EditInstanceOnly, meta = (ClampMin = "-180.0", ClampMax = "180.0"))
+	FVector TileRotation = FVector(0.0f, 0.0f, 0.0f);
 };
 
 namespace FDefaultGeometryMaterialData
 {
-	static const FGeometryMaterialData Initial = { {100.0f, 100.0f, 100.0f}, {0.0f, 0.0f, 0.0f}, 0.0f };
+	static const FGeometryMaterialData Initial = FGeometryMaterialData();
 }

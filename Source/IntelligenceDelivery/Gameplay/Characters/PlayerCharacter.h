@@ -283,7 +283,7 @@ protected:
 
 //~ Begin Jump
 protected:
-	void Landed(const FHitResult& InHitResult) override; // ACharacter
+	virtual void Landed(const FHitResult& InHitResult) override; // ACharacter
 
 	UPROPERTY(Category = "Jump | Land", EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<UCameraShakeBase> LandCameraShake;

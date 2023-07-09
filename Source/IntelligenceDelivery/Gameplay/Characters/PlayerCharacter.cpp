@@ -191,6 +191,7 @@ void APlayerCharacter::PostInitializeComponents() // AActor
 		return;
 	}
 	AddFirstPersonComponent(GetFirstPersonLegsMesh());
+	//GetFirstPersonLegsMesh()->SetLeaderPoseComponent(GetThirdPersonMesh());
 
 	if (GhostModePostProcessMaterial)
 	{
@@ -284,7 +285,6 @@ void APlayerCharacter::DebugTeleport(FName InTeleportLabel, FName InOptions)
 void APlayerCharacter::Server_Give_Implementation(FName InItemName)
 {
 	bool bSuccess = TryGiveItem({ InItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, InItemName) });
-
 	if (!bSuccess)
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, FString::Printf(TEXT("Give: can't give item %s!"), *InItemName.ToString()));
@@ -523,14 +523,12 @@ bool APlayerCharacter::IsInThirdPersonView() const // AIDCharacter_Base
 void APlayerCharacter::AddFirstPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
 {
 	Super::AddFirstPersonComponent(InComponent);
-
 	UpdateThirdPersonViewMeshes();
 }
 
 void APlayerCharacter::RemoveFirstPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
 {
 	Super::RemoveFirstPersonComponent(InComponent);
-
 	UpdateThirdPersonViewMeshes();
 }
 

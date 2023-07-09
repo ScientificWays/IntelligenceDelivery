@@ -20,18 +20,20 @@ public:
 
 	AMapSettings(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 
-	UFUNCTION(BlueprintCallable)
-	const TMap<FName, FString>& GetSettings() const
-	{
-		return Settings;
-	}
+//~ Begin Initialize
+protected:
+	virtual void PostInitializeComponents() override; // AActor
+//~ End Initialize
+	
+//~ Begin Settings
+public:
+
+	UFUNCTION(Category = "Properties | Settings", BlueprintCallable)
+	const TMap<FName, FString>& GetSettings() const { return Settings; }
 
 protected:
 
-	//~ Begin AActor Interface
-	void PostInitializeComponents() override;
-	//~ End AActor Interface
-
-	UPROPERTY(EditInstanceOnly, Category = "Properties")
+	UPROPERTY(Category = "Properties | Settings", EditAnywhere)
 	TMap<FName, FString> Settings;
+//~ End Settings
 };

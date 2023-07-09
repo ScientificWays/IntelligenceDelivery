@@ -112,6 +112,9 @@ struct FGameStateClassData
 	
 	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> ThirdPersonViewEffectClass = nullptr;
+	
+	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> RagdollEffectClass = nullptr;
 
 	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> JumpAbilityClass = nullptr;
@@ -172,6 +175,9 @@ struct FGameStateClassData
 
 	UPROPERTY(Category = "Items", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class AIDItem> ItemClass = nullptr;
+	
+	UPROPERTY(Category = "Curves", EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UCurveFloat> VelocityToFallDamageCurve;
 };
 
 USTRUCT(BlueprintType)

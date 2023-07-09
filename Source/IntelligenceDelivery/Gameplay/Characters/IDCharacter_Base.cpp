@@ -66,9 +66,6 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 
 	OnDropItemScriptDelegate.BindUFunction(this, TEXT("K2_OnDropItem"));
 	CharacterASC->OnDropItemDelegate.Add(OnDropItemScriptDelegate);
-
-	FallDamageMinVelocity = 1200.0f;
-	FallDamageInitial = 1.0f;
 }
 
 //~ Begin Editor
@@ -192,6 +189,24 @@ void AIDCharacter_Base::Tick(float InDeltaTime) // AActor
 	{
 		FlashlightRotateToViewTick(InDeltaTime);
 	}
+}
+
+void AIDCharacter_Base::Destroyed() // AActor
+{
+	if (HasAuthority())
+	{
+		UWorld* World = GetWorld();
+		if (World && World->IsGameWorld())
+		{
+			CrowdManager->RemoveCrowdPawn(this);
+
+			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+			{
+				Analyst->EndPawnMovementAnalysis(this);
+			}
+		}
+	}
+	Super::Destroyed();
 }
 //~ End Initialize
 
@@ -428,18 +443,14 @@ void AIDCharacter_Base::HandleDeath()
 {
 	check(HasAuthority());
 
+	//ApplyRagdollEffect();
+
 	CharacterASC->DestroyActiveState();
 	CharacterASC->RemoveAllItems(true);
-
-	CrowdManager->RemoveCrowdPawn(this);
 
 	IDGameState->OnPawnDied(this);
 	CharacterASC->OnDiedDelegate.Broadcast();
 
-	if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
-	{
-		Analyst->EndPawnMovementAnalysis(this);
-	}
 	Destroy(true);
 }
 //~ End Death
@@ -528,9 +539,9 @@ void AIDCharacter_Base::Landed(const FHitResult& InHitResult) // ACharacter
 		float FallVelocity = -LastUpdateVelocity.Z;
 		//UE_LOG(LogServer, Log, TEXT("Land FallVelocity = %f"), FallVelocity);
 
-		if (FallVelocity > FallDamageMinVelocity)
+		if (const TObjectPtr<UCurveFloat>& SampleVelocityToFallDamageCurve = VelocityToFallDamageCurveOverride ? VelocityToFallDamageCurveOverride : IDGameState->GetClassData().VelocityToFallDamageCurve)
 		{
-			float FallDamage = FallDamageInitial + (FallVelocity - FallDamageMinVelocity) / FallDamageMinVelocity;
+			float FallDamage = SampleVelocityToFallDamageCurve->GetFloatValue(FallVelocity);
 			FallDamage = IDGameState->K2_AdjustFallDamage(this, FallDamage, FallVelocity, InHitResult);
 			UGameplayFunctionLibrary::ApplyPointDamage(this, this, FallDamage, FVector::UpVector, InHitResult, GetController(), UDamageType::StaticClass());
 			//UE_LOG(LogServer, Log, TEXT("Land FallDamage = %f"), FallDamage);
@@ -647,6 +658,53 @@ void AIDCharacter_Base::OnThirdPersonMeshAnimInstanceInitialize()
 }
 //~ End Animation
 
+//~ Begin Ragdoll
+bool AIDCharacter_Base::IsRagdoll() const
+{
+	return CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().State_Ragdoll) > 0;
+}
+	
+void AIDCharacter_Base::ApplyRagdollEffect()
+{
+	if (const TSubclassOf<UGameplayEffect>& RagdollEffectClass = IDGameState->GetClassData().RagdollEffectClass)
+	{
+		if (!Server_RagdollActiveEffectHandle.IsValid())
+		{
+			Server_RagdollActiveEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(RagdollEffectClass);
+		}
+	}
+}
+
+void AIDCharacter_Base::RemoveRagdollEffect()
+{
+	if (const TSubclassOf<UGameplayEffect>& RagdollEffectClass = IDGameState->GetClassData().RagdollEffectClass)
+	{
+		if (Server_RagdollActiveEffectHandle.IsValid())
+		{
+			CharacterASC->RemoveActiveGameplayEffect(Server_RagdollActiveEffectHandle);
+			Server_RagdollActiveEffectHandle.Invalidate();
+		}
+	}
+}
+
+void AIDCharacter_Base::OnRagdollTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	HandleRagdollChanged();
+}
+
+void AIDCharacter_Base::HandleRagdollChanged()
+{
+	if (IsRagdoll())
+	{
+		GetThirdPersonMesh()->SetSimulatePhysics(true);
+	}
+	else
+	{
+		GetThirdPersonMesh()->SetSimulatePhysics(false);
+	}
+}
+//~ End Ragdoll
+
 //~ Begin Vehicle
 bool AIDCharacter_Base::TryEnterVehicle(AIDVehicle* InVehicle)
 {
@@ -713,10 +771,10 @@ void AIDCharacter_Base::HandleEnterVehicle()
 	ThirdPersonMeshPivot->IncrementForceUpdateRotationDeltaYawCounter();
 	ThirdPersonMeshPivot->IncrementForceDisableRotationCounter();
 
-	if (!DrivingEffectHandle.IsValid())
+	if (!Server_DrivingActiveEffectHandle.IsValid())
 	{
 		check(DrivingEffectClass);
-		DrivingEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(DrivingEffectClass);
+		Server_DrivingActiveEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(DrivingEffectClass);
 	}
 	UpdateCapsuleCollisionProfile();
 
@@ -732,9 +790,9 @@ void AIDCharacter_Base::HandleLeaveVehicle()
 	ThirdPersonMeshPivot->DecrementForceUpdateRotationDeltaYawCounter();
 	ThirdPersonMeshPivot->DecrementForceDisableRotationCounter();
 
-	if (DrivingEffectHandle.IsValid())
+	if (Server_DrivingActiveEffectHandle.IsValid())
 	{
-		CharacterASC->RemoveActiveGameplayEffect(DrivingEffectHandle);
+		CharacterASC->RemoveActiveGameplayEffect(Server_DrivingActiveEffectHandle);
 	}
 	UpdateCapsuleCollisionProfile();
 
@@ -768,7 +826,6 @@ void AIDCharacter_Base::OnRep_ActiveVehicle()
 bool AIDCharacter_Base::IsOnLadder() const
 {
 	check(BaseCMC);
-
 	return BaseCMC->IsOnLadder();
 }
 

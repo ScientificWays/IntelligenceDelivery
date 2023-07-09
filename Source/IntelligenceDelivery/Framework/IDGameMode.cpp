@@ -27,10 +27,8 @@
 #include "Gameplay/Characters/NonPlayerCharacter.h"
 #include "Gameplay/Characters/InterceptorCharacter.h"
 
-//#include "Mapping/MapSettings.h"
 #include "Mapping/MapPointSpawn.h"
 #include "Mapping/MappingFunctionLibrary.h"
-//#include "Mapping/Volumes/SafeAreaVolume.h"
 
 AIDGameMode::AIDGameMode()
 {
@@ -429,10 +427,25 @@ APlayerCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlayer
 	return NewCharacter;
 }
 
+bool AIDGameMode::UpdatePlayerStartSpot(AController* InController, const FString& InPortalString, FString& OutErrorMessage) // AGameModeBase
+{
+	OutErrorMessage.Reset();
+	if (AActor* const StartSpot = FindPlayerStart(InController, InPortalString))
+	{
+		FRotator StartRotation = StartSpot->GetActorRotation();
+		StartRotation.Roll = 0.0f;
+
+		InController->SetInitialLocationAndRotation(StartSpot->GetActorLocation(), StartRotation);
+		InController->StartSpot = StartSpot;
+		return true;
+	}
+	OutErrorMessage = FString::Printf(TEXT("Could not find a starting spot"));
+	return false;
+}
+
 void AIDGameMode::HandleStartingNewPlayer_Implementation(APlayerController* InPlayerController)
 {
 	AIDPlayerController* IDPlayerController = Cast<AIDPlayerController>(InPlayerController);
-
 	check(IDPlayerController);
 	
 	const FTeamIdentity& JoinTeamIdentity = IDPlayerController->GetTeamIdentity();
@@ -523,7 +536,7 @@ void AIDGameMode::RestartPlayer(AController* InController) // AGameModeBase
 			}
 		}
 	}
-	// Default RestartPlayer(), but use Possess() instead of SetPawn()
+	// Copy of default AGameModeBase::RestartPlayer(), but use Possess() instead of SetPawn()
 	AActor* StartSpot = FindPlayerStart(InController);
 	if (StartSpot == nullptr)
 	{
@@ -580,7 +593,8 @@ AActor* AIDGameMode::ChoosePlayerStart_Implementation(AController* InController)
 		{
 			if (SamplePointSpawn->IsEnabled())
 			{
-				if (TeamIdentity.TeamName.IsNone() || SamplePointSpawn->HasTeam(TeamIdentity.TeamName))
+				if ((TeamIdentity.TeamName.IsNone() && SamplePointSpawn->HasTeam(FDefaultTeams::Spectators))
+					|| SamplePointSpawn->HasTeam(TeamIdentity.TeamName))
 				{
 					TeamPointSpawnArray.Add(*SamplePointSpawn);
 				}
@@ -605,7 +619,8 @@ APawn* AIDGameMode::SpawnDefaultPawnFor_Implementation(AController* InController
 		if (TSubclassOf<APlayerCharacter> PlayerCharacterClass = GetDefaultPawnClassForController(InController))
 		{
 			FVector StartLocation = InStartSpot->GetActorLocation();
-			FRotator StartRotation = FRotator(0.0f, InStartSpot->GetActorRotation().Yaw, 0.0f);
+			FRotator StartRotation = InStartSpot->GetActorRotation();
+			StartRotation.Roll = 0.0f;
 
 			const FTeamIdentity& TeamIdentity = PlayerController->GetTeamIdentity();
 			return SpawnNewPlayerCharacter(PlayerCharacterClass, TeamIdentity, FString(), true, StartLocation, StartRotation);
@@ -1140,7 +1155,7 @@ void AIDGameMode::SetAIDisabled(bool bDisabled)
 }
 //~ End AI
 
-//~ Begin UI
+//~ Begin Widgets
 void AIDGameMode::SetAllPlayersHUDVisibility(const bool bVisible)
 {
 	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
@@ -1148,7 +1163,7 @@ void AIDGameMode::SetAllPlayersHUDVisibility(const bool bVisible)
 		SamplePlayerController->SetHUDWidgetVisibility(bVisible);
 	}
 }
-//~ End UI
+//~ End Widgets
 
 //~ Start PopUp
 void AIDGameMode::ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& InPopUpType, TArray<FName> InShowToTeamArray, const float InMaxTime)

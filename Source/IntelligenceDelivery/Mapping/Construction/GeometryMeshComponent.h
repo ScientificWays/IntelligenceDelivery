@@ -15,6 +15,8 @@ UCLASS()
 class INTELLIGENCEDELIVERY_API UGeometryMeshComponent : public UStaticMeshComponent
 {
 	GENERATED_BODY()
+
+	friend class AGeometryMesh;
 	
 public:
 
@@ -48,7 +50,7 @@ protected:
 #if WITH_EDITORONLY_DATA
 protected:
 
-	UPROPERTY(Category = TransformCommon, Transient, EditInstanceOnly, BlueprintReadOnly, meta = (ClampMin = "-1.0", ClampMax = "1.0"))
+	UPROPERTY(Category = "TransformCommon", BlueprintReadOnly, EditInstanceOnly, Transient, meta = (ClampMin = "-1.0", ClampMax = "1.0"))
 	FVector OriginOffset;
 #endif // WITH_EDITORONLY_DATA
 //~ End TransformCommon
@@ -56,10 +58,10 @@ protected:
 //~ Begin Materials
 #if WITH_EDITORONLY_DATA
 protected:
-	UPROPERTY(Category = "Materials", Transient, EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Materials", Transient, BlueprintReadOnly, EditInstanceOnly)
 	FGeometryMaterialData MaterialData;
 
-	UPROPERTY(Category = "Materials", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Materials", BlueprintReadOnly, EditInstanceOnly)
 	uint32 bFixDynamicMaterialInstanceOnMapCheck:1;
 #endif // WITH_EDITORONLY_DATA
 //~ End Materials

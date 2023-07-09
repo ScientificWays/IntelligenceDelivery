@@ -2,13 +2,17 @@
 
 #include "Gameplay/GameplayFunctionLibrary.h"
 
+#include "Animation/SkeletalMeshActor.h"
+
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
 #include "Gameplay/IDItem.h"
 #include "Gameplay/IDPreview.h"
+#include "Gameplay/IDRagdoll.h"
 #include "Gameplay/IDBuilding.h"
 #include "Gameplay/IDSupplyBag.h"
+#include "Gameplay/Types_Physics.h"
 #include "Gameplay/IDDamageType_Melee.h"
 #include "Gameplay/IDDamageType_Bullet.h"
 #include "Gameplay/Characters/PlayerCharacter.h"

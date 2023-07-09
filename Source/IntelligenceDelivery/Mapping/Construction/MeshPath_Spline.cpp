@@ -68,13 +68,10 @@ void AMeshPath_Spline::UpdateSplineMeshComponents()
 		return;
 	}
 	int32 SplinePointsNum = SplineComponent->GetNumberOfSplinePoints();
-
 	SplinePointDataArray.SetNum(SplinePointsNum);
 
 	int32 SplineSegmentsNum = SplineComponent->GetNumberOfSplineSegments();
-
 	TArray<USplineMeshComponent*> SplineMeshComponentArray;
-	
 	SplineMeshComponentArray.Init(nullptr, SplineSegmentsNum);
 
 	const bool bClosedLoop = SplineComponent->IsClosedLoop();
@@ -97,11 +94,9 @@ void AMeshPath_Spline::UpdateSplineMeshComponents()
 		FVector SampleStartLocation, SampleStartTangent, SampleStartScale, SampleEndLocation, SampleEndTangent, SampleEndScale;
 
 		SplineComponent->GetLocationAndTangentAtSplinePoint(PointIndex, SampleStartLocation, SampleStartTangent, ESplineCoordinateSpace::Local);
-
 		SplineComponent->GetLocationAndTangentAtSplinePoint(NextPointIndex, SampleEndLocation, SampleEndTangent, ESplineCoordinateSpace::Local);
 
 		USplineMeshComponent*& SplineMeshComponent = SplineMeshComponentArray[PointIndex];
-
 		SplineMeshComponent = NewObject<USplineMeshComponent>(this);
 
 		SplineMeshComponent->Mobility = EComponentMobility::Static;
@@ -120,7 +115,6 @@ void AMeshPath_Spline::UpdateSplineMeshComponents()
 		check(SplinePointDataArray.IsValidIndex(PointIndex));
 
 		FSplinePointData& PointData = SplinePointDataArray[PointIndex];
-
 		int32 NextPointIndex = PointIndex + 1;
 
 		if (NextPointIndex == SplinePointsNum)
@@ -139,15 +133,11 @@ void AMeshPath_Spline::UpdateSplineMeshComponents()
 		FSplinePointData& NextPointData = SplinePointDataArray[NextPointIndex];
 
 		USplineMeshComponent*& SplineMeshComponent = SplineMeshComponentArray[PointIndex];
-
 		check(SplineMeshComponent);
 
 		SplineMeshComponent->SetStartScale(PointData.StartScale);
-
 		SplineMeshComponent->SetStartRoll(PointData.StartRoll);
-
 		SplineMeshComponent->SetEndScale(NextPointData.StartScale);
-
 		SplineMeshComponent->SetEndRoll(NextPointData.StartRoll);
 	}
 }

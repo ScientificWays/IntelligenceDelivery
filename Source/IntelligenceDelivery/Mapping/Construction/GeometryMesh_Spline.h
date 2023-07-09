@@ -22,20 +22,21 @@ public:
 protected:
 #if WITH_EDITOR
 	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+	virtual void EditorReplacedActor(AActor* InOldActor) override; // AActor
 #endif // WITH_EDITOR	
 //~ End Editor
 	
 //~ Begin Components
 protected:
 
-	UPROPERTY(Category = Components, BlueprintReadOnly)
-	TObjectPtr<class UGeometryMeshComponent_Spline> GeometryMeshComponent_Spline;
+	UPROPERTY(Category = "Components", BlueprintReadOnly)
+	TObjectPtr<class UGeometryMeshComponent_Spline> SplineGeometryMeshComponent;
 //~ End Components
 	
 //~ Begin TransformCommon
 protected:
 
-	UFUNCTION(Category = TransformCommon, BlueprintCallable)
-	void ResetRelativeScale3D();
+	//UFUNCTION(Category = "TransformCommon", BlueprintCallable)
+	//void ResetRelativeScale3D();
 //~ End TransformCommon
 };

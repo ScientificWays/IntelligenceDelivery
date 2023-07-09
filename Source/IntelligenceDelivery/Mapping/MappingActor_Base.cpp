@@ -71,7 +71,7 @@ void AMappingActor_Base::EditorReplacedActor(AActor* InOldActor) // AActor
 {
 	Super::EditorReplacedActor(InOldActor);
 
-	if (AMappingActor_Base* OldBaseMappingActor = Cast<AMappingActor_Base>(InOldActor))
+	if (ThisClass* OldBaseMappingActor = Cast<ThisClass>(InOldActor))
 	{
 		bEnabled = OldBaseMappingActor->bEnabled;
 		MapTagSet = OldBaseMappingActor->MapTagSet;

@@ -67,17 +67,6 @@ void UThirdPersonMeshPivotComponent::TickComponent(float InDeltaTime, ELevelTick
 	RotationTick(InDeltaTime);
 }
 
-void UThirdPersonMeshPivotComponent::OnOwnerTransformChanged(USceneComponent* InUpdatedComponent, EUpdateTransformFlags InUpdateTransformFlags, ETeleportType InTeleportType)
-{
-	SetComponentTickEnabled(true);
-
-	USceneComponent* RootComponent = GetOwner()->GetRootComponent();
-	RootComponent->TransformUpdated.Remove(OwnerTransformUpdatedHandle);
-	OwnerTransformUpdatedHandle.Reset();
-	
-	FramesUntilDisableTick = 10u;
-}
-
 void UThirdPersonMeshPivotComponent::TryDisableComponentTick()
 {
 	if (bRotateToView == false && ForceUpdateRotationDeltaYawCounter == 0u)
@@ -93,6 +82,17 @@ void UThirdPersonMeshPivotComponent::TryDisableComponentTick()
 			--FramesUntilDisableTick;
 		}
 	}
+}
+
+void UThirdPersonMeshPivotComponent::OnOwnerTransformChanged(USceneComponent* InUpdatedComponent, EUpdateTransformFlags InUpdateTransformFlags, ETeleportType InTeleportType)
+{
+	SetComponentTickEnabled(true);
+
+	USceneComponent* RootComponent = GetOwner()->GetRootComponent();
+	RootComponent->TransformUpdated.Remove(OwnerTransformUpdatedHandle);
+	OwnerTransformUpdatedHandle.Reset();
+	
+	FramesUntilDisableTick = 10u;
 }
 //~ End Update
 

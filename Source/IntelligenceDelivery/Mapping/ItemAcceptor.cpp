@@ -5,6 +5,7 @@
 #include "Gameplay/IDItem.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
+
 #include "GAS/IDASC_Character.h"
 
 AItemAcceptor::AItemAcceptor(const FObjectInitializer& InObjectInitializer)
@@ -82,13 +83,13 @@ void AItemAcceptor::BeginPlay() // AActor
 	{
 		if (bStartOpen)
 		{
-			bStartOpen = true;
-			K2_OnOpen(true);
+			bOpen = true;
+			UpdateOpen();
 		}
 		if (bStartLocked)
 		{
-			bStartLocked = true;
-			K2_OnLock(true);
+			bLocked = true;
+			UpdateLocked();
 		}
 	}
 }
@@ -149,7 +150,7 @@ bool AItemAcceptor::TryFinishReceiveInteract(const bool bWasCancelled)
 }
 //~ End Interact
 
-//~ Begin Toggle
+//~ Begin Open
 bool AItemAcceptor::K2_CanOpen_Implementation() const
 {
 	return !IsLocked() && !IsOpen();
@@ -169,16 +170,7 @@ ETryResult AItemAcceptor::TryOpen()
 		return ETryResult::Failure;
 	}
 	bOpen = true;
-
-	if (bLockReturnOnClose && ItemActor) // Enable accepted item pickup
-	{
-		ItemActor->SetLockPickUp(false);
-	}
-	K2_OnOpen();
-	OnOpenDelegate.Broadcast();
-
-	ForceNetUpdate();
-
+	UpdateOpen();
 	return ETryResult::Success;
 }
 
@@ -191,29 +183,46 @@ ETryResult AItemAcceptor::TryClose()
 		return ETryResult::Failure;
 	}
 	bOpen = false;
-
-	if (bLockReturnOnClose && ItemActor) // Disable accepted item pickup
-	{
-		ItemActor->SetLockPickUp(true);
-	}
-	K2_OnClose();
-	OnCloseDelegate.Broadcast();
-
-	ForceNetUpdate();
-
+	UpdateOpen();
 	return ETryResult::Success;
 }
 
+void AItemAcceptor::UpdateOpen()
+{
+	if (IsOpen())
+	{
+		if (bLockReturnOnClose && ItemActor) // Enable accepted item pickup
+		{
+			ItemActor->SetLockPickUp(false);
+		}
+		K2_OnOpen();
+		OnOpenDelegate.Broadcast();
+	}
+	else
+	{
+		if (bLockReturnOnClose && ItemActor) // Disable accepted item pickup
+		{
+			ItemActor->SetLockPickUp(true);
+		}
+		K2_OnClose();
+		OnCloseDelegate.Broadcast();
+	}
+	ForceNetUpdate();
+}
+
+void AItemAcceptor::OnRep_Open()
+{
+	UpdateOpen();
+}
+//~ End Open
+
+//~ Begin Lock
 void AItemAcceptor::Lock()
 {
 	check(HasAuthority());
 
 	bLocked = true;
-
-	ForceNetUpdate();
-
-	K2_OnLock();
-	OnLockDelegate.Broadcast();
+	UpdateLocked();
 }
 
 void AItemAcceptor::UnLock()
@@ -221,28 +230,10 @@ void AItemAcceptor::UnLock()
 	check(HasAuthority());
 
 	bLocked = false;
-
-	ForceNetUpdate();
-
-	K2_OnUnLock();
-	OnUnLockDelegate.Broadcast();
+	UpdateLocked();
 }
 
-void AItemAcceptor::OnRep_Open()
-{
-	if (IsOpen())
-	{
-		K2_OnOpen();
-		OnOpenDelegate.Broadcast();
-	}
-	else
-	{
-		K2_OnClose();
-		OnCloseDelegate.Broadcast();
-	}
-}
-
-void AItemAcceptor::OnRep_Locked()
+void AItemAcceptor::UpdateLocked()
 {
 	if (IsLocked())
 	{
@@ -254,8 +245,14 @@ void AItemAcceptor::OnRep_Locked()
 		K2_OnUnLock();
 		OnUnLockDelegate.Broadcast();
 	}
+	ForceNetUpdate();
 }
-//~ End Toggle
+
+void AItemAcceptor::OnRep_Locked()
+{
+	UpdateLocked();
+}
+//~ End Lock
 
 //~ Begin Item
 bool AItemAcceptor::K2_CanAcceptItem_Implementation(const FInventoryItem& InItem) const

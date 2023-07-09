@@ -78,6 +78,7 @@ public:
 	FGameplayTag State_Sprinting;
 	FGameplayTag State_Stumbled;
 	FGameplayTag State_Swinging;
+	FGameplayTag State_Ragdoll;
 	FGameplayTag State_Dead;
 	FGameplayTag State_Dead_Started;
 	FGameplayTag State_Dead_Finished;
