@@ -7,27 +7,41 @@
 AGeometryMesh_Spline::AGeometryMesh_Spline(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.SetDefaultSubobjectClass<UGeometryMeshComponent_Spline>(TEXT("SplineMeshComponent0")))
 {
-	GeometryMeshComponent_Spline = Cast<UGeometryMeshComponent_Spline>(GetSplineMeshComponent());
+	SplineGeometryMeshComponent = Cast<UGeometryMeshComponent_Spline>(GetSplineMeshComponent());
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
-
 	RootComponent->Mobility = EComponentMobility::Static;
 
-	GeometryMeshComponent_Spline->Mobility = EComponentMobility::Static;
-
-	GeometryMeshComponent_Spline->SetupAttachment(RootComponent);
+	SplineGeometryMeshComponent->Mobility = EComponentMobility::Static;
+	SplineGeometryMeshComponent->SetupAttachment(RootComponent);
 	{
-		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> StaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube001.SM_GeometryCube001'"));
-
-		GeometryMeshComponent_Spline->SetStaticMesh(StaticMeshObject.Get());
+		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> StaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube_Simple001.SM_GeometryCube_Simple001'"));
+		SplineGeometryMeshComponent->SetStaticMesh(StaticMeshObject.Get());
 	}
 	bCanBeInCluster = true;
-
-	ResetRelativeScale3D();
+	//ResetRelativeScale3D();
 }
 
 //~ Begin Editor
 #if WITH_EDITOR
+void AGeometryMesh_Spline::EditorReplacedActor(AActor* InOldActor) // AActor
+{
+	Super::EditorReplacedActor(InOldActor);
+
+	if (ThisClass* OldSplineGeometryMesh = Cast<ThisClass>(InOldActor))
+	{
+		SplineGeometryMeshComponent->SplineParams = OldSplineGeometryMesh->SplineGeometryMeshComponent->SplineParams;
+		SplineGeometryMeshComponent->SplineUpDir = OldSplineGeometryMesh->SplineGeometryMeshComponent->SplineUpDir;
+		SplineGeometryMeshComponent->SplineBoundaryMin = OldSplineGeometryMesh->SplineGeometryMeshComponent->SplineBoundaryMin;
+		SplineGeometryMeshComponent->SplineBoundaryMax = OldSplineGeometryMesh->SplineGeometryMeshComponent->SplineBoundaryMax;
+		SplineGeometryMeshComponent->bSmoothInterpRollScale = OldSplineGeometryMesh->SplineGeometryMeshComponent->bSmoothInterpRollScale;
+		SplineGeometryMeshComponent->ForwardAxis = OldSplineGeometryMesh->SplineGeometryMeshComponent->ForwardAxis;
+
+		SplineGeometryMeshComponent->SetStaticMesh(OldSplineGeometryMesh->SplineGeometryMeshComponent->GetStaticMesh());
+		SplineGeometryMeshComponent->UpdateRenderStateAndCollision();
+	}
+}
+
 void AGeometryMesh_Spline::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent)
 {
 	Super::PostEditChangeProperty(InPropertyChangedEvent);
@@ -35,10 +49,9 @@ void AGeometryMesh_Spline::PostEditChangeProperty(FPropertyChangedEvent& InPrope
 	if (InPropertyChangedEvent.Property)
 	{
 		const FName& MemberPropertyName = InPropertyChangedEvent.MemberProperty->GetFName();
-		
 		if (MemberPropertyName == FName(TEXT("RelativeScale3D")))
 		{
-			ResetRelativeScale3D();
+			//ResetRelativeScale3D();
 		}
 	}
 }
@@ -46,8 +59,8 @@ void AGeometryMesh_Spline::PostEditChangeProperty(FPropertyChangedEvent& InPrope
 //~ End Editor
 
 //~ Begin TransformCommon
-void AGeometryMesh_Spline::ResetRelativeScale3D()
+/*void AGeometryMesh_Spline::ResetRelativeScale3D()
 {
 	SetActorScale3D(FVector::OneVector);
-}
+}*/
 //~ End TransformCommon

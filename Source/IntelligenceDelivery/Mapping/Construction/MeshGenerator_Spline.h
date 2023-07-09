@@ -11,10 +11,10 @@ struct FGeneratorMeshType
 {
 	GENERATED_BODY()
 	
-	UPROPERTY(Category = "Mesh", EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere)
 	TObjectPtr<UStaticMesh> StaticMesh;
 	
-	UPROPERTY(Category = "Mesh", EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere)
 	float OriginOffset = 0.5f;
 };
 
@@ -50,28 +50,40 @@ public:
 	UPROPERTY(Category = "Mesh", VisibleAnywhere)
 	TObjectPtr<class UIDSplineComponent> SplineComponent;
 
-	UPROPERTY(Category = "Mesh", EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere)
 	TArray<FGeneratorMeshType> MeshTypeArray;
 	
-	UPROPERTY(Category = "Mesh", EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere, meta = (EditCondition = "!bUseOverrideMeshDistance"))
 	float MeshDistanceOffset;
 	
-	UPROPERTY(Category = "Mesh", EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere)
 	float MeshHeightOffset;
 	
-	UPROPERTY(Category = "Mesh", EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere)
 	FRotator MeshRotationOffset;
 	
-	UPROPERTY(Category = "Mesh", EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere)
 	TEnumAsByte<ESplineMeshAxis::Type> MeshForwardAxis;
 	
-	UPROPERTY(Category = "Mesh", EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere)
 	FVector MeshScale;
 	
-	UPROPERTY(Category = "Mesh", EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere)
+	uint32 bUseOverrideMeshDistance:1;
+	
+	UPROPERTY(Category = "Mesh", EditAnywhere, meta = (EditCondition = "bUseOverrideMeshDistance"))
+	float OverrideMeshDistance;
+	
+	UPROPERTY(Category = "Mesh", EditAnywhere)
+	bool bMeshesCanEverAffectNavigation;
+	
+	UPROPERTY(Category = "Mesh", EditAnywhere)
+	int32 MaxMeshes;
+	
+	UPROPERTY(Category = "Mesh", EditAnywhere)
 	int32 RandomSeed;
 	
-	UPROPERTY(Category = "Mesh", EditInstanceOnly)
+	UPROPERTY(Category = "Mesh", EditAnywhere)
 	float RandomYawAdditiveMax;
 #endif // WITH_EDITORONLY_DATA
 //~ End Mesh

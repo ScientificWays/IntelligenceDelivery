@@ -72,7 +72,9 @@ void AItemSpawn::PostInitializeComponents()
 
 	
 }
+//~ End Initialize
 
+//~ Begin Item
 void AItemSpawn::SpawnItem()
 {
 	UGameplayFunctionLibrary::SpawnItem(this, FInventoryItem(ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)), GetActorTransform(), ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, bSimulatePhysics, bUnlimitedPickUp);
@@ -82,4 +84,4 @@ void AItemSpawn::SpawnItem()
 		Destroy();
 	}
 }
-//~ End Initialize
+//~ End Item

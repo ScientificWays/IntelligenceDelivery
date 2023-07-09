@@ -47,6 +47,7 @@ protected:
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
 	virtual void Tick(float InDeltaTime) override; // AActor
+	virtual void Destroyed() override; // AActor
 //~ End Initialize
 	
 //~ Begin View
@@ -246,14 +247,11 @@ protected:
 
 //~ Begin Jump
 protected:
-	void Jump() override; // ACharacter
-	void Landed(const FHitResult& InHitResult) override; // ACharacter
-
-	UPROPERTY(Category = "Jump | Fall", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
-	float FallDamageMinVelocity;
-
-	UPROPERTY(Category = "Jump | Fall", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0"))
-	float FallDamageInitial;
+	virtual void Jump() override; // ACharacter
+	virtual void Landed(const FHitResult& InHitResult) override; // ACharacter
+	
+	UPROPERTY(Category = "Jump | Fall", EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<UCurveFloat> VelocityToFallDamageCurveOverride;
 //~ End Jump
 
 //~ Begin Meshes
@@ -360,6 +358,26 @@ protected:
 	FThirdPersonStaticAnimationData DefaultThirdPersonStaticAnimationData;
 //~ End Animation
 
+//~ Begin Ragdoll
+public:
+	
+	UFUNCTION(Category = "Ragdoll", BlueprintCallable)
+	bool IsRagdoll() const;
+	
+	UFUNCTION(Category = "Ragdoll", BlueprintCallable, BlueprintAuthorityOnly)
+	void ApplyRagdollEffect();
+	
+	UFUNCTION(Category = "Ragdoll", BlueprintCallable, BlueprintAuthorityOnly)
+	void RemoveRagdollEffect();
+
+protected:
+	virtual void OnRagdollTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+
+	virtual void HandleRagdollChanged();
+	
+	FActiveGameplayEffectHandle Server_RagdollActiveEffectHandle;
+//~ End Ragdoll
+
 //~ Begin Vehicle
 public:
 
@@ -372,17 +390,17 @@ public:
 	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintAuthorityOnly)
 	bool TryLeaveVehicle();
 	
-	UPROPERTY(Category = "Vehicle", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> DrivingEffectClass;
-
 protected:
 	virtual void HandleEnterVehicle();
 	virtual void HandleLeaveVehicle();
+	
+	UPROPERTY(Category = "Vehicle", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> DrivingEffectClass;
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ActiveVehicle")
 	TObjectPtr<class AIDVehicle> ActiveVehicle;
 
-	FActiveGameplayEffectHandle DrivingEffectHandle;
+	FActiveGameplayEffectHandle Server_DrivingActiveEffectHandle;
 
 	UFUNCTION()
 	virtual void OnRep_ActiveVehicle();

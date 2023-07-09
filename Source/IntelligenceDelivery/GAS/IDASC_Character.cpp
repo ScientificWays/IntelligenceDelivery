@@ -528,7 +528,6 @@ bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem, int32 InTarg
 	check(ItemDataTable);
 
 	const FItemData* NewItemData = ItemDataTable->FindRow<FItemData>(InNewItem.ItemName, FString());
-
 	if (!NewItemData)
 	{
 		UE_LOG(LogGameplay, Error, TEXT("%s UIDASC_Character::TryGiveItem() invalid item name"), *GetName());
@@ -600,7 +599,6 @@ void UIDASC_Character::TryDropItemBySlotIndex(int32 InSlotIndex, float InInstiga
 	check(IsOwnerActorAuthoritative());
 
 	const FInventoryItem& ItemToDrop = GetItemBySlotIndex(InSlotIndex);
-
 	if (ItemToDrop.ItemName.IsNone() || IsInventoryDisabled())
 	{
 		return;

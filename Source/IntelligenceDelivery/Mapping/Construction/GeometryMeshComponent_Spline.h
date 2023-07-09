@@ -22,20 +22,20 @@ public:
 
 //~ Begin Iniaitlize
 protected:
-	void OnRegister() override; // UActorComponent
+	virtual void OnRegister() override; // UActorComponent
 //~ End Initialize
 	
 //~ Begin Editor
 protected:
 #if WITH_EDITOR
-	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
-	void CheckForErrors() override; // UObject
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+	virtual void CheckForErrors() override; // UObject
 #endif // WITH_EDITOR
 //~ End Editor
 
 //~ Begin Mesh
 public:
-	bool SetStaticMesh(UStaticMesh* InStaticMesh) override; // UStaticMeshComponent
+	virtual bool SetStaticMesh(UStaticMesh* InStaticMesh) override; // UStaticMeshComponent
 //~ End Mesh
 
 //~ Begin TransformCommon

@@ -261,14 +261,12 @@ void UIDCMC_Base::ProcessLanded(const FHitResult& InHitResult, float InRemaining
 {
 	Super::ProcessLanded(InHitResult, InRemainingTime, InIterations);
 
-	check(IDGameState);
-
 	//UE_LOG(LogServer, Log, TEXT("Land VeloctyZ = %f"), LastUpdateVelocity.Z);
 
 	float FallVelocity = -LastUpdateVelocity.Z;
-
 	if (FallVelocity > 400.0f)
 	{
+		check(IDGameState);
 		IDGameState->TryPlayDefaultCharacterStepSound(IDCharacterOwner, FName("Foot0"), (FallVelocity - 200.0f) / 1200.0f);
 	}
 }
@@ -278,7 +276,6 @@ void UIDCMC_Base::ProcessLanded(const FHitResult& InHitResult, float InRemaining
 void UIDCMC_Base::LerpCapsuleHalfHeightTo(float InHalfHeight, float InSpeed)
 {
 	float CurrentHalfHeight = CharacterOwner->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
-
 	if (CurrentHalfHeight == InHalfHeight)
 	{
 		return;
@@ -335,9 +332,9 @@ void UIDCMC_Base::HandleImpact(const FHitResult& InHitResult, float InTimeSlice,
 
 	EPhysicalSurface ImpactSurface = UGameplayStatics::GetSurfaceType(InHitResult);
 
-	float ImpactVelocity = LastUpdateVelocity.Size();
+	float ImpactVelocity = LastUpdateVelocity | InHitResult.ImpactNormal;
 
-	//UE_LOG(LogServer, Log, TEXT("ImpactVelocity is %f"), ImpactVelocity);
+	UE_LOG(LogServer, Log, TEXT("ImpactVelocity is %f"), ImpactVelocity);
 
 	if (ImpactVelocity > ImpactFXVelocityThreshold)
 	{

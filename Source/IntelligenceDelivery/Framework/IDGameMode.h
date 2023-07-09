@@ -128,6 +128,7 @@ public:
 	class APlayerCharacter* K2_SpawnNewPlayerCharacter(const TSubclassOf<class APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
 	class APlayerCharacter* SpawnNewPlayerCharacter(const TSubclassOf<class APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
 protected:
+	virtual bool UpdatePlayerStartSpot(AController* InController, const FString& InPortalString, FString& OutErrorMessage); // AGameModeBase
 	virtual void HandleStartingNewPlayer_Implementation(APlayerController* InPlayerController) override; // AGameModeBase
 	virtual bool MustSpectate_Implementation(APlayerController* InPlayerController) const override; // AGameModeBase
 	virtual bool PlayerCanRestart_Implementation(APlayerController* InPlayerController) override; // AGameModeBase
@@ -390,12 +391,12 @@ protected:
 	TArray<TSubclassOf<class AIDTacticMeta>> TacticMetaSubclassArray;
 //~ End AI
 
-//~ Begin UI
+//~ Begin Widgets
 public:
 
-	UFUNCTION(Category = "UI", BlueprintCallable)
+	UFUNCTION(Category = "Widgets", BlueprintCallable)
 	void SetAllPlayersHUDVisibility(const bool bVisible);
-//~ End UI
+//~ End Widgets
 
 //~ Begin PopUp
 public:
@@ -414,6 +415,13 @@ protected:
 
 	FTimerHandle PopUpCloseHandle;
 //~ End PopUp
+
+//~ Begin Mapping
+public:
+	
+	UFUNCTION(Category = "Mapping", BlueprintImplementableEvent, meta = (DisplayName = "GetRandomCaseSeed"))
+	int32 K2_GetRandomCaseSeed(class AMapRandomCase* InMapRandomCase);
+//~ End Mapping
 
 //~ Begin Reset
 public:

@@ -15,7 +15,7 @@ AGeometryMesh::AGeometryMesh(const FObjectInitializer& InObjectInitializer)
 	GeometryMeshComponent = Cast<UGeometryMeshComponent>(GetStaticMeshComponent());
 	GeometryMeshComponent->SetupAttachment(RootComponent);
 	{
-		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> DefaultStaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube001.SM_GeometryCube001'"));
+		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> DefaultStaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube_Simple001.SM_GeometryCube_Simple001'"));
 
 		GeometryMeshComponent->SetStaticMesh(DefaultStaticMeshObject.Get());
 	}
@@ -24,6 +24,23 @@ AGeometryMesh::AGeometryMesh(const FObjectInitializer& InObjectInitializer)
 
 //~ Begin Editor
 #if WITH_EDITOR
+void AGeometryMesh::EditorReplacedActor(AActor* InOldActor) // AActor
+{
+	Super::EditorReplacedActor(InOldActor);
+
+	if (ThisClass* OldGeometryMesh = Cast<ThisClass>(InOldActor))
+	{
+		GeometryMeshComponent->bOverrideLightMapRes = OldGeometryMesh->GeometryMeshComponent->bOverrideLightMapRes;
+		GeometryMeshComponent->OverriddenLightMapRes = OldGeometryMesh->GeometryMeshComponent->OverriddenLightMapRes;
+		GeometryMeshComponent->LightmapResolution = OldGeometryMesh->GeometryMeshComponent->LightmapResolution;
+		GeometryMeshComponent->OriginOffset = OldGeometryMesh->GeometryMeshComponent->OriginOffset;
+		GeometryMeshComponent->MaterialData = OldGeometryMesh->GeometryMeshComponent->MaterialData;
+		GeometryMeshComponent->bFixDynamicMaterialInstanceOnMapCheck = OldGeometryMesh->GeometryMeshComponent->bFixDynamicMaterialInstanceOnMapCheck;
+
+		GeometryMeshComponent->SetStaticMesh(OldGeometryMesh->GeometryMeshComponent->GetStaticMesh());
+	}
+}
+
 void AGeometryMesh::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
 {
 	if (InPropertyChangedEvent.Property)

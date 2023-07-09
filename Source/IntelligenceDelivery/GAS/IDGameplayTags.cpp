@@ -85,6 +85,7 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	//AddTag(State_Stumbled, "State.Stumbled", "TODO: Add description");
 	State_Stumbled = FGameplayTag::RequestGameplayTag(FName("State.Stumbled"));
 	AddTag(State_Swinging, "State.Swinging", "Melee swing state");
+	AddTag(State_Ragdoll, "State.Ragdoll", "TODO: Add description");
 	//AddTag(State_Dead, "State.Dead", "TODO: Add description");
 	State_Dead = FGameplayTag::RequestGameplayTag(FName("State.Dead"));
 	AddTag(State_Dead_Started, "State.Dead.Started", "TODO: Add description");

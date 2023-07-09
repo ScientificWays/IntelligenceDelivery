@@ -67,6 +67,7 @@ void AMeshButton::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
 
 //~ Begin Toggle
 	DOREPLIFETIME(ThisClass, bPressed);
+	DOREPLIFETIME(ThisClass, bLocked);
 //~ End Toggle
 }
 //~ End Replication
@@ -81,7 +82,14 @@ void AMeshButton::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	
+	if (HasAuthority())
+	{
+		if (bStartLocked)
+		{
+			bLocked = true;
+			UpdateLocked();
+		}
+	}
 }
 //~ End Initialize
 
@@ -93,7 +101,7 @@ bool AMeshButton::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> In
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
 
-		if (IDGameState->K2_CanCharacterPressButton(UsingCharacter, this))
+		if (!IsLocked() && IDGameState->K2_CanCharacterPressButton(UsingCharacter, this))
 		{
 			OutInteractDuration = InteractDuration;
 			return true;
@@ -128,7 +136,7 @@ ETryResult AMeshButton::TryPress()
 {
 	check(HasAuthority());
 
-	if (bPressed)
+	if (IsLocked() || IsPressed())
 	{
 		return ETryResult::Failure;
 	}
@@ -151,7 +159,7 @@ ETryResult AMeshButton::TryRelease()
 {
 	check(HasAuthority());
 
-	if (!bPressed)
+	if (IsLocked() || !IsPressed())
 	{
 		return ETryResult::Failure;
 	}
@@ -188,10 +196,12 @@ void AMeshButton::UpdatePressed()
 {
 	if (bPressed)
 	{
+		K2_OnPress();
 		OnPressDelegate.Broadcast();
 	}
 	else
 	{
+		K2_OnRelease();
 		OnReleaseDelegate.Broadcast();
 	}
 }
@@ -201,3 +211,41 @@ void AMeshButton::OnRep_Pressed()
 	UpdatePressed();
 }
 //~ End Toggle
+
+//~ Begin Lock
+void AMeshButton::Lock()
+{
+	check(HasAuthority());
+
+	bLocked = true;
+	UpdateLocked();
+}
+
+void AMeshButton::UnLock()
+{
+	check(HasAuthority());
+
+	bLocked = false;
+	UpdateLocked();
+}
+
+void AMeshButton::UpdateLocked()
+{
+	if (IsLocked())
+	{
+		K2_OnLock();
+		OnLockDelegate.Broadcast();
+	}
+	else
+	{
+		K2_OnUnLock();
+		OnUnLockDelegate.Broadcast();
+	}
+	ForceNetUpdate();
+}
+
+void AMeshButton::OnRep_Locked()
+{
+	UpdateLocked();
+}
+//~ End Lock

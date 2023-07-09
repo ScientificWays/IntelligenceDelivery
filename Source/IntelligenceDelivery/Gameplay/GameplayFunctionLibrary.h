@@ -53,7 +53,7 @@ public:
 	UFUNCTION(Category = "Collision", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	static TArray<ACharacter*> FilterCharactersByTeam(const TArray<ACharacter*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam);
 //~ End Characters
-	
+
 //~ Begin Items
 public:
 
@@ -141,10 +141,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
-	static float GetMontageSectionLength(UAnimMontage* InMontage, int32 InIndex)
-	{
-		return InMontage ? InMontage->GetSectionLength(InIndex) : 0.0f;
-	}
+	static float GetMontageSectionLength(UAnimMontage* InMontage, int32 InIndex) { return InMontage ? InMontage->GetSectionLength(InIndex) : 0.0f; }
 
 	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InDeltaRotation"))
 	static void AddControllerViewRotation(AController* InController, const FRotator& InDeltaRotation);

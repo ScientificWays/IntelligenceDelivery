@@ -29,11 +29,6 @@ protected:
 //~ End Editor
 
 //~ Begin Initialize
-public:
-
-	UFUNCTION(Category = "Initialize", BlueprintCallable)
-	void SpawnItem();
-
 protected:
 	virtual void BeginPlay() override; // AActor
 	virtual void PostInitializeComponents() override; // AActor
@@ -46,22 +41,42 @@ protected:
 	TObjectPtr<UStaticMeshComponent> PreviewMeshComponent;
 //~ End Components
 
-//~ Begin Properties
+//~ Begin Item
+public:
+	
+	UFUNCTION(Category = "Item", BlueprintCallable)
+	const FName& GetItemName() const { return ItemName; }
+	
+	UFUNCTION(Category = "Item", BlueprintCallable)
+	bool ShouldSpawnOnBeginPlay() const { return bSpawnOnBeginPlay; }
+	
+	UFUNCTION(Category = "Item", BlueprintCallable)
+	bool ShouldSimulatePhysics() const { return bSimulatePhysics; }
+	
+	UFUNCTION(Category = "Item", BlueprintCallable)
+	bool HasUnlimitedPickUp() const { return bUnlimitedPickUp; }
+	
+	UFUNCTION(Category = "Item", BlueprintCallable)
+	bool ShouldRemoveSpawnerAfterSpawn() const { return bRemoveSpawnerAfterSpawn; }
+	
+	UFUNCTION(Category = "Item", BlueprintCallable)
+	void SpawnItem();
+
 protected:
 
-	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties | Item", EditAnywhere)
 	FName ItemName;
 
-	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties | Item", EditAnywhere)
 	bool bSpawnOnBeginPlay;
 	
-	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties | Item", EditAnywhere)
 	bool bSimulatePhysics;
 
-	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties | Item", EditAnywhere)
 	bool bUnlimitedPickUp;
 
-	UPROPERTY(Category = "Properties", EditInstanceOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties | Item", EditAnywhere)
 	bool bRemoveSpawnerAfterSpawn;
-//~ End Properties
+//~ End Item
 };

@@ -10,7 +10,6 @@ UGeometryMeshComponent_Spline::UGeometryMeshComponent_Spline()
 {
 #if WITH_EDITORONLY_DATA
 	MaterialData = FDefaultGeometryMaterialData::Initial;
-
 	bFixDynamicMaterialInstanceOnMapCheck = true;
 #endif // WITH_EDITORONLY_DATA
 }
@@ -21,8 +20,7 @@ void UGeometryMeshComponent_Spline::OnRegister() // UActorComponent
 	Super::OnRegister();
 
 #if WITH_EDITOR
-	ResetStartPos();
-
+	//ResetStartPos();
 	UFrameworkFunctionLibrary::GetOrInitMaterialDataFromStaticMesh(MaterialData, this);
 #endif // WITH_EDITOR
 }
@@ -32,21 +30,20 @@ void UGeometryMeshComponent_Spline::OnRegister() // UActorComponent
 #if WITH_EDITOR
 void UGeometryMeshComponent_Spline::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent)
 {
-	Super::PostEditChangeProperty(InPropertyChangedEvent);
-
 	if (InPropertyChangedEvent.Property)
 	{
 		const FName& MemberPropertyName = InPropertyChangedEvent.MemberProperty->GetFName();
 
 		if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(FSplineMeshParams, StartPos))
 		{
-			ResetStartPos();
+			//ResetStartPos();
 		}
-		else if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(UGeometryMeshComponent_Spline, MaterialData))
+		else if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, MaterialData))
 		{
 			UFrameworkFunctionLibrary::ApplyMaterialDataToStaticMesh(MaterialData, this);
 		}
 	}
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
 }
 
 void UGeometryMeshComponent_Spline::CheckForErrors() // UObject
@@ -78,11 +75,9 @@ void UGeometryMeshComponent_Spline::ResetStartPos()
 	FVector LocationDelta = GetStartPosition();
 
 	SetStartPosition(FVector::ZeroVector);
-
 	SetEndPosition(GetEndPosition() - LocationDelta);
 
 	AGeometryMesh_Spline* OwnerGeometryMesh = GetOwner<AGeometryMesh_Spline>();
-
 	OwnerGeometryMesh->AddActorWorldOffset(LocationDelta);
 
 	Modify();

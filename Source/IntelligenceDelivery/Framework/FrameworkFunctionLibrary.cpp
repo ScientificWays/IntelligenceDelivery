@@ -148,20 +148,18 @@ void UFrameworkFunctionLibrary::GetOrInitMaterialDataFromStaticMesh(FGeometryMat
 
 	const TArray<float>& DefaultDataArray = InStaticMeshComponent->GetDefaultCustomPrimitiveData().Data;
 
-	bool bInitalized = DefaultDataArray.Num() == 7;
-
+	bool bInitalized = DefaultDataArray.Num() == 9;
 	if (bInitalized)
 	{
 		OutData = {
 			{ DefaultDataArray[0], DefaultDataArray[1], DefaultDataArray[2] },
 			{ DefaultDataArray[3], DefaultDataArray[4], DefaultDataArray[5] },
-			DefaultDataArray[6] * 360.0f
+			{ DefaultDataArray[6] * 360.0f, DefaultDataArray[7] * 360.0f, DefaultDataArray[8] * 360.0f}
 		};
 	}
 	else
 	{
 		OutData = FDefaultGeometryMaterialData::Initial;
-
 		ApplyMaterialDataToStaticMesh(OutData, InStaticMeshComponent);
 	}
 }
@@ -170,17 +168,24 @@ void UFrameworkFunctionLibrary::ApplyMaterialDataToStaticMesh(const FGeometryMat
 {
 	check(InStaticMeshComponent);
 
-	InStaticMeshComponent->SetDefaultCustomPrimitiveDataVector3(0, InData.TextureSize);
+	InStaticMeshComponent->SetDefaultCustomPrimitiveDataVector3(0, InData.TileSize);
+	InStaticMeshComponent->SetDefaultCustomPrimitiveDataVector3(3, InData.TileOffset);
 
-	InStaticMeshComponent->SetDefaultCustomPrimitiveDataVector3(3, InData.TextureOffset);
+	FVector FractionRotation = InData.TileRotation / 360.0f;
 
-	float FractionRotation = InData.TextureRotation / 360.0f;
-
-	if (InData.TextureRotation < 0.0f)
+	if (InData.TileRotation.X < 0.0f)
 	{
-		FractionRotation += 1.0;
+		FractionRotation.X += 1.0;
 	}
-	InStaticMeshComponent->SetDefaultCustomPrimitiveDataFloat(6, FractionRotation);
+	if (InData.TileRotation.Y < 0.0f)
+	{
+		FractionRotation.Y += 1.0;
+	}
+	if (InData.TileRotation.Z < 0.0f)
+	{
+		FractionRotation.Z += 1.0;
+	}
+	InStaticMeshComponent->SetDefaultCustomPrimitiveDataVector3(6, FractionRotation);
 }
 #endif // WITH_EDITOR
 //~ End Editor
@@ -223,8 +228,30 @@ bool UFrameworkFunctionLibrary::IsComponentVisibleFor(UPrimitiveComponent* InCom
 }
 //~ End Visibility
 
+//~ Begin Random
+int32 UFrameworkFunctionLibrary::GetRandomIntegerFromObject(UObject* InObject)
+{
+	return FRandomStream(InObject ? InObject->GetFName() : NAME_None).RandRange(INT_MIN, INT_MAX);
+}
+
+int32 UFrameworkFunctionLibrary::GetRandomIntegerFromSeed(int32 InSeed)
+{
+	return FRandomStream(InSeed).RandRange(INT_MIN, INT_MAX);
+}
+//~ End Random
+
 //~ Begin Arrays
 int32 UFrameworkFunctionLibrary::GetRandomIndexFromWeightArray(const TArray<float>& InArray)
+{
+	return GetRandomIndexFromWeightArray_Internal(InArray, FMath::FRand());
+}
+
+int32 UFrameworkFunctionLibrary::GetRandomIndexFromWeightArrayFromStream(const TArray<float>& InArray, const FRandomStream& InRandomStream)
+{
+	return GetRandomIndexFromWeightArray_Internal(InArray, InRandomStream.GetFraction());
+}
+
+int32 UFrameworkFunctionLibrary::GetRandomIndexFromWeightArray_Internal(const TArray<float>& InArray, float InRandomFraction)
 {
 	float TotalWeights = 0.0f;
 
@@ -232,7 +259,7 @@ int32 UFrameworkFunctionLibrary::GetRandomIndexFromWeightArray(const TArray<floa
 	{
 		TotalWeights += SampleWeight;
 	}
-	float RandomValue = FMath::FRand() * TotalWeights;
+	float RandomValue = InRandomFraction * TotalWeights;
 
 	for (int32 SampleIndex = 0; SampleIndex < InArray.Num(); ++SampleIndex)
 	{

@@ -43,11 +43,28 @@ public:
 	static bool IsComponentVisibleFor(UPrimitiveComponent* InComponent, AActor* ForActor);
 //~ End Visibility
 
+//~ Begin Random
+public:
+	
+	UFUNCTION(Category = "Random", BlueprintCallable, BlueprintPure)
+	static int32 GetRandomIntegerFromObject(UObject* InObject);
+	
+	UFUNCTION(Category = "Random", BlueprintCallable, BlueprintPure)
+	static int32 GetRandomIntegerFromSeed(int32 InSeed);
+//~ End Random
+
 //~ Begin Arrays
 public:
 
 	UFUNCTION(Category = "Arrays", BlueprintCallable, BlueprintPure)
 	static int32 GetRandomIndexFromWeightArray(const TArray<float>& InArray);
+	
+	UFUNCTION(Category = "Arrays", BlueprintCallable, BlueprintPure)
+	static int32 GetRandomIndexFromWeightArrayFromStream(const TArray<float>& InArray, const FRandomStream& InRandomStream);
+
+protected:
+	static int32 GetRandomIndexFromWeightArray_Internal(const TArray<float>& InArray, float InRandomFraction);
+public:
 	
 	UFUNCTION(Category = "Arrays", BlueprintCallable, BlueprintPure)
 	static void GetUniqueRandomElementsFromArray(const TArray<FName>& InArray, int32 InNum, TArray<FName>& OutArray);

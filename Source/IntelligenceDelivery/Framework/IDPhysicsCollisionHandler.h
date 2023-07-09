@@ -31,9 +31,12 @@ protected:
 //~ Begin Impact
 protected:
 	void HandleSingleImpact(const FRigidBodyCollisionInfo& InInfo0, const FRigidBodyCollisionInfo& InInfo1, const FCollisionImpactData& InImpactData);
+	
+	UPROPERTY(Category = "Impact", EditAnywhere, BlueprintReadWrite)
+	float ImpactVelocityThreshold;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Impact)
-	float AngularImpactThreshold;
+	UPROPERTY(Category = "Impact", EditAnywhere, BlueprintReadWrite)
+	float AngularImpactVelocityThreshold;
 //~ End Impact
 
 //~ Begin Cached

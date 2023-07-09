@@ -70,78 +70,86 @@ protected:
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 //~ End Interact
 
-//~ Begin Toggle
+//~ Begin Open
 public:
 	// When override add call to parent function to keep common checks
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanOpen"))
+	UFUNCTION(Category = "Open", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanOpen"))
 	bool K2_CanOpen() const;
 
 	// When override add call to parent function to keep common checks
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanClose"))
+	UFUNCTION(Category = "Open", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanClose"))
 	bool K2_CanClose() const;
 	
-	UFUNCTION(Category = "Toggle", BlueprintCallable)
+	UFUNCTION(Category = "Open", BlueprintCallable)
 	bool IsOpen() const { return bOpen; }
 	
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
+	UFUNCTION(Category = "Open", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
 	ETryResult TryOpen();
 	
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
+	UFUNCTION(Category = "Open", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
 	ETryResult TryClose();
-	
-	UFUNCTION(Category = "Toggle", BlueprintCallable)
-	bool IsLocked() const { return bLocked; }
-	
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
-	void Lock();
-	
-	UFUNCTION(Category = "Toggle", BlueprintCallable, BlueprintAuthorityOnly)
-	void UnLock();
-	
-	UPROPERTY(Category = "Item", BlueprintAssignable, meta = (DisplayName = "On Open"))
+
+	UPROPERTY(Category = "Open", BlueprintAssignable, meta = (DisplayName = "On Open"))
 	FDefaultEventSignature OnOpenDelegate;
 	
-	UPROPERTY(Category = "Item", BlueprintAssignable, meta = (DisplayName = "On Close"))
+	UPROPERTY(Category = "Open", BlueprintAssignable, meta = (DisplayName = "On Close"))
 	FDefaultEventSignature OnCloseDelegate;
-	
-	UPROPERTY(Category = "Item", BlueprintAssignable, meta = (DisplayName = "On Lock"))
-	FDefaultEventSignature OnLockDelegate;
-	
-	UPROPERTY(Category = "Item", BlueprintAssignable, meta = (DisplayName = "On UnLock"))
-	FDefaultEventSignature OnUnLockDelegate;
-	
+
 protected:
+	void UpdateOpen();
 	
-	UFUNCTION(Category = "Item", BlueprintImplementableEvent, meta = (DisplayName = "OnOpen"))
+	UFUNCTION(Category = "Open", BlueprintImplementableEvent, meta = (DisplayName = "OnOpen"))
 	void K2_OnOpen(const bool bFromStartOpen = false);
 	
-	UFUNCTION(Category = "Item", BlueprintImplementableEvent, meta = (DisplayName = "OnClose"))
+	UFUNCTION(Category = "Open", BlueprintImplementableEvent, meta = (DisplayName = "OnClose"))
 	void K2_OnClose();
-	
-	UFUNCTION(Category = "Item", BlueprintImplementableEvent, meta = (DisplayName = "OnLocked"))
-	void K2_OnLock(const bool bFromStartLocked = false);
-	
-	UFUNCTION(Category = "Item", BlueprintImplementableEvent, meta = (DisplayName = "OnUnLocked"))
-	void K2_OnUnLock();
 
-	UPROPERTY(Category = "Properties | Toggle", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties | Open", EditAnywhere, BlueprintReadOnly)
 	uint32 bStartOpen:1;
 
 	UPROPERTY(ReplicatedUsing = "OnRep_Open")
 	uint32 bOpen:1;
+
+	UFUNCTION()
+	virtual void OnRep_Open();
+//~ End Open
+
+//~ Begin Lock
+public:
+
+	UFUNCTION(Category = "Lock", BlueprintCallable)
+	bool IsLocked() const { return bLocked; }
 	
-	UPROPERTY(Category = "Properties | Toggle", EditAnywhere, BlueprintReadOnly)
+	UFUNCTION(Category = "Lock", BlueprintCallable, BlueprintAuthorityOnly)
+	void Lock();
+	
+	UFUNCTION(Category = "Lock", BlueprintCallable, BlueprintAuthorityOnly)
+	void UnLock();
+	
+	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Lock"))
+	FDefaultEventSignature OnLockDelegate;
+	
+	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On UnLock"))
+	FDefaultEventSignature OnUnLockDelegate;
+
+protected:
+	void UpdateLocked();
+	
+	UFUNCTION(Category = "Lock", BlueprintImplementableEvent, meta = (DisplayName = "OnLock"))
+	void K2_OnLock(const bool bFromStartLocked = false);
+	
+	UFUNCTION(Category = "Lock", BlueprintImplementableEvent, meta = (DisplayName = "OnUnLock"))
+	void K2_OnUnLock();
+
+	UPROPERTY(Category = "Properties | Lock", EditAnywhere, BlueprintReadOnly)
 	uint32 bStartLocked:1;
 
 	UPROPERTY(ReplicatedUsing = "OnRep_Locked")
 	uint32 bLocked:1;
 
 	UFUNCTION()
-	virtual void OnRep_Open();
-
-	UFUNCTION()
 	virtual void OnRep_Locked();
-//~ End Toggle
+//~ End Lock
 
 //~ Begin Item
 public:

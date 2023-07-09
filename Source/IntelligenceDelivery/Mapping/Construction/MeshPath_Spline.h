@@ -11,10 +11,10 @@ struct FSplinePointData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = Transform, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Transform", EditAnywhere, BlueprintReadWrite)
 	FVector2D StartScale = FVector2D(1.0f, 1.0f);
 		
-	UPROPERTY(Category = Transform, EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Transform", EditAnywhere, BlueprintReadWrite)
 	float StartRoll = 0.0f;
 };
 
@@ -45,15 +45,15 @@ public:
 #if WITH_EDITORONLY_DATA
 public:
 	
-	UPROPERTY(Category = "Mesh", VisibleAnywhere)
+	UPROPERTY(Category = "Mesh", EditAnywhere)
 	TObjectPtr<class UIDSplineComponent> SplineComponent;
-
+	
 	UPROPERTY(Category = "Mesh", EditInstanceOnly)
 	TObjectPtr<UStaticMesh> StaticMesh;
 
 protected:
 
-	UPROPERTY(Category = "Mesh", EditInstanceOnly, EditFixedSize)
+	UPROPERTY(Category = "Mesh", EditAnywhere, EditFixedSize)
 	TArray<FSplinePointData> SplinePointDataArray;
 #endif // WITH_EDITORONLY_DATA
 //~ End Mesh

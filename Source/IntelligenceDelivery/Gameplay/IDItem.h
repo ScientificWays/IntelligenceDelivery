@@ -23,10 +23,14 @@ class INTELLIGENCEDELIVERY_API AIDItem : public AActor, public IInteractInterfac
 public:
 
 	AIDItem();
+	
+//~ Begin Replication
+protected:
+	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
 
 //~ Begin Initialize
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 	void OnConstruction(const FTransform& InTransform) override; // AActor
 	void BeginPlay() override; // AActor
 	void Destroyed() override; // AActor
@@ -79,7 +83,7 @@ protected:
 	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
 	uint32 bUnlimitedPickUp:1;
 	
-	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
+	UPROPERTY(Category = "Item", BlueprintReadOnly, Replicated, meta = (ExposeOnSpawn = "true"))
 	uint32 bLockPickUp:1;
 	
 	UPROPERTY(Category = "Item", BlueprintReadOnly, EditDefaultsOnly)
