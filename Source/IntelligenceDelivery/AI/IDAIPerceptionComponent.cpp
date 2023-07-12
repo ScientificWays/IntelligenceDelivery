@@ -13,11 +13,17 @@ void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutAct
 
 	TArray<AActor*> HeardActorArray;
 
+	TArray<AActor*> MaimingActorArray;
+
 	if (InIDAIPerceptionParams.bUseSightSence) GetCurrentlyPerceivedActors(UAISense_Sight::StaticClass(), AllPerceivedActorArray);
 
 	if (InIDAIPerceptionParams.bUseHearingSence) GetCurrentlyPerceivedActors(UAISense_Hearing::StaticClass(), HeardActorArray);
 
+	if (InIDAIPerceptionParams.bUseDamageSence) GetCurrentlyPerceivedActors(UAISense_Damage::StaticClass(), MaimingActorArray);
+
 	AllPerceivedActorArray += HeardActorArray;
+
+	AllPerceivedActorArray += MaimingActorArray;
 
 	if (AllPerceivedActorArray.IsEmpty()) return;
 

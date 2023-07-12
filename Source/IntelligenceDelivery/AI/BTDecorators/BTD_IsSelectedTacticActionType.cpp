@@ -19,7 +19,7 @@ bool UBTD_IsSelectedTacticActionType::CalculateRawConditionValue(UBehaviorTreeCo
 		}
 		else
 		{
-			return SelectedGroupTacticActionType == EGroupTacticActionType::DefaultBehaviour;
+			return SelectedGroupTacticActionType == EGroupTacticActionType::DefaultBehavior;
 		}
 	}
 	return false;

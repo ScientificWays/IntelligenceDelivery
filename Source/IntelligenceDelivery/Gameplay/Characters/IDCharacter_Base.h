@@ -14,6 +14,8 @@
 #include "Interfaces/TeamInterface.h"
 #include "Interfaces/InteractInterface.h"
 
+#include "AI/Tactics/IDTacticMeta.h"
+
 #include "IDCharacter_Base.generated.h"
 
 /**
@@ -469,6 +471,31 @@ protected:
 	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
 	FName DriverCapsuleCollisionProfile;
 //~ End Collision
+
+//~ Begin Combat properties
+public:
+
+	UFUNCTION(Category = "Combat properties", BlueprintCallable)
+	EDangerLevel GetDangerLevel() { return DangerLevel; }
+
+protected:
+
+	UPROPERTY(Category = "Combat properties", EditDefaultsOnly)
+	EDangerLevel DangerLevel;
+//~ End Combat properties
+
+//~ Begin Tactics
+public:
+
+	UFUNCTION(Category = "Combat properties", BlueprintCallable)
+	const AIDTacticMeta* GetForcedTactic() { return ForcedTactic; }
+
+protected:
+
+	UPROPERTY(Category = "Tactics", EditAnywhere)
+	class AIDTacticMeta* ForcedTactic;
+
+//~ End Tactics
 
 //~ Begin Cached
 protected:

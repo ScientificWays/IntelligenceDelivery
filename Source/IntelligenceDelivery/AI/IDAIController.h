@@ -85,6 +85,9 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
 	TObjectPtr<class UAISenseConfig_Hearing> HearingConfig;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
+	TObjectPtr<class UAISenseConfig_Damage> DamageConfig;
+
 	UPROPERTY(BlueprintReadOnly)
 	FVector StoredAIGridPoint;
 

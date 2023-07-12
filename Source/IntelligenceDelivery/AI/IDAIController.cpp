@@ -47,6 +47,11 @@ AIDAIController::AIDAIController()
 
 	IDAIPerceptionComponent->ConfigureSense(*HearingConfig);
 
+	DamageConfig = CreateDefaultSubobject<UAISenseConfig_Damage>(TEXT("Damage Config"));
+	IDAIPerceptionComponent->ConfigureSense(*DamageConfig);
+
+	ControlRotation -= FRotator(0, 180, 0);
+
 	CrowdFollowingComponent = CreateDefaultSubobject<UCrowdFollowingComponent>("CrowdFollowingComponent");
 	SetPathFollowingComponent(CrowdFollowingComponent);
 	CrowdFollowingComponent->SetCrowdAvoidanceQuality(ECrowdAvoidanceQuality::Good);

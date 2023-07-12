@@ -20,5 +20,8 @@ public:
 
 protected:
 
-	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const override;
+	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) const override;
+
+	UPROPERTY(Category = "Input keys", EditAnywhere)
+	FBlackboardKeySelector InEnemyPotentialEmergencePointKey;
 };

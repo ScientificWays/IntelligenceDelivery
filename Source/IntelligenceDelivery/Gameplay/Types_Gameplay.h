@@ -69,6 +69,16 @@ enum class ELocationContextType : uint8
 	Location
 };
 
+UENUM(BlueprintType)
+enum class EDangerLevel : uint8
+{
+	VeryDangerous		= 4u,
+	Dangerous			= 3u,
+	Average				= 2u,
+	BelowTheAverage		= 1u,
+	AlmostHarmless		= 0u
+};
+
 USTRUCT(BlueprintType)
 struct FCharacterClassData : public FTableRowBase
 {

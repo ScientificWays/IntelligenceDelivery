@@ -25,7 +25,7 @@ struct FTacticTask
 		bExecutionStarted(false),
 		ExecutionStartTime(0.0),
 		MinExecutionTime(0.0f),
-		GroupTacticActionType(EGroupTacticActionType::DefaultBehaviour),
+		GroupTacticActionType(EGroupTacticActionType::DefaultBehavior),
 		MoveToTargetType(EMoveToTargetType::AIGridPoint),
 		TargetDestination(FVector::ZeroVector),
 		MaxAcceptableRadius(0.0f)
@@ -53,6 +53,9 @@ struct FTacticTask
 
 	UPROPERTY()
 	float MinExecutionTime;
+
+	UPROPERTY()
+	EActionRequirementLevel ActionRequirementLevel;
 
 	UPROPERTY()
 	EGroupTacticActionType GroupTacticActionType;
@@ -192,7 +195,12 @@ struct FCrowdTeamAndCrowdPawnLinkData : public FLinkData<FCrowdTeamData*, FCrowd
 {
 	FCrowdTeamAndCrowdPawnLinkData() {}
 
-	FCrowdTeamAndCrowdPawnLinkData(FCrowdTeamData* InCrowdTeamData, FCrowdPawnData* InCrowdPawnData) : FLinkData(InCrowdTeamData, InCrowdPawnData) {}
+	FCrowdTeamAndCrowdPawnLinkData(FCrowdTeamData* InCrowdTeamData, FCrowdPawnData* InCrowdPawnData) : FLinkData(InCrowdTeamData, InCrowdPawnData) 
+	{
+		CrowdPawnLastSeenLocation = FVector::ZeroVector;
+
+		CrowdPawnLastSeenLocationRecordTime = MIN_dbl;
+	}
 
 	// Link Metadata
 	UPROPERTY()
@@ -383,6 +391,11 @@ protected:
 // CrowdPawn // End
 
 // AIGrid // Begin
+public:
+
+	UFUNCTION(BlueprintCallable)
+	FVector GetNearestAIGridPointOpenedForPoint(FVector InPoint, FVector InContextLocation) const;
+
 protected:
 
 	UFUNCTION()
@@ -457,6 +470,9 @@ public:
 
 	const TArray<FCrowdPawnAndAIGridPointLinkData*>& GetCrowdPawnAndAIGridPointLinks() { return CrowdPawnAndAIGridPointLinkDataArray; }
 
+	// Has a few nuances
+	void GetPointsBorderingWithCoveredAIGridPoints(const APawn* InInquiringPawn, TArray<FVector>& OutPointArray);
+
 protected:
 
 	UFUNCTION()
@@ -493,22 +509,21 @@ protected:
 	float LastCrowdPawnAndAIGridPointLinkDataUpdateTime;
 
 	bool bIsCrowdPawnAndAIGridPointLinkDataUpdateInProcess;
-
-	//TFuture<bool> CrowdPawnAndAIGridPointLinkDataUpdateFuture;
 // CrowdPawn + AIGrid // End
 
 // CrowdTeam + CrowdPawn // Begin
 public: 
 
-	void TryUpdateCrowdTeamContactData(FName InTeamName, APawn* InContactCrowdPawn);
+	void TryUpdateCrowdTeamContactData(APawn* InQuerierPawn, APawn* InContactCrowdPawn);
 
-	FVector GetNearestLastSeenEnemyLocation(APawn* InInquiringPawn);
+	// @return: Nearest youngest LastSeenEnemyLocation. ZeroVector, if haven't relevant location
+	FVector GetRelevantLastSeenEnemyLocation(APawn* InInquiringPawn, float OutLocationAge = 0.0f);
 
 protected:
 
 	TArray<FCrowdTeamAndCrowdPawnLinkData*> CrowdTeamAndCrowdPawnLinkDataArray;
 
-// CrowdPawn + CrowdPawn // End
+// CrowdTeam + CrowdPawn // End
 
 // Tactics // Begin
 public:

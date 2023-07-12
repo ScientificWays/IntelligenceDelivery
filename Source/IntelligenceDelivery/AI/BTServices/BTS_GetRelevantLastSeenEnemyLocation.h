@@ -4,9 +4,11 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/Types_Teams.h"
+
 #include "BTS_GetRelevantLastSeenEnemyLocation.generated.h"
 
-/**
+/** Getting relevant (while only nearest and newest) last seen enemy location by any teammate or owner itself
  * 
  */
 UCLASS()
@@ -19,6 +21,12 @@ public:
 	UBTS_GetRelevantLastSeenEnemyLocation();
 
 protected:
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bEyeLocation = true;
+
+	//UPROPERTY(Category = "Settings", EditAnywhere)
+	//float RelevantLastSeenEnemyLocationAge = MAX_FLT;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	TArray<FGameplayTag> IgnoreActorsWithTags;

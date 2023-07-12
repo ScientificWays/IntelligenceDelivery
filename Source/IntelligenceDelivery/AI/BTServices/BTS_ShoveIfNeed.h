@@ -22,9 +22,9 @@ protected:
 
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Keys")
-	FBlackboardKeySelector TargetActorKey;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings")
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	float IfDistanceLessThan = 300.0f;
+
+	UPROPERTY(Category = "Input keys", EditAnywhere)
+	FBlackboardKeySelector TargetActorKey;
 };

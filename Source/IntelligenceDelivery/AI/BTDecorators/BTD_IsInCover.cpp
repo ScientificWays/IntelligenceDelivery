@@ -8,37 +8,48 @@
 
 UBTD_IsInCover::UBTD_IsInCover()
 {
-	NodeName = "Is In Cover";
+	NodeName = TEXT("Is in cover");
+
+	InEnemyPotentialEmergencePointKey.AllowNoneAsValue(true);
 }
 
-bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const
+bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) const
 {
-	if (AIDAIController* OwnerController = Cast<AIDAIController>(OwnerComp.GetAIOwner()))
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
 	{
-		if (APawn* OwnerPawn = OwnerController->GetPawn())
+		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
 		{
-			if (UIDCrowdManager* IDCrowdManager = OwnerController->CrowdManager)
+			if (APawn* OwnerPawn = IDAIController->GetPawn())
 			{
-				if (TScriptInterface<ITeamInterface> OwnerTeamInterface = OwnerPawn)
+				UWorld* World = GetWorld();
+
+				FVector EnemyPotentialEmergencePoint = OwnerBlackboardComponent->GetValueAsVector(InEnemyPotentialEmergencePointKey.SelectedKeyName);
+
+				if (!World->LineTraceTestByChannel(EnemyPotentialEmergencePoint, OwnerPawn->GetActorLocation(), ECC_OnlyCharacterIgnore))
 				{
-					UWorld* World = GetWorld();
-
-					FName OwnerTeamName = OwnerTeamInterface->GetTeamIdentity().TeamName;
-
-					FVector OwnerLocation = OwnerPawn->GetActorLocation();
-
-					TArray<FCrowdPawnData*>& CrowdPawnDataArray = IDCrowdManager->GetCrowdPawnDataArray();
-
-					for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
+					return false;
+				}
+				if (UIDCrowdManager* IDCrowdManager = IDAIController->CrowdManager)
+				{
+					if (TScriptInterface<ITeamInterface> OwnerTeamInterface = OwnerPawn)
 					{
-						if (CrowdPawnData->TeamName == OwnerTeamName) continue;
+						FName OwnerTeamName = OwnerTeamInterface->GetTeamIdentity().TeamName;
 
-						if (!World->LineTraceTestByChannel(CrowdPawnData->Vertex->GetActorLocation(), OwnerLocation, ECC_OnlyCharacterIgnore))
+						FVector OwnerLocation = OwnerPawn->GetActorLocation();
+
+						TArray<FCrowdPawnData*>& CrowdPawnDataArray = IDCrowdManager->GetCrowdPawnDataArray();
+
+						for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 						{
-							return false;
+							if (CrowdPawnData->TeamName == OwnerTeamName) continue;
+
+							if (!World->LineTraceTestByChannel(CrowdPawnData->Vertex->GetActorLocation(), OwnerLocation, ECC_OnlyCharacterIgnore))
+							{
+								return false;
+							}
 						}
+						return true;
 					}
-					return true;
 				}
 			}
 		}

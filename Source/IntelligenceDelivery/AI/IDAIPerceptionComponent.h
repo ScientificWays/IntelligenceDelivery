@@ -27,6 +27,9 @@ struct FIDAIPerceptionParams
 	bool bUseHearingSence;
 
 	UPROPERTY()
+	bool bUseDamageSence;
+
+	UPROPERTY()
 	bool bAlsoInGhostMode;
 
 	UPROPERTY()
@@ -40,6 +43,7 @@ struct FIDAIPerceptionParams
 		NotPriorityTeamsCheckedRadius(0.0f),
 		bUseSightSence(false),
 		bUseHearingSence(false),
+		bUseDamageSence(false),
 		bAlsoInGhostMode(false),
 		bOnlyEnemy(false),
 		bAlsoInvisible(false)
@@ -51,11 +55,12 @@ struct FIDAIPerceptionParams
 		FName InPriorityTeamName = FName(TEXT("NonExistentTeamName")),
 		float InNotPriorityTeamsCheckedRadius = 10e15,
 		bool InUseSightSence = true,
-		bool InUseHearingSence = false,
+		bool InUseHearingSence = true,
+		bool InUseDamageSence = true,
 		bool InAlsoInGhostMode = false,
 		bool InOnlyEnemy = true,
 		bool InAlsoInvisible = false
-	) : IgnoreActorsWithTagsArray(InIgnoreActorsWithTagsArray), PriorityTeamName(InPriorityTeamName), NotPriorityTeamsCheckedRadius(InNotPriorityTeamsCheckedRadius), bUseSightSence(InUseSightSence), bUseHearingSence(InUseHearingSence), bAlsoInGhostMode(InAlsoInGhostMode), bOnlyEnemy(InOnlyEnemy), bAlsoInvisible(InAlsoInvisible) {}
+	) : IgnoreActorsWithTagsArray(InIgnoreActorsWithTagsArray), PriorityTeamName(InPriorityTeamName), NotPriorityTeamsCheckedRadius(InNotPriorityTeamsCheckedRadius), bUseSightSence(InUseSightSence), bUseHearingSence(InUseHearingSence), bUseDamageSence(InUseDamageSence), bAlsoInGhostMode(InAlsoInGhostMode), bOnlyEnemy(InOnlyEnemy), bAlsoInvisible(InAlsoInvisible) {}
 };
 
 /**
