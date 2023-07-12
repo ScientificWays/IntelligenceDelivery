@@ -2,6 +2,8 @@
 
 #include "AI/BTServices/BTS_ShoveIfNeed.h"
 
+#include "Gameplay/Types_Gameplay.h"
+
 #include "GAS/IDASC_Base.h"
 
 UBTS_ShoveIfNeed::UBTS_ShoveIfNeed()
@@ -21,15 +23,12 @@ void UBTS_ShoveIfNeed::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNo
 			{
 				if (UIDASC_Base* OwnerASC = Cast<UIDASC_Base>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(OwnerPawn)))
 				{
-					FVector TargetLocation = OwnerPawn->GetActorLocation();
-
 					if (AActor* TargetActor = Cast<AActor>(OwnerBlackboardComponent->GetValueAsObject(TargetActorKey.SelectedKeyName)))
 					{
-						TargetLocation = TargetActor->GetActorLocation();
-					}
-					if (IfDistanceLessThan > (TargetLocation - OwnerPawn->GetActorLocation()).Size())
-					{
-						OwnerASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Shove));
+						if (IfDistanceLessThan > (TargetActor->GetActorLocation() - OwnerPawn->GetActorLocation()).Size())
+						{
+							OwnerASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Shove));
+						}
 					}
 				}
 			}

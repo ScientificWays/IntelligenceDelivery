@@ -9,11 +9,13 @@
 UBTS_TakeRelevantAIGridPoint::UBTS_TakeRelevantAIGridPoint()
 {
 	NodeName = TEXT("Take relevant AIGridPoint");
+
+	InEnemyActorKey.AllowNoneAsValue(true);
 }
 
 void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	/*if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
 	{
 		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
 		{
@@ -21,7 +23,7 @@ void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerComp,
 			{
 				if (OwnerController->CrowdManager)
 				{
-					APawn* EnemyActor = Cast<APawn>(OwnerBlackboardComponent->GetValueAsObject(LastSeenEnemyActorKey.SelectedKeyName));
+					APawn* EnemyActor = Cast<APawn>(OwnerBlackboardComponent->GetValueAsObject(InEnemyActorKey.SelectedKeyName));
 
 					FVector RelevantAIGridPoint = OwnerController->CrowdManager->TakeRelevantAIGridPoint(OwnerPawn, bCovered);
 
@@ -39,6 +41,6 @@ void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerComp,
 				
 			}
 		}
-	}*/
+	}
 	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
 }

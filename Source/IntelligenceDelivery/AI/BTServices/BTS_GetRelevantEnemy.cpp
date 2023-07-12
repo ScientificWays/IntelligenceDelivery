@@ -6,43 +6,49 @@
 #include "AI/IDAIController.h"
 #include "AI/IDAIPerceptionComponent.h"
 
+#include "GAS/IDGameplayTags.h"
+
 UBTS_GetRelevantEnemy::UBTS_GetRelevantEnemy()
 {
 	NodeName = TEXT("Get relevant enemy");
+
+	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().State_Dead);
+	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().State_Ghost);
+	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().State_Invisible);
 
 	OutRelevantEnemyActorKey.AllowNoneAsValue(true);
 }
 
 void UBTS_GetRelevantEnemy::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	/*if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
 	{
 		if (UBlackboardComponent* BlackboardComponent = InOwnerComp.GetBlackboardComponent())
 		{
-			if (UIDAIPerceptionComponent* PerceptionComponent = Cast<UIDAIPerceptionComponent>(IDAIController->GetPerceptionComponent()))
+			if (APawn* OwnerPawn = IDAIController->GetPawn())
 			{
-				FIDAIPerceptionParams PerceptionParams(IgnoreActorsWithTags, PriorityTeamName, NotPriorityTeamsCheckedRadius, true, true);
-
-				FVector OutFocalPoint;
-
-				APawn* TargetEnemyPawn = Cast<APawn>(PerceptionComponent->GetNearestDesiredPerceivedActor(PerceptionParams));
-
-				if (IDAIController->CrowdManager)
+				if (UIDAIPerceptionComponent* PerceptionComponent = Cast<UIDAIPerceptionComponent>(IDAIController->GetPerceptionComponent()))
 				{
-					if (TargetEnemyPawn)
-					{
-						IDAIController->CrowdManager->TryUpdateCrowdTeamContactData(IDAIController->GetTeamIdentity().TeamName, TargetEnemyPawn);
+					FIDAIPerceptionParams PerceptionParams(IgnoreActorsWithTags, PriorityTeamName, NotPriorityTeamsCheckedRadius);
 
-						OutFocalPoint = TargetEnemyPawn->GetPawnViewLocation();
-					}
-					else
+					APawn* TargetEnemyPawn = Cast<APawn>(PerceptionComponent->GetNearestDesiredPerceivedActor(PerceptionParams));
+
+					if (IDAIController->CrowdManager)
 					{
-						OutFocalPoint = IDAIController->CrowdManager->GetNearestLastSeenEnemyLocation(IDAIController->GetPawn());
+						if (TargetEnemyPawn)
+						{
+							IDAIController->CrowdManager->TryUpdateCrowdTeamContactData(OwnerPawn, TargetEnemyPawn);
+
+							BlackboardComponent->SetValueAsObject(OutRelevantEnemyActorKey.SelectedKeyName, TargetEnemyPawn);
+						}
+						else
+						{
+							BlackboardComponent->SetValueAsObject(OutRelevantEnemyActorKey.SelectedKeyName, nullptr);
+						}
 					}
 				}
-				BlackboardComponent->SetValueAsVector(OutFocalPointKey.SelectedKeyName, OutFocalPoint);
 			}
 		}
-	}*/
+	}
 	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
 }

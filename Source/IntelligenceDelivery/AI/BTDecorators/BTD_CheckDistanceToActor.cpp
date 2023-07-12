@@ -23,11 +23,11 @@ bool UBTD_CheckDistanceToActor::CalculateRawConditionValue(UBehaviorTreeComponen
 
 				if (bUseConditionalDistanceFromKey)
 				{
-					return OwnerBlackboardComponent->GetValueAsFloat(InConditionalDistanceKey.SelectedKeyName) < OwnerPawn->GetDistanceTo(OtherActor);
+					return OwnerBlackboardComponent->GetValueAsFloat(InConditionalDistanceKey.SelectedKeyName) > OwnerPawn->GetDistanceTo(OtherActor);
 				}
 				else
 				{
-					return InConditionalDistance < OwnerPawn->GetDistanceTo(OtherActor);
+					return InConditionalDistance > OwnerPawn->GetDistanceTo(OtherActor);
 				}
 			}
 		}

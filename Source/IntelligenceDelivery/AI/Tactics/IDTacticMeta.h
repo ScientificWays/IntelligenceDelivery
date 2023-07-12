@@ -33,6 +33,7 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
 	float GetTacticRelevancePercentage(const FName InTeamName, const int32 InTacticActionComplexIndex = 0);
 
+	// IMPORTANT(!):  Pawns with forced tactic need to be ignored, because they need to be composed by their forced tactic
 	// Doesnt guarantee elements order preservatiion of OutGroupedCrowdPawnArray
 	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
 	TArray<FGroupedCrowdPawn> GetCrowdPawnGroupsComposition(FName InTeamName, const int32 InTacticActionComplexIndex, UPARAM(ref) TArray<FGroupedCrowdPawn>& OutTeamedCrowdPawnGroupCompositionArray);

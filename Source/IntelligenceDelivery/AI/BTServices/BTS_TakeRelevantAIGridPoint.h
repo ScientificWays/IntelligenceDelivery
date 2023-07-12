@@ -23,12 +23,12 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings")
 	bool bCovered = true;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Debug")
-	bool bDrawDebug = false;
+	UPROPERTY(Category = "Input keys", EditAnywhere)
+	FBlackboardKeySelector InEnemyActorKey;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Keys")
+	UPROPERTY(Category = "Otput keys", EditAnywhere)
 	FBlackboardKeySelector OutAIGridPointKey;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Keys")
-	FBlackboardKeySelector LastSeenEnemyActorKey;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Debug")
+	bool bDrawDebug = false;
 };

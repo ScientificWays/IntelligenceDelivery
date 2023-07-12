@@ -27,11 +27,18 @@ struct FPreviousGroupPercentage
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ClampMax = "100.0"))
 	float FromPreviousGroupPawnPercentage;
 };
+UENUM(BlueprintType)
+enum class EActionRequirementLevel : uint8
+{
+	Immediate = 3u,
+	Normal = 1u,
+	IfUnoccupied = 0u
+};
 
 UENUM(BlueprintType)
 enum class EGroupTacticActionType : uint8
 {
-	DefaultBehaviour,
+	DefaultBehavior,
 	DefenceRelevantDefenceHints,
 	SuppressiveFire,
 	MoveTo
@@ -94,9 +101,12 @@ struct FGroupTacticAction
 	FString GroupDescription;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	EActionRequirementLevel ActionRequirementLevel;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	EGroupTacticActionType GroupTacticActionType;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::DefaultBehaviour || GroupTacticActionType == EGroupTacticActionType::DefenceRelevantDefenceHints || GroupTacticActionType == EGroupTacticActionType::SuppressiveFire"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::DefaultBehavior || GroupTacticActionType == EGroupTacticActionType::DefenceRelevantDefenceHints || GroupTacticActionType == EGroupTacticActionType::SuppressiveFire"))
 	float MinExecutionTime;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))

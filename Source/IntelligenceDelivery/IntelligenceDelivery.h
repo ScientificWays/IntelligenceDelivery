@@ -82,6 +82,7 @@
 #include "GameFramework/PlayerState.h"
 #include "Interfaces/IPluginManager.h"
 #include "PlayerMappableInputConfig.h"
+#include "Perception/AISense_Damage.h"
 #include "Perception/AISense_Hearing.h"
 #include "PhysicsEngine/BodyInstance.h"
 #include "GameFramework/GameModeBase.h"
@@ -110,6 +111,7 @@
 #include "EnvironmentQuery/EnvQueryTypes.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "Animation/AimOffsetBlendSpace1D.h"
+#include "Perception/AISenseConfig_Damage.h"
 #include "Perception/AISenseConfig_Hearing.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "EnvironmentQuery/EnvQueryContext.h"
@@ -175,4 +177,8 @@ enum
 	ZOrder_Game = 1,
 	ZOrder_Lobby = 2,
 	ZOrder_Menu = 3
+
+
+
+
 };
