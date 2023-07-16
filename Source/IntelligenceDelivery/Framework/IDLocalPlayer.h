@@ -8,6 +8,14 @@
 
 #include "IDLocalPlayer.generated.h"
 
+enum
+{
+	ZOrder_HUD = 0,
+	ZOrder_Game = 1,
+	ZOrder_Lobby = 2,
+	ZOrder_Menu = 3
+};
+
 /**
  * 
  */

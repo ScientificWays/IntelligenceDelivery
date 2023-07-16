@@ -6,11 +6,7 @@
 
 AMeshMovable_Rotate::AMeshMovable_Rotate()
 {
-	PivotComponent = CreateDefaultSubobject<USceneComponent>(TEXT("PivotComponent"));
-	PivotComponent->Mobility = EComponentMobility::Movable;
-	PivotComponent->SetupAttachment(RootComponent);
-
-	StaticMeshComponent->SetupAttachment(PivotComponent);
+	
 }
 
 //~ Begin Initialize
@@ -35,7 +31,7 @@ void AMeshMovable_Rotate::BeginPlay() // AActor
 void AMeshMovable_Rotate::SetDeltaRotation(const FRotator& InRotation)
 {
 	DeltaRotation = InRotation;
-	UpdateMeshTransform();
+	UpdatePivotTransform();
 }
 
 EMoveDirection AMeshMovable_Rotate::GetInteractStartMoveDirection()
@@ -62,7 +58,7 @@ EMoveDirection AMeshMovable_Rotate::GetInteractStartMoveDirection()
 	}
 }
 
-void AMeshMovable_Rotate::UpdateMeshTransform(const bool bSweep, FHitResult* OutSweepHitResult) // AMeshMovable_Base
+void AMeshMovable_Rotate::UpdatePivotTransform(const bool bSweep, FHitResult* OutSweepHitResult) // AMeshMovable_Base
 {
 	FRotator SampleRotation = DeltaRotation * CurrentFraction;
 	PivotComponent->SetRelativeRotation(SampleRotation, bSweep, OutSweepHitResult);

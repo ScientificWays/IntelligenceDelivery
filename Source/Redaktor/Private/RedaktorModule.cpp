@@ -12,7 +12,7 @@
 #include "GeometryMeshDetails.h"
 #include "GameplayDebuggerCategory_Delivery.h"
 
-#include "Mapping/Volumes/IDVolume.h"
+#include "Mapping/Volumes/IDTriggerVolume_Base.h"
 #include "Mapping/MappingActor_Base.h"
 
 #define LOCTEXT_NAMESPACE "RedaktorModule"
@@ -40,19 +40,17 @@ public:
 			TSharedRef<FPropertySection> MappingSection = PropertyModule.FindOrCreateSection("MappingActor_Base", "Mapping", LOCTEXT("Mapping", "Mapping"));
 
 			MappingSection->AddCategory("Common");
-
 			MappingSection->AddCategory("Properties");
-
 			MappingSection->AddCategory("Static Mesh");
 		}
-		// IDVolume
+		// IDTriggerVolume_Base
 		{
-			PropertyModule.RegisterCustomClassLayout("IDVolume", FOnGetDetailCustomizationInstance::CreateStatic(&FMappingDetails::MakeInstance));
+			PropertyModule.RegisterCustomClassLayout("IDTriggerVolume_Base", FOnGetDetailCustomizationInstance::CreateStatic(&FMappingDetails::MakeInstance));
 
-			TSharedRef<FPropertySection> MappingSection = PropertyModule.FindOrCreateSection("IDVolume", "Mapping", LOCTEXT("Mapping", "Mapping"));
+			TSharedRef<FPropertySection> MappingSection = PropertyModule.FindOrCreateSection("IDTriggerVolume_Base", "Mapping", LOCTEXT("Mapping", "Mapping"));
 
 			MappingSection->AddCategory("Common");
-
+			MappingSection->AddCategory("Trigger");
 			MappingSection->AddCategory("Properties");
 		}
 		// GeometryMesh
@@ -64,7 +62,6 @@ public:
 			TSharedRef<FPropertySection> MaterialsSection = PropertyModule.FindOrCreateSection("GeometryMesh", "GeometryMaterials", LOCTEXT("GeometryMaterials", "Geometry Materials"));
 
 			MeshSection->AddCategory("TransformCommon");
-
 			MeshSection->AddCategory("Static Mesh");
 
 			MaterialsSection->AddCategory("Materials");
@@ -78,9 +75,7 @@ public:
 			TSharedRef<FPropertySection> MaterialsSection = PropertyModule.FindOrCreateSection("GeometryMesh_Spline", "GeometryMaterials", LOCTEXT("GeometryMaterials", "Geometry Materials"));
 
 			MeshSection->AddCategory("TransformCommon");
-
 			MeshSection->AddCategory("SplineMesh");
-
 			MeshSection->AddCategory("Static Mesh");
 
 			MaterialsSection->AddCategory("Materials");
@@ -105,7 +100,7 @@ public:
 
 		PropertyModule.UnregisterCustomClassLayout("MappingActor_Base");
 
-		PropertyModule.UnregisterCustomClassLayout("IDVolume");
+		PropertyModule.UnregisterCustomClassLayout("IDTriggerVolume_Base");
 
 		PropertyModule.UnregisterCustomClassLayout("GeometryMesh");
 
@@ -178,7 +173,7 @@ private:
 
 			if (!SampleClass->HasAllClassFlags(CLASS_NotPlaceable) &&
 				!SampleClass->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists) &&
-				(SampleClass->IsChildOf(AMappingActor_Base::StaticClass()) || SampleClass->IsChildOf(AIDVolume::StaticClass())) &&
+				(SampleClass->IsChildOf(AMappingActor_Base::StaticClass()) || SampleClass->IsChildOf(AIDTriggerVolume_Base::StaticClass())) &&
 				SampleClass->ClassGeneratedBy == nullptr)
 			{
 				UActorFactory* Factory = GEditor->FindActorFactoryByClassForActorClass(UActorFactory::StaticClass(), SampleClass);

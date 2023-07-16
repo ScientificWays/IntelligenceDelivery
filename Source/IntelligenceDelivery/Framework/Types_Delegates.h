@@ -23,3 +23,6 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FCharacterSignature, class AIDCharac
 
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityBaseSignature, class UIDGA_Base*, InAbility);
+
+UDELEGATE()
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTeamInterfaceSignature, TScriptInterface<class ITeamInterface>, InTeamInterface);

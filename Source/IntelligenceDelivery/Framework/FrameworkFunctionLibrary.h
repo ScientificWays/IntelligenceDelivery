@@ -29,13 +29,6 @@ public:
 #endif // WITH_EDITOR
 //~ End Editor
 
-//~ Begin Initialize
-public:
-
-	UFUNCTION(Category = "Initialize", BlueprintCallable)
-	static void Reset();
-//~ End Initialize
-	
 //~ Begin Visibility
 public:
 
@@ -73,13 +66,6 @@ public:
 	static float RoundFloatBySortedFloatArray(const TArray<float>& InArray, float InValue, const bool bRoundUp = true);
 //~ Begin Arrays
 
-//~ Begin Mapping
-public:
-
-	UFUNCTION(Category = "Mapping", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	static void InitMappingActors(const UObject* InWorldContextObject);
-//~ End Mapping
-
 //~ Begin Input
 public:
 
@@ -105,11 +91,4 @@ public:
 	UFUNCTION(Category = Materials, BlueprintCallable)
 	static float GetMaterialScalarParameterValue(UMaterialInterface* InMaterialInterface, FName InParameterName, EMaterialParameterAssociation InParameterAssociation);
 //~ End Materials
-
-//~ Begin Cached
-public:
-	static class AMapSettings* MapSettingsActor;
-	static TArray<class AMapPointSpawn*> SpawnActorArray;
-	static TArray<class ASafeAreaVolume*> SafeAreaActorArray;
-//~ End Cached
 };

@@ -47,7 +47,7 @@ AIDPlayerController::AIDPlayerController()
 	IDAIPerceptionComponent->SetDominantSense(*SightConfig->GetSenseImplementation());
 	IDAIPerceptionComponent->ConfigureSense(*SightConfig);
 
-	bHUDVisible = true;
+	bHUDWidgetVisible = true;
 }
 
 //~ Begin Initialize
@@ -57,7 +57,7 @@ void AIDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 	
 //~ Begin Initialize
 	DOREPLIFETIME_CONDITION(ThisClass, ClassSelectArray, ELifetimeCondition::COND_AutonomousOnly);
-	DOREPLIFETIME_CONDITION(ThisClass, bHUDVisible, ELifetimeCondition::COND_AutonomousOnly);
+	DOREPLIFETIME_CONDITION(ThisClass, bHUDWidgetVisible, ELifetimeCondition::COND_AutonomousOnly);
 //~ End Initialize
 }
 
@@ -92,9 +92,16 @@ void AIDPlayerController::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Travel
+void AIDPlayerController::PreClientTravel(const FString& InPendingURL, ETravelType InTravelType, bool bIsSeamlessTravel) // APlayerController
+{
+	Super::PreClientTravel(InPendingURL, InTravelType, bIsSeamlessTravel);
+
+
+}
+
 void AIDPlayerController::ClientTravelInternal_Implementation(const FString& InURL, ETravelType InTravelType, bool bSeamless, FGuid InMapPackageGuid) // APlayerController
 {
-	UE_LOG(LogServer, Log, TEXT("%s AIDPlayerController::ClientTravelInternal_Implementation(InURL = %s, InTravelType = %i, bSeamless = %b, InMapPackageGuid = %s)"), *GetName(), *InURL, static_cast<int32>(InTravelType), bSeamless, *InMapPackageGuid.ToString());
+	UE_LOG(LogServer, Verbose, TEXT("%s AIDPlayerController::ClientTravelInternal_Implementation(InURL = %s, InTravelType = %i, bSeamless = %b, InMapPackageGuid = %s)"), *GetName(), *InURL, static_cast<int32>(InTravelType), bSeamless, *InMapPackageGuid.ToString());
 
 	Super::ClientTravelInternal_Implementation(InURL, InTravelType, bSeamless, InMapPackageGuid);
 }
@@ -444,10 +451,18 @@ void AIDPlayerController::OnCharacterInputBlockWidgetNumUpdate()
 //~ End Input
 
 //~ Begin Widgets
+bool AIDPlayerController::IsHUDWidgetVisible() const
+{
+	return bHUDWidgetVisible && !bHUDWidgetHiddenFromCinematicMode;
+}
+
 void AIDPlayerController::SetHUDWidgetVisibility(const bool bVisible)
 {
-	bHUDVisible = bVisible;
-	TryUpdateHUDWidgetVisibility();
+	if (bHUDWidgetVisible != bVisible)
+	{
+		bHUDWidgetVisible = bVisible;
+		TryUpdateHUDWidgetVisibility();
+	}
 }
 
 void AIDPlayerController::UpdateWidgetSetAsGameSet()
@@ -460,11 +475,11 @@ void AIDPlayerController::TryUpdateHUDWidgetVisibility()
 {
 	if (UIDWidget_HUD* HUDWidget = IDLocalPlayer->GetHUDWidget())
 	{
-		HUDWidget->K2_SetHUDVisibility(bHUDVisible);
+		HUDWidget->K2_UpdateHUDVisibility(IsHUDWidgetVisible());
 	}
 }
 
-void AIDPlayerController::OnRep_HUDVisible()
+void AIDPlayerController::OnRep_HUDWidgetVisible()
 {
 	TryUpdateHUDWidgetVisibility();
 }
@@ -477,6 +492,17 @@ void AIDPlayerController::SpawnPlayerCameraManager()
 
 	IDPlayerCameraManager = Cast<AIDPlayerCameraManager>(PlayerCameraManager);
 	check(IDPlayerCameraManager);
+}
+
+void AIDPlayerController::ClientSetCinematicMode_Implementation(bool bInCinematicMode, bool bAffectsMovement, bool bAffectsTurning, bool bAffectsHUD) // APlayerController
+{
+	Super::ClientSetCinematicMode_Implementation(bInCinematicMode, bAffectsMovement, bAffectsTurning, bAffectsHUD);
+	
+	if (bAffectsHUD)
+	{
+		bHUDWidgetHiddenFromCinematicMode = bCinematicMode;
+		TryUpdateHUDWidgetVisibility();
+	}
 }
 //~ End Camera
 

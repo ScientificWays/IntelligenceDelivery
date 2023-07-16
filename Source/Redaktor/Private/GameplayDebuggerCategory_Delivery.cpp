@@ -80,7 +80,7 @@ void FGameplayDebuggerCategory_Delivery::DrawData(APlayerController* OwnerPC, FG
 	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));
 	InOutCanvasContext.Printf(TEXT("{cyan}Current interceptor num: %i"), CurrentInterceptorNum);
 	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));
-	InOutCanvasContext.Printf(TEXT("{cyan}Current path percentage: %s"), *FString::SanitizeFloat(CurrentPathPercentage));
+	InOutCanvasContext.Printf(TEXT("{cyan}Current path percentage: %s%%"), *FString::SanitizeFloat(FMath::RoundHalfToEven(CurrentPathPercentage * 100.0f * 100.0f) * 0.01f, 2));
 	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));
 	InOutCanvasContext.Printf(TEXT("{cyan}Current loudness value: %s"), *FString::SanitizeFloat(CurrentLoudnessValue));
 	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));

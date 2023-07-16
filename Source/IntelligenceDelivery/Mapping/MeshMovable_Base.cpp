@@ -10,6 +10,9 @@
 AMeshMovable_Base::AMeshMovable_Base(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
+
 	SetHidden(false);
 
 	bNetLoadOnClient = true;
@@ -20,13 +23,17 @@ AMeshMovable_Base::AMeshMovable_Base(const FObjectInitializer& InObjectInitializ
 
 	RootComponent->Mobility = EComponentMobility::Movable;
 
+	PivotComponent = CreateDefaultSubobject<USceneComponent>(TEXT("PivotComponent"));
+	PivotComponent->Mobility = EComponentMobility::Movable;
+	PivotComponent->SetupAttachment(RootComponent);
+
 	StaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMeshComponent"));
 	StaticMeshComponent->bRenderCustomDepth = false;
 	StaticMeshComponent->CustomDepthStencilValue = 8;
 	StaticMeshComponent->Mobility = EComponentMobility::Movable;
 	StaticMeshComponent->bUseDefaultCollision = true;
-	StaticMeshComponent->SetCanEverAffectNavigation(false);
-	StaticMeshComponent->SetupAttachment(RootComponent);
+	StaticMeshComponent->SetCanEverAffectNavigation(true);
+	StaticMeshComponent->SetupAttachment(PivotComponent);
 
 	bReplicates = true;
 
@@ -77,7 +84,6 @@ void AMeshMovable_Base::OnConstruction(const FTransform& InTransform) // AActor
 	Super::OnConstruction(InTransform);
 
 	CurrentFraction_Linear = CurrentFraction;
-
 	SetCurrentFraction(CurrentFraction);
 }
 
@@ -110,6 +116,22 @@ void AMeshMovable_Base::PrepareStopFractionArray()
 	StopFractionArray.Sort();
 }
 //~ End Initialize
+
+//~ Begin Tick
+void AMeshMovable_Base::Tick(float InDeltaTime) // AActor
+{
+	Super::Tick(InDeltaTime);
+
+	if (IsMoving())
+	{
+		MoveTick(InDeltaTime);
+	}
+	else
+	{
+		SetActorTickEnabled(false);
+	}
+}
+//~ End Tick
 
 //~ Begin Interact
 bool AMeshMovable_Base::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
@@ -196,18 +218,10 @@ void AMeshMovable_Base::StartMove(const EMoveDirection InMoveDirection)
 	}
 	TargetFraction = UFrameworkFunctionLibrary::RoundFloatBySortedFloatArray(StopFractionArray, CurrentFraction_Linear, bStartMoveForward);
 	
-	float TimeSeconds = GetWorld()->GetTimeSeconds();
-
-	LastTickTime = TimeSeconds;
-
 	SetIsMoving(true);
 
 	bMoveForward = bStartMoveForward;
-
-	if (!MoveTickTimerHandle.IsValid())
-	{
-		MoveTick();
-	}
+	SetActorTickEnabled(true);
 }
 
 void AMeshMovable_Base::StopMove()
@@ -219,8 +233,7 @@ void AMeshMovable_Base::StopMove()
 		return;
 	}
 	SetIsMoving(false);
-
-	GetWorldTimerManager().ClearTimer(MoveTickTimerHandle);
+	SetActorTickEnabled(false);
 }
 
 void AMeshMovable_Base::ToggleMove(const EMoveDirection InStartMoveDirection)
@@ -286,12 +299,12 @@ void AMeshMovable_Base::SetCurrentFraction(float InFraction, const bool bSweep, 
 	check(HasAuthority());
 
 	CurrentFraction = FractionRemapCurve ? FractionRemapCurve->GetFloatValue(InFraction) : InFraction;
-	UpdateMeshTransform(bSweep, OutSweepHitResult);
+	UpdatePivotTransform(bSweep, OutSweepHitResult);
 
 	ForceNetUpdate();
 }
 
-void AMeshMovable_Base::MoveTick()
+void AMeshMovable_Base::MoveTick(float InDeltaTime)
 {
 	check(HasAuthority());
 
@@ -299,10 +312,7 @@ void AMeshMovable_Base::MoveTick()
 	{
 		return;
 	}
-	float TimeSeconds = GetWorld()->GetTimeSeconds();
-	float DeltaTime = TimeSeconds - LastTickTime;
-
-	float DeltaFraction = DeltaTime / MoveTime;
+	float DeltaFraction = InDeltaTime / MoveTime;
 
 	if (!bMoveForward)
 	{
@@ -326,7 +336,6 @@ void AMeshMovable_Base::MoveTick()
 		{
 			return;
 		}
-		MoveTickTimerHandle = GetWorldTimerManager().SetTimerForNextTick(this, &AMeshMovable_Base::MoveTick);
 	}
 }
 
@@ -350,7 +359,7 @@ void AMeshMovable_Base::SetIsMoving(const bool bNewIsMoving)
 
 void AMeshMovable_Base::OnRep_CurrentFraction()
 {
-	UpdateMeshTransform();
+	UpdatePivotTransform();
 }
 
 void AMeshMovable_Base::OnRep_IsMoving()

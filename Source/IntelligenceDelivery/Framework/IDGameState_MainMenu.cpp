@@ -56,10 +56,9 @@ void AIDGameState_MainMenu::BeginPlay() // AActor
 	if (IDGameInstance->GetShouldReloadAddons()) // Reload addons and set game settings
 	{
 		ReloadAddons();
-
 		IDGameInstance->SetShouldReloadAddons(false);
 	}
-	else // Set transient game settings from game instance
+	else // Set travel game settings from game instance
 	{
 		if (HasAuthority())
 		{
@@ -80,14 +79,12 @@ void AIDGameState_MainMenu::BeginPlay() // AActor
 void AIDGameState_MainMenu::AddPlayerState(APlayerState* InPlayerState)
 {
 	Super::AddPlayerState(InPlayerState);
-
 	UIDWidgetSubsystem::NotifyPlayerStateArrayChanged();
 }
 
 void AIDGameState_MainMenu::RemovePlayerState(APlayerState* InPlayerState)
 {
 	Super::RemovePlayerState(InPlayerState);
-
 	UIDWidgetSubsystem::NotifyPlayerStateArrayChanged();
 }
 //~ End Players
@@ -128,7 +125,6 @@ const FLobbyTeamData& AIDGameState_MainMenu::GetLobbyTeamData(const FName& InTea
 		}
 	}
 	checkNoEntry();
-
 	return FDefaultLobbyTeamData::None;
 }
 
@@ -144,7 +140,6 @@ const FLobbyTeamSlotData& AIDGameState_MainMenu::GetLobbyTeamSlotData(const FNam
 		}
 	}
 	checkNoEntry();
-
 	return FDefaultLobbyTeamSlotData::None;
 }
 
@@ -160,7 +155,6 @@ FLobbyTeamSlotData& AIDGameState_MainMenu::GetLobbyTeamSlotDataEditable(const FN
 		}
 	}
 	checkNoEntry();
-
 	return FDefaultLobbyTeamSlotData::NoneEditable;
 }
 
@@ -589,7 +583,7 @@ bool AIDGameState_MainMenu::RequestCreateLobbyFromCurrentSettings(APlayerControl
 	}
 	// Save game settings
 	check(IDGameInstance);
-	IDGameInstance->TransientGameSettings = GameSettings;
+	IDGameInstance->TravelGameSettings = GameSettings;
 
 	IDGameInstance->CreateSession(InPlayerController, PublicConnectionsNum, 0, SessionSettings);
 
@@ -608,11 +602,14 @@ bool AIDGameState_MainMenu::RequestStartGameFromLobby(bool bCheckAssets)
 
 	// Save game settings
 	check(IDGameInstance);
-	IDGameInstance->TransientGameSettings = GameSettings;
+	IDGameInstance->TravelGameSettings = GameSettings;
+
+	// Remember players to join
+	IDGameInstance->UpdateTravelJoiningPlayerArray();
 
 	// Force players join teams and save unique slot classes
 	AutoFillLobbyTeamUniqueSlotClassData();
-	IDGameInstance->UpdateTransientTeamUniqueSlotClassDataArray(LobbyTeamSlotDataArray);
+	IDGameInstance->UpdateTravelTeamUniqueSlotClassDataArray(LobbyTeamSlotDataArray);
 
 	AIDGameMode_MainMenu* IDGameMode_MainMenu = Cast<AIDGameMode_MainMenu>(AuthorityGameMode);
 	check(IDGameMode_MainMenu);
@@ -621,7 +618,6 @@ bool AIDGameState_MainMenu::RequestStartGameFromLobby(bool bCheckAssets)
 	const TSoftClassPtr<AIDGameMode>& GameModeAsset = GameSettings.GameModeDataAsset->GameModeAsset;
 
 	IDGameMode_MainMenu->ProcessServerTravel(MapAsset.GetLongPackageName() + TEXT("?Game=") + GameModeAsset.ToString());
-
 	return true;
 }
 
@@ -629,7 +625,7 @@ void AIDGameState_MainMenu::SetGameSettingsFromGameInstance()
 {
 	check(HasAuthority());
 
-	GameSettings = IDGameInstance->TransientGameSettings;
+	GameSettings = IDGameInstance->TravelGameSettings;
 
 	RebuildTeamSlotDataArray();
 	AssignPlayersToTeamSlotsByTeamIdentity();

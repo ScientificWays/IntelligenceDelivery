@@ -47,16 +47,22 @@ public:
 
 	UFUNCTION(Category = "Game", BlueprintCallable)
 	bool HasGameEnded() const { return HasMatchEnded(); }
+
+	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "On Game Started"))
+	void K2_OnGameStarted();
 	
-	UPROPERTY(Category = "Game", BlueprintAssignable)
-	FDefaultEventSignature OnGameStarted;
+	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "On Game Ended"))
+	void K2_OnGameEnded();
 	
-	UPROPERTY(Category = "Game", BlueprintAssignable)
-	FDefaultEventSignature OnGameEnded;
+	UPROPERTY(Category = "Game", BlueprintAssignable, meta = (DisplayName = "On Game Started"))
+	FDefaultEventSignature OnGameStartedDelegate;
+	
+	UPROPERTY(Category = "Game", BlueprintAssignable, meta = (DisplayName = "On Game Ended"))
+	FDefaultEventSignature OnGameEndedDelegate;
 
 protected:
 	virtual void OnRep_ReplicatedHasBegunPlay() override; // AGameStateBase
-
+	
 	UFUNCTION()
 	virtual void OnRep_GameEnded();
 	
@@ -72,11 +78,14 @@ public:
 	
 	UFUNCTION(Category = "Players", BlueprintCallable)
 	void SetLocalPlayerController(class AIDPlayerController* InPlayerController);
+	
+	UFUNCTION(Category = "Players", BlueprintCallable)
+	void UpdateWidgetSetOnLocalPlayers();
 
 protected:
 	void AddPlayerState(APlayerState* InPlayerState) override; // AGameStateBase
 	void RemovePlayerState(APlayerState* InPlayerState) override; // AGameStateBase
-
+	
 	UPROPERTY(Transient)
 	TObjectPtr<class AIDPlayerController> LocalPlayerController;
 //~ End Players
@@ -104,6 +113,9 @@ public:
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
 	FUniqueSlot& GetTeamUniqueSlotEditable(const FTeamIdentity& InTeamIdentity);
+	
+	UFUNCTION(Category = "Teams", BlueprintCallable)
+	void GetTeamCharacterArray(const TSet<FName>& InTeamSet, TArray<AIDCharacter_Base*>& OutCharacterArray) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	void GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false) const;
@@ -263,7 +275,7 @@ public:
 	UFUNCTION(Category = "Explosion", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InActorsToIgnoreSet"))
 	void CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
 //~ End Explosion
-
+	
 //~ Begin Flash
 public:
 
@@ -271,6 +283,13 @@ public:
 	void CreateFlashImpactOnly(const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
 //~ End Flash
 
+//~ Begin Sequencer
+public:
+	
+	UFUNCTION(Category = "FX", NetMulticast, Reliable)
+	void NetMulticast_PlaySequence(class ULevelSequencePlayer* InSequencePlayer);
+//~ End Sequencer
+	
 //~ Begin Footsteps
 public:
 	
@@ -294,6 +313,9 @@ public:
 	
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseSupplyBag"))
 	bool K2_CanCharacterUseSupplyBag(class AIDCharacter_Base* InCharacter, class AIDSupplyBag* InSupplyBag) const;
+
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetInteractMaxDistance"))
+	float K2_GetInteractMaxDistance() const;
 //~ End Interact
 
 //~ Begin Vehicles
@@ -387,14 +409,7 @@ protected:
 	UPROPERTY(Replicated)
 	bool bGhostModeLocked;
 //~ End GhostMode
-	
-//~ Begin Interact
-public:
 
-	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetInteractMaxDistance"))
-	float K2_GetInteractMaxDistance() const;
-//~ End Interact
-	
 //~ Begin Mapping
 public:
 

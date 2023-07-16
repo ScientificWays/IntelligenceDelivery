@@ -35,39 +35,48 @@ public:
 //~ Begin Initialize
 public:
 	
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, Category = "Initialize", meta = (DisplayName = "ApplyMapSetting"))
-	void K2_ApplyMapSetting(const FName& InKey, const FString& InValue);
-
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, Category = "Initialize", meta = (DisplayName = "RegisterSpawnActor"))
-	void K2_RegisterSpawnActor(class AMapPointSpawn* InPointSpawnActor);
-
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, Category = "Initialize", meta = (DisplayName = "RegisterSafeArea"))
-	void K2_RegisterSafeArea(class ASafeAreaVolume* InSafeAreaActor);
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, Category = "Initialize", meta = (DisplayName = "Receive Map Setting"))
+	void K2_ReceiveMapSetting(const FName& InKey, const FString& InValue);
 
 protected:
-	void PostSeamlessTravel() override; // AGameModeBase
-	void StartToLeaveMap() override; // AGameModeBase
-	void PostInitializeComponents() override; // AActor
-	void InitGame(const FString& InMapName, const FString& InOptions, FString& InOutErrorMessage) override; // AGameModeBase
-	void StartPlay() override; // AGameModeBase
+	virtual void PostSeamlessTravel() override; // AGameModeBase
+	virtual void StartToLeaveMap() override; // AGameModeBase
+	virtual void PreInitializeComponents() override; // AActor
+	virtual void InitGame(const FString& InMapName, const FString& InOptions, FString& InOutErrorMessage) override; // AGameModeBase
+	virtual void InitGameState() override; // AGameModeBase
+	virtual void StartPlay() override; // AGameModeBase
+	
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "On Init Game State"))
+	void K2_OnInitGameState();
 
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "PreGameSetup"))
-	void K2_PreGameSetup();
-
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "Handle Pre Game Setup"))
+	void K2_HandlePreGameSetup();
+	
+	UFUNCTION(Category = "Initialize", BlueprintNativeEvent, meta = (DisplayName = "On Game Started"))
+	bool K2_CanStartGame() const;
+	
 	UFUNCTION(Category = "Initialize", BlueprintCallable)
 	bool TryStartGame();
 	
 	UFUNCTION(Category = "Initialize", BlueprintCallable)
 	bool TryEndGame();
 	
-	UFUNCTION(Category = "Game", BlueprintCallable)
+	UFUNCTION(Category = "Initialize", BlueprintCallable)
 	bool HasGameStarted() const { return HasMatchStarted(); }
 
-	UFUNCTION(Category = "Game", BlueprintCallable)
+	UFUNCTION(Category = "Initialize", BlueprintCallable)
 	bool HasGameEnded() const { return HasMatchEnded(); }
+
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "On Game Started"))
+	void K2_OnGameStarted();
+	
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "On Game Ended"))
+	void K2_OnGameEnded();
 	
 	UPROPERTY(Category = "Initialize", BlueprintReadOnly, EditDefaultsOnly)
 	bool bDelayedGameStart;
+
+	bool bPreGameSetupHandled;
 //~ End Initialize
 
 //~ Begin Procedural
@@ -94,11 +103,35 @@ protected:
 	bool bProcedural;
 
 	UPROPERTY(Category = "Procedural", BlueprintReadOnly)
-	AArchitect* Architect;
+	TObjectPtr<AArchitect> Architect;
 //~ End Procedural
 	
 //~ Begin Phases
 //~ End Phases
+
+//~ Begin Lobby
+public:
+	
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
+	void ReturnToLobby();
+	
+	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (DisplayName = "HasAllLobbyPlayersJoined"))
+	bool HasAllLobbyPlayersJoined() const;
+
+protected:
+	void RemovePlayerFromLobbyJoiningArray(AController* InController);
+
+	UPROPERTY()
+	TArray<FUniqueNetIdRepl> LobbyJoiningPlayerArray;
+	
+	UFUNCTION(Category = "Lobby", BlueprintNativeEvent, meta = (DisplayName = "OnAllLobbyPlayersJoined"))
+	void K2_OnAllLobbyPlayersJoined();
+//~ End Lobby
+
+//~ Begin Login
+protected:
+	virtual void Logout(AController* InController) override; // AGameModeBase
+//~ Begin Login
 	
 //~ Begin Respawn
 public:
@@ -137,6 +170,7 @@ protected:
 	virtual AActor* ChoosePlayerStart_Implementation(AController* InController) override; // AGameModeBase
 	virtual APawn* SpawnDefaultPawnFor_Implementation(AController* InController, AActor* InStartSpot) override; // AGameModeBase
 	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override; // AGameModeBase
+	virtual void FailedToRestartPlayer(AController* InController) override; // AGameModeBase
 	virtual void FinishRestartPlayer(AController* InController, const FRotator& InStartRotation) override; // AGameModeBase
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetRespawnTypeForPlayer"))
@@ -263,9 +297,9 @@ public:
 	bool K2_SpawnNPC(const TSubclassOf<class ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation);
 	bool SpawnNPC(const TSubclassOf<class ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation);
 	
-	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPCSquad", AutoCreateRefTerm = "InNPCClass"))
-	int32 K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints = 10);
-	int32 SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const TSet<FName>& InSpawnPointFilterTags, const int32 InMaxSpawnPoints = 10);
+	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPCSquad", AutoCreateRefTerm = "InNPCClass, InSpawnPointFilterTag"))
+	int32 K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10);
+	int32 SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10);
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	bool IsNPCAssaultForced() const { return bNPCAssaultForced; }
@@ -421,20 +455,20 @@ public:
 	
 	UFUNCTION(Category = "Mapping", BlueprintImplementableEvent, meta = (DisplayName = "GetRandomCaseSeed"))
 	int32 K2_GetRandomCaseSeed(class AMapRandomCase* InMapRandomCase);
+	
+	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnMapOutroFinished"))
+	void K2_OnMapOutroFinished();
 //~ End Mapping
 
 //~ Begin Reset
 public:
 
 	UFUNCTION(Category = "Reset", BlueprintCallable)
-	void ResetLevelAdvanced(const bool bResetControllers = true, const bool bResetPawns = true, const bool bResetOtherActors = true, const bool bResetGameMode = true, const bool bCallLevelScriptActorLevelReset = true);
+	void ResetLevelAdvanced(const bool bResetControllers = true, const bool bResetPawns = true, const bool bResetGameMode = true, const bool bResetOtherActors = true, const bool bCallLevelScriptActorLevelReset = true);
 //~ End Reset
 
 //~ Begin Miscellaneous
 public:
-
-	UFUNCTION(Category = "Miscellaneous", BlueprintCallable)
-	void ReturnToLobby();
 
 protected:
 

@@ -142,7 +142,23 @@ bool UGameplayFunctionLibrary::HasTeamLOS(const UObject* InWorldContextObject, c
 //~ End Teams
 
 //~ Begin Characters
-bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharacters(AVolume* InVolume, TArray<APlayerCharacter*> InPlayerCharacterArray)
+bool UGameplayFunctionLibrary::IsVolumeOverlappingAnyCharacter(const AVolume* InVolume, TArray<AIDCharacter_Base*> InCharacterArray)
+{
+	if (InVolume == nullptr)
+	{
+		return false;
+	}
+	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
+	{
+		if (InVolume->IsOverlappingActor(SampleCharacter))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharacters(const AVolume* InVolume, TArray<AIDCharacter_Base*> InCharacterArray)
 {
 	if (InVolume == nullptr)
 	{
@@ -150,12 +166,11 @@ bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharacters(AVolume* InVolum
 	}
 	bool bAllInside = true;
 
-	for (APlayerCharacter* SampleCharacter : InPlayerCharacterArray)
+	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
 	{
 		if (!InVolume->IsOverlappingActor(SampleCharacter))
 		{
 			bAllInside = false;
-
 			break;
 		}
 	}
@@ -414,6 +429,114 @@ FGameplayEffectSpecHandle& UGameplayFunctionLibrary::SetGameplayEffectPeriod(FGa
 	InEffectHandle.Data->Period = InNewPeriod;
 	return InEffectHandle;
 }
+//~ End Effects
+
+//~ Begin FX
+void UGameplayFunctionLibrary::CreateWorldFX_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX)
+{
+	check(InWorldContextObject);
+
+	if (!InNiagaraFX)
+	{
+		return;
+	}
+	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
+	{
+		IDGameState->NetMulticast_CreateWorldFX(InLocation, InNiagaraFX);
+	}
+}
+//~ End FX
+
+//~ Begin Explosion
+void UGameplayFunctionLibrary::CreateExplosion_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX)
+{
+	check(InWorldContextObject);
+
+	CreateWorldFX_Replicated(InWorldContextObject, InLocation, InExplosionFX);
+	CreateExplosionImpactOnly(InWorldContextObject, InLocation, InRadius, InAffectedObjectTypeSet, InActorsToIgnoreSet, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
+}
+
+void UGameplayFunctionLibrary::CreateExplosionImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
+{
+	check(InWorldContextObject);
+
+	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
+	{
+		check(IDGameState->HasAuthority());
+		IDGameState->CreateExplosionImpactOnly(InLocation, InRadius, InAffectedObjectTypeSet, InActorsToIgnoreSet, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
+	}
+}
+//~ End Explosion
+
+//~ Begin Flash
+void UGameplayFunctionLibrary::CreateFlash_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX)
+{
+	check(InWorldContextObject);
+
+	CreateWorldFX_Replicated(InWorldContextObject, InLocation, InExplosionFX);
+	CreateFlashImpactOnly(InWorldContextObject, InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
+}
+
+void UGameplayFunctionLibrary::CreateFlashImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration)
+{
+	check(InWorldContextObject);
+
+	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
+	{
+		IDGameState->CreateFlashImpactOnly(InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
+	}
+}
+//~ End Flash
+
+//~ Begin Sequencer
+void UGameplayFunctionLibrary::PlaySequence_Replicated(ULevelSequencePlayer* InSequencePlayer)
+{
+	if (InSequencePlayer == nullptr)
+	{
+		UE_LOG(LogServer, Error, TEXT("UGameplayFunctionLibrary::PlaySequence_Replicated() InSequencePlayer is nullptr!"));
+		return;
+	}
+	if (AIDGameState* IDGameState = InSequencePlayer->GetWorld()->GetGameState<AIDGameState>())
+	{
+		check(IDGameState->HasAuthority());
+		IDGameState->NetMulticast_PlaySequence(InSequencePlayer);
+	}
+}
+//~ End Sequencer
+
+//~ Begin Damage
+float UGameplayFunctionLibrary::ApplyPointDamage(AActor* InSourceActor, AActor* InTargetActor, float InDamage, const FVector& InHitFromDirection, const FHitResult& InHitResult, AController* InInstigator, const TSubclassOf<UDamageType>& InDamageTypeClass)
+{
+	if (InTargetActor == nullptr)
+	{
+		return 0.0f;
+	}
+	AIDGameState* IDGameState = InTargetActor->GetWorld()->GetGameState<AIDGameState>();
+	check(IDGameState);
+
+	TScriptInterface<ITeamInterface> SourceTeamInterface = InSourceActor;
+	TScriptInterface<ITeamInterface> TargetTeamInterface = InTargetActor;
+
+	InDamage *= IDGameState->K2_GetTeamDamageMultiplier(
+		SourceTeamInterface ? SourceTeamInterface->GetTeamIdentity() : FDefaultTeamIdentity::None,
+		TargetTeamInterface ? TargetTeamInterface->GetTeamIdentity() : FDefaultTeamIdentity::None
+	);
+
+	if (InDamage <= 0.0f)
+	{
+		return 0.0f;
+	}
+	InDamage *= IDGameState->K2_GetBoneDamageMultiplier(InHitResult.BoneName);
+
+	if (InDamage <= 0.0f)
+	{
+		return 0.0f;
+	}
+	const TSubclassOf<UDamageType> ValidDamageTypeClass = InDamageTypeClass ? InDamageTypeClass : TSubclassOf<UDamageType>(UDamageType::StaticClass());
+
+	FPointDamageEvent PointDamageEvent = { InDamage, InHitResult, InHitFromDirection, ValidDamageTypeClass };
+	return InTargetActor->TakeDamage(InDamage, PointDamageEvent, InInstigator, InSourceActor);
+}
 
 void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData)
 {
@@ -551,92 +674,6 @@ void UGameplayFunctionLibrary::HandleShoveHit(UIDASC_Character* InShovingASC, co
 		const bool bBlocked = TargetASC->ReceiveShove(InShoveData, InShovingASC);
 	}
 	TryApplyHitImpulse(InHitResult, InShoveData.ImpactImpulseScale);
-}
-
-void UGameplayFunctionLibrary::CreateWorldFX(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX)
-{
-	check(InWorldContextObject);
-
-	if (!InNiagaraFX)
-	{
-		return;
-	}
-	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
-	{
-		IDGameState->NetMulticast_CreateWorldFX(InLocation, InNiagaraFX);
-	}
-}
-
-void UGameplayFunctionLibrary::CreateExplosion(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX)
-{
-	check(InWorldContextObject);
-
-	CreateWorldFX(InWorldContextObject, InLocation, InExplosionFX);
-	CreateExplosionImpactOnly(InWorldContextObject, InLocation, InRadius, InAffectedObjectTypeSet, InActorsToIgnoreSet, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
-}
-
-void UGameplayFunctionLibrary::CreateExplosionImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
-{
-	check(InWorldContextObject);
-
-	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
-	{
-		check(IDGameState->HasAuthority());
-		IDGameState->CreateExplosionImpactOnly(InLocation, InRadius, InAffectedObjectTypeSet, InActorsToIgnoreSet, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
-	}
-}
-
-void UGameplayFunctionLibrary::CreateFlash(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX)
-{
-	check(InWorldContextObject);
-
-	CreateWorldFX(InWorldContextObject, InLocation, InExplosionFX);
-	CreateFlashImpactOnly(InWorldContextObject, InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
-}
-
-void UGameplayFunctionLibrary::CreateFlashImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration)
-{
-	check(InWorldContextObject);
-
-	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
-	{
-		IDGameState->CreateFlashImpactOnly(InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
-	}
-}
-//~ End Effects
-
-//~ Begin Damage
-float UGameplayFunctionLibrary::ApplyPointDamage(AActor* InSourceActor, AActor* InTargetActor, float InDamage, const FVector& InHitFromDirection, const FHitResult& InHitResult, AController* InInstigator, const TSubclassOf<UDamageType>& InDamageTypeClass)
-{
-	if (InTargetActor == nullptr)
-	{
-		return 0.0f;
-	}
-	AIDGameState* IDGameState = InTargetActor->GetWorld()->GetGameState<AIDGameState>();
-	check(IDGameState);
-
-	TScriptInterface<ITeamInterface> SourceTeamInterface = InSourceActor;
-	TScriptInterface<ITeamInterface> TargetTeamInterface = InTargetActor;
-
-	InDamage *= IDGameState->K2_GetTeamDamageMultiplier(
-		SourceTeamInterface ? SourceTeamInterface->GetTeamIdentity() : FDefaultTeamIdentity::None,
-		TargetTeamInterface ? TargetTeamInterface->GetTeamIdentity() : FDefaultTeamIdentity::None
-	);
-
-	if (InDamage <= 0.0f)
-	{
-		return 0.0f;
-	}
-	InDamage *= IDGameState->K2_GetBoneDamageMultiplier(InHitResult.BoneName);
-
-	if (InDamage <= 0.0f)
-	{
-		return 0.0f;
-	}
-	const TSubclassOf<UDamageType> ValidDamageTypeClass = InDamageTypeClass ? InDamageTypeClass : TSubclassOf<UDamageType>(UDamageType::StaticClass());
-
-	FPointDamageEvent PointDamageEvent = { InDamage, InHitResult, InHitFromDirection, ValidDamageTypeClass };
-	return InTargetActor->TakeDamage(InDamage, PointDamageEvent, InInstigator, InSourceActor);
 }
 //~ End Damage
 

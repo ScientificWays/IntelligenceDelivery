@@ -32,6 +32,7 @@
 #include "WheeledVehiclePawn.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Info.h"
+#include "LevelSequencePlayer.h"
 #include "Engine/DamageEvents.h"
 #include "GameplayEffectTypes.h"
 #include "Engine/GameInstance.h"
@@ -170,15 +171,3 @@ DECLARE_LOG_CATEGORY_EXTERN(LogProcedural, Log, All);
 #define ObjectTypeQuery_Building				EObjectTypeQuery::ObjectTypeQuery9
 #define ObjectTypeQuery_Driver					EObjectTypeQuery::ObjectTypeQuery10
 #define ObjectTypeQuery_Volume					EObjectTypeQuery::ObjectTypeQuery11
-
-enum
-{
-	ZOrder_HUD = 0,
-	ZOrder_Game = 1,
-	ZOrder_Lobby = 2,
-	ZOrder_Menu = 3
-
-
-
-
-};

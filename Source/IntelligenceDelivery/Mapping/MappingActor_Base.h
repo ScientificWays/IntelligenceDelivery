@@ -53,14 +53,14 @@ public:
 	UFUNCTION(Category = "Common", BlueprintCallable)
 	void SetEnabled(const bool bNewEnabled);
 	
-	UFUNCTION(Category = "Common", BlueprintCallable)
-	const TSet<FName>& GetMapTagSet() const { return MapTagSet; }
+	//UFUNCTION(Category = "Common", BlueprintCallable)
+	//const TSet<FName>& GetMapTagSet() const { return MapTagSet; }
 	
-	UFUNCTION(Category = "Common", BlueprintCallable, meta = (AutoCreateRefTerm = InMapTag))
-	bool HasMapTag(const FName& InMapTag) const { return MapTagSet.Contains(InMapTag); }
+	//UFUNCTION(Category = "Common", BlueprintCallable, meta = (AutoCreateRefTerm = InMapTag))
+	//bool HasMapTag(const FName& InMapTag) const { return MapTagSet.Contains(InMapTag); }
 	
-	UFUNCTION(Category = "Common", BlueprintCallable, meta = (AutoCreateRefTerm = InMapTag))
-	bool HasMapTagSet(const TSet<FName>& InMapTagSet) const { return MapTagSet.Includes(InMapTagSet); }
+	//UFUNCTION(Category = "Common", BlueprintCallable, meta = (AutoCreateRefTerm = InMapTag))
+	//bool HasMapTagSet(const TSet<FName>& InMapTagSet) const { return MapTagSet.Includes(InMapTagSet); }
 	
 	UPROPERTY(Category = "Common", BlueprintAssignable, meta = (DisplayName = "On Enabled"))
 	FDefaultEventSignature OnEnabledDelegate;
@@ -75,7 +75,7 @@ protected:
 	UPROPERTY(Category = "Common", EditInstanceOnly)
 	bool bEnabled;
 
-	UPROPERTY(Category = "Common", EditInstanceOnly)
-	TSet<FName> MapTagSet;
+	//UPROPERTY(Category = "Common", EditInstanceOnly)
+	//TSet<FName> MapTagSet;
 //~ End Common
 };

@@ -32,6 +32,20 @@ void AIDPlayerController_MainMenu::BeginPlay() // AActor
 }
 //~ End Initialize
 
+//~ Begin Travel
+void AIDPlayerController_MainMenu::PreClientTravel(const FString& InPendingURL, ETravelType InTravelType, bool bIsSeamlessTravel) // APlayerController
+{
+	Super::PreClientTravel(InPendingURL, InTravelType, bIsSeamlessTravel);
+	//ToggleTravelWidget(true);
+}
+
+void AIDPlayerController_MainMenu::ClientTravelInternal_Implementation(const FString& InURL, ETravelType InTravelType, bool bSeamless, FGuid InMapPackageGuid) // APlayerController
+{
+	UE_LOG(LogServer, Verbose, TEXT("%s AIDPlayerController_MainMenu::ClientTravelInternal_Implementation(InURL = %s, InTravelType = %i, bSeamless = %b, InMapPackageGuid = %s)"), *GetName(), *InURL, static_cast<int32>(InTravelType), bSeamless, *InMapPackageGuid.ToString());
+	Super::ClientTravelInternal_Implementation(InURL, InTravelType, bSeamless, InMapPackageGuid);
+}
+//~ End Travel
+
 //~ Begin Player
 void AIDPlayerController_MainMenu::ReceivedPlayer() // APlayerController
 {

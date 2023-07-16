@@ -11,6 +11,8 @@
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 
+#include "MoviePlayer.h"
+
 UIDGameInstance::UIDGameInstance()
 {
 //~ Begin Session
@@ -23,10 +25,16 @@ UIDGameInstance::UIDGameInstance()
 //~ End Session
 }
 
+//~ Begin Initialize
 void UIDGameInstance::Init()
 {
 	Super::Init();
-	
+
+	FWorldDelegates::OnSeamlessTravelStart.AddUObject(this, &UIDGameInstance::OnSeamlessTravelStart);
+
+	FCoreUObjectDelegates::PreLoadMap.AddUObject(this, &UIDGameInstance::OnPreLoadMap);
+	FCoreUObjectDelegates::PostLoadMapWithWorld.AddUObject(this, &UIDGameInstance::PostLoadMapWithWorld);
+
 	IOnlineSessionPtr SessionInterface = Online::GetSessionInterface(GetWorld());//OnlineSub->GetSessionInterface();
 	
 	if (SessionInterface.IsValid())
@@ -56,7 +64,59 @@ void UIDGameInstance::Shutdown()
 	}
 	Super::Shutdown();
 }
+//~ End Initialize
 
+//~ Begin Travel
+void UIDGameInstance::OnSeamlessTravelStart(UWorld* InCurrentWorld, const FString& InMapName)
+{
+	if (!IsRunningDedicatedServer())
+	{
+		UWidgetLayoutLibrary::RemoveAllWidgets(this);
+	}
+}
+
+void UIDGameInstance::OnPreLoadMap(const FString& InMapName)
+{
+	if (!IsRunningDedicatedServer())
+	{
+		FLoadingScreenAttributes LoadingScreen;
+		LoadingScreen.bAutoCompleteWhenLoadingCompletes = false;
+		LoadingScreen.WidgetLoadingScreen = FLoadingScreenAttributes::NewTestLoadingScreenWidget();
+
+		GetMoviePlayer()->SetupLoadingScreen(LoadingScreen);
+	}
+}
+
+void UIDGameInstance::PostLoadMapWithWorld(UWorld* InNewWorld)
+{
+
+}
+
+void UIDGameInstance::UpdateTravelJoiningPlayerArray()
+{
+	for (TActorIterator<APlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	{
+		TravelJoiningPlayerArray.Add(SamplePlayerController->PlayerState->GetUniqueId());
+	}
+}
+
+void UIDGameInstance::UpdateTravelTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray)
+{
+	TravelTeamUniqueSlotClassDataArray.Empty(LobbyTeamSlotDataArray.Num());
+
+	for (const FLobbyTeamSlotData& SampleSlotData : LobbyTeamSlotDataArray)
+	{
+		FLobbyTeamUniqueSlotClassData& NewClassData = TravelTeamUniqueSlotClassDataArray.Add_GetRef(FLobbyTeamUniqueSlotClassData(SampleSlotData.TeamName));
+
+		for (const FLobbySlot_Unique& SampleUniqueSlot : SampleSlotData.UniqueSlotArray)
+		{
+			NewClassData.PlayerCharacterClassArray.Add(SampleUniqueSlot.PlayerCharacterClass);
+		}
+	}
+}
+//~ End Travel
+
+//~ Begin Session
 void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32 InPublicConnections, int32 InPrivateConnections, const FIDSessionSettings& InSessionSettings)
 {
 	SessionPlayerController = InPlayerController;
@@ -164,15 +224,6 @@ void UIDGameInstance::OnStartSessionComplete(FName SessionName, bool bWasSuccess
 
 	Sessions->ClearOnStartSessionCompleteDelegate_Handle(OnStartSessionCompleteDelegateHandle);
 
-	/*if (bWasSuccessful)
-	{
-		FOnlineSessionSettings* SessionSettings = Sessions->GetSessionSettings(SessionName);
-
-		if (!ServerTravelToLobbyMap(!SessionSettings->bIsDedicated, SessionSettings->bIsLANMatch))
-		{
-			FFrame::KismetExecutionMessage(TEXT("Failed to travel to lobby map"), ELogVerbosity::Error);
-		}
-	}*/
 	K2_StartSessionCallback(Sessions->GetNamedSession(SessionName)->OwningUserName, bWasSuccessful);
 }
 
@@ -330,38 +381,7 @@ void UIDGameInstance::OnSessionUserInviteAccepted(const bool bWasSuccessful, int
 		}
 	}
 }
-
-//~ Begin Lobby
-/*bool UIDGameInstance::ServerTravelToLobbyMap(const bool bListenServer, const bool bIsLANMatch)
-{
-	FString CombinedExtraArgs;
-
-	if (bListenServer)
-	{
-		CombinedExtraArgs += TEXT("?listen");
-	}
-	if (bIsLANMatch)
-	{
-		CombinedExtraArgs += TEXT("?bIsLanMatch");
-	}
-	return GetWorld()->ServerTravel(LobbyMapAsset.GetLongPackageName() + CombinedExtraArgs, true);
-}*/
-
-void UIDGameInstance::UpdateTransientTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray)
-{
-	TransientTeamUniqueSlotClassDataArray.Empty(LobbyTeamSlotDataArray.Num());
-
-	for (const FLobbyTeamSlotData& SampleSlotData : LobbyTeamSlotDataArray)
-	{
-		FLobbyTeamUniqueSlotClassData& NewClassData = TransientTeamUniqueSlotClassDataArray.Add_GetRef(FLobbyTeamUniqueSlotClassData(SampleSlotData.TeamName));
-		
-		for (const FLobbySlot_Unique& SampleUniqueSlot : SampleSlotData.UniqueSlotArray)
-		{
-			NewClassData.PlayerCharacterClassArray.Add(SampleUniqueSlot.PlayerCharacterClass);
-		}
-	}
-}
-//~ End Lobby
+//~ End Session
 
 //~ Begin Game
 void UIDGameInstance::ReturnToMainMenu() // UGameInstance

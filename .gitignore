@@ -74,7 +74,8 @@ Plugins/*/Intermediate/*
 # Cache files for the editor to use
 DerivedDataCache/*
 
-# Migrated unmanaged content
+# Unmanaged content
+Content/Megascans/*
 Content/Migrate/*
 
 # Primary heavy content

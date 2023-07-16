@@ -11,6 +11,7 @@
 #include "Widgets/IDWidget_Game.h"
 #include "Widgets/IDWidget_Menu.h"
 #include "Widgets/IDWidget_Lobby.h"
+#include "Widgets/IDWidget_Travel.h"
 
 #include "Input/IDSave_PlayerMappedKeys.h"
 
@@ -38,6 +39,8 @@ void UIDLocalPlayer::PostPlayerAdded()
 {
 	IDGameInstance = Cast<UIDGameInstance>(GetGameInstance());
 	check(IDGameInstance);
+
+
 }
 
 bool UIDLocalPlayer::SpawnPlayActor(const FString& InURL, FString& OutError, UWorld* InWorld) // Initialize
@@ -53,18 +56,8 @@ bool UIDLocalPlayer::SpawnPlayActor(const FString& InURL, FString& OutError, UWo
 //~ Begin Widgets
 void UIDLocalPlayer::UpdateWidgetSet(const bool bGameSet)
 {
-	if (MenuWidget) // Keep menu widget between maps
-	{
-		MenuWidget->SetPlayerContext(FLocalPlayerContext(this, GetWorld()));
-
-		// Menu widget gets removed from screen when it's not seamless travel, so always re-add it manually
-		MenuWidget->RemoveFromParent();
-		MenuWidget->AddToViewport(ZOrder_Menu);
-	}
-	else
-	{
-		CreateMenuWidget();
-	}
+	CreateMenuWidget();
+	
 	if (bGameSet)
 	{
 		RemoveLobbyWidget();
@@ -92,7 +85,6 @@ void UIDLocalPlayer::CreateMenuWidget()
 	if (MenuWidgetClass)
 	{
 		MenuWidget = CreateWidgetObject<UIDWidget_Menu>(MenuWidgetClass);
-
 		check(MenuWidget);
 
 		MenuWidget->AddToViewport(ZOrder_Menu);

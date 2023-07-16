@@ -22,6 +22,12 @@ protected:
 	virtual void BeginPlay() override; // AActor
 //~ End Initialize
 	
+//~ Begin Travel
+protected:
+	virtual void PreClientTravel(const FString& InPendingURL, ETravelType InTravelType, bool bIsSeamlessTravel); // APlayerController
+	virtual void ClientTravelInternal_Implementation(const FString& InURL, ETravelType InTravelType, bool bSeamless, FGuid InMapPackageGuid) override; // APlayerController
+//~ End Travel
+
 //~ Begin Player
 public:
 	UFUNCTION(Category = Player, BlueprintCallable)
@@ -35,7 +41,7 @@ protected:
 
 //~ Begin Widgets
 public:
-
+	
 	UFUNCTION(Category = "Widgets", BlueprintCallable)
 	void UpdateWidgetSetAsMenuSet(); // Called from game state begin play to ensure game state is initialized
 //~ End Widgets

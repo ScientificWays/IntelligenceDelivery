@@ -10,18 +10,10 @@
 #include "AI/IDAIController.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 
-#include "Mapping/MapSettings.h"
 #include "Mapping/MapPointSpawn.h"
 #include "Mapping/MappingFunctionLibrary.h"
-#include "Mapping/Volumes/SafeAreaVolume.h"
 
 #include "Assets/IDAssetManager.h"
-
-//~ Begin Cached
-AMapSettings* UFrameworkFunctionLibrary::MapSettingsActor = nullptr;
-TArray<AMapPointSpawn*> UFrameworkFunctionLibrary::SpawnActorArray = TArray<AMapPointSpawn*>();
-TArray<ASafeAreaVolume*> UFrameworkFunctionLibrary::SafeAreaActorArray = TArray<ASafeAreaVolume*>();
-//~ End Cached
 
 #define LOCTEXT_NAMESPACE "StaticMesh_Custom"
 
@@ -101,7 +93,7 @@ void UFrameworkFunctionLibrary::TryFixStaticMeshDynamicMaterial(UStaticMeshCompo
 
 			FMessageLog("MapCheck").Warning()
 				->AddToken(FUObjectToken::Create(InStaticMeshComponent->GetOwner()))
-				->AddToken(FTextToken::Create(FText::Format(LOCTEXT("MapCheck_Message_GeometryDynamicMaterial", "{OwnerActorName} dynamic material instance fixed."), Arguments)))
+				->AddToken(FTextToken::Create(FText::Format(LOCTEXT("MapCheck_Message_GeometryDynamicMaterial", "{OwnerActorName} dynamic material instance changed to original material."), Arguments)))
 				->AddToken(FMapErrorToken::Create(GeometryDynamicMaterial));
 		}
 	}
@@ -191,17 +183,6 @@ void UFrameworkFunctionLibrary::ApplyMaterialDataToStaticMesh(const FGeometryMat
 //~ End Editor
 
 #undef LOCTEXT_NAMESPACE
-
-//~ Begin Initialize
-void UFrameworkFunctionLibrary::Reset()
-{
-	MapSettingsActor = nullptr;
-
-	SpawnActorArray.Empty();
-
-	SafeAreaActorArray.Empty();
-}
-//~ End Initialize
 
 //~ Begin Visibility
 bool UFrameworkFunctionLibrary::IsComponentVisibleFor(UPrimitiveComponent* InComponent, AActor* ForActor)
@@ -321,30 +302,6 @@ float UFrameworkFunctionLibrary::RoundFloatBySortedFloatArray(const TArray<float
 	return -1.0f;
 }
 //~ End Arrays
-
-//~ Begin Mapping
-void UFrameworkFunctionLibrary::InitMappingActors(const UObject* InWorldContextObject)
-{
-	AIDGameMode* IDGameMode = InWorldContextObject->GetWorld()->GetAuthGameMode<AIDGameMode>();
-	check(IDGameMode);
-	
-	if (MapSettingsActor)
-	{
-		for (const TPair<FName, FString>& SampleSetting : MapSettingsActor->GetSettings())
-		{
-			IDGameMode->K2_ApplyMapSetting(SampleSetting.Key, SampleSetting.Value);
-		}
-	}
-	for (AMapPointSpawn* SampleSpawnActor : SpawnActorArray)
-	{
-		IDGameMode->K2_RegisterSpawnActor(SampleSpawnActor);
-	}
-	for (ASafeAreaVolume* SampleSafeArea : SafeAreaActorArray)
-	{
-		IDGameMode->K2_RegisterSafeArea(SampleSafeArea);
-	}
-}
-//~ End Mapping
 
 //~ Begin Input
 void UFrameworkFunctionLibrary::ReloadInputConfig()

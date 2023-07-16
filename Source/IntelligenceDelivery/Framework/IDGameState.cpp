@@ -76,7 +76,6 @@ void AIDGameState::PostInitializeComponents() // AActor
 	Super::PostInitializeComponents();
 
 	UWorld* World = GetWorld();
-
 	if (!World || !World->IsGameWorld())
 	{
 		return;
@@ -84,14 +83,11 @@ void AIDGameState::PostInitializeComponents() // AActor
 	UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
 	check(IDGameInstance);
 
-	const FIDGameSettings& GameSettings = IDGameInstance->TransientGameSettings;
-
+	const FIDGameSettings& GameSettings = IDGameInstance->TravelGameSettings;
 	if (GameSettings.GameModeDataAsset && GameSettings.ConfigDataAsset)
 	{
 		GameModeDataAsset = GameSettings.GameModeDataAsset;
-
 		ConfigDataAsset = GameSettings.ConfigDataAsset;
-
 		bMarathon = GameSettings.bMarathon;
 	}
 	if (UIDPhysicsCollisionHandler* IDPhysicsCollisionHandler = Cast<UIDPhysicsCollisionHandler>(World->PhysicsCollisionHandler))
@@ -106,26 +102,23 @@ void AIDGameState::HandleBeginPlay() // AGameStateBase
 {
 	Super::HandleBeginPlay();
 
-	OnGameStarted.Broadcast();
+	K2_OnGameStarted();
+	OnGameStartedDelegate.Broadcast();
 }
 
 void AIDGameState::BeginPlay()
 {
 	Super::BeginPlay();
 
-	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
-	{
-		if (SamplePlayerController->IsLocalController())
-		{
-			SamplePlayerController->UpdateWidgetSetAsGameSet();
-		}
-	}
+	UpdateWidgetSetOnLocalPlayers();
 }
 
 void AIDGameState::HandleEndGame()
 {
 	bGameEnded = true;
-	OnGameEnded.Broadcast();
+
+	K2_OnGameEnded();
+	OnGameEndedDelegate.Broadcast();
 }
 
 bool AIDGameState::HasMatchStarted() const
@@ -146,7 +139,8 @@ void AIDGameState::OnRep_ReplicatedHasBegunPlay() // AGameStateBase
 	{
 		if (bReplicatedHasBegunPlay)
 		{
-			OnGameStarted.Broadcast();
+			K2_OnGameStarted();
+			OnGameStartedDelegate.Broadcast();
 		}
 	}
 }
@@ -157,7 +151,7 @@ void AIDGameState::OnRep_GameEnded()
 	{
 		if (bGameEnded)
 		{
-			OnGameEnded.Broadcast();
+			HandleEndGame();
 		}
 	}
 }
@@ -171,6 +165,17 @@ void AIDGameState::SetLocalPlayerController(AIDPlayerController* InPlayerControl
 		UE_LOG(LogServer, Warning, TEXT("SetLocalPlayerController() LocalPlayerController already exist as %s, reassigning with %s"), *LocalPlayerController->GetName(), *InPlayerController->GetName());
 	}
 	LocalPlayerController = InPlayerController;
+}
+
+void AIDGameState::UpdateWidgetSetOnLocalPlayers()
+{
+	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	{
+		if (SamplePlayerController->IsLocalController())
+		{
+			SamplePlayerController->UpdateWidgetSetAsGameSet();
+		}
+	}
 }
 
 void AIDGameState::AddPlayerState(APlayerState* InPlayerState) // AGameStateBase
@@ -269,6 +274,22 @@ FUniqueSlot& AIDGameState::GetTeamUniqueSlotEditable(const FTeamIdentity& InTeam
 	check(UniqueSlotArray.IsValidIndex(InTeamIdentity.UniqueSlotIndex));
 
 	return UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
+}
+
+void AIDGameState::GetTeamCharacterArray(const TSet<FName>& InTeamSet, TArray<AIDCharacter_Base*>& OutCharacterArray) const
+{
+	OutCharacterArray.Empty();
+
+	for (TActorIterator<AIDCharacter_Base> SampleCharacter(GetWorld()); SampleCharacter; ++SampleCharacter)
+	{
+		const FTeamIdentity& SampleTeamIdentity = SampleCharacter->GetTeamIdentity();
+
+		if (!InTeamSet.Contains(SampleTeamIdentity.TeamName))
+		{
+			continue;
+		}
+		OutCharacterArray.Add(*SampleCharacter);
+	}
 }
 
 void AIDGameState::GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly) const
@@ -900,6 +921,14 @@ void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float 
 }
 //~ End Flash
 
+//~ Begin Sequencer
+void AIDGameState::NetMulticast_PlaySequence_Implementation(ULevelSequencePlayer* InSequencePlayer)
+{
+	check(InSequencePlayer);
+	InSequencePlayer->Play();
+}
+//~ End Sequencer
+
 //~ Begin Footsteps
 void AIDGameState::OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName)
 {
@@ -968,6 +997,11 @@ bool AIDGameState::K2_CanCharacterUseSupplyBag_Implementation(AIDCharacter_Base*
 {
 	return true;
 }
+
+float AIDGameState::K2_GetInteractMaxDistance_Implementation() const
+{
+	return 500.0f;
+}
 //~ End Interact
 
 //~ Begin Vehicles
@@ -1017,13 +1051,6 @@ void AIDGameState::SetGhostModeLocked(bool InValue)
 	bGhostModeLocked = InValue;
 }
 //~ End GhostMode
-
-//~ Begin Interact
-float AIDGameState::K2_GetInteractMaxDistance_Implementation() const
-{
-	return 500.0f;
-}
-//~ End Interact
 
 //~ Begin Mapping
 bool AIDGameState::K2_CanCharacterPressButton_Implementation(AIDCharacter_Base* InCharacter, AMeshButton* InButton) const

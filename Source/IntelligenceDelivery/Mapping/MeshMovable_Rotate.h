@@ -32,14 +32,11 @@ public:
 	UFUNCTION(Category = "Move", BlueprintCallable)
 	void SetDeltaRotation(const FRotator& InRotation);
 	
-	UPROPERTY(Category = "Move", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<USceneComponent> PivotComponent;
-
 protected:
 	virtual EMoveDirection GetInteractStartMoveDirection() override; // AMeshMovable_Base
-	virtual void UpdateMeshTransform(const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr) override; // AMeshMovable_Base
+	virtual void UpdatePivotTransform(const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr) override; // AMeshMovable_Base
 
-	UPROPERTY(Category = "Properties|Move", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Properties | Move", EditAnywhere, BlueprintReadOnly)
 	FRotator DeltaRotation;
 
 	//FQuat InitialQuat;

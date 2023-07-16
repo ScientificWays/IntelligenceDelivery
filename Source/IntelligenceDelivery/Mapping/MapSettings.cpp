@@ -2,7 +2,7 @@
 
 #include "Mapping/MapSettings.h"
 
-#include "Framework/FrameworkFunctionLibrary.h"
+#include "Framework/IDGameMode.h"
 
 AMapSettings::AMapSettings(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
@@ -22,6 +22,16 @@ void AMapSettings::PostInitializeComponents() // AActor
 {
 	Super::PostInitializeComponents();
 
-	
+	if (!GetWorld() || !GetWorld()->IsGameWorld())
+	{
+		return;
+	}
+	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
+	{
+		for (const TPair<FName, FString>& SampleSetting : Settings)
+		{
+			IDGameMode->K2_ReceiveMapSetting(SampleSetting.Key, SampleSetting.Value);
+		}
+	}
 }
 //~ End Initialize
