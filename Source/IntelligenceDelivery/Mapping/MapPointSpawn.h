@@ -35,7 +35,7 @@ protected:
 //~ Begin Team
 public:
 	
-	UFUNCTION(Category = "Properties", BlueprintCallable)
+	UFUNCTION(Category = "Team", BlueprintCallable)
 	const TSet<FName>& GetTeamSet() const { return TeamSet; }
 	
 	UFUNCTION(BlueprintCallable, meta = (AutoCreateRefTerm = InTeamName))
@@ -43,7 +43,7 @@ public:
 
 protected:
 
-	UPROPERTY(Category = "Properties", EditInstanceOnly)
+	UPROPERTY(Category = "Properties | Team", EditInstanceOnly)
 	TSet<FName> TeamSet;
 //~ End Team
 };

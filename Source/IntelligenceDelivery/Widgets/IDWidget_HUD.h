@@ -16,10 +16,14 @@ class INTELLIGENCEDELIVERY_API UIDWidget_HUD : public UIDWidget_GameCommon
 {
 	GENERATED_BODY()
 
+public:
+
+	UIDWidget_HUD();
+
 //~ Begin Visibility
 public:
 
-	UFUNCTION(Category = "Visibility", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "SetHUDVisibility"))
-	void K2_SetHUDVisibility(const bool bVisible);
+	UFUNCTION(Category = "Visibility", BlueprintCallable, BlueprintNativeEvent, BlueprintCosmetic, meta = (DisplayName = "Update HUD Visibility"))
+	void K2_UpdateHUDVisibility(const bool bVisible);
 //~ End Visibility
 };

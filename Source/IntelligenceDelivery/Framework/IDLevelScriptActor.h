@@ -17,12 +17,19 @@ class INTELLIGENCEDELIVERY_API AIDLevelScriptActor : public ALevelScriptActor
 public:
 
 	AIDLevelScriptActor();
+	
+//~ Begin Initialize
+public:
+
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, BlueprintAuthorityOnly, meta = (DisplayName = "HandlePreGameSetup"))
+	void K2_HandlePreGameSetup();
+//~ End Initialize
 
 //~ Begin Events
 public:
 
-	UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "PostInitMappingActors"))
-	void K2_PostInitMappingActors();
+	//UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "PostInitMappingActors"))
+	//void K2_PostInitMappingActors();
 	
 	//UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseChanged"))
 	//void K2_OnPhaseChanged(const FName& FromPhase, const FName& ToPhase);

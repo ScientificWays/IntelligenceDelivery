@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/Types_Delegates.h"
+#include "Mapping/Volumes/IDTriggerVolume_Base.h"
 
 #include "TriggerVolume_Cooldown.generated.h"
 
@@ -12,7 +12,7 @@
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API ATriggerVolume_Cooldown : public ATriggerVolume
+class INTELLIGENCEDELIVERY_API ATriggerVolume_Cooldown : public AIDTriggerVolume_Base
 {
 	GENERATED_BODY()
 	
@@ -28,20 +28,22 @@ public:
 //~ Begin Trigger
 public:
 	
-	UPROPERTY(Category = Trigger, EditAnywhere, BlueprintReadWrite)
+	UFUNCTION(Category = "Trigger", BlueprintCallable)
+	bool IsOnCooldown() const { return bOnCooldown; }
+	
+	UPROPERTY(Category = "Trigger", EditAnywhere, BlueprintReadWrite)
 	float TriggerCooldown;
 	
-	UPROPERTY(Category = Trigger, BlueprintAssignable, meta = (DisplayName = "On Cooldown Expired"))
+	UPROPERTY(Category = "Trigger", BlueprintAssignable, meta = (DisplayName = "On Cooldown Expired"))
 	FDefaultEventSignature OnCooldownExpiredDelegate;
 
 protected:
+	virtual void NotifyActorBeginOverlap(AActor* InOtherActor) override; // AActor
 	void OnCooldownExpired();
-
-	UFUNCTION()
-	void OnOverlapCallback(UPrimitiveComponent* InOverlappedComponent, AActor* InOtherActor, UPrimitiveComponent* InOtherComponent, int32 InOtherBodyIndex, bool bFromSweep, const FHitResult& InSweepResult);
-
-	FScriptDelegate OverlapDelegate;
-
+	
+	UPROPERTY()
+	bool bOnCooldown;
+	
 	FTimerHandle CooldownHandle;
 //~ End Trigger
 };

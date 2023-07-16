@@ -19,13 +19,31 @@ void UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWorldCont
 	}
 }
 
-TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByTagSet(const UObject* InWorldContextObject, const TArray<AMappingActor_Base*>& InMappingActorArray, const TSet<FName>& InTagSet, const bool bReturnAllInsteadOfNothing)
+/*TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByTagSet(const UObject* InWorldContextObject, const TArray<AMappingActor_Base*>& InMappingActorArray, const TSet<FName>& InTagSet, const bool bReturnAllInsteadOfNothing)
 {
 	TArray<AMappingActor_Base*> OutMappingActorArray;
 
 	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
 	{
 		if (SampleMappingActor->GetMapTagSet().Includes(InTagSet))
+		{
+			OutMappingActorArray.Add(SampleMappingActor);
+		}
+	}
+	if (bReturnAllInsteadOfNothing && OutMappingActorArray.Num() <= 0)
+	{
+		return InMappingActorArray;
+	}
+	return OutMappingActorArray;
+}*/
+
+TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByTag(const UObject* InWorldContextObject, const TArray<AMappingActor_Base*>& InMappingActorArray, const FName& InTag, const bool bReturnAllInsteadOfNothing)
+{
+	TArray<AMappingActor_Base*> OutMappingActorArray;
+
+	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
+	{
+		if (SampleMappingActor->ActorHasTag(InTag))
 		{
 			OutMappingActorArray.Add(SampleMappingActor);
 		}

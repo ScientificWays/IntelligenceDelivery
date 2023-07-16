@@ -31,6 +31,34 @@ protected:
 	virtual void Shutdown() override; // UGameInstance
 //~ End Initialize
 
+//~ Begin Travel
+public:
+	
+    UFUNCTION()
+    virtual void OnSeamlessTravelStart(UWorld* InCurrentWorld, const FString& InMapName);
+
+    UFUNCTION()
+    virtual void OnPreLoadMap(const FString& InMapName);
+
+    UFUNCTION()
+    virtual void PostLoadMapWithWorld(UWorld* InNewWorld);
+
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
+	void UpdateTravelJoiningPlayerArray();
+
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
+	void UpdateTravelTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray);
+	
+	UPROPERTY(Transient)
+	FIDGameSettings TravelGameSettings;
+
+	UPROPERTY(Transient)
+	TArray<FUniqueNetIdRepl> TravelJoiningPlayerArray;
+
+	UPROPERTY(Transient)
+	TArray<FLobbyTeamUniqueSlotClassData> TravelTeamUniqueSlotClassDataArray;
+//~ End Travel
+
 //~ Begin Session
 public:
 
@@ -98,25 +126,6 @@ public:
 	UFUNCTION(Category = "Game", BlueprintCallable)
 	virtual void ReturnToMainMenu() override; // UGameInstance
 //~ End Game
-
-//~ Begin Lobby
-public:
-
-	//UFUNCTION(Category = "Lobby", BlueprintCallable)
-	//bool ServerTravelToLobbyMap(const bool bListenServer, const bool bIsLANMatch);
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	void UpdateTransientTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray);
-	
-	//UPROPERTY(Category = "Lobby", BlueprintReadOnly, EditDefaultsOnly)
-	//TSoftObjectPtr<UWorld> LobbyMapAsset;
-
-	UPROPERTY(Transient)
-	FIDGameSettings TransientGameSettings;
-
-	UPROPERTY(Transient)
-	TArray<FLobbyTeamUniqueSlotClassData> TransientTeamUniqueSlotClassDataArray;
-//~ End Lobby
 
 //~ Begin Addons
 public:

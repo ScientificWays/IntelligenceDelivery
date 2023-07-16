@@ -51,7 +51,7 @@ void UBTS_GetNearestToNextPossiblePathHint::TickNode(UBehaviorTreeComponent& Own
 
 			for (AActor* HintActor : AllHintActorArray)
 			{
-				if (Cast<ANavHint>(HintActor)->HasMapTag(NavHintName))
+				if (Cast<ANavHint>(HintActor)->ActorHasTag(NavHintName))
 				{
 					AllRequiredHintActorArray.Add(HintActor);
 				}

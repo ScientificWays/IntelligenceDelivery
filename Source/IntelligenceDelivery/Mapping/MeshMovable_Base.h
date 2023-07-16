@@ -39,7 +39,12 @@ protected:
 	virtual void BeginPlay() override; // AActor
 	void PrepareStopFractionArray();
 //~ End Initialize
-	
+
+//~ Begin Tick
+protected:
+	virtual void Tick(float InDeltaTime) override; // AActor
+//~ End Tick
+
 //~ Begin Interact
 public:
 	
@@ -66,6 +71,9 @@ protected:
 public:
 	
 	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<USceneComponent> PivotComponent;
+
+	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> StaticMeshComponent;
 //~ End Mesh
 
@@ -81,13 +89,13 @@ public:
 	UFUNCTION(Category = "Move", BlueprintCallable)
 	bool IsMovingBackward() const { return IsMoving() && !bMoveForward; }
 	
-	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "Open, Close, Toggle"))
 	void StartMove(const EMoveDirection InMoveDirection = EMoveDirection::Any);
 	
-	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "Open, Close, Toggle"))
 	void StopMove();
 	
-	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly)
+	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "Open, Close"))
 	void ToggleMove(const EMoveDirection InStartMoveDirection = EMoveDirection::Any);
 	
 	UPROPERTY(Category = "Move", BlueprintAssignable, meta = (DisplayName = "On Start"))
@@ -110,9 +118,9 @@ public:
 	
 protected:
 	virtual EMoveDirection GetInteractStartMoveDirection();
-	virtual void UpdateMeshTransform(const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr) {};
+	virtual void UpdatePivotTransform(const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr) {};
 	void SetCurrentFraction(float InFraction, const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr);
-	void MoveTick();
+	void MoveTick(float InDeltaTime);
 	void SetIsMoving(const bool bNewIsMoving);
 	
 	UPROPERTY(Category = "Properties | Move", EditAnywhere, BlueprintReadWrite)
@@ -146,7 +154,6 @@ protected:
 	float CurrentFraction_Linear;
 	float LastTickTime;
 	float TargetFraction;
-	FTimerHandle MoveTickTimerHandle;
 //~ End Move
 
 //~ Begin Lock

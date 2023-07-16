@@ -35,6 +35,6 @@ void AMapPointSpawn::PostInitializeComponents() // AActor
 {
 	Super::PostInitializeComponents();
 
-	UFrameworkFunctionLibrary::SpawnActorArray.Add(this);
+	
 }
 //~ End Initialize

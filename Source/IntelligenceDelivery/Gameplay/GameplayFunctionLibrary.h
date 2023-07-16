@@ -37,9 +37,12 @@ public:
 
 //~ Begin Characters
 public:
+	
+	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure)
+	static bool IsVolumeOverlappingAnyCharacter(const AVolume* InVolume, TArray<class AIDCharacter_Base*> InCharacterArray);
 
 	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure)
-	static bool IsVolumeOverlappingAllCharacters(AVolume* InVolume, TArray<class APlayerCharacter*> InPlayerCharacterArray);
+	static bool IsVolumeOverlappingAllCharacters(const AVolume* InVolume, TArray<class AIDCharacter_Base*> InCharacterArray);
 
 	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure)
 	static bool IsCharacterInsideWall(ACharacter* InCharacter);
@@ -79,36 +82,56 @@ public:
 	UFUNCTION(Category = "Effects", BlueprintCallable)
 	static FGameplayEffectSpecHandle& SetGameplayEffectPeriod(UPARAM(ref) FGameplayEffectSpecHandle& InEffectHandle, float InNewPeriod);
 
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	static void HandleFirearmBulletHit(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const struct FFirearmData& InFirearmData);
+//~ End Effects
+
+//~ Begin FX
+public:
+
+	UFUNCTION(Category = "Fx", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
+	static void CreateWorldFX_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
+//~ End FX
 	
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	static void HandleMeleeSwingHit(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData);
-	
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly)
-	static void HandleShoveHit(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData);
-	
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	static void CreateWorldFX(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
-	
+//~ Begin Explosion
+public:
+
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InActorsToIgnoreSet"))
-	static void CreateExplosion(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX);
+	static void CreateExplosion_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX);
 
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InActorsToIgnoreSet"))
 	static void CreateExplosionImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
+//~ End Explosion
 	
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	static void CreateFlash(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX);
+//~ Begin Flash
+public:
 
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
+	UFUNCTION(Category = "Flash", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
+	static void CreateFlash_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX);
+
+	UFUNCTION(Category = "Flash", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
 	static void CreateFlashImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
-//~ End Effects
+//~ End Flash
 
+//~ Begin Sequencer
+public:
+
+	UFUNCTION(Category = "Sequencer", BlueprintCallable, BlueprintAuthorityOnly)
+	static void PlaySequence_Replicated(class ULevelSequencePlayer* InSequencePlayer);
+//~ End Sequencer
+	
 //~ Begin Damage
 public:
 
 	UFUNCTION(Category = "Damage", BlueprintCallable)
 	static float ApplyPointDamage(AActor* InSourceActor, AActor* InTargetActor, float InDamage, const FVector& InHitFromDirection, const FHitResult& InHitResult, AController* InInstigator, const TSubclassOf<UDamageType>& InDamageTypeClass);
+	
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
+	static void HandleFirearmBulletHit(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const struct FFirearmData& InFirearmData);
+	
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
+	static void HandleMeleeSwingHit(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData);
+	
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
+	static void HandleShoveHit(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData);
 //~ End Damage
 
 //~ Begin Interact

@@ -37,6 +37,7 @@ protected:
 
 //~ Begin Travel
 protected:
+	virtual void PreClientTravel(const FString& InPendingURL, ETravelType InTravelType, bool bIsSeamlessTravel); // APlayerController
 	virtual void ClientTravelInternal_Implementation(const FString& InURL, ETravelType InTravelType, bool bSeamless, FGuid InMapPackageGuid) override; // APlayerController
 //~ End Travel
 
@@ -163,7 +164,7 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Widgets", BlueprintCallable)
-	bool GetHUDWidgetVisibility() const { return bHUDVisible; }
+	bool IsHUDWidgetVisible() const;
 
 	UFUNCTION(Category = "Widgets", BlueprintCallable)
 	void SetHUDWidgetVisibility(const bool bVisible);
@@ -174,11 +175,14 @@ public:
 	void TryUpdateHUDWidgetVisibility();
 protected:
 	
-	UPROPERTY(ReplicatedUsing = "OnRep_HUDVisible")
-	bool bHUDVisible;
+	UPROPERTY(ReplicatedUsing = "OnRep_HUDWidgetVisible")
+	bool bHUDWidgetVisible;
+	
+	UPROPERTY()
+	bool bHUDWidgetHiddenFromCinematicMode;
 
 	UFUNCTION()
-	virtual void OnRep_HUDVisible();
+	virtual void OnRep_HUDWidgetVisible();
 //~ End Widgets
 
 //~ Begin Camera
@@ -188,7 +192,8 @@ public:
 	class AIDPlayerCameraManager* GetIDPlayerCameraManager() const { return IDPlayerCameraManager; }
 
 protected:
-	void SpawnPlayerCameraManager() override; // APlayerController
+	virtual void SpawnPlayerCameraManager() override; // APlayerController
+	virtual void ClientSetCinematicMode_Implementation(bool bInCinematicMode, bool bAffectsMovement, bool bAffectsTurning, bool bAffectsHUD) override; // APlayerController
 
 	UPROPERTY(Transient)
 	TObjectPtr<class AIDPlayerCameraManager> IDPlayerCameraManager;

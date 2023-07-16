@@ -32,9 +32,9 @@ void AIDWorldSettings::PostInitializeComponents() // AActor
 	UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
 	check(IDGameInstance);
 
-	if (IDGameInstance->TransientGameSettings.MapDataAsset)
+	if (IDGameInstance->TravelGameSettings.MapDataAsset)
 	{
-		MapDataAsset = IDGameInstance->TransientGameSettings.MapDataAsset;
+		MapDataAsset = IDGameInstance->TravelGameSettings.MapDataAsset;
 	}
 }
 //~ End Initialize
