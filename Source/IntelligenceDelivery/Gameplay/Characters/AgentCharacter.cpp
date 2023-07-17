@@ -52,6 +52,41 @@ void AAgentCharacter::BeginPlay() // AActor
 }
 //~ End Initialize
 
+//~ Begin Interact
+bool AAgentCharacter::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+{
+	if (Super::TryReceiveInteractFrom(InSourceInteractInterface, OutInteractDuration))
+	{
+		return true;
+	}
+	if (AAgentCharacter* AcceptorAgentCharacter = Cast<AAgentCharacter>(InSourceInteractInterface.GetObject()))
+	{
+		if (IsBotControlled() && AcceptorAgentCharacter->CanTakeIntelligenceFromAgent(this))
+		{
+			OutInteractDuration = 1.0f;
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AAgentCharacter::TryFinishReceiveInteract(const bool bWasCancelled)
+{
+	if (Super::TryFinishReceiveInteract(bWasCancelled))
+	{
+		return true;
+	}
+	if (AAgentCharacter* AcceptorAgentCharacter = Cast<AAgentCharacter>(ReplicatedInteractData.SourceActor))
+	{
+		if (!bWasCancelled && IsBotControlled() && AcceptorAgentCharacter->TryTakeIntelligenceFromAgent(this))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+//~ End Interact
+
 //~ Begin Health
 void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
 {
@@ -102,3 +137,22 @@ void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
 	}
 }
 //~ End Health
+
+//~ Begin Intelligence
+bool AAgentCharacter::CanTakeIntelligenceFromAgent(AAgentCharacter* InAgentCharacter) const
+{
+	return IsEqualTeam(InAgentCharacter)
+		&& !CharacterASC->HasItem(FDefaultItemNames::Intelligence)
+		&& InAgentCharacter->GetCharacterASC()->HasItem(FDefaultItemNames::Intelligence);
+}
+
+bool AAgentCharacter::TryTakeIntelligenceFromAgent(class AAgentCharacter* InAgentCharacter)
+{
+	if (CanTakeIntelligenceFromAgent(InAgentCharacter) && CharacterASC->TryGiveItem(FInventoryItem(FDefaultItemNames::Intelligence)))
+	{
+		InAgentCharacter->GetCharacterASC()->RemoveItem(FDefaultItemNames::Intelligence);
+		return true;
+	}
+	return false;
+}
+//~ End Intelligence

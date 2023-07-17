@@ -165,9 +165,12 @@ struct FLobbyTeamData
 
 	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
 	int32 UniqueSlotNum = 0;
-
+	
 	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<TSubclassOf<class APlayerCharacter>> UniqueSlotAllowedClassArray = TArray<TSubclassOf<class APlayerCharacter>>();
+	
+	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly)
+	bool bAllowMultiplePlayersPerClass = false;
 
 	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
 	int32 MaxHumanPlayers = 4;

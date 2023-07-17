@@ -13,6 +13,18 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPhaseChangedSignature, const FName&, InOldPhase, const FName&, InNewPhase);
 
+USTRUCT()
+struct FReplicatedSequenceData
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	TObjectPtr<class ULevelSequencePlayer> SequencePlayer;
+
+	UPROPERTY()
+	float StartWorldTime;
+};
+
 /**
  * 
  */
@@ -47,7 +59,7 @@ public:
 
 	UFUNCTION(Category = "Game", BlueprintCallable)
 	bool HasGameEnded() const { return HasMatchEnded(); }
-
+	
 	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "On Game Started"))
 	void K2_OnGameStarted();
 	
@@ -59,15 +71,15 @@ public:
 	
 	UPROPERTY(Category = "Game", BlueprintAssignable, meta = (DisplayName = "On Game Ended"))
 	FDefaultEventSignature OnGameEndedDelegate;
-
+	
 protected:
 	virtual void OnRep_ReplicatedHasBegunPlay() override; // AGameStateBase
 	
-	UFUNCTION()
-	virtual void OnRep_GameEnded();
-	
 	UPROPERTY(Transient, ReplicatedUsing = "OnRep_GameEnded")
 	bool bGameEnded;
+	
+	UFUNCTION()
+	virtual void OnRep_GameEnded();
 //~ End Game
 
 //~ Begin Players
@@ -285,9 +297,17 @@ public:
 
 //~ Begin Sequencer
 public:
-	
-	UFUNCTION(Category = "FX", NetMulticast, Reliable)
-	void NetMulticast_PlaySequence(class ULevelSequencePlayer* InSequencePlayer);
+	void SetupAndPlayReplicatedSequence(class ULevelSequencePlayer* InSequencePlayer);
+protected:
+
+	UFUNCTION()
+	void ClearReplicatedSequenceData();
+
+	UPROPERTY(ReplicatedUsing = "OnRep_ReplicatedSequenceData")
+	FReplicatedSequenceData ReplicatedSequenceData;
+
+	UFUNCTION()
+	virtual void OnRep_ReplicatedSequenceData(const FReplicatedSequenceData& InOldReplicatedSequenceData);
 //~ End Sequencer
 	
 //~ Begin Footsteps

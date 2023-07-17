@@ -368,6 +368,32 @@ void UIDASC_Character::InitializeInventoryData()
 	}
 }
 
+bool UIDASC_Character::HasItem(const FName& InItemName) const
+{
+	for (const FInventorySlot& SampleSlot : InventoryData.SlotArray)
+	{
+		if (SampleSlot.Item.ItemName == InItemName)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+int32 UIDASC_Character::GetItemCount(const FName& InItemName) const
+{
+	int32 OutItemCount = 0;
+
+	for (const FInventorySlot& SampleSlot : InventoryData.SlotArray)
+	{
+		if (SampleSlot.Item.ItemName == InItemName)
+		{
+			++OutItemCount;
+		}
+	}
+	return OutItemCount;
+}
+
 const FInventorySlot& UIDASC_Character::GetSlotDataBySlotIndex(int32 InIndex) const
 {
 	return InventoryData.SlotArray.IsValidIndex(InIndex) ? InventoryData.SlotArray[InIndex] : FDefaultInventorySlot::Empty;
@@ -614,6 +640,22 @@ void UIDASC_Character::TryDropItemBySlotIndex(int32 InSlotIndex, float InInstiga
 void UIDASC_Character::Server_TryDropItemBySlotIndex_Implementation(int32 InSlotIndex, float InInstigatorDropImpulseMul)
 {
 	TryDropItemBySlotIndex(InSlotIndex, InInstigatorDropImpulseMul);
+}
+
+void UIDASC_Character::RemoveItem(const FName& InItemName, int32 InCount)
+{
+	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
+	{
+		if (InCount <= 0)
+		{
+			break;
+		}
+		if (InventoryData.SlotArray[SampleIndex].Item.ItemName == InItemName)
+		{
+			SetInventoryItemBySlotIndex(SampleIndex, FDefaultInventoryItem::None);
+			--InCount;
+		}
+	}
 }
 
 void UIDASC_Character::RemoveAllItems(const bool bDrop)
@@ -1222,7 +1264,7 @@ void UIDASC_Character::PlayCharacterMontages_Replicated(bool bPredictIfOwner, co
 
 void UIDASC_Character::PlayCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InTimeMul, float InStartTime, float InCameraShakeScale)
 {
-	check(!IsRunningDedicatedServer());
+	//check(!IsRunningDedicatedServer());
 
 	if (OwnerCharacter->IsLocallyViewed()) // Support first-third person view toggle during montage play
 	{

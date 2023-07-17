@@ -24,6 +24,7 @@ public:
 	
 //~ Begin Lobby
 public:
+
 	UPROPERTY(Category = "Lobby", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1", ClampMax = "128"))
 	int32 MaxPlayerNum = 1;
 	
@@ -33,6 +34,10 @@ public:
 	
 //~ Begin Teams
 public:
+
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	const FLobbyTeamData& GetLobbyTeamData(const FName& InTeamName) const;
+	
 	UPROPERTY(Category = "Teams", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<FLobbyTeamData> TeamDataArray;
 //~ End Teams

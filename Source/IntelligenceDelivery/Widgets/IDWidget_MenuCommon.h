@@ -21,13 +21,13 @@ protected:
 	UFUNCTION()
 	void UpdateAsGameWidget();
 
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "UpdateAsGameWidget"))
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, BlueprintCosmetic, meta = (DisplayName = "UpdateAsGameWidget"))
 	void K2_UpdateAsGameWidget();
 
 	UFUNCTION()
 	void UpdateAsMainMenuWidget();
 	
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "UpdateAsMainMenuWidget"))
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, BlueprintCosmetic, meta = (DisplayName = "UpdateAsMainMenuWidget"))
 	void K2_UpdateAsMainMenuWidget();
 	
 	UPROPERTY(Category = "Initialize", BlueprintReadOnly)

@@ -70,10 +70,13 @@ public:
 	static TArray<int32> GetExtraDataForItem(const UObject* InWorldContextObject, const FName& InItemName);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InItemName"))
-	static int32 GetCharacterItemCount(const FName& InItemName, TArray<class APlayerCharacter*> InPlayerCharacterArray);
+	static int32 GetCharacterItemCount(const FName& InItemName, TArray<class AIDCharacter_Base*> InCharacterArray);
+	
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InItemName, InFilterCharacterClass", DeterminesOutputType = "InFilterCharacterClass", DynamicOutputParam = "OutCharacterArray"))
+	static void GetCharactersWithItem(const UObject* InWorldContextObject, const FName& InItemName, const TSubclassOf<class AIDCharacter_Base>& InFilterCharacterClass, TArray<class AIDCharacter_Base*>& OutCharacterArray);
 
-	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InFilterItemName, InFilterItemClass"))
-	static void GetItemActorArray(const UObject* InWorldContextObject, const FName& InFilterItemName, const TSubclassOf<class AIDItem>& InFilterItemClass, TArray<class AIDItem*>& OutItemArray);
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InItemName, InFilterItemClass", DeterminesOutputType = "InFilterItemClass", DynamicOutputParam = "OutItemArray"))
+	static void GetItemActorArray(const UObject* InWorldContextObject, const FName& InItemName, const TSubclassOf<class AIDItem>& InFilterItemClass, TArray<class AIDItem*>& OutItemArray);
 //~ End Items
 	
 //~ Begin Effects

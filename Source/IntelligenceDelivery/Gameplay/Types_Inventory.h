@@ -10,6 +10,11 @@
 
 #include "Types_Inventory.generated.h"
 
+namespace FDefaultItemNames
+{
+	const FName Intelligence = TEXT("Intelligence");
+}
+
 USTRUCT(BlueprintType)
 struct FFirearmBulletData
 {

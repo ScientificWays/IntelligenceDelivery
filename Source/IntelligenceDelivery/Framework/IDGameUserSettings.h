@@ -23,14 +23,14 @@ public:
 
 	UIDGameUserSettings();
 	
+	UFUNCTION(Category = "General", BlueprintCallable, BlueprintPure)
+	static UIDGameUserSettings* GetIDGameUserSettings();
+
 //~ Begin General
 public:
 	virtual void SetToDefaults() override; // UGameUserSettings
 	virtual void ApplyNonResolutionSettings() override; // UGameUserSettings
 	
-	UFUNCTION(Category = "General", BlueprintCallable, BlueprintPure)
-	static UIDGameUserSettings* GetIDGameUserSettings();
-
 	UFUNCTION(Category = "General", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
 	void ApplyAudioSettings(const UObject* InWorldContextObject);
 	
