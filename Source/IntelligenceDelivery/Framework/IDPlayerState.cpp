@@ -162,7 +162,6 @@ void AIDPlayerState::TrySetLastRelevantCharacterClassFromPawn(APawn* InPawn)
 void AIDPlayerState::SetCurrentPopUpInteractState(EPopUpInteract InCurrentPopUpInteractState)
 {
 	CurrentPopUpInteractState = InCurrentPopUpInteractState;
-
 	OnRep_CurrentPopUpInteractState();
 
 	ForceNetUpdate();
@@ -189,7 +188,6 @@ void AIDPlayerState::ServerSetCurrentPopUpInteractState_Implementation(EPopUpInt
 void AIDPlayerState::OnRep_CurrentPopUpInteractState()
 {
 	AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(this));
-
 	check(IDGameState);
 
 	IDGameState->OnPopUpInfoChanged.Broadcast();

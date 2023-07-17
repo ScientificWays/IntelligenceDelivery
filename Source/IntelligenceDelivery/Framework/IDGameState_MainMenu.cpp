@@ -158,29 +158,6 @@ FLobbyTeamSlotData& AIDGameState_MainMenu::GetLobbyTeamSlotDataEditable(const FN
 	return FDefaultLobbyTeamSlotData::NoneEditable;
 }
 
-void AIDGameState_MainMenu::GetLobbyTeamUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray)
-{
-	//check(IsInLobby());
-
-	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamName);
-
-	OutArray = TeamData.UniqueSlotAllowedClassArray;
-}
-
-void AIDGameState_MainMenu::GetLobbyTeamFreeUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray)
-{
-	//check(IsInLobby());
-
-	GetLobbyTeamUniqueSlotClassArray(InTeamName, OutArray);
-
-	const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamName);
-
-	for (const FLobbySlot_Unique& SampleUniqueSlot : TeamSlotData.UniqueSlotArray)
-	{
-		OutArray.RemoveSwap(SampleUniqueSlot.PlayerCharacterClass);
-	}
-}
-
 int32 AIDGameState_MainMenu::GetLobbyTeamFreeUniqueSlotIndex(const FName& InTeamName) const
 {
 	//check(IsInLobby());
@@ -312,33 +289,6 @@ bool AIDGameState_MainMenu::IsTeamJoinable(const FTeamIdentity& InTeamIdentity) 
 	}
 }
 
-void AIDGameState_MainMenu::AutoFillLobbyTeamUniqueSlotClassData()
-{
-	check(HasAuthority()/* && IsInLobby()*/);
-
-	for (FLobbyTeamSlotData& SampleSlotData : LobbyTeamSlotDataArray)
-	{
-		TArray<TSubclassOf<APlayerCharacter>> SampleClassArray;
-
-		GetLobbyTeamFreeUniqueSlotClassArray(SampleSlotData.TeamName, SampleClassArray);
-
-		for (FLobbySlot_Unique& SampleUniqueSlot : SampleSlotData.UniqueSlotArray)
-		{
-			if (SampleUniqueSlot.PlayerCharacterClass == nullptr)
-			{
-				if (SampleClassArray.Num() <= 0)
-				{
-					GetLobbyTeamUniqueSlotClassArray(SampleSlotData.TeamName, SampleClassArray);
-				}
-				SampleUniqueSlot.PlayerCharacterClass = TArray_Random(SampleClassArray);
-
-				SampleClassArray.RemoveSwap(SampleUniqueSlot.PlayerCharacterClass);
-			}
-		}
-	}
-	OnLobbyTeamSlotDataArrayChanged.Broadcast();
-}
-
 void AIDGameState_MainMenu::CloseLobbyOptionList()
 {
 	check(HasAuthority()/* && IsInLobby()*/);
@@ -427,6 +377,104 @@ void AIDGameState_MainMenu::OnRep_LobbyTeamSlotDataArray()
 	OnLobbyTeamSlotDataArrayChanged.Broadcast();
 }
 //~ End Lobby
+
+//~ Begin ClassSelect
+bool AIDGameState_MainMenu::CanSelectUniqueSlotClass(const FTeamIdentity& InTeamIdentity, int32 InClassArrayIndex) const
+{
+	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamIdentity.TeamName);
+	if (!TeamData.UniqueSlotAllowedClassArray.IsValidIndex(InClassArrayIndex))
+	{
+		return false;
+	}
+	if (!TeamData.bAllowMultiplePlayersPerClass)
+	{
+		const TSubclassOf<APlayerCharacter>& SampleClass = TeamData.UniqueSlotAllowedClassArray[InClassArrayIndex];
+		check(SampleClass);
+
+		const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamIdentity.TeamName);
+		for (const FLobbySlot_Unique& SampleUniqueSlot : TeamSlotData.UniqueSlotArray)
+		{
+			if (SampleUniqueSlot.PlayerCharacterClass == SampleClass)
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+TSubclassOf<APlayerCharacter> AIDGameState_MainMenu::GetTeamUniqueSlotClassByArrayIndex(const FName& InTeamName, int32 InClassArrayIndex) const
+{
+	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamName);
+	if (!TeamData.UniqueSlotAllowedClassArray.IsValidIndex(InClassArrayIndex))
+	{
+		return nullptr;
+	}
+	return TeamData.UniqueSlotAllowedClassArray[InClassArrayIndex];
+}
+
+const TArray<TSubclassOf<class APlayerCharacter>>& AIDGameState_MainMenu::GetTeamUniqueSlotAllowedClassArray(const FName& InTeamName) const
+{
+	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamName);
+	return TeamData.UniqueSlotAllowedClassArray;
+}
+	
+TSubclassOf<APlayerCharacter> AIDGameState_MainMenu::GetUniqueSlotSelectedClass(const FTeamIdentity& InTeamIdentity) const
+{
+	const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamIdentity.TeamName);
+	if (!TeamSlotData.UniqueSlotArray.IsValidIndex(InTeamIdentity.UniqueSlotIndex))
+	{
+		return nullptr;
+	}
+	return TeamSlotData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex].PlayerCharacterClass;
+}
+
+void AIDGameState_MainMenu::GetLobbyTeamUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray)
+{
+	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamName);
+	OutArray = TeamData.UniqueSlotAllowedClassArray;
+}
+
+void AIDGameState_MainMenu::GetLobbyTeamFreeUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray)
+{
+	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamName);
+	OutArray = TeamData.UniqueSlotAllowedClassArray;
+
+	if (!TeamData.bAllowMultiplePlayersPerClass)
+	{
+		const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamName);
+		for (const FLobbySlot_Unique& SampleUniqueSlot : TeamSlotData.UniqueSlotArray)
+		{
+			OutArray.RemoveSwap(SampleUniqueSlot.PlayerCharacterClass);
+		}
+	}
+}
+
+void AIDGameState_MainMenu::AutoFillLobbyTeamUniqueSlotClassData()
+{
+	check(HasAuthority()/* && IsInLobby()*/);
+
+	for (FLobbyTeamSlotData& SampleSlotData : LobbyTeamSlotDataArray)
+	{
+		TArray<TSubclassOf<APlayerCharacter>> SampleClassArray;
+		GetLobbyTeamFreeUniqueSlotClassArray(SampleSlotData.TeamName, SampleClassArray);
+
+		for (FLobbySlot_Unique& SampleUniqueSlot : SampleSlotData.UniqueSlotArray)
+		{
+			if (SampleUniqueSlot.PlayerCharacterClass == nullptr)
+			{
+				if (SampleClassArray.Num() <= 0)
+				{
+					GetLobbyTeamUniqueSlotClassArray(SampleSlotData.TeamName, SampleClassArray);
+				}
+				SampleUniqueSlot.PlayerCharacterClass = TArray_Random(SampleClassArray);
+				SampleClassArray.RemoveSwap(SampleUniqueSlot.PlayerCharacterClass);
+			}
+		}
+	}
+	OnLobbyTeamSlotDataArrayChanged.Broadcast();
+}
+//~ End ClassSelect
 
 //~ Begin Session
 int32 AIDGameState_MainMenu::GetConnectionsNumForCurrentSettings() const

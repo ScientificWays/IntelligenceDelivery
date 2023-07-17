@@ -49,16 +49,26 @@ public:
 //~ Begin Team
 public:
 
-	UFUNCTION(Category = Team, BlueprintCallable)
+	UFUNCTION(Category = "Team", BlueprintCallable)
 	const FTeamIdentity& GetTeamIdentity() const;
 
-	UFUNCTION(Category = Team, BlueprintCallable)
+	UFUNCTION(Category = "Team", BlueprintCallable)
 	bool TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
 	
 protected:
 	
 	UFUNCTION(Server, UnReliable)
 	void ServerTryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
+
+public:
+	
+	UFUNCTION(Category = "Team", BlueprintCallable)
+	bool TrySelectClass(int32 InClassArrayIndex);
+	
+protected:
+	
+	UFUNCTION(Server, UnReliable)
+	void ServerTrySelectClass(int32 InClassArrayIndex);
 //~ End Team
 	
 //~ Begin Cached

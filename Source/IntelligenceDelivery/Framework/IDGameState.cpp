@@ -17,6 +17,7 @@
 #include "GAS/IDAbilitySystemGlobals.h"
 
 #include "Widgets/IDWidgetSubsystem.h"
+#include "Widgets/IDGameViewportClient.h"
 
 AIDGameState::AIDGameState()
 {
@@ -51,6 +52,10 @@ void AIDGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 //~ Begin Teams
 	DOREPLIFETIME(ThisClass, TeamDataArray);
 //~ End Teams
+	
+//~ Begin Sequencer
+	DOREPLIFETIME(ThisClass, ReplicatedSequenceData);
+//~ End Sequencer
 
 //~ Begin Phases
 	DOREPLIFETIME(ThisClass, CurrentPhase);
@@ -902,7 +907,6 @@ void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float 
 	const float RadiusSquared = InRadius * InRadius;
 
 	TArray<AActor*> AffectedActorArray;
-
 	UKismetSystemLibrary::SphereOverlapActors(this, InLocation, InRadius, TArray<TEnumAsByte<EObjectTypeQuery>>(), ACharacter::StaticClass(), {}, AffectedActorArray);
 
 	for (AActor* SampleAffectedActor : AffectedActorArray)
@@ -910,11 +914,9 @@ void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float 
 		if (AIDCharacter_Base* SampleAffectedCharacter = Cast<AIDCharacter_Base>(SampleAffectedActor))
 		{
 			const float DistanceSquared = (SampleAffectedActor->GetActorLocation() - InLocation).SizeSquared();
-
 			const float DurationFalloff = 1.0f - DistanceSquared / RadiusSquared;
 
 			const float FinalDuration = InFlashMaxDuration * DurationFalloff;
-
 			SampleAffectedCharacter->ApplyFlash(FinalDuration);
 		}
 	}
@@ -922,10 +924,46 @@ void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float 
 //~ End Flash
 
 //~ Begin Sequencer
-void AIDGameState::NetMulticast_PlaySequence_Implementation(ULevelSequencePlayer* InSequencePlayer)
+void AIDGameState::SetupAndPlayReplicatedSequence(ULevelSequencePlayer* InSequencePlayer)
 {
 	check(InSequencePlayer);
+
+	if (HasAuthority())
+	{
+		ReplicatedSequenceData = { InSequencePlayer, GetServerWorldTimeSeconds() };
+
+		InSequencePlayer->OnStop.AddDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+		InSequencePlayer->OnFinished.AddDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+	}
 	InSequencePlayer->Play();
+}
+
+void AIDGameState::ClearReplicatedSequenceData()
+{
+	check(HasAuthority());
+
+	ReplicatedSequenceData.SequencePlayer->OnStop.RemoveDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+	ReplicatedSequenceData.SequencePlayer->OnFinished.RemoveDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+
+	ReplicatedSequenceData = FReplicatedSequenceData();
+}
+
+void AIDGameState::OnRep_ReplicatedSequenceData(const FReplicatedSequenceData& InOldReplicatedSequenceData)
+{
+	if (InOldReplicatedSequenceData.SequencePlayer)
+	{
+		InOldReplicatedSequenceData.SequencePlayer->Stop();
+	}
+	if (ReplicatedSequenceData.SequencePlayer)
+	{
+		float StartTime = GetServerWorldTimeSeconds() - ReplicatedSequenceData.StartWorldTime;
+		if (StartTime < 0.5f)
+		{
+			StartTime = 0.0f;
+		}
+		ReplicatedSequenceData.SequencePlayer->Play();
+		ReplicatedSequenceData.SequencePlayer->SetPlaybackPosition(FMovieSceneSequencePlaybackParams(StartTime + (float)ReplicatedSequenceData.SequencePlayer->GetCurrentTime().AsSeconds(), EUpdatePositionMethod::Jump));
+	}
 }
 //~ End Sequencer
 
@@ -933,13 +971,11 @@ void AIDGameState::NetMulticast_PlaySequence_Implementation(ULevelSequencePlayer
 void AIDGameState::OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName)
 {
 	bool bTryPlayDefaultStepSound = false;
-
 	K2_OnCharacterStep(InCharacter, InSocketName, bTryPlayDefaultStepSound);
 
 	if (bTryPlayDefaultStepSound)
 	{
 		UCharacterMovementComponent* CharacterMovementComponent = InCharacter->GetCharacterMovement();
-
 		TryPlayDefaultCharacterStepSound(InCharacter, InSocketName, FMath::Min(CharacterMovementComponent->Velocity.Size() / 800.0f, 1.0f));
 	}
 

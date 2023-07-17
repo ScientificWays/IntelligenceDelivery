@@ -16,7 +16,8 @@
 				"NavigationSystem",
 				"ChaosVehicles",
 				"DeveloperSettings",
-				"EnhancedInput"
+				"EnhancedInput",
+				"CommonUI"
 			]
 		},
 		{

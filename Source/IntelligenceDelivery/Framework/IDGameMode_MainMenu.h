@@ -43,6 +43,10 @@ public:
 	virtual void OnPlayerLeaveTeam(class AIDPlayerState* InIDPlayerState, const struct FTeamIdentity& InTeamIdentity);
 //~ End Lobby
 
+//~ Begin ClassSelect
+	virtual void SetUniqueSlotSelectedClass(const FTeamIdentity& InTeamIdentity, int32 InClassArrayIndex);
+//~ End ClassSelect
+
 //~ Begin Cached
 protected:
 

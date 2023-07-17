@@ -143,3 +143,20 @@ void AIDGameMode_MainMenu::OnPlayerLeaveTeam(AIDPlayerState* InIDPlayerState, co
 	IDGameState_MainMenu->OnLobbyTeamSlotDataArrayChanged.Broadcast();
 }
 //~ End Lobby
+
+//~ Begin ClassSelect
+void AIDGameMode_MainMenu::SetUniqueSlotSelectedClass(const FTeamIdentity& InTeamIdentity, int32 InClassArrayIndex)
+{
+	check(IDGameState_MainMenu->CanSelectUniqueSlotClass(InTeamIdentity, InClassArrayIndex));
+
+	FLobbyTeamSlotData& TeamSlotData = IDGameState_MainMenu->GetLobbyTeamSlotDataEditable(InTeamIdentity.TeamName);
+
+	check(TeamSlotData.UniqueSlotArray.IsValidIndex(InTeamIdentity.UniqueSlotIndex));
+	FLobbySlot_Unique& PlayerUniqueSlot = TeamSlotData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
+
+	TSubclassOf<APlayerCharacter> NewSelectedClass = IDGameState_MainMenu->GetTeamUniqueSlotClassByArrayIndex(InTeamIdentity.TeamName, InClassArrayIndex);
+	PlayerUniqueSlot.PlayerCharacterClass = NewSelectedClass;
+
+	IDGameState_MainMenu->OnLobbyTeamSlotDataArrayChanged.Broadcast();
+}
+//~ End ClassSelect

@@ -43,6 +43,12 @@ protected:
 	void PostInitializeComponents() override; // AActor
 	void BeginPlay() override; // AActor
 //~ End Initialize
+	
+//~ Begin Interact
+public:
+	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
+	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
+//~ End Interact
 
 //~ Begin Health
 protected:
@@ -76,4 +82,14 @@ protected:
 	UPROPERTY(Category = Scooter, BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> ScooterAbilityClass;
 //~ End Scooter
+
+//~ Begin Intelligence
+public:
+	
+	UFUNCTION(Category = "Intelligence", BlueprintCallable)
+	bool CanTakeIntelligenceFromAgent(class AAgentCharacter* InAgentCharacter) const;
+	
+	UFUNCTION(Category = "Intelligence", BlueprintCallable)
+	bool TryTakeIntelligenceFromAgent(class AAgentCharacter* InAgentCharacter);
+//~ End Intelligence
 };

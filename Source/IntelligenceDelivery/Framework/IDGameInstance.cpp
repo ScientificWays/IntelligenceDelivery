@@ -106,11 +106,11 @@ void UIDGameInstance::UpdateTravelTeamUniqueSlotClassDataArray(const TArray<FLob
 
 	for (const FLobbyTeamSlotData& SampleSlotData : LobbyTeamSlotDataArray)
 	{
-		FLobbyTeamUniqueSlotClassData& NewClassData = TravelTeamUniqueSlotClassDataArray.Add_GetRef(FLobbyTeamUniqueSlotClassData(SampleSlotData.TeamName));
+		FLobbyTeamUniqueSlotClassData& NewTeamUniqueSlotClassData = TravelTeamUniqueSlotClassDataArray.Add_GetRef(FLobbyTeamUniqueSlotClassData(SampleSlotData.TeamName));
 
 		for (const FLobbySlot_Unique& SampleUniqueSlot : SampleSlotData.UniqueSlotArray)
 		{
-			NewClassData.PlayerCharacterClassArray.Add(SampleUniqueSlot.PlayerCharacterClass);
+			NewTeamUniqueSlotClassData.PlayerCharacterClassArray.Add(SampleUniqueSlot.PlayerCharacterClass);
 		}
 	}
 }

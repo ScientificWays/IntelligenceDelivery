@@ -106,7 +106,6 @@ void UGameplayFunctionLibrary::GetTraceEndFromTraceStartAndRotation(const FVecto
 bool UGameplayFunctionLibrary::HasTeamLOS(const UObject* InWorldContextObject, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer)
 {
 	UWorld* World = InWorldContextObject->GetWorld();
-
 	check(World);
 
 	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
@@ -387,39 +386,45 @@ TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWor
 	return OutExtraData;
 }
 
-void UGameplayFunctionLibrary::GetItemActorArray(const UObject* InWorldContextObject, const FName& InFilterItemName, const TSubclassOf<AIDItem>& InFilterItemClass, TArray<AIDItem*>& OutItemArray)
+int32 UGameplayFunctionLibrary::GetCharacterItemCount(const FName& InItemName, TArray<AIDCharacter_Base*> InCharacterArray)
 {
-	const bool bFilterByName = !InFilterItemName.IsNone();
+	int32 OutItemCount = 0;
+
+	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
+	{
+		UIDASC_Character* CharacterASC = SampleCharacter->GetCharacterASC();
+		OutItemCount += CharacterASC->GetItemCount(InItemName);
+	}
+	return OutItemCount;
+}
+
+void UGameplayFunctionLibrary::GetCharactersWithItem(const UObject* InWorldContextObject, const FName& InItemName, const TSubclassOf<AIDCharacter_Base>& InFilterCharacterClass, TArray<AIDCharacter_Base*>& OutCharacterArray)
+{
+	OutCharacterArray.Empty();
+
+	for (TActorIterator<AIDCharacter_Base> SampleCharacter(InWorldContextObject->GetWorld(), InFilterCharacterClass); SampleCharacter; ++SampleCharacter)
+	{
+		UIDASC_Character* CharacterASC = SampleCharacter->GetCharacterASC();
+		if (CharacterASC->HasItem(InItemName))
+		{
+			OutCharacterArray.Add(*SampleCharacter);
+			continue;
+		}
+	}
+}
+
+void UGameplayFunctionLibrary::GetItemActorArray(const UObject* InWorldContextObject, const FName& InItemName, const TSubclassOf<AIDItem>& InFilterItemClass, TArray<AIDItem*>& OutItemArray)
+{
+	const bool bFilterByName = !InItemName.IsNone();
 
 	for (TActorIterator<AIDItem> SampleItem(InWorldContextObject->GetWorld(), InFilterItemClass); SampleItem; ++SampleItem)
 	{
-		if (bFilterByName && SampleItem->GetItem().ItemName != InFilterItemName)
+		if (bFilterByName && SampleItem->GetItem().ItemName != InItemName)
 		{
 			continue;
 		}
 		OutItemArray.Add(*SampleItem);
 	}
-}
-
-int32 UGameplayFunctionLibrary::GetCharacterItemCount(const FName& InItemName, TArray<APlayerCharacter*> InPlayerCharacterArray)
-{
-	int32 OutItemCount = 0;
-
-	for (APlayerCharacter* SamplePlayerCharacter : InPlayerCharacterArray)
-	{
-		UIDASC_Character* CharacterASC = SamplePlayerCharacter->GetCharacterASC();
-
-		const FInventoryData& InventoryData = CharacterASC->GetInventoryData();
-
-		for (const FInventorySlot& SampleSlot : InventoryData.SlotArray)
-		{
-			if (SampleSlot.Item.ItemName == InItemName)
-			{
-				++OutItemCount;
-			}
-		}
-	}
-	return OutItemCount;
 }
 //~ End Items
 
@@ -499,7 +504,7 @@ void UGameplayFunctionLibrary::PlaySequence_Replicated(ULevelSequencePlayer* InS
 	if (AIDGameState* IDGameState = InSequencePlayer->GetWorld()->GetGameState<AIDGameState>())
 	{
 		check(IDGameState->HasAuthority());
-		IDGameState->NetMulticast_PlaySequence(InSequencePlayer);
+		IDGameState->SetupAndPlayReplicatedSequence(InSequencePlayer);
 	}
 }
 //~ End Sequencer

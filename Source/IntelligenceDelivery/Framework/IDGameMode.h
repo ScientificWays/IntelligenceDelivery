@@ -76,6 +76,7 @@ protected:
 	UPROPERTY(Category = "Initialize", BlueprintReadOnly, EditDefaultsOnly)
 	bool bDelayedGameStart;
 
+	UPROPERTY(Category = "Initialize", BlueprintReadOnly)
 	bool bPreGameSetupHandled;
 //~ End Initialize
 

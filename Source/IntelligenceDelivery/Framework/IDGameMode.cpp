@@ -407,7 +407,7 @@ void AIDGameMode::RespawnTeamUniqueSlotPlayerCharacters(const FName& InTeamName,
 			}
 			else
 			{
-				UE_LOG(LogGameMode, Error, TEXT("RespawnTeamUniqueSlotPlayerCharacters() UniqueSlot.PlayerCharacterClass was nullptr for team %s index %i!"), *InTeamName.ToString(), SampleIndex);
+				UE_LOG(LogGameMode, Error, TEXT("RespawnTeamUniqueSlotPlayerCharacters() UniqueSlot.PlayerCharacterClass was nullptr for team %s index %i! Can't spawn character."), *InTeamName.ToString(), SampleIndex);
 			}
 		}
 	}
@@ -809,8 +809,7 @@ const FLobbyTeamUniqueSlotClassData& AIDGameMode::GetTeamUniqueSlotClassData(con
 			return SampleClassData;
 		}
 	}
-	checkf(false, TEXT("GetTeamUniqueSlotClassData() TeamUniqueSlotClassDataArray does not have InTeamName \"%s\"!"), *InTeamName.ToString());
-
+	checkf(false, TEXT("AIDGameMode::GetTeamUniqueSlotClassData() TeamUniqueSlotClassDataArray does not have team \"%s\"!"), *InTeamName.ToString());
 	return FDefaultLobbyTeamUniqueSlotClassData::None;
 }
 
@@ -824,7 +823,6 @@ FTeamData& AIDGameMode::AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNu
 		if (SampleTeamData.TeamName == InTeamName)
 		{
 			SampleTeamData = FTeamData(InTeamName, InMaxHumanPlayers, InUniqueSlotNum);
-
 			return SampleTeamData;
 		}
 	}
@@ -836,7 +834,7 @@ FTeamData& AIDGameMode::AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNu
 
 		for (int32 SampleIndex = 0; SampleIndex < OutTeamData.UniqueSlotArray.Num(); ++SampleIndex)
 		{
-			OutTeamData.UniqueSlotArray[SampleIndex].PlayerCharacterClass = RelevantClassData.PlayerCharacterClassArray[SampleIndex % TeamUniqueSlotClassDataArray.Num()];
+			OutTeamData.UniqueSlotArray[SampleIndex].PlayerCharacterClass = RelevantClassData.PlayerCharacterClassArray[SampleIndex % RelevantClassData.PlayerCharacterClassArray.Num()];
 		}
 		IDGameState->OnRep_TeamDataArray();
 	}
@@ -890,9 +888,7 @@ void AIDGameMode::OnPlayerLeaveTeam(AIDPlayerController* InPlayerController, con
 	if (InOldTeamIdentity.UniqueSlotIndex != INDEX_NONE)
 	{
 		FUniqueSlot& UniqueSlot = IDGameState->GetTeamUniqueSlotEditable(InOldTeamIdentity);
-
 		check(UniqueSlot.PlayerState == IDPlayerState);
-
 		UniqueSlot.PlayerState = nullptr;
 	}
 	if (InOldTeamIdentity.TeamName == FDefaultTeams::Spectators)
@@ -908,10 +904,9 @@ void AIDGameMode::OnPlayerLeaveTeam(AIDPlayerController* InPlayerController, con
 
 bool AIDGameMode::K2_TrySelectUniqueSlotForPlayerJoiningNewTeam_Implementation(AIDPlayerController* InPlayerController, const FName& InNewTeamName, const TArray<int32>& InFreeUniqueSlotArray, int32& OutNewUniqueSlotIndex) const
 {
-	check(InFreeUniqueSlotArray.Num() > 0)
+	check(InFreeUniqueSlotArray.Num() > 0);
 
 	OutNewUniqueSlotIndex = TArray_Random(InFreeUniqueSlotArray);
-
 	return true;
 }
 

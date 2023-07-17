@@ -94,25 +94,25 @@ protected:
 	template<class T>
 	T* CreateWidgetObject(const TSubclassOf<T>& InClass);
 
-	UPROPERTY(Category = "UI", EditDefaultsOnly)
+	UPROPERTY(Category = "UI", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDWidget_Menu> MenuWidgetClass;
 	
-	UPROPERTY(Category = "UI", EditDefaultsOnly)
+	UPROPERTY(Category = "UI", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDWidget_Lobby> LobbyWidgetClass;
 
-	UPROPERTY(Category = "UI", EditDefaultsOnly)
+	UPROPERTY(Category = "UI", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDWidget_Game> GameWidgetClass;
 	
-	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
+	UPROPERTY(Transient)
 	TObjectPtr<class UIDWidget_Menu> MenuWidget;
 	
-	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
+	UPROPERTY(Transient)
 	TObjectPtr<class UIDWidget_Lobby> LobbyWidget;
 	
-	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
+	UPROPERTY(Transient)
 	TObjectPtr<class UIDWidget_Game> GameWidget;
 
-	UPROPERTY(Category = "UI", Transient, BlueprintReadOnly)
+	UPROPERTY(Transient)
 	TObjectPtr<class UIDWidget_HUD> HUDWidget;
 //~ End Widgets
 	

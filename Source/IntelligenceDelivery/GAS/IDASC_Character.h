@@ -117,6 +117,12 @@ public:
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FInventoryData& GetInventoryData() const { return InventoryData; }
 	
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
+	bool HasItem(const FName& InItemName) const;
+	
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
+	int32 GetItemCount(const FName& InItemName) const;
+	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FInventorySlot& GetSlotDataBySlotIndex(int32 InIndex) const;
 	
@@ -189,6 +195,9 @@ public:
 	UFUNCTION(Server, UnReliable)
 	void Server_TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul);
 	
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
+	void RemoveItem(const FName& InItemName, int32 InCount = 1);
+
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	void RemoveAllItems(const bool bDrop);
 

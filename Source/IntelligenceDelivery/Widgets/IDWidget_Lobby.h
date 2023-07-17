@@ -16,10 +16,10 @@ class INTELLIGENCEDELIVERY_API UIDWidget_Lobby : public UIDWidget_MenuCommon
 {
 	GENERATED_BODY()
 		
-//~ Begin Toggle
+//~ Begin ClassSelect
 public:
 	
-	//UFUNCTION(Category = "Toggle", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "ToggleLobby"))
-	//void K2_ToggleLobby(const bool bEnable);
-//~ End Toggle
+	UFUNCTION(Category = "ClassSelect", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "ToggleClassSelect"))
+	void K2_ToggleClassSelect(const bool bEnable);
+//~ End ClassSelect
 };

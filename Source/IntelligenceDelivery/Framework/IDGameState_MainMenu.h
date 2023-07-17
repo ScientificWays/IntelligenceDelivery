@@ -63,12 +63,6 @@ public:
 	FLobbyTeamSlotData& GetLobbyTeamSlotDataEditable(const FName& InTeamName);
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void GetLobbyTeamUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray);
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void GetLobbyTeamFreeUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray);
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	int32 GetLobbyTeamFreeUniqueSlotIndex(const FName& InTeamName) const;
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
@@ -88,9 +82,6 @@ public:
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
 	bool IsTeamJoinable(const FTeamIdentity& InTeamIdentity) const;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, BlueprintAuthorityOnly)
-	void AutoFillLobbyTeamUniqueSlotClassData();
 	
 	UPROPERTY(Category = "Lobby", BlueprintAssignable)
 	FDefaultEventSignature OnLobbyTeamSlotDataArrayChanged;
@@ -123,6 +114,31 @@ protected:
 	UFUNCTION()
 	virtual void OnRep_LobbyTeamSlotDataArray();
 //~ End Lobby
+
+//~ Begin ClassSelect
+public:
+	
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
+	bool CanSelectUniqueSlotClass(const FTeamIdentity& InTeamIdentity, int32 InClassArrayIndex) const;
+	
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	TSubclassOf<class APlayerCharacter> GetTeamUniqueSlotClassByArrayIndex(const FName& InTeamName, int32 InClassArrayIndex) const;
+	
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	const TArray<TSubclassOf<class APlayerCharacter>>& GetTeamUniqueSlotAllowedClassArray(const FName& InTeamName) const;
+	
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
+	TSubclassOf<class APlayerCharacter> GetUniqueSlotSelectedClass(const FTeamIdentity& InTeamIdentity) const;
+	
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	void GetLobbyTeamUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray);
+	
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	void GetLobbyTeamFreeUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray);
+	
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable, BlueprintAuthorityOnly)
+	void AutoFillLobbyTeamUniqueSlotClassData();
+//~ End ClassSelect
 
 //~ Begin Settings
 public:
