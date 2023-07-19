@@ -50,17 +50,38 @@ AIDPlayerController::AIDPlayerController()
 	bHUDWidgetVisible = true;
 }
 
-//~ Begin Initialize
+//~ Begin Replication
 void AIDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	
-//~ Begin Initialize
-	DOREPLIFETIME_CONDITION(ThisClass, ClassSelectArray, ELifetimeCondition::COND_AutonomousOnly);
+
+	//~ Begin Widgets
 	DOREPLIFETIME_CONDITION(ThisClass, bHUDWidgetVisible, ELifetimeCondition::COND_AutonomousOnly);
-//~ End Initialize
+	//~ End Widgets
+
+	//~ Begin ClassSelect
+	DOREPLIFETIME_CONDITION(ThisClass, ClassSelectArray, ELifetimeCondition::COND_AutonomousOnly);
+	//~ End ClassSelect
 }
 
+void AIDPlayerController::NotifyGameStateReplicated()
+{
+	if (PlayerState) // Game state and player state are valid
+	{
+		UpdateWidgetSetAsGameSet();
+	}
+}
+
+void AIDPlayerController::NotifyPlayerStateReplicated()
+{
+	if (GetWorld() && GetWorld()->GetGameState()) // Game state and player state are valid
+	{
+		UpdateWidgetSetAsGameSet();
+	}
+}
+//~ End Replication
+
+//~ Begin Initialize
 void AIDPlayerController::PostInitializeComponents() // AActor
 {
 	Super::PostInitializeComponents();
@@ -121,6 +142,12 @@ void AIDPlayerController::ReceivedPlayer() // APlayerController
 		IDLocalPlayer->LoadPlayerMappedKeys();
 		IDLocalPlayer->ApplyPlayerMappedKeys();
 	}
+}
+
+void AIDPlayerController::OnRep_PlayerState() // AController
+{
+	Super::OnRep_PlayerState();
+	NotifyPlayerStateReplicated();
 }
 //~ End Player
 
@@ -242,6 +269,65 @@ void AIDPlayerController::DisableCameraAimModifier(const FFirearmData& InFirearm
 }
 //~ End Aim
 
+//~ Begin Widgets
+bool AIDPlayerController::IsHUDWidgetVisible() const
+{
+	return bHUDWidgetVisible && !bHUDWidgetHiddenFromCinematicMode;
+}
+
+void AIDPlayerController::SetHUDWidgetVisibility(const bool bVisible)
+{
+	if (bHUDWidgetVisible != bVisible)
+	{
+		bHUDWidgetVisible = bVisible;
+		TryUpdateHUDWidgetVisibility();
+	}
+}
+
+void AIDPlayerController::ShowPawnDiedMessage(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn)
+{
+	if (UIDWidget_Game* GameWidget = IDLocalPlayer->GetGameWidget())
+	{
+		GameWidget->K2_ShowPawnDiedMessage(InDiedPawnClass, InLastHitByDamageType, InDiedPlayerState, InInstigatorPawn);
+	}
+}
+
+void AIDPlayerController::ShowPlayerCharacterIncappedMessage(APlayerCharacter* InIncappedCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn)
+{
+	if (UIDWidget_Game* GameWidget = IDLocalPlayer->GetGameWidget())
+	{
+		GameWidget->K2_ShowPlayerCharacterIncappedMessage(InIncappedCharacter, InLastHitByDamageType, InInstigatorPawn);
+	}
+}
+
+void AIDPlayerController::ShowPlayerCharacterRevivedMessage(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InInstigatorPlayerCharacter)
+{
+	if (UIDWidget_Game* GameWidget = IDLocalPlayer->GetGameWidget())
+	{
+		GameWidget->K2_ShowPlayerCharacterRevivedMessage(InRevivedPlayerCharacter, InInstigatorPlayerCharacter);
+	}
+}
+
+void AIDPlayerController::UpdateWidgetSetAsGameSet()
+{
+	check(IDLocalPlayer);
+	IDLocalPlayer->UpdateWidgetSet(true);
+}
+
+void AIDPlayerController::TryUpdateHUDWidgetVisibility()
+{
+	if (UIDWidget_HUD* HUDWidget = IDLocalPlayer->GetHUDWidget())
+	{
+		HUDWidget->K2_UpdateHUDVisibility(IsHUDWidgetVisible());
+	}
+}
+
+void AIDPlayerController::OnRep_HUDWidgetVisible()
+{
+	TryUpdateHUDWidgetVisibility();
+}
+//~ End Widgets
+
 //~ Begin Input
 void AIDPlayerController::AddPitchInput(float InValue) // APlayerController
 {
@@ -255,7 +341,6 @@ void AIDPlayerController::SetupInputComponent()
 	Super::SetupInputComponent();
 
 	UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(InputComponent);
-
 	check(EnhancedInputComponent);
 
 	if (OpenMenuAction)
@@ -282,6 +367,14 @@ void AIDPlayerController::SetupInputComponent()
 	if (PopUpSkipAction)
 	{
 		EnhancedInputComponent->BindAction(PopUpSkipAction, ETriggerEvent::Started, this, &AIDPlayerController::PopUpSkip);
+	}
+	if (OpenChatAction)
+	{
+		EnhancedInputComponent->BindAction(OpenChatAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenChat);
+	}
+	if (OpenChatTeamAction)
+	{
+		EnhancedInputComponent->BindAction(OpenChatTeamAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenChatTeam);
 	}
 }
 
@@ -327,7 +420,7 @@ void AIDPlayerController::OpenGameInfo()
 {
 	if (UIDWidget_Game* IDWidget_Game = IDLocalPlayer->GetGameWidget())
 	{
-		IDWidget_Game->SetExtraWidget(EExtraWidgetType::GameInfo);
+		IDWidget_Game->K2_SetExtraWidget(EExtraWidgetType::GameInfo);
 	}
 }
 
@@ -335,7 +428,7 @@ void AIDPlayerController::CloseGameExtraWidget()
 {
 	if (UIDWidget_Game* IDWidget_Game = IDLocalPlayer->GetGameWidget())
 	{
-		IDWidget_Game->SetExtraWidget(EExtraWidgetType::None);
+		IDWidget_Game->K2_SetExtraWidget(EExtraWidgetType::None);
 	}
 }
 
@@ -343,7 +436,7 @@ void AIDPlayerController::OpenChangeTeam()
 {
 	//if (!GameWidget->IsInGameMenu())
 	{
-		IDLocalPlayer->GetGameWidget()->SetExtraWidget(EExtraWidgetType::ChangeTeam);
+		IDLocalPlayer->GetGameWidget()->K2_SetExtraWidget(EExtraWidgetType::ChangeTeam);
 	}
 }
 
@@ -450,41 +543,6 @@ void AIDPlayerController::OnCharacterInputBlockWidgetNumUpdate()
 }
 //~ End Input
 
-//~ Begin Widgets
-bool AIDPlayerController::IsHUDWidgetVisible() const
-{
-	return bHUDWidgetVisible && !bHUDWidgetHiddenFromCinematicMode;
-}
-
-void AIDPlayerController::SetHUDWidgetVisibility(const bool bVisible)
-{
-	if (bHUDWidgetVisible != bVisible)
-	{
-		bHUDWidgetVisible = bVisible;
-		TryUpdateHUDWidgetVisibility();
-	}
-}
-
-void AIDPlayerController::UpdateWidgetSetAsGameSet()
-{
-	check(IDLocalPlayer);
-	IDLocalPlayer->UpdateWidgetSet(true);
-}
-
-void AIDPlayerController::TryUpdateHUDWidgetVisibility()
-{
-	if (UIDWidget_HUD* HUDWidget = IDLocalPlayer->GetHUDWidget())
-	{
-		HUDWidget->K2_UpdateHUDVisibility(IsHUDWidgetVisible());
-	}
-}
-
-void AIDPlayerController::OnRep_HUDWidgetVisible()
-{
-	TryUpdateHUDWidgetVisibility();
-}
-//~ End Widgets
-
 //~ Begin Camera
 void AIDPlayerController::SpawnPlayerCameraManager()
 {
@@ -579,14 +637,14 @@ bool AIDPlayerController::TryJoinTeam(const FTeamIdentity& InNewTeamIdentity)
 
 	if (bCanJoin)
 	{
-		ServerTryJoinTeam(InNewTeamIdentity);
+		Server_TryJoinTeam(InNewTeamIdentity);
 	}
 	OnTryJoinTeam.Broadcast(bCanJoin);
 
 	return bCanJoin;
 }
 
-void AIDPlayerController::ServerTryJoinTeam_Implementation(const FTeamIdentity& InNewTeamIdentity)
+void AIDPlayerController::Server_TryJoinTeam_Implementation(const FTeamIdentity& InNewTeamIdentity)
 {
 	if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
 	{
@@ -717,7 +775,6 @@ void AIDPlayerController::ClientApplyFlash_Implementation(float InDuration)
 void AIDPlayerController::PopUpAccept()
 {
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-
 	check(IDPlayerState);
 
 	IDPlayerState->ServerSetCurrentPopUpInteractState(EPopUpInteract::Accept);
@@ -726,7 +783,6 @@ void AIDPlayerController::PopUpAccept()
 void AIDPlayerController::PopUpDeny()
 {
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-
 	check(IDPlayerState);
 
 	IDPlayerState->ServerSetCurrentPopUpInteractState(EPopUpInteract::Deny);
@@ -735,9 +791,26 @@ void AIDPlayerController::PopUpDeny()
 void AIDPlayerController::PopUpSkip()
 {
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-
 	check(IDPlayerState);
 
 	IDPlayerState->ServerSetCurrentPopUpInteractState(EPopUpInteract::Skip);
 }
 //~ End PopUp
+
+//~ Begin Chat
+void AIDPlayerController::OpenChat()
+{
+	if (UIDWidget_Game* IDWidget_Game = IDLocalPlayer->GetGameWidget())
+	{
+		IDWidget_Game->K2_OpenChat(false);
+	}
+}
+
+void AIDPlayerController::OpenChatTeam()
+{
+	if (UIDWidget_Game* IDWidget_Game = IDLocalPlayer->GetGameWidget())
+	{
+		IDWidget_Game->K2_OpenChat(true);
+	}
+}
+//~ End Chat

@@ -91,9 +91,6 @@ public:
 	UFUNCTION(Category = "Players", BlueprintCallable)
 	void SetLocalPlayerController(class AIDPlayerController* InPlayerController);
 	
-	UFUNCTION(Category = "Players", BlueprintCallable)
-	void UpdateWidgetSetOnLocalPlayers();
-
 protected:
 	void AddPlayerState(APlayerState* InPlayerState) override; // AGameStateBase
 	void RemovePlayerState(APlayerState* InPlayerState) override; // AGameStateBase
@@ -221,14 +218,25 @@ protected:
 	
 //~ Begin Death
 public:
-
-	UFUNCTION(Category = "Death", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnPawnDied(APawn* InDiedPawn);
 	
-	UFUNCTION(Category = "Death", NetMulticast, UnReliable, BlueprintCallable)
-	void NetMulticast_ShowPawnDiedMessage(TSubclassOf<APawn> InDiedPawnClass, class AIDPlayerState* InDiedPlayerState, class AIDPlayerState* InInstigatorPlayerState);
+	UFUNCTION(NetMulticast, UnReliable)
+	void NetMulticast_OnPawnDied(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn);
 //~ End Death
+
+//~ Begin Incap
+public:
+	void OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter);
 	
+	UFUNCTION(NetMulticast, UnReliable)
+	void NetMulticast_OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn);
+
+	void OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InRevivingPlayerCharacter);
+	
+	UFUNCTION(NetMulticast, UnReliable)
+	void NetMulticast_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
+//~ End Incap
+
 //~ Begin Impact
 public:
 	

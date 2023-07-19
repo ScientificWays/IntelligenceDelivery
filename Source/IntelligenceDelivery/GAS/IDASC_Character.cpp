@@ -49,6 +49,9 @@ void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvat
 {
 	Super::InitAbilityActorInfo(InOwnerActor, InAvatarActor);
 
+	OwnerCharacter = Cast<AIDCharacter_Base>(InAvatarActor ? InAvatarActor : InOwnerActor);
+	check(OwnerCharacter);
+
 	if (!GetWorld() || !GetWorld()->IsGameWorld())
 	{
 		return;
@@ -57,8 +60,6 @@ void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvat
 	{
 		return;
 	}
-	OwnerCharacter = Cast<AIDCharacter_Base>(InAvatarActor);
-	check(OwnerCharacter);
 
 	//UpdateInventoryCacheAndItemMeshData();
 	//InitializeScopeSceneCaptureComponent();
@@ -69,6 +70,13 @@ void UIDASC_Character::DestroyActiveState() // UAbilitySystemComponent
 	Super::DestroyActiveState();
 
 
+}
+
+void UIDASC_Character::InitializeComponent() // UActorComponent
+{
+	Super::InitializeComponent();
+
+	
 }
 
 void UIDASC_Character::OnRegister() // UActorComponent
@@ -132,17 +140,11 @@ void UIDASC_Character::BeginPlay() // UActorComponent
 const FTeamIdentity& UIDASC_Character::GetTeamIdentity() const
 {
 	check(OwnerCharacter);
-
 	return OwnerCharacter->GetTeamIdentity();
 }
 //~ End Team
 	
 //~ Begin Info
-const FText& UIDASC_Character::GetOwnerDisplayName() const
-{
-	return OwnerCharacter ? OwnerCharacter->GetCharacterDisplayName() : FText::GetEmpty();
-}
-
 void UIDASC_Character::UpdateRelevantItemArray()
 {
 	check(OwnerCharacter);
@@ -298,7 +300,7 @@ void UIDASC_Character::UpdateLocalInvisibleState() // UIDASC_Base
 //~ End Tags
 
 //~ Begin Damage
-void UIDASC_Character::PostReceiveDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) // UIDASC_Base
+void UIDASC_Character::PostReceiveDamage(const bool bBlocked, float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource) // UIDASC_Base
 {
 	check(IsOwnerActorAuthoritative());
 

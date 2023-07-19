@@ -15,8 +15,45 @@ AIDPlayerState::AIDPlayerState()
 {
 	TeamIdentity = FDefaultTeamIdentity::None;
 
+	ChatMessageLengthLimit = 100;
+}
+
+//~ Begin Replication
+void AIDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, TeamIdentity);
+	DOREPLIFETIME(ThisClass, PlayerStats);
+	DOREPLIFETIME(ThisClass, CurrentPopUpInteractState);
+}
+//~ End Replication
+
+//~ Begin Initialize
+void AIDPlayerState::ClientInitialize(AController* InController) // APlayerState
+{
+	Super::ClientInitialize(InController);
+
+	OnSetTeamIdentity();
+}
+
+void AIDPlayerState::PostInitializeComponents() // AActor
+{
+	Super::PostInitializeComponents();
+
+	FScriptDelegate OnPawnSetDelegate;
+	OnPawnSetDelegate.BindUFunction(this, TEXT("OnPawnSetCallback"));
+
+	OnPawnSet.Add(OnPawnSetDelegate);
+}
+
+void AIDPlayerState::BeginPlay() // AActor
+{
+	Super::BeginPlay();
+
 	
 }
+//~ End Initialize
 
 //~ Begin General
 bool AIDPlayerState::IsLocalPlayerState() const
@@ -26,32 +63,6 @@ bool AIDPlayerState::IsLocalPlayerState() const
 		return OwnerController->IsLocalController();
 	}
 	return false;
-}
-
-void AIDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
-{
-	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-
-	DOREPLIFETIME(AIDPlayerState, TeamIdentity);
-	DOREPLIFETIME(AIDPlayerState, PlayerStats);
-	DOREPLIFETIME(AIDPlayerState, CurrentPopUpInteractState);
-}
-
-void AIDPlayerState::PostInitializeComponents() // AActor
-{
-	Super::PostInitializeComponents();
-
-	FScriptDelegate OnPawnSetDelegate;
-	OnPawnSetDelegate.BindUFunction(this, TEXT("OnPawnSetCallback"));
-	
-	OnPawnSet.Add(OnPawnSetDelegate);
-}
-
-void AIDPlayerState::ClientInitialize(AController* InController) // APlayerState
-{
-	Super::ClientInitialize(InController);
-
-	OnSetTeamIdentity();
 }
 
 void AIDPlayerState::CopyProperties(APlayerState* ToPlayerState) // APlayerState
@@ -81,10 +92,13 @@ void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNew
 
 	if (AIDCharacter_Base* NewCharacter = Cast<AIDCharacter_Base>(InNewPawn))
 	{
-		if (IsABot() && TeamIdentity == FDefaultTeams::None)
+		if (IsABot())
 		{
-			SetTeamIdentity(NewCharacter->GetDefaultTeamIdentity());
-			SetPlayerName(NewCharacter->GetCharacterBotName());
+			if (TeamIdentity == FDefaultTeams::None)
+			{
+				SetTeamIdentity(NewCharacter->GetDefaultTeamIdentity());
+			}
+			SetPlayerName(NewCharacter->GetPawnBotName());
 		}
 		NewCharacter->NotifyPlayerStateChanged(this);
 	}
@@ -96,7 +110,6 @@ void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNew
 void AIDPlayerState::SetTeamIdentity(const FTeamIdentity& InTeamIdentity)
 {
 	TeamIdentity = InTeamIdentity;
-	
 	OnSetTeamIdentity();
 }
 
@@ -127,7 +140,7 @@ void AIDPlayerState::OnRep_TeamIdentity()
 //~ End Team
 
 //~ Begin Pawn
-bool AIDPlayerState::IsAliveCharacter() const
+bool AIDPlayerState::IsAlive() const
 {
 	if (AIDCharacter_Base* Character = GetPawn<AIDCharacter_Base>())
 	{
@@ -169,8 +182,7 @@ void AIDPlayerState::SetCurrentPopUpInteractState(EPopUpInteract InCurrentPopUpI
 
 void AIDPlayerState::ServerSetCurrentPopUpInteractState_Implementation(EPopUpInteract InCurrentPopUpInteractState)
 {
-	AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(this));
-
+	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState);
 
 	if (IDGameState->IsPopUpActive() && CurrentPopUpInteractState == EPopUpInteract::None)
@@ -187,7 +199,7 @@ void AIDPlayerState::ServerSetCurrentPopUpInteractState_Implementation(EPopUpInt
 
 void AIDPlayerState::OnRep_CurrentPopUpInteractState()
 {
-	AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(this));
+	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState);
 
 	IDGameState->OnPopUpInfoChanged.Broadcast();
@@ -223,3 +235,39 @@ void AIDPlayerState::AddStatValue(const FName& InStatType, const float InValue)
 	StatInfo.StatValue += InValue;
 }
 //~ End Stats
+
+//~ Begin Chat
+bool AIDPlayerState::TrySendChatMessage(const FString& InMessageString, const bool bTeamOnly)
+{
+	FString ModifiedMessageString = K2_ModifyChatMessage(InMessageString, bTeamOnly);
+
+	// TODO: Send frequency limit
+	if (ModifiedMessageString.Len() <= 0)
+	{
+		return false;
+	}
+	Server_TrySendChatMessage(ModifiedMessageString, bTeamOnly);
+	return true;
+}
+
+void AIDPlayerState::Server_TrySendChatMessage_Implementation(const FString& InMessageString, const bool bTeamOnly)
+{
+	NetMulticast_OnSendChatMessage(K2_ModifyChatMessage(InMessageString, bTeamOnly), bTeamOnly);
+}
+	
+FString AIDPlayerState::K2_ModifyChatMessage_Implementation(const FString& InMessageString, const bool bTeamOnly) const
+{
+	FString OutString = InMessageString.TrimStartAndEnd();
+
+	if (OutString.Len() > ChatMessageLengthLimit)
+	{
+		OutString.LeftInline(ChatMessageLengthLimit);
+	}
+	return OutString;
+}
+	
+void AIDPlayerState::NetMulticast_OnSendChatMessage_Implementation(const FString& InMessageString, const bool bTeamOnly)
+{
+	UIDWidgetSubsystem::NotifySendChatMessage(this, InMessageString, bTeamOnly);
+}
+//~ End Chat

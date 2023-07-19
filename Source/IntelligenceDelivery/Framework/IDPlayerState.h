@@ -21,6 +21,18 @@ class INTELLIGENCEDELIVERY_API AIDPlayerState : public APlayerState, public ITea
 public:
 
 	AIDPlayerState();
+	
+//~ Begin Replication
+protected:
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
+	
+//~ Begin Initialize
+protected:
+	virtual void ClientInitialize(AController* InController) override; // APlayerState
+	virtual void PostInitializeComponents() override; // AActor
+	virtual void BeginPlay() override; // AActor
+//~ End Initialize
 
 //~ Begin General
 public:
@@ -29,9 +41,6 @@ public:
 	bool IsLocalPlayerState() const;
 	
 protected:
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
-	virtual void PostInitializeComponents() override; // AActor
-	virtual void ClientInitialize(AController* InController) override; // APlayerState
 	virtual void CopyProperties(APlayerState* ToPlayerState) override; // APlayerState
 	virtual void SwapProperties(AIDPlayerState* WithIDPlayerState);
 
@@ -46,9 +55,6 @@ public:
 	UFUNCTION(Category = "Team", BlueprintCallable)
 	void SetTeamIdentity(const FTeamIdentity& InTeamIdentity);
 	
-	//UFUNCTION(Category = Pawn, BlueprintCallable)
-	//void SetRejoinTeam(const bool bNewRejoinTeam);
-
 protected:
 	void OnSetTeamIdentity();
 
@@ -63,7 +69,7 @@ protected:
 public:
 
 	UFUNCTION(Category = "Pawn", BlueprintCallable)
-	bool IsAliveCharacter() const;
+	bool IsAlive() const;
 	
 	UFUNCTION(Category = "Pawn", BlueprintCallable)
 	class APlayerCharacter* GetPlayerCharacter() const;
@@ -94,7 +100,7 @@ public:
 
 protected:
 
-	UPROPERTY(ReplicatedUsing = OnRep_CurrentPopUpInteractState)
+	UPROPERTY(ReplicatedUsing = "OnRep_CurrentPopUpInteractState")
 	EPopUpInteract CurrentPopUpInteractState;
 
 	UFUNCTION()
@@ -121,4 +127,25 @@ protected:
 	UPROPERTY(Replicated)
 	TArray<FStatInfo> PlayerStats;
 //~ End Stats
+
+//~ Begin Chat
+public:
+	
+	UFUNCTION(Category = "Chat", BlueprintCallable, BlueprintCosmetic)
+	bool TrySendChatMessage(const FString& InMessageString, const bool bTeamOnly);
+	
+protected:
+	
+	UFUNCTION(Server, UnReliable)
+	void Server_TrySendChatMessage(const FString& InMessageString, const bool bTeamOnly);
+	
+	UFUNCTION(Category = "Chat", BlueprintNativeEvent, meta = (DisplayName = "ModifyChatMessage"))
+	FString K2_ModifyChatMessage(const FString& InMessageString, const bool bTeamOnly) const;
+	
+	UFUNCTION(NetMulticast, UnReliable)
+	void NetMulticast_OnSendChatMessage(const FString& InMessageString, const bool bTeamOnly);
+
+	UPROPERTY(Category = "Chat", BlueprintReadWrite, EditDefaultsOnly)
+	int32 ChatMessageLengthLimit;
+//~ End Chat
 };

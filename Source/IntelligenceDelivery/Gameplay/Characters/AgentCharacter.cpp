@@ -63,7 +63,7 @@ bool AAgentCharacter::TryReceiveInteractFrom(TScriptInterface<IInteractInterface
 	{
 		if (IsBotControlled() && AcceptorAgentCharacter->CanTakeIntelligenceFromAgent(this))
 		{
-			OutInteractDuration = 1.0f;
+			OutInteractDuration = 0.5f;
 			return true;
 		}
 	}
@@ -146,7 +146,7 @@ bool AAgentCharacter::CanTakeIntelligenceFromAgent(AAgentCharacter* InAgentChara
 		&& InAgentCharacter->GetCharacterASC()->HasItem(FDefaultItemNames::Intelligence);
 }
 
-bool AAgentCharacter::TryTakeIntelligenceFromAgent(class AAgentCharacter* InAgentCharacter)
+bool AAgentCharacter::TryTakeIntelligenceFromAgent(AAgentCharacter* InAgentCharacter)
 {
 	if (CanTakeIntelligenceFromAgent(InAgentCharacter) && CharacterASC->TryGiveItem(FInventoryItem(FDefaultItemNames::Intelligence)))
 	{

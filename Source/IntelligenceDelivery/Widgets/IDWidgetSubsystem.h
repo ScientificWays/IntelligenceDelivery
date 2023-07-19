@@ -15,6 +15,8 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInventoryChangedSignature, int32, InTargetSlotIndex);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInteractDataChangedSignature, const FInteractData&, InInteractData);
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FSendChatMessageSignature, class AIDPlayerState*, InSenderPlayerState, const FString&, InMessageString, const bool, bTeamOnly);
+
 /**
  * 
  */
@@ -51,13 +53,8 @@ protected:
 
 //~ Begin Players
 public:
-	
-	//UFUNCTION(Category = "Players", BlueprintCallable)
 	static void NotifyPlayerStateArrayChanged();
-	
-	//UFUNCTION(Category = "Players", BlueprintCallable)
-	static void NotifyPlayerInfoChanged(class AIDPlayerState* InTargetPlayerState = nullptr);
-	
+	static void NotifyPlayerInfoChanged(class AIDPlayerState* InTargetPlayerState = nullptr);	
 protected:
 
 	UPROPERTY(Category = "Players", BlueprintAssignable)
@@ -69,16 +66,9 @@ protected:
 
 //~ Begin Inventory
 public:
-	
-	//UFUNCTION(Category = "Inventory | Local", BlueprintCallable)
 	static void NotifyLocalInventoryChanged(int32 InTargetSlotIndex = -1);
-	
-	//UFUNCTION(Category = "Inventory | Local", BlueprintCallable)
 	static void NotifyLocalActiveItemInfoChanged();
-	
-	//UFUNCTION(Category = "Inventory", BlueprintCallable)
-	static void NotifyCharacterRelevantItemArrayChanged(class AIDCharacter_Base* InCharacter);
-	
+	static void NotifyCharacterRelevantItemArrayChanged(class AIDCharacter_Base* InCharacter);	
 protected:
 	
 	UPROPERTY(Category = "Inventory | Local", BlueprintAssignable)
@@ -93,10 +83,7 @@ protected:
 
 //~ Begin Interact
 public:
-	
-	//UFUNCTION(Category = "Interact | Local", BlueprintCallable)
 	static void NotifyLocalInteractDataChanged(const FInteractData& InInteractData);
-
 protected:
 
 	UPROPERTY(Category = "Interact | Local", BlueprintAssignable)
@@ -114,10 +101,7 @@ protected:
 
 //~ Begin ClassSelect
 public:
-	
-	//UFUNCTION(Category = "ClassSelect | Local", BlueprintCallable)
 	static void NotifyLocalClassSelectArrayChanged();
-
 protected:
 
 	UPROPERTY(Category = "ClassSelect | Local", BlueprintAssignable)
@@ -126,10 +110,7 @@ protected:
 
 //~ Begin Cooldown
 public:
-	
-	//UFUNCTION(Category = "Cooldown", BlueprintCallable)
 	static void NotifyAbilityCooldownInfoChanged(class UIDGA_Base* InAbility);
-
 protected:
 
 	UPROPERTY(Category = "Cooldown", BlueprintAssignable)
@@ -138,13 +119,8 @@ protected:
 
 //~ Begin GhostMode
 public:
-	
-	//UFUNCTION(Category = "GhostMode | Local", BlueprintCallable)
 	static void NotifyLocalGhostModeChanged();
-	
-	//UFUNCTION(Category = "GhostMode | Local", BlueprintCallable)
 	static void NotifyLocalCanLeaveGhostModeChanged();
-
 protected:
 
 	UPROPERTY(Category = "GhostMode | Local", BlueprintAssignable)
@@ -153,4 +129,13 @@ protected:
 	UPROPERTY(Category = "GhostMode | Local", BlueprintAssignable)
 	FDefaultEventSignature OnLocalCanLeaveGhostModeChanged;
 //~ End GhostMode
+
+//~ Begin Chat
+public:
+	static void NotifySendChatMessage(class AIDPlayerState* InSenderPlayerState, const FString& InMessageString, const bool bTeamOnly);
+protected:
+
+	UPROPERTY(Category = "Chat", BlueprintAssignable)
+	FSendChatMessageSignature OnSendChatMessage;
+//~ End Chat
 };

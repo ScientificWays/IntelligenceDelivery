@@ -28,9 +28,16 @@ public:
 
 	AIDPlayerController();
 
-//~ Begin Initialize
+//~ Begin Replication
+public:
+	void NotifyGameStateReplicated();
+	void NotifyPlayerStateReplicated();
 protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
+
+//~ Begin Initialize
+protected:
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
 //~ End Initialize
@@ -50,6 +57,8 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UIDLocalPlayer> IDLocalPlayer;
+
+	virtual void OnRep_PlayerState() override; // AController
 //~ End Player
 
 //~ Begin Pawn
@@ -75,6 +84,40 @@ public:
 	UFUNCTION(Category = "Aim", BlueprintCallable)
 	void DisableCameraAimModifier(const FFirearmData& InFirearmData);
 //~ End Aim
+	
+//~ Begin Widgets
+public:
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable)
+	bool IsHUDWidgetVisible() const;
+
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void SetHUDWidgetVisibility(const bool bVisible);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void ShowPawnDiedMessage(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void ShowPlayerCharacterIncappedMessage(class APlayerCharacter* InIncappedCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void ShowPlayerCharacterRevivedMessage(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void UpdateWidgetSetAsGameSet(); // Should be called only when player state and game state are valid
+
+	void TryUpdateHUDWidgetVisibility();
+protected:
+	
+	UPROPERTY(ReplicatedUsing = "OnRep_HUDWidgetVisible")
+	bool bHUDWidgetVisible;
+	
+	UPROPERTY()
+	bool bHUDWidgetHiddenFromCinematicMode;
+
+	UFUNCTION()
+	virtual void OnRep_HUDWidgetVisible();
+//~ End Widgets
 
 //~ Begin Input
 public:
@@ -110,10 +153,10 @@ protected:
 	void RemoveGameCommonInputBlockWidget(UUserWidget* InWidget);
 	
 	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void AddCharacterInputBlockWidget(UUserWidget* InWidget); 
+	void AddCharacterInputBlockWidget(UUserWidget* InWidget);
 	
 	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void RemoveCharacterInputBlockWidget(UUserWidget* InWidget); 
+	void RemoveCharacterInputBlockWidget(UUserWidget* InWidget);
 	
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputMappingContext> GameCommonInputContext;
@@ -139,15 +182,15 @@ protected:
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> PopUpSkipAction;
 	
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
+	TObjectPtr<UInputAction> OpenChatAction;
+	
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
+	TObjectPtr<UInputAction> OpenChatTeamAction;
+	
 protected:
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
 	void OnCursorShowWidgetNumUpdate();
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
 	void OnGameCommonInputBlockWidgetNumUpdate();
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
 	void OnCharacterInputBlockWidgetNumUpdate();
 	
 	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
@@ -159,31 +202,6 @@ protected:
 	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
 	TSet<TObjectPtr<UUserWidget>> CharacterInputBlockWidgetSet;
 //~ End Input
-
-//~ Begin Widgets
-public:
-	
-	UFUNCTION(Category = "Widgets", BlueprintCallable)
-	bool IsHUDWidgetVisible() const;
-
-	UFUNCTION(Category = "Widgets", BlueprintCallable)
-	void SetHUDWidgetVisibility(const bool bVisible);
-	
-	UFUNCTION(Category = "Widgets", BlueprintCallable)
-	void UpdateWidgetSetAsGameSet(); // Called from game state begin play to ensure game state is initialized
-
-	void TryUpdateHUDWidgetVisibility();
-protected:
-	
-	UPROPERTY(ReplicatedUsing = "OnRep_HUDWidgetVisible")
-	bool bHUDWidgetVisible;
-	
-	UPROPERTY()
-	bool bHUDWidgetHiddenFromCinematicMode;
-
-	UFUNCTION()
-	virtual void OnRep_HUDWidgetVisible();
-//~ End Widgets
 
 //~ Begin Camera
 public:
@@ -228,7 +246,7 @@ public:
 protected:
 	
 	UFUNCTION(Server, UnReliable)
-	void ServerTryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
+	void Server_TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
 //~ End Team
 	
 //~ Begin Character
@@ -305,17 +323,27 @@ public:
 //~ End Flash
 	
 //~ Begin PopUp
-protected:
+public:
 
-	UFUNCTION(Category = PopUp, BlueprintCallable)
+	UFUNCTION(Category = "PopUp", BlueprintCallable)
 	void PopUpAccept();
 
-	UFUNCTION(Category = PopUp, BlueprintCallable)
+	UFUNCTION(Category = "PopUp", BlueprintCallable)
 	void PopUpDeny();
 
-	UFUNCTION(Category = PopUp, BlueprintCallable)
+	UFUNCTION(Category = "PopUp", BlueprintCallable)
 	void PopUpSkip();
 //~ End PopUp
+
+//~ Begin Chat
+public:
+
+	UFUNCTION(Category = "Chat", BlueprintCallable)
+	void OpenChat();
+
+	UFUNCTION(Category = "Chat", BlueprintCallable)
+	void OpenChatTeam();
+//~ End Chat
 
 //~ Begin Cached
 public:

@@ -452,6 +452,12 @@ public:
 	UPROPERTY(Category = "Incap", BlueprintAssignable)
 	FDefaultEventSignature OnRevivedDelegate;
 
+	UPROPERTY(Category = "Incap", BlueprintReadWrite, EditAnywhere)
+	bool bShowIncappedMessage;
+
+	UPROPERTY(Category = "Incap", BlueprintReadWrite, EditAnywhere)
+	bool bShowRevivedMessage;
+
 protected:
 	virtual void OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void HandleIncappedChanged();

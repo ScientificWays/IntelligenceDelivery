@@ -51,6 +51,8 @@ AIDBuilding::AIDBuilding()
 	DefaultTeamIdentity = FTeamIdentity(FDefaultTeams::Neutrals);
 
 	BuildingDisplayName = FText::GetEmpty();
+
+	bShowBuildingDestroyedMessage = true;
 }
 
 //~ Begin Editor

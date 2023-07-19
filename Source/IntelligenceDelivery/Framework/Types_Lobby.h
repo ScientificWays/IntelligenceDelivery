@@ -162,6 +162,12 @@ struct FLobbyTeamData
 	
 	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UTexture2D> Image = nullptr;
+	
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	FLinearColor PrimaryColor = FLinearColor::White;
+	
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	FLinearColor SecondaryColor = FLinearColor::Gray;
 
 	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
 	int32 UniqueSlotNum = 0;

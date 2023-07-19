@@ -37,6 +37,7 @@ public:
 	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
 	virtual void DestroyActiveState() override; // UAbilitySystemComponent
 protected:
+	virtual void InitializeComponent() override; // UActorComponent
 	virtual void OnPlayerControllerSet() override; // UAbilitySystemComponent
 	virtual void OnRegister() override; // UActorComponent
 	virtual void BeginPlay() override; // UActorComponent
@@ -53,7 +54,7 @@ public:
 public:
 	
 	UFUNCTION(Category = "Info", BlueprintCallable)
-	virtual const FText& GetOwnerDisplayName() const;
+	virtual const FText& GetOwnerPawnDisplayName() const;
 //~ End Info
 
 //~ Begin GameplayCue
@@ -119,6 +120,9 @@ protected:
 	
 //~ Begin Damage
 public:
+
+	UFUNCTION(Category = "Damage", BlueprintCallable)
+	TSubclassOf<UDamageType> GetLastHitByDamageType() const { return LastHitByDamageType; }
 	
 	UPROPERTY(Category = "Damage", BlueprintAssignable)
 	FOnDamageEventSignature OnDamageTaken;
@@ -126,10 +130,13 @@ public:
 	UPROPERTY(Category = "Damage", BlueprintAssignable)
 	FOnDamageEventSignature OnDamageBlocked;
 	
-	bool ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
+	bool ReceiveDamage(float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource);
 protected:
-	virtual bool TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource);
-	virtual void PostReceiveDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) {};
+	virtual bool TryBlockDamage(float& InOutAdjustedDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource);
+	virtual void PostReceiveDamage(const bool bBlocked, float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource) {};
+	
+	UPROPERTY()
+	TSubclassOf<UDamageType> LastHitByDamageType;
 //~ End Damage
 
 //~ Begin Death

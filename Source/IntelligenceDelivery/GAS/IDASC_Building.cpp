@@ -26,9 +26,25 @@ void UIDASC_Building::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 //~ End Replication
 
 //~ Begin Initialize
+void UIDASC_Building::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) // UAbilitySystemComponent
+{
+	Super::InitAbilityActorInfo(InOwnerActor, InAvatarActor);
+
+	OwnerBuilding = Cast<AIDBuilding>(InAvatarActor ? InAvatarActor : InOwnerActor);
+	check(OwnerBuilding);
+
+	if (!GetWorld() || !GetWorld()->IsGameWorld())
+	{
+		return;
+	}
+}
+
 void UIDASC_Building::InitializeComponent() // UActorComponent
 {
 	Super::InitializeComponent();
+
+	OwnerBuilding = GetOwner<AIDBuilding>();
+
 	SetLooseGameplayTagCount(FIDGameplayTags::Get().Effect_BlockAttack_Shove, 1);
 }
 //~ End Initialize
@@ -42,10 +58,6 @@ const FTeamIdentity& UIDASC_Building::GetTeamIdentity() const
 //~ End Team
 
 //~ Begin Info
-const FText& UIDASC_Building::GetOwnerDisplayName() const
-{
-	return OwnerBuilding ? OwnerBuilding->GetBuildingDisplayName() : FText::GetEmpty();
-}
 //~ End Info
 
 //~ Begin Attributes
@@ -61,20 +73,6 @@ void UIDASC_Building::OnMaxHealthChanged(const FOnAttributeChangeData& InData) /
 	OwnerBuilding->OnMaxHealthChanged(InData.NewValue);
 }
 //~ End Attributes
-
-//~ Begin AbilitySystemComponent
-void UIDASC_Building::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor)
-{
-	Super::InitAbilityActorInfo(InOwnerActor, InAvatarActor);
-
-	if (!GetWorld() || !GetWorld()->IsGameWorld())
-	{
-		return;
-	}
-	OwnerBuilding = Cast<AIDBuilding>(InAvatarActor);
-	check(OwnerBuilding);
-}
-//~ End AbilitySystemComponent
 
 //~ Begin Animation
 void UIDASC_Building::PlayFirearmShootMontages_Local() // UIDASC_Base

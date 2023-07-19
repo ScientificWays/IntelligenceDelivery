@@ -118,6 +118,8 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& InObjectInitializer
 	IncapMaxNum = 0;
 	ReviveTime = 5.0f;
 	IncappedEyeHeight = -40.0f;
+	bShowIncappedMessage = true;
+	bShowRevivedMessage = true;
 
 	/*SwaySpeed = 15.0f;
 	SwayRollSpeedMul = 0.2f;
@@ -453,7 +455,10 @@ bool APlayerCharacter::TryFinishReceiveInteract(const bool bWasCancelled)
 		{
 			if (!bWasCancelled && HasAuthority())
 			{
-				TryRevive();
+				if (TryRevive() && HasAuthority())
+				{
+					IDGameState->OnPlayerCharacterRevived(this, RevivingPlayerCharacter);
+				}
 			}
 			OnReviveEnd();
 			return true;
@@ -1336,6 +1341,11 @@ void APlayerCharacter::HandleIncappedChanged()
 
 		K2_OnIncapped();
 		OnIncappedDelegate.Broadcast();
+
+		if (HasAuthority())
+		{
+			IDGameState->OnPlayerCharacterIncapped(this);
+		}
 	}
 	else
 	{

@@ -14,6 +14,7 @@
 #include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "GAS/IDASC_Base.h"
+#include "GAS/IDASC_Character.h"
 #include "GAS/IDAbilitySystemGlobals.h"
 
 #include "Widgets/IDWidgetSubsystem.h"
@@ -115,7 +116,13 @@ void AIDGameState::BeginPlay()
 {
 	Super::BeginPlay();
 
-	UpdateWidgetSetOnLocalPlayers();
+	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	{
+		if (SamplePlayerController->IsLocalController())
+		{
+			SamplePlayerController->NotifyGameStateReplicated();
+		}
+	}
 }
 
 void AIDGameState::HandleEndGame()
@@ -172,17 +179,6 @@ void AIDGameState::SetLocalPlayerController(AIDPlayerController* InPlayerControl
 	LocalPlayerController = InPlayerController;
 }
 
-void AIDGameState::UpdateWidgetSetOnLocalPlayers()
-{
-	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
-	{
-		if (SamplePlayerController->IsLocalController())
-		{
-			SamplePlayerController->UpdateWidgetSetAsGameSet();
-		}
-	}
-}
-
 void AIDGameState::AddPlayerState(APlayerState* InPlayerState) // AGameStateBase
 {
 	Super::AddPlayerState(InPlayerState);
@@ -216,17 +212,7 @@ void AIDGameState::RemovePlayerState(APlayerState* InPlayerState) // AGameStateB
 //~ Begin Teams
 const FLobbyTeamData& AIDGameState::GetLobbyTeamData(const FName& InTeamName) const
 {
-	if (GameModeDataAsset)
-	{
-		for (const FLobbyTeamData& SampleLobbyTeamData : GameModeDataAsset->TeamDataArray)
-		{
-			if (SampleLobbyTeamData.TeamName == InTeamName)
-			{
-				return SampleLobbyTeamData;
-			}
-		}
-	}
-	return FDefaultLobbyTeamData::None;
+	return GameModeDataAsset ? GameModeDataAsset->GetLobbyTeamData(InTeamName) : FDefaultLobbyTeamData::None;
 }
 
 const FTeamData& AIDGameState::GetTeamData(const FName& InTeamName) const
@@ -238,8 +224,7 @@ const FTeamData& AIDGameState::GetTeamData(const FName& InTeamName) const
 			return SampleTeamData;
 		}
 	}
-	checkf(false, TEXT("GetTeamData() called for unknown TeamName (%s)"), *InTeamName.ToString());
-
+	checkf(false, TEXT("AIDGameState::GetTeamData() called for unknown TeamName (%s)"), *InTeamName.ToString());
 	return FDefaultTeamData::None;
 }
 
@@ -700,9 +685,18 @@ void AIDGameState::OnPawnDied(APawn* InPawn)
 	{
 		return;
 	}
+	TScriptInterface<IPawnInterface> DiedPawnInterface = InPawn;
+
 	AController* DiedController = InPawn->GetController();
 	AController* InstigatorController = InPawn->LastHitBy;
 
+	TSubclassOf<UDamageType> LastHitByDamageType = nullptr;
+	UIDASC_Base* DiedPawnASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(InPawn);
+
+	if (DiedPawnASC)
+	{
+		LastHitByDamageType = DiedPawnASC->GetLastHitByDamageType();
+	}
 	AIDPlayerState* DiedPlayerState = DiedController ? Cast<AIDPlayerState>(DiedController->PlayerState) : nullptr;
 	AIDPlayerState* InstigatorPlayerState = InstigatorController ? Cast<AIDPlayerState>(InstigatorController->PlayerState) : nullptr;
 
@@ -712,12 +706,8 @@ void AIDGameState::OnPawnDied(APawn* InPawn)
 	}
 	if (InstigatorPlayerState)
 	{
-		FText DiedPawnDisplayName = FText::FromString(TEXT("Unknown"));
+		FText DiedPawnDisplayName = DiedPawnInterface ? DiedPawnInterface->GetPawnDisplayName() : FText::FromString(TEXT("Unknown"));
 
-		if (UIDASC_Base* DiedBaseASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(InPawn))
-		{
-			DiedPawnDisplayName = DiedBaseASC->GetOwnerDisplayName();
-		}
 		TScriptInterface<ITeamInterface> DiedTeamInterface = InPawn;
 
 		const FText& KillType = DiedTeamInterface && DiedTeamInterface->GetTeamIdentity().TeamName == InstigatorPlayerState->GetTeamIdentity().TeamName
@@ -726,18 +716,99 @@ void AIDGameState::OnPawnDied(APawn* InPawn)
 
 		InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *DiedPawnDisplayName.ToString(), *KillType.ToString())), 1.0f);
 	}
-	NetMulticast_ShowPawnDiedMessage(InPawn->GetClass(), DiedPlayerState, InstigatorPlayerState);
+	if (DiedPawnInterface && DiedPawnInterface->ShouldShowPawnDiedMessage())
+	{
+		NetMulticast_OnPawnDied(InPawn->GetClass(), LastHitByDamageType, DiedPlayerState, InstigatorController ? InstigatorController->GetPawn() : nullptr);
+	}
 }
 
-void AIDGameState::NetMulticast_ShowPawnDiedMessage_Implementation(TSubclassOf<APawn> InDiedPawnClass, AIDPlayerState* InDiedPlayerState, AIDPlayerState* InInstigatorPlayerState)
+void AIDGameState::NetMulticast_OnPawnDied_Implementation(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn)
 {
-	if (!IsNetMode(ENetMode::NM_DedicatedServer))
+	if (LocalPlayerController)
 	{
-
+		LocalPlayerController->ShowPawnDiedMessage(InDiedPawnClass, InLastHitByDamageType, InDiedPlayerState, InInstigatorPawn);
 	}
 }
 //~ End Death
 
+//~ Begin Incap
+void AIDGameState::OnPlayerCharacterIncapped(APlayerCharacter* InPlayerCharacter)
+{
+	check(HasAuthority());
+
+	if (InPlayerCharacter == nullptr)
+	{
+		return;
+	}
+	AController* InstigatorController = InPlayerCharacter->LastHitBy;
+
+	TSubclassOf<UDamageType> LastHitByDamageType = nullptr;
+	UIDASC_Character* IncappedCharacterASC = InPlayerCharacter->GetCharacterASC();
+
+	if (IncappedCharacterASC)
+	{
+		LastHitByDamageType = IncappedCharacterASC->GetLastHitByDamageType();
+	}
+	AIDPlayerState* IncappedPlayerState = InPlayerCharacter->GetPlayerState<AIDPlayerState>();
+	AIDPlayerState* InstigatorPlayerState = InstigatorController ? Cast<AIDPlayerState>(InstigatorController->PlayerState) : nullptr;
+
+	if (IncappedPlayerState)
+	{
+		IncappedPlayerState->AddStatValue(FName(TEXT("Incaps")), 1.0f);
+	}
+	if (InstigatorPlayerState)
+	{
+		FText IncappedPawnDisplayName = InPlayerCharacter->GetPawnDisplayName();
+
+		TScriptInterface<ITeamInterface> IncappedTeamInterface = InPlayerCharacter;
+
+		const FText& IncapType = IncappedTeamInterface && IncappedTeamInterface->GetTeamIdentity().TeamName == InstigatorPlayerState->GetTeamIdentity().TeamName
+			? FText::FromString(TEXT("Team incaps"))
+			: FText::FromString(TEXT("Enemy incaps"));
+
+		InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *IncappedPawnDisplayName.ToString(), *IncapType.ToString())), 1.0f);
+	}
+	if (InPlayerCharacter->bShowIncappedMessage)
+	{
+		NetMulticast_OnPlayerCharacterIncapped(InPlayerCharacter, LastHitByDamageType, InstigatorController ? InstigatorController->GetPawn() : nullptr);
+	}
+}
+
+void AIDGameState::NetMulticast_OnPlayerCharacterIncapped_Implementation(APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn)
+{
+	if (LocalPlayerController)
+	{
+		LocalPlayerController->ShowPlayerCharacterIncappedMessage(InPlayerCharacter, InLastHitByDamageType, InInstigatorPawn);
+	}
+}
+
+void AIDGameState::OnPlayerCharacterRevived(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InInstigatorPlayerCharacter)
+{
+	check(HasAuthority());
+
+	if (InRevivedPlayerCharacter == nullptr)
+	{
+		return;
+	}
+	if (AIDPlayerState* InstigatorPlayerState = InInstigatorPlayerCharacter ? InInstigatorPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr)
+	{
+		InstigatorPlayerState->AddStatValue(FName(TEXT("Revives")), 1.0f);
+	}
+	if (InRevivedPlayerCharacter->bShowRevivedMessage)
+	{
+		NetMulticast_OnPlayerCharacterRevived(InRevivedPlayerCharacter, InInstigatorPlayerCharacter);
+	}
+}
+
+void AIDGameState::NetMulticast_OnPlayerCharacterRevived_Implementation(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InRevivingPlayerCharacter)
+{
+	if (LocalPlayerController)
+	{
+		LocalPlayerController->ShowPlayerCharacterRevivedMessage(InRevivedPlayerCharacter, InRevivingPlayerCharacter);
+	}
+}
+//~ End Incap
+	
 //~ Begin Impact
 void AIDGameState::Local_CreateBulletTracerFX(const FFirearmData& InFirearmData, const FVector& InStart, const FVector& InEnd)
 {

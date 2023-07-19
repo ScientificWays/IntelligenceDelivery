@@ -16,6 +16,16 @@ class INTELLIGENCEDELIVERY_API AIDPlayerController_MainMenu : public APlayerCont
 {
 	GENERATED_BODY()
 
+public:
+
+	AIDPlayerController_MainMenu();
+		
+//~ Begin Replication
+public:
+	void NotifyGameStateReplicated();
+	void NotifyPlayerStateReplicated();
+//~ End Replication
+
 //~ Begin Initialize
 protected:
 	virtual void PostInitializeComponents() override; // AActor
@@ -37,6 +47,8 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UIDLocalPlayer> IDLocalPlayer;
+
+	virtual void OnRep_PlayerState() override; // AController
 //~ End Player
 
 //~ Begin Widgets
@@ -58,7 +70,7 @@ public:
 protected:
 	
 	UFUNCTION(Server, UnReliable)
-	void ServerTryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
+	void Server_TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
 
 public:
 	

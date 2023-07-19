@@ -51,6 +51,12 @@ bool UOnlineFunctionLibrary::IsListenServer(const UObject* InWorldContextObject)
 	UWorld* World = GEngine->GetWorldFromContextObject(InWorldContextObject, EGetWorldErrorMode::Assert);
 	return World->IsNetMode(ENetMode::NM_ListenServer);
 }
+
+bool UOnlineFunctionLibrary::IsMultiplayer(const UObject* InWorldContextObject)
+{
+	UWorld* World = GEngine->GetWorldFromContextObject(InWorldContextObject, EGetWorldErrorMode::Assert);
+	return !World->IsNetMode(ENetMode::NM_Standalone);
+}
 //~ End NetMode
 
 //~ Begin SteamID

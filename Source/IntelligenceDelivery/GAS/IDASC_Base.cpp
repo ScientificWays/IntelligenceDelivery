@@ -71,6 +71,11 @@ void UIDASC_Base::OnPlayerControllerSet() // UAbilitySystemComponent
 
 }
 
+void UIDASC_Base::InitializeComponent() // UActorComponent
+{
+	Super::InitializeComponent();
+}
+
 void UIDASC_Base::OnRegister() // UActorComponent
 {
 	Super::OnRegister();
@@ -121,8 +126,12 @@ void UIDASC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActor
 //~ End Team
 
 //~ Begin Info
-const FText& UIDASC_Base::GetOwnerDisplayName() const
+const FText& UIDASC_Base::GetOwnerPawnDisplayName() const
 {
+	if (TScriptInterface<IPawnInterface> OwnerPawnInterface = OwnerPawn)
+	{
+		return OwnerPawnInterface->GetPawnDisplayName();
+	}
 	return FText::GetEmpty();
 }
 //~ End Info
@@ -233,7 +242,7 @@ void UIDASC_Base::UpdateLocalInvisibleState()
 //~ End Tags
 
 //~ Begin Damage
-bool UIDASC_Base::ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
+bool UIDASC_Base::ReceiveDamage(float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource)
 {
 	check(IsOwnerActorAuthoritative());
 
@@ -249,6 +258,9 @@ bool UIDASC_Base::ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& 
 	}
 	else
 	{
+		OwnerPawn->LastHitBy = InInstigator;
+		LastHitByDamageType = InDamageTypeClass;
+
 		if (TSubclassOf<UGameplayEffect> DamageEffectClass = IDGameState->GetClassData().DamageEffectClass)
 		{
 			FGameplayEffectContextHandle DamageEffectContext = MakeEffectContext();
@@ -269,15 +281,15 @@ bool UIDASC_Base::ReceiveDamage(float InDamage, const TSubclassOf<UDamageType>& 
 	return !bBlocked;
 }
 
-bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource)
+bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource)
 {
 	check(IsOwnerActorAuthoritative());
 
-	if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Bullet) && InDamageTypeClass == UIDDamageType_Bullet::StaticClass())
+	if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Bullet) && InDamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
 	{
 		return true;
 	}
-	else if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Melee) && InDamageTypeClass == UIDDamageType_Melee::StaticClass())
+	else if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Melee) && InDamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
 	{
 		return true;
 	}

@@ -34,7 +34,7 @@ struct FFirearmBulletData
 };
 
 USTRUCT(BlueprintType)
-struct FFirearmData : public FTableRowBase
+struct INTELLIGENCEDELIVERY_API FFirearmData : public FTableRowBase
 {
 	GENERATED_BODY()
 		
@@ -55,6 +55,9 @@ struct FFirearmData : public FTableRowBase
 	
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
 	float ShootImpactImpulseScale = 1.0f;
+	
+	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<class UIDDamageType_Bullet> ShootImpactDamageType = nullptr;
 	
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UCurveFloat> ShootDamageFalloffCurve = nullptr;
@@ -139,6 +142,8 @@ struct FFirearmData : public FTableRowBase
 	
 	UPROPERTY(Category = "Scope", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bUseScopeMaterial", ClampMin = "0.001", ClampMax = "90.0", UIMin = "5.0", UIMax = "90.0", ForceUnits = "Degrees"))
 	float ScopeFOV = 60.0f;
+
+	FFirearmData();
 };
 
 namespace FDefaultFirearmData
@@ -204,7 +209,7 @@ struct FMeleeBlockData
 };
 
 USTRUCT(BlueprintType)
-struct FMeleeData : public FTableRowBase
+struct INTELLIGENCEDELIVERY_API FMeleeData : public FTableRowBase
 {
 	GENERATED_BODY()
 
@@ -227,12 +232,15 @@ struct FMeleeData : public FTableRowBase
 	float SwingImpactImpulseScale = 1.0f;
 	
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<class UIDDamageType_Melee> SwingImpactDamageType = nullptr;
+	
+	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<FMeleePatternData> SwingPatternArray = TArray<FMeleePatternData>();
 	
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> SwingOwnerEffect = nullptr;
 	
-	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
 	bool bRemoveSwingOwnerEffectOnAbilityEnd = true;
 
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
@@ -243,6 +251,8 @@ struct FMeleeData : public FTableRowBase
 
 	UPROPERTY(Category = "Block", BlueprintReadOnly, EditDefaultsOnly)
 	FMeleeBlockData BlockData = FMeleeBlockData();
+
+	FMeleeData();
 };
 
 namespace FDefaultMeleeData
