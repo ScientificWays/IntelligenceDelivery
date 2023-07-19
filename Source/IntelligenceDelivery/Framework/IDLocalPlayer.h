@@ -52,6 +52,9 @@ public:
 	class UIDWidget_HUD* GetHUDWidget() const { return HUDWidget; }
 	
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	bool IsGameWidgetSetActive() const;
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void UpdateWidgetSet(const bool bGameSet);
 	
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
@@ -93,6 +96,9 @@ public:
 protected:
 	template<class T>
 	T* CreateWidgetObject(const TSubclassOf<T>& InClass);
+
+	UPROPERTY()
+	bool bGameWidgetSetActive;
 
 	UPROPERTY(Category = "UI", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDWidget_Menu> MenuWidgetClass;

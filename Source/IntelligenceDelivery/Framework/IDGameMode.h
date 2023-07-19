@@ -121,12 +121,15 @@ public:
 
 protected:
 	void RemovePlayerFromLobbyJoiningArray(AController* InController);
-
-	UPROPERTY()
-	TArray<FUniqueNetIdRepl> LobbyJoiningPlayerArray;
+	
+	UFUNCTION(Category = "Lobby", BlueprintImplementableEvent, meta = (DisplayName = "OnInitializeLobbyJoiningPlayerArray"))
+	void K2_OnInitializeLobbyJoiningPlayerArray();
 	
 	UFUNCTION(Category = "Lobby", BlueprintNativeEvent, meta = (DisplayName = "OnAllLobbyPlayersJoined"))
 	void K2_OnAllLobbyPlayersJoined();
+
+	UPROPERTY()
+	TArray<FUniqueNetIdRepl> LobbyJoiningPlayerArray;
 //~ End Lobby
 
 //~ Begin Login
@@ -143,7 +146,7 @@ public:
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnDiedShouldRespawnPlayer"))
 	bool K2_OnDiedShouldRespawnPlayer(class APlayerCharacter* InPlayerCharacter, AController* InController, float& OutDelay) const;
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "ShouldDestroyUnPossessedPawn"))
+	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "ShouldDestroyUnPossessedPawn"))
 	bool K2_ShouldDestroyUnPossessedPawn(class AIDPlayerController* InPlayerController, APawn* InPawn) const;
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable)
@@ -176,9 +179,6 @@ protected:
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetRespawnTypeForPlayer"))
 	ERespawnType K2_GetRespawnTypeForPlayer(AController* InController) const;
-	
-	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "TryGetNewTeamForRestartPlayer"))
-	bool K2_TryGetNewTeamForRestartPlayer(class AIDPlayerController* InPlayerController, FName& OutNewTeamName) const;
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InTeamName", DisplayName = "GetBestTeamSpawnForPlayer"))
 	AActor* K2_GetBestTeamSpawnForPlayer(AController* InController, const FName& InTeamName, const TArray<AMapPointSpawn*>& InTeamPointSpawnArray) const;
@@ -229,6 +229,9 @@ public:
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
 	void OnPlayerLeaveTeam(class AIDPlayerController* InPlayerController, const FTeamIdentity& InOldTeamIdentity);
+	
+	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "TryGetNewTeamForRestartPlayer"))
+	bool K2_TryGetNewTeamForRestartPlayer(class AIDPlayerController* InPlayerController, FName& OutNewTeamName) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "TrySelectUniqueSlotForPlayerJoiningNewTeam", AutoCreateRefTerm = "InNewTeamName"))
 	bool K2_TrySelectUniqueSlotForPlayerJoiningNewTeam(class AIDPlayerController* InPlayerController, const FName& InNewTeamName, const TArray<int32>& InFreeUniqueSlotArray, int32& OutNewUniqueSlotIndex) const;

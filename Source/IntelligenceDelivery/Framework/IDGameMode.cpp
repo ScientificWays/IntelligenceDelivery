@@ -164,6 +164,10 @@ void AIDGameMode::InitGame(const FString& InMapName, const FString& InOptions, F
 	LobbyJoiningPlayerArray = IDGameInstance->TravelJoiningPlayerArray;
 	IDGameInstance->TravelJoiningPlayerArray.Empty();
 
+	if (LobbyJoiningPlayerArray.Num() > 0)
+	{
+		K2_OnInitializeLobbyJoiningPlayerArray();
+	}
 	bPreGameSetupHandled = false;
 }
 
@@ -281,7 +285,7 @@ void AIDGameMode::RemovePlayerFromLobbyJoiningArray(AController* InController)
 
 void AIDGameMode::K2_OnAllLobbyPlayersJoined_Implementation()
 {
-	if (bPreGameSetupHandled)
+	if (!bDelayedGameStart && bPreGameSetupHandled)
 	{
 		TryStartGame();
 	}
@@ -438,7 +442,7 @@ APlayerCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlayer
 	AIDPlayerState* BotPlayerState = BotController->GetPlayerState<AIDPlayerState>();
 	check(BotPlayerState);
 
-	BotPlayerState->SetPlayerName(InOverrideBotName.IsEmpty() ? NewCharacter->GetCharacterBotName() : InOverrideBotName);
+	BotPlayerState->SetPlayerName(InOverrideBotName.IsEmpty() ? NewCharacter->GetPawnBotName() : InOverrideBotName);
 	BotPlayerState->SetTeamIdentity(InTeamIdentity);
 
 	UE_LOG(LogGameMode, Log, TEXT("AIDGameMode::SpawnNewPlayerCharacter() Spawned new player character %s for team %s (UniqueSlotIndex: %i)"), *NewCharacter->GetName(), *InTeamIdentity.TeamName.ToString(), InTeamIdentity.UniqueSlotIndex);
@@ -551,29 +555,31 @@ void AIDGameMode::RestartPlayer(AController* InController) // AGameModeBase
 	if (AIDPlayerController* PlayerController = Cast<AIDPlayerController>(InController))
 	{
 		const FTeamIdentity& TeamIdentity = PlayerController->GetTeamIdentity();
-		FTeamIdentity NewTeamIdentity = FDefaultTeamIdentity::None;
-		check(NewTeamIdentity.UniqueSlotIndex == INDEX_NONE);
-		
-		if (K2_TryGetNewTeamForRestartPlayer(PlayerController, NewTeamIdentity.TeamName))
 		{
-			if (TeamIdentity != NewTeamIdentity)
-			{
-				const bool bJoinedTeam = PlayerController->TryJoinTeam(NewTeamIdentity);
+			FTeamIdentity NewTeamIdentity = FDefaultTeamIdentity::None;
+			check(NewTeamIdentity.UniqueSlotIndex == INDEX_NONE);
 
-				if (!bJoinedTeam)
-				{
-					UE_LOG(LogGameMode, Error, TEXT("AIDGameMode::RestartPlayer() can't join team from K2_TryGetNewTeamForRestartPlayer() (%s, %i)"), *NewTeamIdentity.TeamName.ToString(), NewTeamIdentity.UniqueSlotIndex);
-				}
-				return;
-			}
-			else
+			if (K2_TryGetNewTeamForRestartPlayer(PlayerController, NewTeamIdentity.TeamName))
 			{
-				UE_LOG(LogGameMode, Error, TEXT("AIDGameMode::RestartPlayer() K2_TryGetNewTeamForRestartPlayer() gave the same team identity (%s, %i) for %s"), *NewTeamIdentity.TeamName.ToString(), NewTeamIdentity.UniqueSlotIndex, *PlayerController->GetName());
+				if (TeamIdentity != NewTeamIdentity)
+				{
+					const bool bJoinedTeam = PlayerController->TryJoinTeam(NewTeamIdentity);
+
+					if (!bJoinedTeam)
+					{
+						UE_LOG(LogGameMode, Error, TEXT("AIDGameMode::RestartPlayer() can't join team from K2_TryGetNewTeamForRestartPlayer() (%s, %i)"), *NewTeamIdentity.TeamName.ToString(), NewTeamIdentity.UniqueSlotIndex);
+					}
+					return;
+				}
+				else
+				{
+					UE_LOG(LogGameMode, Error, TEXT("AIDGameMode::RestartPlayer() K2_TryGetNewTeamForRestartPlayer() gave the same team identity (%s, %i) for %s"), *NewTeamIdentity.TeamName.ToString(), NewTeamIdentity.UniqueSlotIndex, *PlayerController->GetName());
+				}
 			}
 		}
 		if (TeamIdentity.UniqueSlotIndex != INDEX_NONE)
 		{
-			FUniqueSlot& UniqueSlot = IDGameState->GetTeamUniqueSlotEditable(TeamIdentity);
+			const FUniqueSlot& UniqueSlot = IDGameState->GetTeamUniqueSlot(TeamIdentity);
 			check(InController->PlayerState == UniqueSlot.PlayerState);
 
 			if (APlayerCharacter* PlayerCharacter = UniqueSlot.PlayerCharacter)

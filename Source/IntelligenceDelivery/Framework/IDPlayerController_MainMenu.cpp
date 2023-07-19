@@ -7,6 +7,29 @@
 #include "Framework/IDGameMode_MainMenu.h"
 #include "Framework/IDGameState_MainMenu.h"
 
+AIDPlayerController_MainMenu::AIDPlayerController_MainMenu()
+{
+
+}
+
+//~ Begin Replication
+void AIDPlayerController_MainMenu::NotifyGameStateReplicated()
+{
+	if (PlayerState) // Game state and player state are valid
+	{
+		UpdateWidgetSetAsMenuSet();
+	}
+}
+
+void AIDPlayerController_MainMenu::NotifyPlayerStateReplicated()
+{
+	if (GetWorld() && GetWorld()->GetGameState()) // Game state and player state are valid
+	{
+		UpdateWidgetSetAsMenuSet();
+	}
+}
+//~ End Replication
+
 //~ Begin Initialize
 void AIDPlayerController_MainMenu::PostInitializeComponents() // AActor
 {
@@ -64,6 +87,12 @@ void AIDPlayerController_MainMenu::ReceivedPlayer() // APlayerController
 		IDLocalPlayer->ApplyPlayerMappedKeys();
 	}
 }
+
+void AIDPlayerController_MainMenu::OnRep_PlayerState() // AController
+{
+	Super::OnRep_PlayerState();
+	NotifyPlayerStateReplicated();
+}
 //~ End Player
 
 //~ Begin Widgets
@@ -89,12 +118,12 @@ bool AIDPlayerController_MainMenu::TryJoinTeam(const FTeamIdentity& InNewTeamIde
 	const bool bCanJoin = IDGameState_MainMenu->IsTeamJoinable(InNewTeamIdentity);
 	if (bCanJoin)
 	{
-		ServerTryJoinTeam(InNewTeamIdentity);
+		Server_TryJoinTeam(InNewTeamIdentity);
 	}
 	return bCanJoin;
 }
 
-void AIDPlayerController_MainMenu::ServerTryJoinTeam_Implementation(const FTeamIdentity& InNewTeamIdentity)
+void AIDPlayerController_MainMenu::Server_TryJoinTeam_Implementation(const FTeamIdentity& InNewTeamIdentity)
 {
 	AIDGameState_MainMenu* IDGameState_MainMenu = GetWorld()->GetGameState<AIDGameState_MainMenu>();
 	check(IDGameState_MainMenu);

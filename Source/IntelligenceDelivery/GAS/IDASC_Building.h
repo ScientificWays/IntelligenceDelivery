@@ -26,6 +26,8 @@ protected:
 //~ End Replication
 
 //~ Begin Initialize
+public:
+	void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
 protected:
 	void InitializeComponent() override; // UActorComponent
 //~ End Initialize
@@ -36,8 +38,6 @@ public:
 //~ End Team
 	
 //~ Begin Info
-public:
-	virtual const FText& GetOwnerDisplayName() const override; // UIDASC_Base
 //~ End Info
 
 //~ Begin Attributes
@@ -46,11 +46,6 @@ protected:
 	virtual void OnMaxHealthChanged(const FOnAttributeChangeData& InData) override; // UIDASC_Base
 //~ End Attributes
 
-//~ Begin AbilitySystemComponent
-public:
-	void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
-//~ End AbilitySystemComponent
-	
 //~ Begin Animation
 public:
 	virtual void PlayFirearmShootMontages_Local() override; // UIDASC_Base

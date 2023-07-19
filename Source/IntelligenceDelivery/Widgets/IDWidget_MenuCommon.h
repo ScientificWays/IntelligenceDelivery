@@ -50,12 +50,15 @@ protected:
 	TObjectPtr<class AIDGameState_MainMenu> IDGameState_MainMenu;
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	TObjectPtr<class UIDLocalPlayer> IDLocalPlayer;
+	TObjectPtr<class UIDLocalPlayer> OwnerIDLocalPlayer;
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	TObjectPtr<class AIDPlayerController> IDPlayerController;
+	TObjectPtr<class AIDPlayerController> OwnerIDPlayerController;
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	TObjectPtr<class AIDPlayerController_MainMenu> IDPlayerController_MainMenu;
+	TObjectPtr<class AIDPlayerController_MainMenu> OwnerIDPlayerController_MainMenu;
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class AIDPlayerState> OwnerIDPlayerState;
 //~ End Cached
 };

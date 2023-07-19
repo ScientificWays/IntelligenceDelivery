@@ -113,3 +113,10 @@ void UIDWidgetSubsystem::NotifyLocalCanLeaveGhostModeChanged()
 	BROADCAST_CHECKED(OnLocalCanLeaveGhostModeChanged);
 }
 //~ End GhostMode
+
+//~ Begin Chat
+void UIDWidgetSubsystem::NotifySendChatMessage(AIDPlayerState* InSenderPlayerState, const FString& InMessageString, const bool bTeamOnly)
+{
+	BROADCAST_CHECKED(OnSendChatMessage, InSenderPlayerState, InMessageString, bTeamOnly);
+}
+//~ End Chat

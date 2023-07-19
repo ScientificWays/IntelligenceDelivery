@@ -11,6 +11,7 @@
 
 #include "Framework/Types_Delegates.h"
 
+#include "Interfaces/PawnInterface.h"
 #include "Interfaces/TeamInterface.h"
 #include "Interfaces/InteractInterface.h"
 
@@ -22,7 +23,7 @@
 *
 */
 UCLASS(Abstract, NotBlueprintable)
-class AIDCharacter_Base : public ACharacter, public IAbilitySystemInterface, public IGameplayCueInterface, public IInteractInterface, public ITeamInterface
+class AIDCharacter_Base : public ACharacter, public IPawnInterface, public ITeamInterface, public IInteractInterface, public IAbilitySystemInterface, public IGameplayCueInterface
 {
 	GENERATED_BODY()
 
@@ -131,22 +132,22 @@ public:
 	bool IsAlive() const;
 
 	const FName& GetCharacterType() const { return CharacterType; }
-	const FText& GetCharacterDisplayName() const { return CharacterDisplayName; }
-	UTexture2D* GetCharacterImage() const { return CharacterImage; }
-	UTexture2D* GetCharacterImageDead() const { return CharacterImageDead; }
-	const FString& GetCharacterBotName() const { return CharacterBotName; }
+	const FText& GetPawnDisplayName() const override { return CharacterDisplayName; } // IPawnInterface
+	UTexture2D* GetPawnImage() const { return CharacterImage; } // IPawnInterface
+	UTexture2D* GetPawnImageDead() const { return CharacterImageDead; } // IPawnInterface
+	const FString& GetPawnBotName() const { return CharacterBotName; } // IPawnInterface
 protected:
 	
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
 	FName CharacterType;
 	
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
 	FText CharacterDisplayName;
 	
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UTexture2D> CharacterImage;
 	
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UTexture2D> CharacterImageDead;
 	
 	UPROPERTY(Category = "Info", EditAnywhere, BlueprintReadOnly)
@@ -210,6 +211,12 @@ protected:
 //~ End Health
 	
 //~ Begin Death
+public:
+	virtual bool ShouldShowPawnDiedMessage() const override { return bShowCharacterDiedMessage; } // IPawnInterface
+
+	UPROPERTY(Category = "Death", BlueprintReadWrite, EditAnywhere, meta = (KeyWords = "bShowPawnDiedMessage"))
+	bool bShowCharacterDiedMessage;
+
 protected:
 	virtual void HandleDeath();
 //~ End Death

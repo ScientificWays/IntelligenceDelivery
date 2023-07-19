@@ -7,6 +7,7 @@
 #include "Framework/Types_Delegates.h"
 #include "Framework/Types_Framework.h"
 
+#include "Interfaces/PawnInterface.h"
 #include "Interfaces/TeamInterface.h"
 
 #include "IDBuilding.generated.h"
@@ -15,7 +16,7 @@
  *
  */
 UCLASS(Abstract)
-class INTELLIGENCEDELIVERY_API AIDBuilding : public APawn, public ITeamInterface, public IAbilitySystemInterface
+class INTELLIGENCEDELIVERY_API AIDBuilding : public APawn, public IPawnInterface, public ITeamInterface, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 	
@@ -67,11 +68,23 @@ protected:
 
 //~ Begin Info
 public:
-	const FText& GetBuildingDisplayName() const { return BuildingDisplayName; }
+	const FText& GetPawnDisplayName() const override { return BuildingDisplayName; } // IPawnInterface
+	UTexture2D* GetPawnImage() const { return BuildingImage; } // IPawnInterface
+	UTexture2D* GetPawnImageDead() const { return BuildingImageDead; } // IPawnInterface
+	const FString& GetPawnBotName() const { return BuildingBotName; } // IPawnInterface
 protected:
 
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
 	FText BuildingDisplayName;
+	
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
+	TObjectPtr<UTexture2D> BuildingImage;
+	
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
+	TObjectPtr<UTexture2D> BuildingImageDead;
+	
+	UPROPERTY(Category = "Info", EditAnywhere, BlueprintReadOnly)
+	FString BuildingBotName;
 //~ End Info
 
 //~ Begin AbilitySystem
@@ -96,6 +109,12 @@ protected:
 //~ End Health
 
 //~ Begin Death
+public:
+	virtual bool ShouldShowPawnDiedMessage() const override { return bShowBuildingDestroyedMessage; } // IPawnInterface
+
+	UPROPERTY(Category = "Death", BlueprintReadWrite, EditAnywhere, meta = (KeyWords = "bShowPawnDiedMessage, bShowBuildingDiedMessage"))
+	bool bShowBuildingDestroyedMessage;
+
 protected:
 	virtual void HandleDeath();
 //~ End Death

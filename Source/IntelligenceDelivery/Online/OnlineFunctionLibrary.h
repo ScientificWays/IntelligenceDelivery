@@ -45,6 +45,9 @@ public:
 
 	UFUNCTION(Category = "NetMode", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
 	static bool IsListenServer(const UObject* InWorldContextObject);
+
+	UFUNCTION(Category = "NetMode", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	static bool IsMultiplayer(const UObject* InWorldContextObject);
 //~ End NetMode
 
 //~ Begin SteamID

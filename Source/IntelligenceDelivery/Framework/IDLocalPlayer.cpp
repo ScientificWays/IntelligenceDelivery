@@ -54,10 +54,17 @@ bool UIDLocalPlayer::SpawnPlayActor(const FString& InURL, FString& OutError, UWo
 //~ End Initialize
 
 //~ Begin Widgets
+bool UIDLocalPlayer::IsGameWidgetSetActive() const
+{
+	return bGameWidgetSetActive;
+}
+
 void UIDLocalPlayer::UpdateWidgetSet(const bool bGameSet)
 {
+	bGameWidgetSetActive = bGameSet;
+
 	CreateMenuWidget();
-	
+
 	if (bGameSet)
 	{
 		RemoveLobbyWidget();
@@ -129,8 +136,7 @@ void UIDLocalPlayer::CreateGameWidget()
 		GameWidget = CreateWidgetObject<UIDWidget_Game>(GameWidgetClass);
 		check(GameWidget);
 
-		GameWidget->SetExtraWidget(EExtraWidgetType::None);
-
+		GameWidget->K2_SetExtraWidget(EExtraWidgetType::None);
 		GameWidget->AddToPlayerScreen(ZOrder_Game);
 	}
 }

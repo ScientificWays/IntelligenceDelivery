@@ -66,6 +66,8 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 
 	OnDropItemScriptDelegate.BindUFunction(this, TEXT("K2_OnDropItem"));
 	CharacterASC->OnDropItemDelegate.Add(OnDropItemScriptDelegate);
+
+	bShowCharacterDiedMessage = true;
 }
 
 //~ Begin Editor

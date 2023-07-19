@@ -34,6 +34,7 @@ public:
 	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
 	virtual void DestroyActiveState() override; // UAbilitySystemComponent
 protected:
+	virtual void InitializeComponent() override; // UActorComponent
 	virtual void OnRegister() override; // UActorComponent
 	virtual void BeginPlay() override; // UActorComponent
 //~ End Initialize
@@ -45,7 +46,6 @@ public:
 
 //~ Begin Info
 public:
-	virtual const FText& GetOwnerDisplayName() const override; // UIDASC_Base
 	
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	const TArray<FName>& GetRelevantItemArray() const { return RelevantItemArray; }
@@ -93,7 +93,7 @@ protected:
 
 //~ Begin Damage
 protected:
-	virtual void PostReceiveDamage(const bool bBlocked, float InDamage, const TSubclassOf<UDamageType>& InDamageTypeClass, AController* InInstigator, AActor* InSource) override; // UIDASC_Base
+	virtual void PostReceiveDamage(const bool bBlocked, float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource) override; // UIDASC_Base
 //~ End Damage
 
 //~ Begin ViewTarget

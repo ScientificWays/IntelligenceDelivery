@@ -69,7 +69,7 @@ void AIDGameState_MainMenu::BeginPlay() // AActor
 	{
 		if (SamplePlayerController->IsLocalController())
 		{
-			SamplePlayerController->UpdateWidgetSetAsMenuSet();
+			SamplePlayerController->NotifyGameStateReplicated();
 		}
 	}
 }
@@ -115,17 +115,7 @@ const TArray<FLobbyTeamData>& AIDGameState_MainMenu::GetLobbyTeamDataArray() con
 
 const FLobbyTeamData& AIDGameState_MainMenu::GetLobbyTeamData(const FName& InTeamName) const
 {
-	//check(IsInLobby());
-
-	for (const FLobbyTeamData& SampleTeamData : GameSettings.GameModeDataAsset->TeamDataArray)
-	{
-		if (SampleTeamData.TeamName == InTeamName)
-		{
-			return SampleTeamData;
-		}
-	}
-	checkNoEntry();
-	return FDefaultLobbyTeamData::None;
+	return GameSettings.GameModeDataAsset ? GameSettings.GameModeDataAsset->GetLobbyTeamData(InTeamName) : FDefaultLobbyTeamData::None;
 }
 
 const FLobbyTeamSlotData& AIDGameState_MainMenu::GetLobbyTeamSlotData(const FName& InTeamName) const

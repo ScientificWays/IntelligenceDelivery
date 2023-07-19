@@ -4,13 +4,15 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Gameplay/IDDamageType_Base.h"
+
 #include "IDDamageType_Melee.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class UIDDamageType_Melee : public UDamageType
+class UIDDamageType_Melee : public UIDDamageType_Base
 {
 	GENERATED_BODY()
 

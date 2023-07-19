@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-//#include "Gameplay/Types_Gameplay.h"
+#include "Framework/Types_Lobby.h"
 
 #include "Interfaces/InteractInterface.h"
 
@@ -17,6 +17,75 @@ UCLASS()
 class INTELLIGENCEDELIVERY_API UGameplayFunctionLibrary : public UBlueprintFunctionLibrary
 {
 	GENERATED_BODY()
+
+//~ Begin Info
+public:
+
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure)
+	static const FText& TryGetPawnDisplayName(APawn* InPawn);
+
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure)
+	static const FText& TryGetPawnDisplayNameFromClass(TSubclassOf<APawn> InPawnClass);
+	
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure)
+	static const FString& TryGetPawnBotName(APawn* InPawn);
+
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure)
+	static const FString& TryGetPawnBotNameFromClass(TSubclassOf<APawn> InPawnClass);
+
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure)
+	static const FTeamIdentity& TryGetActorTeamIdentity(AActor* InActor);
+
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure)
+	static const FTeamIdentity& TryGetActorTeamIdentityFromClass(TSubclassOf<AActor> InActorClass);
+
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InTeamName"))
+	static const FLobbyTeamData& TryGetLobbyTeamDataForTeam(const UObject* InWorldContextObject, const FName& InTeamName);
+	
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	static void BuildSourceToTargetEvent_PawnDied(
+		const UObject* InWorldContextObject,
+		TSubclassOf<APawn> InDiedPawnClass,
+		TSubclassOf<UDamageType> InLastHitByDamageType,
+		class AIDPlayerState* InDiedPlayerState,
+		APawn* InInstigatorPawn,
+		FText& OutSourceText,
+		FText& OutEventText,
+		TSoftObjectPtr<UTexture2D>& OutEventImage,
+		FText& OutTargetText,
+		FLinearColor& OutSourceColor,
+		FLinearColor& OutEventColor,
+		FLinearColor& OutTargetColor
+	);
+
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	static void BuildSourceToTargetEvent_Incapped(
+		const UObject* InWorldContextObject,
+		class APlayerCharacter* InPlayerCharacter,
+		TSubclassOf<UDamageType> InLastHitByDamageType,
+		APawn* InInstigatorPawn,
+		FText& OutSourceText,
+		FText& OutEventText,
+		TSoftObjectPtr<UTexture2D>& OutEventImage,
+		FText& OutTargetText,
+		FLinearColor& OutSourceColor,
+		FLinearColor& OutEventColor,
+		FLinearColor& OutTargetColor
+	);
+	
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	static void BuildSourceToTargetEvent_Revived(
+		const UObject* InWorldContextObject,
+		class APlayerCharacter* InRevivedPlayerCharacter,
+		class APlayerCharacter* InInstigatorPlayerCharacter,
+		FText& OutSourceText, FText& OutEventText,
+		TSoftObjectPtr<UTexture2D>& OutEventImage,
+		FText& OutTargetText,
+		FLinearColor& OutSourceColor,
+		FLinearColor& OutEventColor,
+		FLinearColor& OutTargetColor
+	);
+//~ End Info
 
 //~ Begin Trace
 public:
@@ -73,10 +142,10 @@ public:
 	static int32 GetCharacterItemCount(const FName& InItemName, TArray<class AIDCharacter_Base*> InCharacterArray);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InItemName, InFilterCharacterClass", DeterminesOutputType = "InFilterCharacterClass", DynamicOutputParam = "OutCharacterArray"))
-	static void GetCharactersWithItem(const UObject* InWorldContextObject, const FName& InItemName, const TSubclassOf<class AIDCharacter_Base>& InFilterCharacterClass, TArray<class AIDCharacter_Base*>& OutCharacterArray);
+	static void GetCharactersWithItem(const UObject* InWorldContextObject, const FName& InItemName, TSubclassOf<class AIDCharacter_Base> InFilterCharacterClass, TArray<class AIDCharacter_Base*>& OutCharacterArray);
 
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InItemName, InFilterItemClass", DeterminesOutputType = "InFilterItemClass", DynamicOutputParam = "OutItemArray"))
-	static void GetItemActorArray(const UObject* InWorldContextObject, const FName& InItemName, const TSubclassOf<class AIDItem>& InFilterItemClass, TArray<class AIDItem*>& OutItemArray);
+	static void GetItemActorArray(const UObject* InWorldContextObject, const FName& InItemName, TSubclassOf<class AIDItem> InFilterItemClass, TArray<class AIDItem*>& OutItemArray);
 //~ End Items
 	
 //~ Begin Effects
@@ -125,7 +194,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Damage", BlueprintCallable)
-	static float ApplyPointDamage(AActor* InSourceActor, AActor* InTargetActor, float InDamage, const FVector& InHitFromDirection, const FHitResult& InHitResult, AController* InInstigator, const TSubclassOf<UDamageType>& InDamageTypeClass);
+	static float ApplyPointDamage(AActor* InSourceActor, AActor* InTargetActor, float InDamage, const FVector& InHitFromDirection, const FHitResult& InHitResult, AController* InInstigator, TSubclassOf<UDamageType> InDamageTypeClass);
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
 	static void HandleFirearmBulletHit(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const struct FFirearmData& InFirearmData);

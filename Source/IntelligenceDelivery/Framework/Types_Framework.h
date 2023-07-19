@@ -12,6 +12,11 @@ namespace FDefaultPhases
 	const FName Prepare = FName("Prepare");
 }
 
+namespace FDefaultStrings
+{
+	const FString Empty = FString();
+}
+
 UENUM(BlueprintType)
 enum class EAspectRatioType : uint8
 {
