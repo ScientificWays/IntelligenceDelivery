@@ -118,8 +118,6 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& InObjectInitializer
 	IncapMaxNum = 0;
 	ReviveTime = 5.0f;
 	IncappedEyeHeight = -40.0f;
-	bShowIncappedMessage = true;
-	bShowRevivedMessage = true;
 
 	/*SwaySpeed = 15.0f;
 	SwayRollSpeedMul = 0.2f;
@@ -282,6 +280,16 @@ void APlayerCharacter::ThirdPersonView(const bool bEnable)
 void APlayerCharacter::DebugTeleport(FName InTeleportLabel, FName InOptions)
 {
 	Server_DebugTeleport(InTeleportLabel, InOptions);
+}
+
+bool APlayerCharacter::ProcessConsoleExec(const TCHAR* InCmd, FOutputDevice& InAr, UObject* InExecutor) // UObject
+{
+	bool bHandled = Super::ProcessConsoleExec(InCmd, InAr, InExecutor);
+	if (!bHandled)
+	{
+		bHandled &= IDCrowdManager->ProcessConsoleExec(InCmd, InAr, InExecutor);
+	}
+	return bHandled;
 }
 
 void APlayerCharacter::Server_Give_Implementation(FName InItemName)
@@ -457,7 +465,7 @@ bool APlayerCharacter::TryFinishReceiveInteract(const bool bWasCancelled)
 			{
 				if (TryRevive() && HasAuthority())
 				{
-					IDGameState->OnPlayerCharacterRevived(this, RevivingPlayerCharacter);
+					IDGameState->HandlePlayerCharacterRevived(this, RevivingPlayerCharacter);
 				}
 			}
 			OnReviveEnd();
@@ -505,15 +513,15 @@ void APlayerCharacter::PossessedBy(AController* InController) // APawn
 {
 	Super::PossessedBy(InController);
 
-	if (CrowdManager)
+	if (IDCrowdManager)
 	{
 		if (BotController)
 		{
-			CrowdManager->UnregisterAgent(this);
+			IDCrowdManager->UnregisterAgent(this);
 		}
 		else
 		{
-			CrowdManager->RegisterAgent(this);
+			IDCrowdManager->RegisterAgent(this);
 		}
 	}
 }
@@ -1344,7 +1352,7 @@ void APlayerCharacter::HandleIncappedChanged()
 
 		if (HasAuthority())
 		{
-			IDGameState->OnPlayerCharacterIncapped(this);
+			IDGameState->HandlePlayerCharacterIncapped(this);
 		}
 	}
 	else

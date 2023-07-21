@@ -185,6 +185,9 @@ protected:
 
 	UFUNCTION()
 	void OnReturnItem();
+
+	UFUNCTION()
+	void HandleRemoveItem(AActor* InItemActor);
 	
 	UPROPERTY(Category = "Properties | Toggle", EditAnywhere, BlueprintReadOnly)
 	uint32 bLockReturnOnClose:1;

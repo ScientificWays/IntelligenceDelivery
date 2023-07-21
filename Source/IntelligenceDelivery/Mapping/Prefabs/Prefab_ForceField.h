@@ -23,9 +23,9 @@ public:
 	
 //~ Begin Initialize
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
-	void OnConstruction(const FTransform& InTransform) override; // AActor
-	void BeginPlay() override; // AActor
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
+	virtual void BeginPlay() override; // AActor
 //~ End Initialize
 	
 //~ Begin Settings

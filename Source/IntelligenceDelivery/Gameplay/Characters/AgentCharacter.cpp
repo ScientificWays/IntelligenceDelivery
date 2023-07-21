@@ -150,7 +150,7 @@ bool AAgentCharacter::TryTakeIntelligenceFromAgent(AAgentCharacter* InAgentChara
 {
 	if (CanTakeIntelligenceFromAgent(InAgentCharacter) && CharacterASC->TryGiveItem(FInventoryItem(FDefaultItemNames::Intelligence)))
 	{
-		InAgentCharacter->GetCharacterASC()->RemoveItem(FDefaultItemNames::Intelligence);
+		InAgentCharacter->GetCharacterASC()->RemoveItems(FDefaultItemNames::Intelligence, 1);
 		return true;
 	}
 	return false;

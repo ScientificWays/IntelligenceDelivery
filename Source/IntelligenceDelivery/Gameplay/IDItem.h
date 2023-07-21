@@ -74,10 +74,7 @@ protected:
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	void UpdateItem();
 	
-	UFUNCTION(Category = "Item", BlueprintCallable)
-	void UpdateItemHintWidget();
-
-	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
+	UPROPERTY(Category = "Item", BlueprintReadOnly, ReplicatedUsing = "OnRep_Item", meta = (ExposeOnSpawn = "true"))
 	FInventoryItem Item;
 
 	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
@@ -91,6 +88,9 @@ protected:
 	
 	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
 	float InstigatorDropImpulseMul;
+
+	UFUNCTION()
+	virtual void OnRep_Item();
 //~ End Item
 
 //~ Begin Mesh
@@ -99,19 +99,10 @@ public:
 	UFUNCTION(Category = "Mesh", BlueprintCallable)
 	UStaticMeshComponent* GetItemMeshComponent() const { return ItemMeshComponent; }
 
-	UFUNCTION(Category = "Mesh", BlueprintCallable)
-	void SetStaticMesh(UStaticMesh* InStaticMesh);
-
 protected:
 
 	UPROPERTY(Category = "Mesh", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> ItemMeshComponent;
-
-	UPROPERTY(Category = "Mesh", BlueprintReadOnly, ReplicatedUsing = OnRep_StaticMesh)
-	TObjectPtr<UStaticMesh> StaticMesh;
-
-	UFUNCTION()
-	virtual void OnRep_StaticMesh();
 //~ End Mesh
 
 //~ Begin Hint
@@ -121,6 +112,9 @@ public:
 	void SetHintWidgetClass(const TSubclassOf<class UIDWidget_ItemHint>& InHintWidgetClass);
 
 protected:
+	
+	UFUNCTION(Category = "Hint", BlueprintCallable)
+	void TryUpdateItemHintWidget();
 
 	UPROPERTY(Category = "Hint", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UWidgetComponent> HintWidgetComponent;
@@ -138,4 +132,19 @@ public:
 protected:
 	const FOutlineData* OutlineData;
 //~ End Outline
+
+//~ Begin Acceptor
+public:
+
+	UFUNCTION(Category = "Acceptor", BlueprintCallable)
+	class AItemAcceptor* GetHoldingAcceptor() const { return HoldingAcceptor; }
+
+	UFUNCTION(Category = "Acceptor", BlueprintCallable)
+	void SetHoldingAcceptor(class AItemAcceptor* InAcceptor) { HoldingAcceptor = InAcceptor; }
+
+protected:
+
+	UPROPERTY()
+	TObjectPtr<class AItemAcceptor> HoldingAcceptor;
+//~ End Acceptor
 };

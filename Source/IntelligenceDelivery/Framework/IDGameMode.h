@@ -33,11 +33,6 @@ public:
 //~ End Editor
 
 //~ Begin Initialize
-public:
-	
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, Category = "Initialize", meta = (DisplayName = "Receive Map Setting"))
-	void K2_ReceiveMapSetting(const FName& InKey, const FString& InValue);
-
 protected:
 	virtual void PostSeamlessTravel() override; // AGameModeBase
 	virtual void StartToLeaveMap() override; // AGameModeBase
@@ -55,10 +50,10 @@ protected:
 	UFUNCTION(Category = "Initialize", BlueprintNativeEvent, meta = (DisplayName = "On Game Started"))
 	bool K2_CanStartGame() const;
 	
-	UFUNCTION(Category = "Initialize", BlueprintCallable)
+	UFUNCTION(Exec, Category = "Initialize", BlueprintCallable)
 	bool TryStartGame();
 	
-	UFUNCTION(Category = "Initialize", BlueprintCallable)
+	UFUNCTION(Exec, Category = "Initialize", BlueprintCallable)
 	bool TryEndGame();
 	
 	UFUNCTION(Category = "Initialize", BlueprintCallable)
@@ -79,6 +74,13 @@ protected:
 	UPROPERTY(Category = "Initialize", BlueprintReadOnly)
 	bool bPreGameSetupHandled;
 //~ End Initialize
+	
+//~ Begin General
+public:
+
+	UFUNCTION(Category = "General", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "HandleCustomRequest (GameMode)", AutoCreateRefTerm = "InRequestType"))
+	int32 K2_HandleCustomRequest(const FName& InRequestType, UObject* InOptionalObject = nullptr);
+//~ End General
 
 //~ Begin Procedural
 public:
@@ -108,6 +110,13 @@ protected:
 //~ End Procedural
 	
 //~ Begin Phases
+public:
+
+	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseStarted"))
+	void K2_OnPhaseStarted(const FName& InPhase);
+
+	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseEnded"))
+	void K2_OnPhaseEnded(const FName& InPhase);
 //~ End Phases
 
 //~ Begin Lobby
@@ -200,7 +209,7 @@ public:
 	UFUNCTION(Category = "Respawn", BlueprintCallable)
 	void DelayedPlayerCharacterRespawn(AController* InController, float InRespawnDelay);
 	
-	UFUNCTION(Exec, Category = "Respawn | Debug", BlueprintCallable)
+	UFUNCTION(Category = "Respawn | Debug", Exec, BlueprintCallable)
 	void DisableBlueprintCharacterSpawn(bool bPlayerCharacters, bool bNonPlayerCharacters);
 	
 protected:
@@ -414,7 +423,7 @@ public:
 	UFUNCTION(Category = "AI", BlueprintCallable)
 	const bool IsAIDisabled() const { return bAIDisabled; }
 
-	UFUNCTION(Exec, Category = "AI | Debug", BlueprintCallable)
+	UFUNCTION(Category = "AI | Debug", Exec, BlueprintCallable)
 	void SetAIDisabled(bool bDisabled);
 
 	UFUNCTION(Category = "AI", BlueprintCallable)
@@ -440,7 +449,7 @@ public:
 public:
 
 	UFUNCTION(Category = "PopUp", BlueprintCallable, meta = (AutoCreateRefTerm = "InPopUpType"))
-	void ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& InPopUpType, TArray<FName> InShowToTeamArray, const float InMaxTime);
+	void ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& InPopUpType, TArray<FName> InShowToTeamArray, const float InMaxShowTime = 40.0f);
 
 	UFUNCTION(Category = "PopUp", BlueprintCallable)
 	void TryClosePopUp(const bool bForceClose);
@@ -457,18 +466,18 @@ protected:
 //~ Begin Mapping
 public:
 	
-	UFUNCTION(Category = "Mapping", BlueprintImplementableEvent, meta = (DisplayName = "GetRandomCaseSeed"))
+	UFUNCTION(Category = "Mapping", BlueprintImplementableEvent, meta = (DisplayName = "Receive Map Setting"))
+	void K2_ReceiveMapSetting(const FName& InKey, const FString& InValue);
+
+	UFUNCTION(Category = "Mapping", BlueprintImplementableEvent, meta = (DisplayName = "Get Random Case Seed"))
 	int32 K2_GetRandomCaseSeed(class AMapRandomCase* InMapRandomCase);
-	
-	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnMapOutroFinished"))
-	void K2_OnMapOutroFinished();
 //~ End Mapping
 
 //~ Begin Reset
 public:
 
 	UFUNCTION(Category = "Reset", BlueprintCallable)
-	void ResetLevelAdvanced(const bool bResetControllers = true, const bool bResetPawns = true, const bool bResetGameMode = true, const bool bResetOtherActors = true, const bool bCallLevelScriptActorLevelReset = true);
+	void ResetLevelAdvanced(const bool bResetControllers = true, const bool bResetPlayerStates = true, const bool bResetPawns = true, const bool bResetGameMode = true, const bool bResetOtherActors = true, const bool bCallLevelScriptActorLevelReset = true);
 //~ End Reset
 
 //~ Begin Miscellaneous
@@ -476,14 +485,16 @@ public:
 
 protected:
 
-	UPROPERTY(Category = "Miscellaneous", BlueprintReadOnly, EditDefaultsOnly)
-	FIntelligenceData IntelligenceData;
+	//UPROPERTY(Category = "Miscellaneous", BlueprintReadOnly, EditDefaultsOnly)
+	//FIntelligenceData IntelligenceData;
 
 	UPROPERTY(Category = "Miscellaneous", EditDefaultsOnly)
 	FProceduralData ProceduralData;
 //~ Begin Miscellaneous
 
 //~ Begin Cached
+public:
+	class AIDLevelScriptActor* GetIDLevelScriptActor() const { return IDLevelScriptActor; }
 protected:
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly, Transient)

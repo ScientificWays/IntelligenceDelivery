@@ -14,8 +14,6 @@
 AIDPlayerState::AIDPlayerState()
 {
 	TeamIdentity = FDefaultTeamIdentity::None;
-
-	ChatMessageLengthLimit = 100;
 }
 
 //~ Begin Replication
@@ -33,18 +31,13 @@ void AIDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 void AIDPlayerState::ClientInitialize(AController* InController) // APlayerState
 {
 	Super::ClientInitialize(InController);
-
 	OnSetTeamIdentity();
 }
 
 void AIDPlayerState::PostInitializeComponents() // AActor
 {
 	Super::PostInitializeComponents();
-
-	FScriptDelegate OnPawnSetDelegate;
-	OnPawnSetDelegate.BindUFunction(this, TEXT("OnPawnSetCallback"));
-
-	OnPawnSet.Add(OnPawnSetDelegate);
+	OnPawnSet.AddDynamic(this, &AIDPlayerState::OnPawnSetCallback);
 }
 
 void AIDPlayerState::BeginPlay() // AActor
@@ -222,16 +215,12 @@ FStatInfo& AIDPlayerState::GetStatInfoRef(const FName& InStatType)
 void AIDPlayerState::OverridePlayerStats(const TArray<FStatInfo>& InPlayerStats)
 {
 	PlayerStats = InPlayerStats;
-
-	//OnRep_PlayerStats();
-
 	ForceNetUpdate();
 }
 
 void AIDPlayerState::AddStatValue(const FName& InStatType, const float InValue)
 {
 	FStatInfo& StatInfo = GetStatInfoRef(InStatType);
-
 	StatInfo.StatValue += InValue;
 }
 //~ End Stats
@@ -239,35 +228,29 @@ void AIDPlayerState::AddStatValue(const FName& InStatType, const float InValue)
 //~ Begin Chat
 bool AIDPlayerState::TrySendChatMessage(const FString& InMessageString, const bool bTeamOnly)
 {
-	FString ModifiedMessageString = K2_ModifyChatMessage(InMessageString, bTeamOnly);
+	AIDGameState_Base* IDGameState_Base = GetWorld()->GetGameState<AIDGameState_Base>();
+	check(IDGameState_Base);
+
+	FString ModifiedMessageString = IDGameState_Base->K2_ModifyChatMessage(this, InMessageString, bTeamOnly);
 
 	// TODO: Send frequency limit
 	if (ModifiedMessageString.Len() <= 0)
 	{
 		return false;
 	}
-	Server_TrySendChatMessage(ModifiedMessageString, bTeamOnly);
+	if (HasAuthority())
+	{
+		IDGameState_Base->NetMulticast_OnSendChatMessage(this, ModifiedMessageString, bTeamOnly);
+	}
+	else
+	{
+		Server_TrySendChatMessage(ModifiedMessageString, bTeamOnly);
+	}
 	return true;
 }
 
 void AIDPlayerState::Server_TrySendChatMessage_Implementation(const FString& InMessageString, const bool bTeamOnly)
 {
-	NetMulticast_OnSendChatMessage(K2_ModifyChatMessage(InMessageString, bTeamOnly), bTeamOnly);
-}
-	
-FString AIDPlayerState::K2_ModifyChatMessage_Implementation(const FString& InMessageString, const bool bTeamOnly) const
-{
-	FString OutString = InMessageString.TrimStartAndEnd();
-
-	if (OutString.Len() > ChatMessageLengthLimit)
-	{
-		OutString.LeftInline(ChatMessageLengthLimit);
-	}
-	return OutString;
-}
-	
-void AIDPlayerState::NetMulticast_OnSendChatMessage_Implementation(const FString& InMessageString, const bool bTeamOnly)
-{
-	UIDWidgetSubsystem::NotifySendChatMessage(this, InMessageString, bTeamOnly);
+	TrySendChatMessage(InMessageString, bTeamOnly);
 }
 //~ End Chat

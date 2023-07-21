@@ -65,7 +65,7 @@ protected:
 //~ Begin Rotation
 public:
 	UFUNCTION(Category = "Rotation", BlueprintCallable)
-	bool IsUsingDelayedhRotation() const { return bDelayedRotation; }
+	bool IsUsingDelayedRotation() const { return bDelayedRotation; }
 
 	void SetUsingDelayedRotation(const bool bNewValue);
 

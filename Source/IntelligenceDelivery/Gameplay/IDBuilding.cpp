@@ -51,8 +51,6 @@ AIDBuilding::AIDBuilding()
 	DefaultTeamIdentity = FTeamIdentity(FDefaultTeams::Neutrals);
 
 	BuildingDisplayName = FText::GetEmpty();
-
-	bShowBuildingDestroyedMessage = true;
 }
 
 //~ Begin Editor
@@ -182,7 +180,7 @@ void AIDBuilding::HandleDeath()
 
 	if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
 	{
-		IDGameState->OnPawnDied(this);
+		IDGameState->HandlePawnDied(this);
 	}
 	BuildingASC->OnDiedDelegate.Broadcast();
 

@@ -184,22 +184,19 @@ public:
 	void Server_TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex);
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintAuthorityOnly)
-	void TryDropItemBySlotType(ESlotType InSlotType, float InInstigatorDropImpulseMul = 1.0f);
+	bool TryDropItemBySlotType(ESlotType InSlotType, float InInstigatorDropImpulseMul = 1.0f);
 	
 	UFUNCTION(Server, UnReliable)
 	void Server_TryDropItemBySlotType(ESlotType InSlotType, float InInstigatorDropImpulseMul);
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintAuthorityOnly)
-	void TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul = 1.0f);
+	bool TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul = 1.0f);
 	
 	UFUNCTION(Server, UnReliable)
 	void Server_TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul);
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
-	void RemoveItem(const FName& InItemName, int32 InCount = 1);
-
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	void RemoveAllItems(const bool bDrop);
+	int32 RemoveItems(const FName& InItemName, int32 InCount = -1, const bool bDrop = false);
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	void TryUpdateInventoryWidget(int32 InTargetSlotIndex = -1);

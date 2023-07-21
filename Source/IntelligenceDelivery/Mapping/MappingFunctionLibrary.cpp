@@ -7,9 +7,9 @@
 #include "Mapping/DebugPointTeleport.h"
 
 //~ Begin Filter
-void UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWorldContextObject, TArray<AMappingActor_Base*>& OutMappingActorArray, TSubclassOf<AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly)
+void UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWCO, TArray<AMappingActor_Base*>& OutMappingActorArray, TSubclassOf<AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly)
 {
-	for (TActorIterator<AMappingActor_Base> SampleMappingActor(InWorldContextObject->GetWorld(), InMappingActorClass); SampleMappingActor; ++SampleMappingActor)
+	for (TActorIterator<AMappingActor_Base> SampleMappingActor(InWCO->GetWorld(), InMappingActorClass); SampleMappingActor; ++SampleMappingActor)
 	{
 		if (bEnabledOnly && !SampleMappingActor->IsEnabled())
 		{
@@ -19,25 +19,7 @@ void UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWorldCont
 	}
 }
 
-/*TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByTagSet(const UObject* InWorldContextObject, const TArray<AMappingActor_Base*>& InMappingActorArray, const TSet<FName>& InTagSet, const bool bReturnAllInsteadOfNothing)
-{
-	TArray<AMappingActor_Base*> OutMappingActorArray;
-
-	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
-	{
-		if (SampleMappingActor->GetMapTagSet().Includes(InTagSet))
-		{
-			OutMappingActorArray.Add(SampleMappingActor);
-		}
-	}
-	if (bReturnAllInsteadOfNothing && OutMappingActorArray.Num() <= 0)
-	{
-		return InMappingActorArray;
-	}
-	return OutMappingActorArray;
-}*/
-
-TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByTag(const UObject* InWorldContextObject, const TArray<AMappingActor_Base*>& InMappingActorArray, const FName& InTag, const bool bReturnAllInsteadOfNothing)
+TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByTag(const UObject* InWCO, const TArray<AMappingActor_Base*>& InMappingActorArray, const FName& InTag, const bool bReturnAllInsteadOfNothing)
 {
 	TArray<AMappingActor_Base*> OutMappingActorArray;
 
@@ -55,7 +37,7 @@ TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByTag(co
 	return OutMappingActorArray;
 }
 
-TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByDistance(const UObject* InWorldContextObject, const TArray<AMappingActor_Base*>& InMappingActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bReturnAllInsteadOfNothing)
+TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByDistance(const UObject* InWCO, const TArray<AMappingActor_Base*>& InMappingActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bReturnAllInsteadOfNothing)
 {
 	TArray<AMappingActor_Base*> OutMappingActorArray;
 
@@ -78,7 +60,7 @@ TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByDistan
 	return OutMappingActorArray;
 }
 
-TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByVisibility(const UObject* InWorldContextObject, const TArray<AMappingActor_Base*>& InMappingActorArray, const TArray<APawn*> InVisibilityFilterPawnArray, const bool bReturnAllInsteadOfNothing)
+TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByVisibility(const UObject* InWCO, const TArray<AMappingActor_Base*>& InMappingActorArray, const TArray<APawn*> InVisibilityFilterPawnArray, const bool bReturnAllInsteadOfNothing)
 {
 	TArray<AMappingActor_Base*> OutMappingActorArray;
 
@@ -112,11 +94,11 @@ TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByVisibi
 //~ End Filter
 
 //~ Begin Teleport
-void UMappingFunctionLibrary::TeleportPawnsToDebugPointTeleportByLabel(const UObject* InWorldContextObject, const FName& InLabel, const TArray<APawn*>& InPawnArray)
+void UMappingFunctionLibrary::TeleportPawnsToDebugPointTeleportByLabel(const UObject* InWCO, const FName& InLabel, const TArray<APawn*>& InPawnArray)
 {
 	ADebugPointTeleport* TargetTeleport = nullptr;
 
-	for (TActorIterator<ADebugPointTeleport> SampleTeleport(InWorldContextObject->GetWorld()); SampleTeleport; ++SampleTeleport)
+	for (TActorIterator<ADebugPointTeleport> SampleTeleport(InWCO->GetWorld()); SampleTeleport; ++SampleTeleport)
 	{
 		if (SampleTeleport->GetTeleportDebugLabel() == InLabel)
 		{
@@ -130,11 +112,11 @@ void UMappingFunctionLibrary::TeleportPawnsToDebugPointTeleportByLabel(const UOb
 	}
 	for (APawn* SamplePawn : InPawnArray)
 	{
-		TeleportPawnToPointActor(InWorldContextObject, SamplePawn, TargetTeleport);
+		TeleportPawnToPointActor(InWCO, SamplePawn, TargetTeleport);
 	}
 }
 
-void UMappingFunctionLibrary::TeleportPawnToPointActor(const UObject* InWorldContextObject, APawn* InPawn, AMappingActor_Base* InMappingActor)
+void UMappingFunctionLibrary::TeleportPawnToPointActor(const UObject* InWCO, APawn* InPawn, AMappingActor_Base* InMappingActor)
 {
 	if (InMappingActor == nullptr)
 	{

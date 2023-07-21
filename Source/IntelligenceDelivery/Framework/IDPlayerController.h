@@ -95,15 +95,6 @@ public:
 	void SetHUDWidgetVisibility(const bool bVisible);
 	
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	void ShowPawnDiedMessage(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn);
-	
-	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	void ShowPlayerCharacterIncappedMessage(class APlayerCharacter* InIncappedCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn);
-	
-	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	void ShowPlayerCharacterRevivedMessage(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
-	
-	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void UpdateWidgetSetAsGameSet(); // Should be called only when player state and game state are valid
 
 	void TryUpdateHUDWidgetVisibility();

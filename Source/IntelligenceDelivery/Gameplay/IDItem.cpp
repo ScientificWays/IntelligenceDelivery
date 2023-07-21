@@ -16,6 +16,7 @@ AIDItem::AIDItem()
 	SetCanBeDamaged(false);
 
 	bReplicates = true;
+	SetReplicateMovement(true);
 
 	InstigatorDropImpulseBase = 250.0f;
 
@@ -38,7 +39,7 @@ void AIDItem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(ThisClass, StaticMesh);
+	DOREPLIFETIME(ThisClass, Item);
 	DOREPLIFETIME(ThisClass, bLockPickUp);
 }
 //~ End Replication
@@ -57,7 +58,7 @@ void AIDItem::BeginPlay() // AActor
 
 	if (Item.ItemName.IsNone())
 	{
-		UE_LOG(LogGameplay, Error, TEXT("AIDItem::BeginPlay() item name is None!"));
+		UE_LOG(LogGameplay, Error, TEXT("%s AIDItem::BeginPlay() item name is None!"), *GetName());
 	}
 	if (HasAuthority())
 	{
@@ -72,7 +73,7 @@ void AIDItem::BeginPlay() // AActor
 
 		UE_LOG(LogGameplay, Log, TEXT("AIDItem::BeginPlay() item spawned"));
 	}
-	UpdateItemHintWidget();
+	UpdateItem();
 }
 
 void AIDItem::Destroyed() // AActor
@@ -86,7 +87,7 @@ void AIDItem::Destroyed() // AActor
 
 			IDGameMode->K2_OnItemDestroyed(this);
 
-			UE_LOG(LogServer, Log, TEXT("AIDItem::Destroyed() item destroyed"));
+			UE_LOG(LogServer, Log, TEXT("%s AIDItem::Destroyed() item destroyed"), *GetName());
 		}
 	}
 	Super::Destroyed();
@@ -152,8 +153,6 @@ void AIDItem::SetItem(const FInventoryItem& InItem)
 	Item = InItem;
 
 	UpdateItem();
-
-	UpdateItemHintWidget();
 }
 
 void AIDItem::OnPickUp()
@@ -182,45 +181,35 @@ void AIDItem::UpdateItem()
 	{
 		return;
 	}
+	if (!HasActorBegunPlay())
+	{
+		return;
+	}
 	if (Item.ItemName.IsNone())
 	{
 		return;
 	}
 	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-	check(IDGameState);
-
+	check(IDGameState); // HasActorBegunPlay() ensures IDGameState was replicated
+	
 	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
 	check(ItemDataTable);
 
 	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(Item.ItemName, FString());
 	check(ItemData);
 
-	SetStaticMesh(ItemData->StaticMesh);
+	ItemMeshComponent->SetStaticMesh(ItemData->StaticMesh);
 	SetHintWidgetClass(ItemData->HintWidgetClass);
 	SetOutlineData(ItemData->OutlineData);
 }
 
-void AIDItem::UpdateItemHintWidget()
+void AIDItem::OnRep_Item()
 {
-	if (UIDWidget_ItemHint* HintWidget = Cast<UIDWidget_ItemHint>(HintWidgetComponent->GetWidget()))
-	{
-		HintWidget->SetItem(Item);
-	}
+	UpdateItem();
 }
 //~ End Item
 
 //~ Begin Mesh
-void AIDItem::SetStaticMesh(UStaticMesh* InStaticMesh)
-{
-	StaticMesh = InStaticMesh;
-
-	ItemMeshComponent->SetStaticMesh(StaticMesh);
-}
-
-void AIDItem::OnRep_StaticMesh()
-{
-	SetStaticMesh(StaticMesh);
-}
 //~ End Mesh
 
 //~ Begin Hint
@@ -229,12 +218,19 @@ void AIDItem::SetHintWidgetClass(const TSubclassOf<UIDWidget_ItemHint>& InHintWi
 	if (InHintWidgetClass)
 	{
 		HintWidgetComponent->SetWidgetClass(InHintWidgetClass);
-
-		UpdateItemHintWidget();
+		TryUpdateItemHintWidget();
 	}
 	else
 	{
 		HintWidgetComponent->SetWidgetClass(nullptr);
+	}
+}
+
+void AIDItem::TryUpdateItemHintWidget()
+{
+	if (UIDWidget_ItemHint* HintWidget = Cast<UIDWidget_ItemHint>(HintWidgetComponent->GetWidget()))
+	{
+		HintWidget->K2_SetItem(Item);
 	}
 }
 //~ End Hint
@@ -250,3 +246,6 @@ void AIDItem::SetOutlineData(const FOutlineData& InOutlineData)
 	OutlineData = &InOutlineData;
 }
 //~ End Outline
+
+//~ Begin Acceptor
+//~ End Acceptor

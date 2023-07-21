@@ -20,8 +20,8 @@ public:
 
 	UIDGameViewportClient();
     
-	UFUNCTION(Category = "GameViewport", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", KeyWords = "GetGameViewportClient"))
-	static UIDGameViewportClient* GetIDGameViewportClient(const UObject* InWorldContextObject);
+	UFUNCTION(Category = "GameViewport", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", KeyWords = "GetGameViewportClient"))
+	static UIDGameViewportClient* GetIDGameViewportClient(const UObject* InWCO);
 
 //~ Begin Render
 protected:

@@ -22,8 +22,9 @@ public:
 
 //~ Begin Initialize
 protected:
-	void PostInitializeComponents() override; // AActor
-	void BeginPlay() override; // AActor
+	virtual void PostInitializeComponents() override; // AActor
+	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
+	virtual void BeginPlay() override; // AActor
 //~ End Initialize
 
 //~ Begin Volume
@@ -39,7 +40,7 @@ public:
 	UFUNCTION(Category = "Common", BlueprintCallable)
 	bool IsEnabled() const { return bEnabled; }
 	
-	UFUNCTION(Category = "Common", BlueprintCallable)
+	UFUNCTION(Category = "Common", BlueprintCallable, meta = (KeyWords = "GenerateOverlapEvents"))
 	void SetEnabled(const bool bNewEnabled);
 	
 	UPROPERTY(Category = "Common", BlueprintAssignable, meta = (DisplayName = "On Enabled"))
@@ -49,8 +50,9 @@ public:
 	FDefaultEventSignature OnDisabledDelegate;
 
 protected:
+	virtual void OnSetEnabled();
 
-	UPROPERTY(Category = "Common", EditAnywhere)
+	UPROPERTY(Category = "Common", EditAnywhere, meta = (DisplayName = "Enabled (Generate overlap events)"))
 	bool bEnabled;
 //~ End Common
 };

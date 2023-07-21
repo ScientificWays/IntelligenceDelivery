@@ -20,7 +20,7 @@
 
 AIDGameState_MainMenu::AIDGameState_MainMenu()
 {
-
+	ChatMessageLengthLimit = 100;
 }
 
 //~ Begin Initialize
@@ -79,13 +79,15 @@ void AIDGameState_MainMenu::BeginPlay() // AActor
 void AIDGameState_MainMenu::AddPlayerState(APlayerState* InPlayerState)
 {
 	Super::AddPlayerState(InPlayerState);
-	UIDWidgetSubsystem::NotifyPlayerStateArrayChanged();
+
+
 }
 
 void AIDGameState_MainMenu::RemovePlayerState(APlayerState* InPlayerState)
 {
 	Super::RemovePlayerState(InPlayerState);
-	UIDWidgetSubsystem::NotifyPlayerStateArrayChanged();
+
+
 }
 //~ End Players
 
@@ -221,25 +223,6 @@ FLobbySlot& AIDGameState_MainMenu::GetLobbyPlayerCommonSlotEditable(AIDPlayerSta
 
 	return FDefaultLobbySlot::NoneEditable;
 }
-
-/*const FLobbySlot_Unique& AIDGameState_MainMenu::GetLobbyUniqueSlotFromTeamIdentity(const FTeamIdentity& InTeamIdentity) const
-{
-	const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamIdentity.TeamName);
-
-	if (InTeamIdentity.UniqueSlotIndex == INDEX_NONE)
-	{
-		for (int32 SampleIndex = 0; SampleIndex < TeamSlotData.UniqueSlotArray.Num(); ++SampleIndex)
-		{
-			const FLobbySlot_Unique& SampleUniqueSlot = TeamSlotData.UniqueSlotArray[SampleIndex]
-
-			if (SampleIndex == InTeamIdentity.UniqueSlotIndex)
-			{
-				return SampleUniqueSlot;
-			}
-		}
-	}
-	return FDefaultLobbySlot::None;
-}*/
 
 void AIDGameState_MainMenu::GetTeamPlayerArray(const FName& InTeamName, TArray<AIDPlayerState*>& OutArray)
 {

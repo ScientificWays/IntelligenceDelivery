@@ -23,19 +23,6 @@ public:
 	void K2_SetExtraWidget(EExtraWidgetType InType);
 //~ End Extra
 
-//~ Begin Events
-public:
-
-	UFUNCTION(Category = "Events", BlueprintImplementableEvent, BlueprintCallable, BlueprintCosmetic, meta = (DisplayName = "ShowPawnDiedMessage"))
-	void K2_ShowPawnDiedMessage(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn);
-	
-	UFUNCTION(Category = "Events", BlueprintImplementableEvent, BlueprintCallable, BlueprintCosmetic, meta = (DisplayName = "ShowPlayerCharacterIncappedMessage"))
-	void K2_ShowPlayerCharacterIncappedMessage(class APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn);
-	
-	UFUNCTION(Category = "Events", BlueprintImplementableEvent, BlueprintCallable, BlueprintCosmetic, meta = (DisplayName = "ShowPlayerCharacterRevivedMessage"))
-	void K2_ShowPlayerCharacterRevivedMessage(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
-//~ End Events
-		
 //~ Begin Chat
 public:
 

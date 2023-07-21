@@ -81,7 +81,7 @@ bool AInteractMultiStage::K2_CanInteract_Implementation(AIDCharacter_Base* InSou
 
 bool AInteractMultiStage::TryFinishInteractSubTask(AIDCharacter_Base* InSourceCharacter)
 {
-	if (InteractCurrentStage >= InteractSubTaskNum - 1 || !K2_CanInteract(InSourceCharacter))
+	if (InteractCurrentStage >= InteractSubTaskNum || !K2_CanInteract(InSourceCharacter))
 	{
 		return false;
 	}

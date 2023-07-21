@@ -48,6 +48,7 @@ protected:
 //~ Begin Initialize
 protected:
 	virtual void PostInitializeComponents() override; // AActor
+	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void BeginPlay() override; // AActor
 	virtual void Tick(float InDeltaTime) override; // AActor
 	virtual void Destroyed() override; // AActor
@@ -211,12 +212,6 @@ protected:
 //~ End Health
 	
 //~ Begin Death
-public:
-	virtual bool ShouldShowPawnDiedMessage() const override { return bShowCharacterDiedMessage; } // IPawnInterface
-
-	UPROPERTY(Category = "Death", BlueprintReadWrite, EditAnywhere, meta = (KeyWords = "bShowPawnDiedMessage"))
-	bool bShowCharacterDiedMessage;
-
 protected:
 	virtual void HandleDeath();
 //~ End Death
@@ -299,7 +294,7 @@ protected:
 	TObjectPtr<UBehaviorTree> DefaultBehaviorTree;
 	
 	UPROPERTY(Category = "AI", BlueprintReadOnly)
-	TObjectPtr<class UIDCrowdManager> CrowdManager;
+	TObjectPtr<class UIDCrowdManager> IDCrowdManager;
 //~ End AI
 	
 //~ Begin Flash

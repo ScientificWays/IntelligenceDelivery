@@ -30,13 +30,12 @@ void UIDASC_Building::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvata
 {
 	Super::InitAbilityActorInfo(InOwnerActor, InAvatarActor);
 
-	OwnerBuilding = Cast<AIDBuilding>(InAvatarActor ? InAvatarActor : InOwnerActor);
-	check(OwnerBuilding);
-
 	if (!GetWorld() || !GetWorld()->IsGameWorld())
 	{
 		return;
 	}
+	OwnerBuilding = Cast<AIDBuilding>(InAvatarActor ? InAvatarActor : InOwnerActor);
+	check(OwnerBuilding);
 }
 
 void UIDASC_Building::InitializeComponent() // UActorComponent

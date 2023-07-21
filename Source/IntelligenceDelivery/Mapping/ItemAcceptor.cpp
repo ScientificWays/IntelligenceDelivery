@@ -268,13 +268,11 @@ const FInventoryItem& AItemAcceptor::GetItemData() const
 ETryResult AItemAcceptor::TryAcceptItem(const FInventoryItem& InItem)
 {
 	check(HasAuthority());
-
 	if (!K2_CanAcceptItem(InItem))
 	{
 		return ETryResult::Failure;
 	}
 	OverrideAcceptedItem(InItem);
-
 	return ETryResult::Success;
 }
 
@@ -288,6 +286,9 @@ void AItemAcceptor::OverrideAcceptedItem(const FInventoryItem& InItem)
 	check(ItemActor);
 	ItemActor->AttachToComponent(AcceptorMeshComponent, FAttachmentTransformRules::SnapToTargetNotIncludingScale, ItemAttachmentSocket);
 	ItemActor->OnPickUpDelegate.AddDynamic(this, &AItemAcceptor::OnReturnItem);
+	ItemActor->OnDestroyed.AddDynamic(this, &AItemAcceptor::HandleRemoveItem);
+
+	ItemActor->SetHoldingAcceptor(this);
 
 	K2_OnAcceptItem();
 	OnAcceptDelegate.Broadcast();
@@ -301,8 +302,7 @@ ETryResult AItemAcceptor::TryDestroyItemActor()
 
 	if (ItemActor)
 	{
-		ItemActor->Destroy(true);
-		ItemActor = nullptr;
+		ItemActor->Destroy(true); // HandleRemoveItem() will be called from OnDestroyed delegate
 		return ETryResult::Success;
 	}
 	else
@@ -315,9 +315,22 @@ void AItemAcceptor::OnReturnItem()
 {
 	check(HasAuthority());
 
-	ItemActor = nullptr;
+	HandleRemoveItem(ItemActor);
 	K2_OnReturnItem();
 	OnReturnDelegate.Broadcast();
+}
+
+void AItemAcceptor::HandleRemoveItem(AActor* InItemActor)
+{
+	check(InItemActor == ItemActor);
+	if (IsValid(ItemActor))
+	{
+		ItemActor->OnPickUpDelegate.RemoveDynamic(this, &AItemAcceptor::OnReturnItem);
+		ItemActor->OnDestroyed.RemoveDynamic(this, &AItemAcceptor::HandleRemoveItem);
+
+		ItemActor->SetHoldingAcceptor(nullptr);
+	}
+	ItemActor = nullptr;
 }
 
 void AItemAcceptor::OnRep_ItemActor()

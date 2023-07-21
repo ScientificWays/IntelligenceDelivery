@@ -9,7 +9,6 @@ AIDLandmine::AIDLandmine()
 	SetCanBeDamaged(true);
 
 	bReplicates = true;
-
 	SetReplicateMovement(true);
 
 	LandmineMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LandmineMesh"));

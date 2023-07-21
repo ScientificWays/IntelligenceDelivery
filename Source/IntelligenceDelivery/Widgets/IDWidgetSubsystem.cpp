@@ -2,48 +2,44 @@
 
 #include "Widgets/IDWidgetSubsystem.h"
 
-#define BROADCAST_CHECKED(InDelegate, ...) if (ShouldNotify()) { Get()->InDelegate.Broadcast(__VA_ARGS__); }
+#define BROADCAST_CHECKED(InDelegate, ...) for (UIDWidgetSubsystem* SampleSubsystem : RegisteredSubsystemArray) if (SampleSubsystem->ShouldNotify()) { SampleSubsystem->InDelegate.Broadcast(__VA_ARGS__); }
 
 //~ Begin General
-UIDWidgetSubsystem* UIDWidgetSubsystem::CachedIDWidgetSubsystem = nullptr;
+TArray<UIDWidgetSubsystem*> UIDWidgetSubsystem::RegisteredSubsystemArray = TArray<UIDWidgetSubsystem*>();
 
 UIDWidgetSubsystem::UIDWidgetSubsystem()
 {
 
 }
 
-UIDWidgetSubsystem* UIDWidgetSubsystem::Get()
-{
-	check(CachedIDWidgetSubsystem);
-	return CachedIDWidgetSubsystem;
-}
-
 void UIDWidgetSubsystem::Initialize(FSubsystemCollectionBase& InCollection) // USubsystem
 {
 	Super::Initialize(InCollection);
 
-	CachedIDWidgetSubsystem = this;
-	ViewportResizedEventHandle = FViewport::ViewportResizedEvent.AddUObject(this, &UIDWidgetSubsystem::OnViewportResizedEvent);
+	RegisteredSubsystemArray.Add(this);
+	ViewportResizedEventHandle = FViewport::ViewportResizedEvent.AddUObject(this, &UIDWidgetSubsystem::OnViewportResizedCallback);
 }
 
 void UIDWidgetSubsystem::Deinitialize() // USubsystem
 {
 	Super::Deinitialize();
 
-	CachedIDWidgetSubsystem = nullptr;
+	RegisteredSubsystemArray.Remove(this);
 	FViewport::ViewportResizedEvent.Remove(ViewportResizedEventHandle);
 }
 
 bool UIDWidgetSubsystem::ShouldNotify()
 {
-	return CachedIDWidgetSubsystem && CachedIDWidgetSubsystem->GetWorld() && !CachedIDWidgetSubsystem->GetWorld()->bIsTearingDown;
+	return GetWorld() && !GetWorld()->bIsTearingDown;
 }
 //~ End General
 
-void UIDWidgetSubsystem::OnViewportResizedEvent(FViewport* InViewportPtr, uint32 InIndex)
+//~ Begin Viewport
+void UIDWidgetSubsystem::OnViewportResizedCallback(FViewport* InViewportPtr, uint32 InIndex)
 {
-	BROADCAST_CHECKED(OnAnyViewportSizeChanged);
+	BROADCAST_CHECKED(OnViewportResized);
 }
+//~ End Viewport
 
 //~ Begin Players
 void UIDWidgetSubsystem::NotifyPlayerStateArrayChanged()
@@ -113,10 +109,3 @@ void UIDWidgetSubsystem::NotifyLocalCanLeaveGhostModeChanged()
 	BROADCAST_CHECKED(OnLocalCanLeaveGhostModeChanged);
 }
 //~ End GhostMode
-
-//~ Begin Chat
-void UIDWidgetSubsystem::NotifySendChatMessage(AIDPlayerState* InSenderPlayerState, const FString& InMessageString, const bool bTeamOnly)
-{
-	BROADCAST_CHECKED(OnSendChatMessage, InSenderPlayerState, InMessageString, bTeamOnly);
-}
-//~ End Chat

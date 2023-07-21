@@ -284,30 +284,6 @@ void AIDPlayerController::SetHUDWidgetVisibility(const bool bVisible)
 	}
 }
 
-void AIDPlayerController::ShowPawnDiedMessage(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn)
-{
-	if (UIDWidget_Game* GameWidget = IDLocalPlayer->GetGameWidget())
-	{
-		GameWidget->K2_ShowPawnDiedMessage(InDiedPawnClass, InLastHitByDamageType, InDiedPlayerState, InInstigatorPawn);
-	}
-}
-
-void AIDPlayerController::ShowPlayerCharacterIncappedMessage(APlayerCharacter* InIncappedCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn)
-{
-	if (UIDWidget_Game* GameWidget = IDLocalPlayer->GetGameWidget())
-	{
-		GameWidget->K2_ShowPlayerCharacterIncappedMessage(InIncappedCharacter, InLastHitByDamageType, InInstigatorPawn);
-	}
-}
-
-void AIDPlayerController::ShowPlayerCharacterRevivedMessage(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InInstigatorPlayerCharacter)
-{
-	if (UIDWidget_Game* GameWidget = IDLocalPlayer->GetGameWidget())
-	{
-		GameWidget->K2_ShowPlayerCharacterRevivedMessage(InRevivedPlayerCharacter, InInstigatorPlayerCharacter);
-	}
-}
-
 void AIDPlayerController::UpdateWidgetSetAsGameSet()
 {
 	check(IDLocalPlayer);
