@@ -9,9 +9,9 @@ UIDGameViewportClient::UIDGameViewportClient()
 
 }
 
-UIDGameViewportClient* UIDGameViewportClient::GetIDGameViewportClient(const UObject* InWorldContextObject)
+UIDGameViewportClient* UIDGameViewportClient::GetIDGameViewportClient(const UObject* InWCO)
 {
-	if (UWorld* World = InWorldContextObject ? InWorldContextObject->GetWorld() : nullptr)
+	if (UWorld* World = InWCO ? InWCO->GetWorld() : nullptr)
 	{
 		return Cast<UIDGameViewportClient>(World->GetGameViewport());
 	}

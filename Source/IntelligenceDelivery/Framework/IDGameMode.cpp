@@ -220,7 +220,7 @@ bool AIDGameMode::TryStartGame()
 	Super::StartPlay(); // GameState->HandleBeginPlay()
 	K2_OnGameStarted();
 
-	TryRespawnAllPlayerCharacters();
+	//TryRespawnAllPlayerCharacters();
 
 	class UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
 
@@ -1240,7 +1240,7 @@ void AIDGameMode::SetAllPlayersHUDVisibility(const bool bVisible)
 //~ End Widgets
 
 //~ Start PopUp
-void AIDGameMode::ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& InPopUpType, TArray<FName> InShowToTeamArray, const float InMaxTime)
+void AIDGameMode::ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& InPopUpType, TArray<FName> InShowToTeamArray, const float InMaxShowTime)
 {
 	check(IDGameState);
 
@@ -1258,7 +1258,7 @@ void AIDGameMode::ShowPopUp(FPopUpCloseSignature InCallbackEvent, const FName& I
 	{
 		TryClosePopUp(true);
 	}),
-	InMaxTime, false);
+	InMaxShowTime, false);
 
 	UE_LOG(LogGameMode, Log, TEXT("ShowPopUp() for %s pop-up"), *InPopUpType.ToString());
 }
@@ -1348,7 +1348,7 @@ void AIDGameMode::ResetPopUpState()
 //~ End PopUp
 
 //~ Begin Reset
-void AIDGameMode::ResetLevelAdvanced(const bool bResetControllers, const bool bResetPawns, const bool bResetGameMode, const bool bResetOtherActors, const bool bCallLevelScriptActorLevelReset)
+void AIDGameMode::ResetLevelAdvanced(const bool bResetControllers, const bool bResetPlayerStates, const bool bResetPawns, const bool bResetGameMode, const bool bResetOtherActors, const bool bCallLevelScriptActorLevelReset)
 {
 	if (bResetControllers)
 	{
@@ -1359,6 +1359,13 @@ void AIDGameMode::ResetLevelAdvanced(const bool bResetControllers, const bool bR
 				SamplePlayerController->ClientReset();
 			}
 			SampleController->Reset();
+		}
+	}
+	if (bResetPlayerStates)
+	{
+		for (APlayerState* SamplePlayerState : IDGameState->PlayerArray)
+		{
+			SamplePlayerState->Reset();
 		}
 	}
 	if (bResetPawns)
@@ -1374,7 +1381,12 @@ void AIDGameMode::ResetLevelAdvanced(const bool bResetControllers, const bool bR
 		{
 			AActor* SampleActor = *ActorIterator;
 
-			if (IsValid(SampleActor) && SampleActor != this && !SampleActor->IsA<AController>() && !SampleActor->IsA<APawn>() && ShouldReset(SampleActor))
+			if (IsValid(SampleActor) &&
+				SampleActor != this &&
+				!SampleActor->IsA<AController>() &&
+				!SampleActor->IsA<APlayerState>() &&
+				!SampleActor->IsA<APawn>() &&
+				ShouldReset(SampleActor))
 			{
 				SampleActor->Reset();
 			}

@@ -4,22 +4,20 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Widgets/IDWidget_GameCommon.h"
-
 #include "IDWidget_ItemHint.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UIDWidget_ItemHint : public UIDWidget_GameCommon
+class INTELLIGENCEDELIVERY_API UIDWidget_ItemHint : public UUserWidget
 {
 	GENERATED_BODY()
 
 //~ Begin Initialize
 public:
 
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent)
-	void SetItem(const FInventoryItem& InItem);
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, BlueprintCosmetic, meta = (DisplayName = "SetItem"))
+	void K2_SetItem(const FInventoryItem& InItem);
 //~ End Initialize
 };

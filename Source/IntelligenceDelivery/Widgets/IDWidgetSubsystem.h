@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Subsystems/GameInstanceSubsystem.h"
+#include "Subsystems/LocalPlayerSubsystem.h"
 
 #include "Gameplay/Types_Interact.h"
 
@@ -15,13 +15,11 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInventoryChangedSignature, int32, InTargetSlotIndex);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInteractDataChangedSignature, const FInteractData&, InInteractData);
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FSendChatMessageSignature, class AIDPlayerState*, InSenderPlayerState, const FString&, InMessageString, const bool, bTeamOnly);
-
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UIDWidgetSubsystem : public UGameInstanceSubsystem
+class INTELLIGENCEDELIVERY_API UIDWidgetSubsystem : public ULocalPlayerSubsystem
 {
 	GENERATED_BODY()
 
@@ -30,23 +28,21 @@ public:
 	UIDWidgetSubsystem();
 
 //~ Begin General
-public:
-	static UIDWidgetSubsystem* Get();
 protected:
 	virtual void Initialize(FSubsystemCollectionBase& InCollection) override; // USubsystem
 	virtual void Deinitialize() override; // USubsystem
 
-	static bool ShouldNotify();
+	bool ShouldNotify();
 
-	static UIDWidgetSubsystem* CachedIDWidgetSubsystem;
+	static TArray<UIDWidgetSubsystem*> RegisteredSubsystemArray;
 //~ End General
 
 //~ Begin Viewport
 protected:
-	void OnViewportResizedEvent(FViewport* InViewportPtr, uint32 InIndex);
+	void OnViewportResizedCallback(FViewport* InViewportPtr, uint32 InIndex);
 	
 	UPROPERTY(Category = "Viewport", BlueprintAssignable, meta = (KeyWords = "OnViewportSizeChanged, ViewportResizedEvent"))
-	FDefaultEventSignature OnAnyViewportSizeChanged;
+	FDefaultEventSignature OnViewportResized;
 
 	FDelegateHandle ViewportResizedEventHandle;
 //~ End Viewport
@@ -129,13 +125,4 @@ protected:
 	UPROPERTY(Category = "GhostMode | Local", BlueprintAssignable)
 	FDefaultEventSignature OnLocalCanLeaveGhostModeChanged;
 //~ End GhostMode
-
-//~ Begin Chat
-public:
-	static void NotifySendChatMessage(class AIDPlayerState* InSenderPlayerState, const FString& InMessageString, const bool bTeamOnly);
-protected:
-
-	UPROPERTY(Category = "Chat", BlueprintAssignable)
-	FSendChatMessageSignature OnSendChatMessage;
-//~ End Chat
 };

@@ -39,12 +39,12 @@ public:
 	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure)
 	static const FTeamIdentity& TryGetActorTeamIdentityFromClass(TSubclassOf<AActor> InActorClass);
 
-	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InTeamName"))
-	static const FLobbyTeamData& TryGetLobbyTeamDataForTeam(const UObject* InWorldContextObject, const FName& InTeamName);
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InTeamName"))
+	static const FLobbyTeamData& TryGetLobbyTeamDataForTeam(const UObject* InWCO, const FName& InTeamName);
 	
-	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
 	static void BuildSourceToTargetEvent_PawnDied(
-		const UObject* InWorldContextObject,
+		const UObject* InWCO,
 		TSubclassOf<APawn> InDiedPawnClass,
 		TSubclassOf<UDamageType> InLastHitByDamageType,
 		class AIDPlayerState* InDiedPlayerState,
@@ -58,9 +58,9 @@ public:
 		FLinearColor& OutTargetColor
 	);
 
-	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
 	static void BuildSourceToTargetEvent_Incapped(
-		const UObject* InWorldContextObject,
+		const UObject* InWCO,
 		class APlayerCharacter* InPlayerCharacter,
 		TSubclassOf<UDamageType> InLastHitByDamageType,
 		APawn* InInstigatorPawn,
@@ -73,9 +73,9 @@ public:
 		FLinearColor& OutTargetColor
 	);
 	
-	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
 	static void BuildSourceToTargetEvent_Revived(
-		const UObject* InWorldContextObject,
+		const UObject* InWCO,
 		class APlayerCharacter* InRevivedPlayerCharacter,
 		class APlayerCharacter* InInstigatorPlayerCharacter,
 		FText& OutSourceText, FText& OutEventText,
@@ -90,18 +90,18 @@ public:
 //~ Begin Trace
 public:
 
-	UFUNCTION(Category = "Trace", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	static bool SphereTraceAdvanced(const UObject* InWorldContextObject, bool bMulti, bool bHitActorOnce, FVector InTraceStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray);
+	UFUNCTION(Category = "Trace", BlueprintCallable, meta = (WorldContext = "InWCO"))
+	static bool SphereTraceAdvanced(const UObject* InWCO, bool bMulti, bool bHitActorOnce, FVector InTraceStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray);
 	
-	UFUNCTION(Category = "Trace", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
+	UFUNCTION(Category = "Trace", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
 	static void GetTraceEndFromTraceStartAndRotation(const FVector& InStart, const FRotator& InRotation, float InDistance, FVector& OutEnd);
 //~ End Trace
 
 //~ Begin Teams
 public:
 
-	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InTeamName"))
-	static bool HasTeamLOS(const UObject* InWorldContextObject, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer);
+	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InTeamName"))
+	static bool HasTeamLOS(const UObject* InWCO, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer);
 //~ End Teams
 
 //~ Begin Characters
@@ -112,15 +112,18 @@ public:
 
 	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure)
 	static bool IsVolumeOverlappingAllCharacters(const AVolume* InVolume, TArray<class AIDCharacter_Base*> InCharacterArray);
+	
+	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InTeamName"))
+	static bool IsVolumeOverlappingAllCharactersOfTeam(const AVolume* InVolume, const FName& InTeamName);
 
 	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure)
 	static bool IsCharacterInsideWall(ACharacter* InCharacter);
 	
-	UFUNCTION(Category = "Collision", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	static TArray<ACharacter*> GetAllCharactersInRadius(const UObject* InWorldContextObject, const FVector& InSearchLocation, const float InRadius);
+	UFUNCTION(Category = "Collision", BlueprintCallable, meta = (WorldContext = "InWCO"))
+	static TArray<ACharacter*> GetAllCharactersInRadius(const UObject* InWCO, const FVector& InSearchLocation, const float InRadius, TSubclassOf<AIDCharacter_Base> InFilterCharacterClass);
 
-	UFUNCTION(Category = "Collision", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	static TArray<ACharacter*> FilterCharactersByVisibility(const UObject* InWorldContextObject, const TArray<ACharacter*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible);
+	UFUNCTION(Category = "Collision", BlueprintCallable, meta = (WorldContext = "InWCO"))
+	static TArray<ACharacter*> FilterCharactersByVisibility(const UObject* InWCO, const TArray<ACharacter*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible);
 
 	UFUNCTION(Category = "Collision", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	static TArray<ACharacter*> FilterCharactersByTeam(const TArray<ACharacter*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam);
@@ -129,23 +132,44 @@ public:
 //~ Begin Items
 public:
 
-	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	static class AIDItem* SpawnItem(const UObject* InWorldContextObject, const struct FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, const bool bSimulatePhysics = false, const bool bUnlimitedPickUp = false, const bool bLockPickUp = false, class AIDCharacter_Base* InInstigator = nullptr, float InInstigatorDropImpulseMul = -1.0f);
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
+	static class AIDItem* SpawnItem(const UObject* InWCO, const struct FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, const bool bSimulatePhysics = false, const bool bUnlimitedPickUp = false, const bool bLockPickUp = false, class AIDCharacter_Base* InInstigator = nullptr, float InInstigatorDropImpulseMul = -1.0f);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InItemName"))
 	static bool TryGiveItemToCharacter(class AIDCharacter_Base* InCharacter, const FName& InItemName);
 
-	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InItemName"))
-	static TArray<int32> GetExtraDataForItem(const UObject* InWorldContextObject, const FName& InItemName);
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName"))
+	static TArray<int32> GetExtraDataForItem(const UObject* InWCO, const FName& InItemName);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InItemName"))
 	static int32 GetCharacterItemCount(const FName& InItemName, TArray<class AIDCharacter_Base*> InCharacterArray);
 	
-	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InItemName, InFilterCharacterClass", DeterminesOutputType = "InFilterCharacterClass", DynamicOutputParam = "OutCharacterArray"))
-	static void GetCharactersWithItem(const UObject* InWorldContextObject, const FName& InItemName, TSubclassOf<class AIDCharacter_Base> InFilterCharacterClass, TArray<class AIDCharacter_Base*>& OutCharacterArray);
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName", DeterminesOutputType = "InFilterCharacterClass", DynamicOutputParam = "OutCharacterArray"))
+	static void GetCharactersWithItem(const UObject* InWCO, const FName& InItemName, TSubclassOf<class AIDCharacter_Base> InFilterCharacterClass, TArray<class AIDCharacter_Base*>& OutCharacterArray);
 
-	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InItemName, InFilterItemClass", DeterminesOutputType = "InFilterItemClass", DynamicOutputParam = "OutItemArray"))
-	static void GetItemActorArray(const UObject* InWorldContextObject, const FName& InItemName, TSubclassOf<class AIDItem> InFilterItemClass, TArray<class AIDItem*>& OutItemArray);
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName", KeyWords = "GetItemArray, GetWorldItemArray", DeterminesOutputType = "InFilterItemClass", DynamicOutputParam = "OutItemArray"))
+	static void GetItemActorArray(const UObject* InWCO, const FName& InItemName, TSubclassOf<class AIDItem> InFilterItemClass, TArray<class AIDItem*>& OutItemArray, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors);
+
+	/**
+	 * Removes items iterating over all characters in the world
+	 * @param	InItemName			target item's name, none means any item
+	 * @param	InCount				how many items to remove, value less than 0 means no limit
+	 * @param	InFilterChClass		character's class filter
+	 * @param	InFilterTeam		character's team filter
+	 * @return	How many items were removed
+	 */
+	UFUNCTION(Category = "Items", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName, InFilterTeam", InCount = "-1"))
+	static int32 RemoveItemsFromCharacters(const UObject* InWCO, const FName& InItemName, int32 InCount, const bool bDrop, TSubclassOf<class AIDCharacter_Base> InFilterChClass, const FName& InFilterTeam);
+	
+	/**
+	 * Removes items iterating over all item actors in the world
+	 * @param	InItemName			target item's name
+	 * @param	InCount				how many items to remove, value less than 0 means no limit
+	 * @param	InFilterItemClass	item's class filter
+	 * @return	How many items were removed
+	 */
+	UFUNCTION(Category = "Items", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName, InFilterTeam", InCount = "-1"))
+	static int32 RemoveItemsInWorld(const UObject* InWCO, const FName& InItemName, int32 InCount, TSubclassOf<class AIDItem> InFilterItemClass, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors);
 //~ End Items
 	
 //~ Begin Effects
@@ -159,28 +183,28 @@ public:
 //~ Begin FX
 public:
 
-	UFUNCTION(Category = "Fx", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	static void CreateWorldFX_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
+	UFUNCTION(Category = "Fx", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
+	static void CreateWorldFX_Replicated(const UObject* InWCO, const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
 //~ End FX
 	
 //~ Begin Explosion
 public:
 
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InActorsToIgnoreSet"))
-	static void CreateExplosion_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX);
+	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InActorsToIgnoreSet"))
+	static void CreateExplosion_Replicated(const UObject* InWCO, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX);
 
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InActorsToIgnoreSet"))
-	static void CreateExplosionImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
+	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InActorsToIgnoreSet"))
+	static void CreateExplosionImpactOnly(const UObject* InWCO, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
 //~ End Explosion
 	
 //~ Begin Flash
 public:
 
-	UFUNCTION(Category = "Flash", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	static void CreateFlash_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX);
+	UFUNCTION(Category = "Flash", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
+	static void CreateFlash_Replicated(const UObject* InWCO, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX);
 
-	UFUNCTION(Category = "Flash", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	static void CreateFlashImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
+	UFUNCTION(Category = "Flash", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
+	static void CreateFlashImpactOnly(const UObject* InWCO, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration);
 //~ End Flash
 
 //~ Begin Sequencer
@@ -209,21 +233,21 @@ public:
 //~ Begin Interact
 public:
 
-	UFUNCTION(Category = "Interact", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	static bool TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData);
+	UFUNCTION(Category = "Interact", BlueprintCallable, meta = (WorldContext = "InWCO"))
+	static bool TryStartInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData);
 
-	UFUNCTION(Category = "Interact", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	static bool TryFinishInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, const bool bWasCancelled);
+	UFUNCTION(Category = "Interact", BlueprintCallable, meta = (WorldContext = "InWCO"))
+	static bool TryFinishInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, const bool bWasCancelled);
 
-	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject", AutoCreateRefTerm = "InTraceDebugData, InActorFilterArray"))
-	static TScriptInterface<IInteractInterface> TryGetInteractTargetInLocation(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilterArray);
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InTraceDebugData, InActorFilterArray"))
+	static TScriptInterface<IInteractInterface> TryGetInteractTargetInLocation(const UObject* InWCO, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilterArray);
 //~ End Interact
 
 //~ Begin Firearm
 public:
 
-	//UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWorldContextObject"))
-	//static void TryCreateShootImpactFX(const UObject* InWorldContextObject, const FHitResult& InHitResult, const struct FFirearmData& InFirearmData);
+	//UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
+	//static void TryCreateShootImpactFX(const UObject* InWCO, const FHitResult& InHitResult, const struct FFirearmData& InFirearmData);
 	
 	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
 	static float GetCharacterFirearmSpread(const UIDASC_Character* InCharacterASC, UCharacterMovementComponent* InCharacterMovement, const FFirearmData& InFirearmData, const bool bWithLastTimeShootAdditive);
@@ -248,8 +272,8 @@ public:
 //~ Begin DataTable
 public:
 
-	UFUNCTION(Category = "DataTable", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	static bool TryGetItemDataFromItemName(const UObject* InWorldContextObject, const FName& InItemName, FItemData& OutItemData);
+	UFUNCTION(Category = "DataTable", BlueprintCallable, meta = (WorldContext = "InWCO"))
+	static bool TryGetItemDataFromItemName(const UObject* InWCO, const FName& InItemName, FItemData& OutItemData);
 
 	UFUNCTION(Category = "DataTable", BlueprintCallable)
 	static bool TryGetItemData(const FItemCache& InItemCache, FItemData& OutItemData);
@@ -269,8 +293,8 @@ public:
 	UFUNCTION(Category = "DataTable", BlueprintCallable)
 	static bool TryGetPlaceableData(const FItemCache& InItemCache, FPlaceableData& OutPlaceableData);
 
-	UFUNCTION(Category = "DataTable", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
-	static const FCharacterClassData& GetCharacterClassData(const UObject* InWorldContextObject, const FName& InClassName);
+	UFUNCTION(Category = "DataTable", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
+	static const FCharacterClassData& GetCharacterClassData(const UObject* InWCO, const FName& InClassName);
 //~ End DataTable
 
 //~ Begin Physics
@@ -312,21 +336,21 @@ public:
 //~ Begin Path
 public:
 
-	UFUNCTION(Category = "Path", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
-	static void GetNavMeshPathLengthArray(const UObject* InWorldContextObject, const TArray<FVector>& InLocationArray, const FVector& InPathEnd, TArray<float>& OutPathLengthArray);
+	UFUNCTION(Category = "Path", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
+	static void GetNavMeshPathLengthArray(const UObject* InWCO, const TArray<FVector>& InLocationArray, const FVector& InPathEnd, TArray<float>& OutPathLengthArray);
 
-	UFUNCTION(Category = "Path", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
-	static float GetNavMeshPathLength(const UObject* InWorldContextObject, const FVector& InPathStart, const FVector& InPathEnd, FVector& OutProjectedPathStart, FVector& OutProjectedPathEnd);
+	UFUNCTION(Category = "Path", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
+	static float GetNavMeshPathLength(const UObject* InWCO, const FVector& InPathStart, const FVector& InPathEnd, FVector& OutProjectedPathStart, FVector& OutProjectedPathEnd);
 	
-	UFUNCTION(Category = "Path", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
-	static float GetPathNodeWeightedFraction(const UObject* InWorldContextObject, const FVector& InCheckLocation, const TArray<class APathNode*>& InSortedPathNodeArray);
+	UFUNCTION(Category = "Path", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
+	static float GetPathNodeWeightedFraction(const UObject* InWCO, const FVector& InCheckLocation, const TArray<class APathNode*>& InSortedPathNodeArray);
 //~ End Path
 
 //~ Begin Audio
 public:
 
-	//UFUNCTION(Category = Audio, BlueprintCallable, meta = (WorldContext = "InWorldContextObject", AdvancedDisplay = "3", UnsafeDuringActorConstruction = "true", KeyWords = "play"))
-	//static void PlaySoundWithParametersAtLocation(const UObject* InWorldContextObject, USoundBase* Sound, FVector Location, FRotator Rotation, float VolumeMultiplier = 1.0f, float PitchMultiplier = 1.0f, float StartTime = 0.0f, class USoundAttenuation* AttenuationSettings = nullptr, USoundConcurrency* ConcurrencySettings = nullptr, const AActor* OwningActor = nullptr, TArray<FAudioParameter> InParameterArray = TArray<FAudioParameter>());
+	//UFUNCTION(Category = Audio, BlueprintCallable, meta = (WorldContext = "InWCO", AdvancedDisplay = "3", UnsafeDuringActorConstruction = "true", KeyWords = "play"))
+	//static void PlaySoundWithParametersAtLocation(const UObject* InWCO, USoundBase* Sound, FVector Location, FRotator Rotation, float VolumeMultiplier = 1.0f, float PitchMultiplier = 1.0f, float StartTime = 0.0f, class USoundAttenuation* AttenuationSettings = nullptr, USoundConcurrency* ConcurrencySettings = nullptr, const AActor* OwningActor = nullptr, TArray<FAudioParameter> InParameterArray = TArray<FAudioParameter>());
 //~ End Audio
 
 //~ Begin Input

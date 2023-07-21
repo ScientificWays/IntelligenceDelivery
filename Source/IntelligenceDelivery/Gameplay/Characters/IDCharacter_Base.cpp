@@ -66,8 +66,6 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 
 	OnDropItemScriptDelegate.BindUFunction(this, TEXT("K2_OnDropItem"));
 	CharacterASC->OnDropItemDelegate.Add(OnDropItemScriptDelegate);
-
-	bShowCharacterDiedMessage = true;
 }
 
 //~ Begin Editor
@@ -123,7 +121,6 @@ void AIDCharacter_Base::PostInitializeComponents() // AActor
 	}
 	ThirdPersonMeshPivot->SetTargetMeshComponent(GetThirdPersonMesh());
 	ThirdPersonMeshPivot->SetTargetCMC(GetBaseCMC());
-	ThirdPersonMeshPivot->SetRelativeRotation(GetActorRotation());
 
 	AddFirstPersonComponent(GetFirstPersonMesh());
 	AddThirdPersonComponent(GetThirdPersonMesh());
@@ -145,6 +142,20 @@ void AIDCharacter_Base::PostInitializeComponents() // AActor
 	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Custom, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
 }
 
+void AIDCharacter_Base::OnConstruction(const FTransform& InTransform) // AActor
+{
+	Super::OnConstruction(InTransform);
+
+	if (ThirdPersonMeshPivot->IsUsingDelayedRotation())
+	{
+		ThirdPersonMeshPivot->SetWorldRotation(GetActorRotation());
+	}
+	else
+	{
+		ThirdPersonMeshPivot->SetRelativeRotation(FRotator::ZeroRotator);
+	}
+}
+
 void AIDCharacter_Base::BeginPlay() // AActor
 {
 	Super::BeginPlay();
@@ -163,15 +174,15 @@ void AIDCharacter_Base::BeginPlay() // AActor
 		IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 		check(IDGameMode);
 
-		CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-		check(CrowdManager);
+		IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+		check(IDCrowdManager);
 
 		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
 		{
-			UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-			check(CrowdManager);
+			UIDCrowdManager* IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+			check(IDCrowdManager);
 
-			CrowdManager->TryAddCrowdPawn(this);
+			IDCrowdManager->TryAddCrowdPawn(this);
 
 			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
 			{
@@ -200,7 +211,7 @@ void AIDCharacter_Base::Destroyed() // AActor
 		UWorld* World = GetWorld();
 		if (World && World->IsGameWorld())
 		{
-			CrowdManager->RemoveCrowdPawn(this);
+			IDCrowdManager->RemoveCrowdPawn(this);
 
 			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
 			{
@@ -448,9 +459,9 @@ void AIDCharacter_Base::HandleDeath()
 	//ApplyRagdollEffect();
 
 	CharacterASC->DestroyActiveState();
-	CharacterASC->RemoveAllItems(true);
+	CharacterASC->RemoveItems(NAME_None, INDEX_NONE, true);
 
-	IDGameState->OnPawnDied(this);
+	IDGameState->HandlePawnDied(this);
 	CharacterASC->OnDiedDelegate.Broadcast();
 
 	Destroy(true);

@@ -36,6 +36,13 @@ void AIDTriggerVolume_Base::PostInitializeComponents() // AActor
 
 }
 
+void AIDTriggerVolume_Base::OnConstruction(const FTransform& InTransform) // AActor
+{
+	Super::OnConstruction(InTransform);
+
+	OnSetEnabled();
+}
+
 void AIDTriggerVolume_Base::BeginPlay() // AActor
 {
 	Super::BeginPlay();
@@ -59,16 +66,20 @@ void AIDTriggerVolume_Base::SetEnabled(const bool bNewEnabled)
 		return;
 	}
 	bEnabled = bNewEnabled;
+	OnSetEnabled();
 
 	if (bEnabled)
 	{
-		GetBrushComponent()->SetGenerateOverlapEvents(true);
 		OnEnabledDelegate.Broadcast();
 	}
 	else
 	{
-		GetBrushComponent()->SetGenerateOverlapEvents(false);
 		OnDisabledDelegate.Broadcast();
 	}
+}
+
+void AIDTriggerVolume_Base::OnSetEnabled()
+{
+	GetBrushComponent()->SetGenerateOverlapEvents(bEnabled);
 }
 //~ End Common

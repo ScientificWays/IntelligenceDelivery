@@ -109,12 +109,6 @@ protected:
 //~ End Health
 
 //~ Begin Death
-public:
-	virtual bool ShouldShowPawnDiedMessage() const override { return bShowBuildingDestroyedMessage; } // IPawnInterface
-
-	UPROPERTY(Category = "Death", BlueprintReadWrite, EditAnywhere, meta = (KeyWords = "bShowPawnDiedMessage, bShowBuildingDiedMessage"))
-	bool bShowBuildingDestroyedMessage;
-
 protected:
 	virtual void HandleDeath();
 //~ End Death

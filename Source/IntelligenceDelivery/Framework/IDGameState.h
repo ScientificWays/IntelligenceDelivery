@@ -4,12 +4,18 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/IDGameState_Base.h"
+
 #include "Framework/Types_Framework.h"
 #include "Framework/Types_Delegates.h"
 
 #include "Gameplay/Types_Inventory.h"
 
 #include "IDGameState.generated.h"
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FPawnDiedSignature, TSubclassOf<APawn>, InDiedPawnClass, TSubclassOf<UDamageType>, InLastHitByDamageType, class AIDPlayerState*, InDiedPlayerState, APawn*, InInstigatorPawn);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FPlayerCharacterIncappedSignature, class APlayerCharacter*, InPlayerCharacter, TSubclassOf<UDamageType>, InLastHitByDamageType, APawn*, InInstigatorPawn);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPlayerCharacterRevivedSignature, class APlayerCharacter*, InRevivedPlayerCharacter, class APlayerCharacter*, InInstigatorPlayerCharacter);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPhaseChangedSignature, const FName&, InOldPhase, const FName&, InNewPhase);
 
@@ -29,7 +35,7 @@ struct FReplicatedSequenceData
  * 
  */
 UCLASS(Abstract, HideFunctions = "GetPlayerRespawnDelay")
-class INTELLIGENCEDELIVERY_API AIDGameState : public AGameStateBase
+class INTELLIGENCEDELIVERY_API AIDGameState : public AIDGameState_Base
 {
 	GENERATED_BODY()
 		
@@ -218,23 +224,44 @@ protected:
 	
 //~ Begin Death
 public:
-	void OnPawnDied(APawn* InDiedPawn);
+	void HandlePawnDied(APawn* InDiedPawn);
+
+	UFUNCTION(Category = "Death", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "ShouldNotifyPawnDied"))
+	bool K2_ShouldNotifyPawnDied(APawn* InPawn) const;
 	
 	UFUNCTION(NetMulticast, UnReliable)
 	void NetMulticast_OnPawnDied(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn);
+
+	UFUNCTION(Category = "Death", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "OnPawnDied"))
+	void K2_OnPawnDied(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn);
+
+	UPROPERTY(Category = "Death", BlueprintAssignable)
+	FPawnDiedSignature OnPawnDiedDelegate;
 //~ End Death
 
 //~ Begin Incap
 public:
-	void OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter);
+	void HandlePlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter);
+	
+	UFUNCTION(Category = "Incap", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "ShouldNotifyPlayerCharacterIncapped"))
+	bool K2_ShouldNotifyPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter) const;
 	
 	UFUNCTION(NetMulticast, UnReliable)
 	void NetMulticast_OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn);
-
-	void OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InRevivingPlayerCharacter);
+	
+	UPROPERTY(Category = "Incap", BlueprintAssignable, meta = (DisplayName = "OnPlayerCharacterIncapped"))
+	FPlayerCharacterIncappedSignature OnPlayerCharacterIncappedDelegate;
+	
+	void HandlePlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InRevivingPlayerCharacter);
+	
+	UFUNCTION(Category = "Incap", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "ShouldNotifyPlayerCharacterRevived"))
+	bool K2_ShouldNotifyPlayerCharacterRevived(class APlayerCharacter* InPlayerCharacter) const;
 	
 	UFUNCTION(NetMulticast, UnReliable)
 	void NetMulticast_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
+	
+	UPROPERTY(Category = "Incap", BlueprintAssignable, meta = (DisplayName = "OnPlayerCharacterRevived"))
+	FPlayerCharacterRevivedSignature OnPlayerCharacterRevivedDelegate;
 //~ End Incap
 
 //~ Begin Impact
@@ -362,11 +389,14 @@ public:
 	UFUNCTION(Category = "Phases", BlueprintCallable)
 	const FName& GetCurrentPhase() const { return CurrentPhase; }
 	
-	UFUNCTION(Category = "Phases", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InNewPhase"))
+	UFUNCTION(Exec, Category = "Phases", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "SetPhase, StartPhase", AutoCreateRefTerm = "InNewPhase"))
 	void SetCurrentPhase(const FName& InNewPhase);
-	
-	UFUNCTION(Category = "Items", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseChanged"))
-	void K2_OnPhaseChanged(const FName& InOldPhase, const FName& InNewPhase);
+
+	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseStarted"))
+	void K2_OnPhaseStarted(const FName& InPhase);
+
+	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseEnded"))
+	void K2_OnPhaseEnded(const FName& InPhase);
 	
 	UPROPERTY(Category = "Phases", BlueprintAssignable)
 	FPhaseChangedSignature OnPhaseChangedDelegate;

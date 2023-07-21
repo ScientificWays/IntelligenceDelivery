@@ -89,10 +89,10 @@ protected:
 //~ Begin PopUp
 public:
 
-	UFUNCTION(Category = PopUp, BlueprintCallable)
+	UFUNCTION(Category = "PopUp", BlueprintCallable)
 	EPopUpInteract GetCurrentPopUpInteractState() const { return CurrentPopUpInteractState; }
 	
-	UFUNCTION(Category = PopUp, BlueprintCallable)
+	UFUNCTION(Category = "PopUp", BlueprintCallable)
 	void SetCurrentPopUpInteractState(EPopUpInteract InCurrentPopUpInteractState);
 	
 	UFUNCTION(Server, UnReliable)
@@ -138,14 +138,5 @@ protected:
 	
 	UFUNCTION(Server, UnReliable)
 	void Server_TrySendChatMessage(const FString& InMessageString, const bool bTeamOnly);
-	
-	UFUNCTION(Category = "Chat", BlueprintNativeEvent, meta = (DisplayName = "ModifyChatMessage"))
-	FString K2_ModifyChatMessage(const FString& InMessageString, const bool bTeamOnly) const;
-	
-	UFUNCTION(NetMulticast, UnReliable)
-	void NetMulticast_OnSendChatMessage(const FString& InMessageString, const bool bTeamOnly);
-
-	UPROPERTY(Category = "Chat", BlueprintReadWrite, EditDefaultsOnly)
-	int32 ChatMessageLengthLimit;
 //~ End Chat
 };

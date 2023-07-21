@@ -40,21 +40,21 @@ CSteamID UOnlineFunctionLibrary::UniqueNetIdToSteamID(const FUniqueNetIdRepl& In
 //~ End UniqueNetId
 
 //~ Begin NetMode
-bool UOnlineFunctionLibrary::IsClient(const UObject* InWorldContextObject)
+bool UOnlineFunctionLibrary::IsClient(const UObject* InWCO)
 {
-	UWorld* World = GEngine->GetWorldFromContextObject(InWorldContextObject, EGetWorldErrorMode::Assert);
+	UWorld* World = GEngine->GetWorldFromContextObject(InWCO, EGetWorldErrorMode::Assert);
 	return World->IsNetMode(ENetMode::NM_Client);
 }
 
-bool UOnlineFunctionLibrary::IsListenServer(const UObject* InWorldContextObject)
+bool UOnlineFunctionLibrary::IsListenServer(const UObject* InWCO)
 {
-	UWorld* World = GEngine->GetWorldFromContextObject(InWorldContextObject, EGetWorldErrorMode::Assert);
+	UWorld* World = GEngine->GetWorldFromContextObject(InWCO, EGetWorldErrorMode::Assert);
 	return World->IsNetMode(ENetMode::NM_ListenServer);
 }
 
-bool UOnlineFunctionLibrary::IsMultiplayer(const UObject* InWorldContextObject)
+bool UOnlineFunctionLibrary::IsMultiplayer(const UObject* InWCO)
 {
-	UWorld* World = GEngine->GetWorldFromContextObject(InWorldContextObject, EGetWorldErrorMode::Assert);
+	UWorld* World = GEngine->GetWorldFromContextObject(InWCO, EGetWorldErrorMode::Assert);
 	return !World->IsNetMode(ENetMode::NM_Standalone);
 }
 //~ End NetMode
@@ -141,7 +141,7 @@ void UOnlineFunctionLibrary::GetSteamUserPersonaName(const FUniqueNetIdRepl& InU
 	}
 }
 
-UTexture2D* UOnlineFunctionLibrary::GetSteamUserAvatar(const UObject* InWorldContextObject, const FUniqueNetIdRepl& InUniqueNetId, ESteamAvatarSize InAvatarSize, ESteamResultExec& InOutResultExec)
+UTexture2D* UOnlineFunctionLibrary::GetSteamUserAvatar(const UObject* InWCO, const FUniqueNetIdRepl& InUniqueNetId, ESteamAvatarSize InAvatarSize, ESteamResultExec& InOutResultExec)
 {
 	CSteamID SteamID = UniqueNetIdToSteamID(InUniqueNetId);
 
@@ -165,8 +165,8 @@ UTexture2D* UOnlineFunctionLibrary::GetSteamUserAvatar(const UObject* InWorldCon
 			InOutResultExec = ESteamResultExec::NotLoaded;
 			return nullptr;
 		}
-		check(InWorldContextObject && InWorldContextObject->GetWorld());
-		UIDGameInstance* IDGameInstance = InWorldContextObject->GetWorld()->GetGameInstance<UIDGameInstance>();
+		check(InWCO && InWCO->GetWorld());
+		UIDGameInstance* IDGameInstance = InWCO->GetWorld()->GetGameInstance<UIDGameInstance>();
 		check(IDGameInstance);
 
 		if (UTexture2D** CachedAvatar = IDGameInstance->GetUserAvatarPtrFromCacheMap(ImageDescriptor))

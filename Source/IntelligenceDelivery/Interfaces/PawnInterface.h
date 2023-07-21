@@ -24,9 +24,6 @@ class INTELLIGENCEDELIVERY_API IPawnInterface
 public:
 
 	UFUNCTION(Category = "Info", BlueprintCallable)
-	virtual bool ShouldShowPawnDiedMessage() const { return true; }
-
-	UFUNCTION(Category = "Info", BlueprintCallable)
 	virtual const FText& GetPawnDisplayName() const = 0;
 
 	UFUNCTION(Category = "Info", BlueprintCallable)

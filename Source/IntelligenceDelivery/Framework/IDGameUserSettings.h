@@ -31,8 +31,8 @@ public:
 	virtual void SetToDefaults() override; // UGameUserSettings
 	virtual void ApplyNonResolutionSettings() override; // UGameUserSettings
 	
-	UFUNCTION(Category = "General", BlueprintCallable, meta = (WorldContext = "InWorldContextObject"))
-	void ApplyAudioSettings(const UObject* InWorldContextObject);
+	UFUNCTION(Category = "General", BlueprintCallable, meta = (WorldContext = "InWCO"))
+	void ApplyAudioSettings(const UObject* InWCO);
 	
 	UFUNCTION(Category = "General", BlueprintCallable, meta = (AutoCreateRefTerm = "InSetting, InValue"))
 	void TrySetFromName(const FName& InSetting, const FString& InValue);

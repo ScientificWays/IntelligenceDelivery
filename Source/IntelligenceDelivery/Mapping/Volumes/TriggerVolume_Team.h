@@ -8,6 +8,9 @@
 
 #include "TriggerVolume_Team.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FTeamTriggerVolumeInterfaceSignature, ATriggerVolume_Team*, InTeamTriggerVolume, TScriptInterface<class ITeamInterface>, InTeamInterface);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTeamTriggerVolumeSignature, ATriggerVolume_Team*, InTeamTriggerVolume);
+
 /**
  * 
  */
@@ -41,16 +44,16 @@ public:
 	bool bCheckForAllTeamMembers;
 
 	UPROPERTY(Category = "Trigger", BlueprintAssignable, meta = (DisplayName = "On Team Member Begin Overlap"))
-	FTeamInterfaceSignature OnTeamMemberBeginOverlapDelegate;
+	FTeamTriggerVolumeInterfaceSignature OnTeamMemberBeginOverlapDelegate;
 	
 	UPROPERTY(Category = "Trigger", BlueprintAssignable, meta = (DisplayName = "On Team Member End Overlap"))
-	FTeamInterfaceSignature OnTeamMemberEndOverlapDelegate;
+	FTeamTriggerVolumeInterfaceSignature OnTeamMemberEndOverlapDelegate;
 	
 	UPROPERTY(Category = "Trigger", BlueprintAssignable, meta = (DisplayName = "On All Team Members Overlap"))
-	FDefaultEventSignature OnAllTeamMembersOverlapDelegate;
+	FTeamTriggerVolumeSignature OnAllTeamMembersOverlapDelegate;
 	
 	UPROPERTY(Category = "Trigger", BlueprintAssignable, meta = (DisplayName = "On None Team Members Overlap"))
-	FDefaultEventSignature OnNoneTeamMembersOverlapDelegate;
+	FTeamTriggerVolumeSignature OnNoneTeamMembersOverlapDelegate;
 
 protected:
 	virtual void NotifyActorBeginOverlap(AActor* InOtherActor) override; // AActor

@@ -42,6 +42,8 @@ void APrefab_ForceField::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 
 void APrefab_ForceField::OnConstruction(const FTransform& InTransform) // AActor
 {
+	Super::OnConstruction(InTransform);
+
 	// Left
 	LeftBaseMeshComponent->SetRelativeLocation(LeftBaseMeshOffset);
 	// Left

@@ -6,9 +6,11 @@
 #include "Assets/ConfigDataAsset.h"
 #include "Assets/GameModeDataAsset.h"
 
+#include "Framework/IDGameMode.h"
 #include "Framework/IDPlayerState.h"
 #include "Framework/IDGameInstance.h"
 #include "Framework/IDPlayerController.h"
+#include "Framework/IDLevelScriptActor.h"
 #include "Framework/IDPhysicsCollisionHandler.h"
 
 #include "Gameplay/Characters/PlayerCharacter.h"
@@ -183,29 +185,14 @@ void AIDGameState::AddPlayerState(APlayerState* InPlayerState) // AGameStateBase
 {
 	Super::AddPlayerState(InPlayerState);
 
-	/*if (APlayerController* PlayerController = InPlayerState->GetPlayerController())
-	{
-		if (PlayerController->IsLocalController())
-		{
-			if (LocalPlayerState)
-			{
-				UE_LOG(LogServer, Warning, TEXT("AddPlayerState() LocalPlayerState already exist as %s, reassigning with %s"), *LocalPlayerState->GetName(), *InPlayerState->GetName());
-			}
-			LocalPlayerState = Cast<AIDPlayerState>(InPlayerState);
-		}
-	}*/
-	UIDWidgetSubsystem::NotifyPlayerStateArrayChanged();
+	
 }
 
 void AIDGameState::RemovePlayerState(APlayerState* InPlayerState) // AGameStateBase
 {
 	Super::RemovePlayerState(InPlayerState);
 
-	if (GetWorld()->bIsTearingDown)
-	{
-		return;
-	}
-	UIDWidgetSubsystem::NotifyPlayerStateArrayChanged();
+	
 }
 //~ End Players
 
@@ -677,7 +664,7 @@ void AIDGameState::OnCharacterBlockedDamage(AIDCharacter_Base* InTargetCharacter
 //~ End Damage
 
 //~ Begin Death
-void AIDGameState::OnPawnDied(APawn* InPawn)
+void AIDGameState::HandlePawnDied(APawn* InPawn)
 {
 	check(HasAuthority());
 
@@ -685,8 +672,6 @@ void AIDGameState::OnPawnDied(APawn* InPawn)
 	{
 		return;
 	}
-	TScriptInterface<IPawnInterface> DiedPawnInterface = InPawn;
-
 	AController* DiedController = InPawn->GetController();
 	AController* InstigatorController = InPawn->LastHitBy;
 
@@ -706,6 +691,7 @@ void AIDGameState::OnPawnDied(APawn* InPawn)
 	}
 	if (InstigatorPlayerState)
 	{
+		TScriptInterface<IPawnInterface> DiedPawnInterface = InPawn;
 		FText DiedPawnDisplayName = DiedPawnInterface ? DiedPawnInterface->GetPawnDisplayName() : FText::FromString(TEXT("Unknown"));
 
 		TScriptInterface<ITeamInterface> DiedTeamInterface = InPawn;
@@ -716,23 +702,26 @@ void AIDGameState::OnPawnDied(APawn* InPawn)
 
 		InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *DiedPawnDisplayName.ToString(), *KillType.ToString())), 1.0f);
 	}
-	if (DiedPawnInterface && DiedPawnInterface->ShouldShowPawnDiedMessage())
+	if (K2_ShouldNotifyPawnDied(InPawn))
 	{
 		NetMulticast_OnPawnDied(InPawn->GetClass(), LastHitByDamageType, DiedPlayerState, InstigatorController ? InstigatorController->GetPawn() : nullptr);
 	}
 }
 
+bool AIDGameState::K2_ShouldNotifyPawnDied_Implementation(APawn* InPawn) const
+{
+	return InPawn && InPawn->GetClass()->ImplementsInterface(UPawnInterface::StaticClass());
+}
+
 void AIDGameState::NetMulticast_OnPawnDied_Implementation(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn)
 {
-	if (LocalPlayerController)
-	{
-		LocalPlayerController->ShowPawnDiedMessage(InDiedPawnClass, InLastHitByDamageType, InDiedPlayerState, InInstigatorPawn);
-	}
+	K2_OnPawnDied(InDiedPawnClass, InLastHitByDamageType, InDiedPlayerState, InInstigatorPawn);
+	OnPawnDiedDelegate.Broadcast(InDiedPawnClass, InLastHitByDamageType, InDiedPlayerState, InInstigatorPawn);
 }
 //~ End Death
 
 //~ Begin Incap
-void AIDGameState::OnPlayerCharacterIncapped(APlayerCharacter* InPlayerCharacter)
+void AIDGameState::HandlePlayerCharacterIncapped(APlayerCharacter* InPlayerCharacter)
 {
 	check(HasAuthority());
 
@@ -768,21 +757,23 @@ void AIDGameState::OnPlayerCharacterIncapped(APlayerCharacter* InPlayerCharacter
 
 		InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *IncappedPawnDisplayName.ToString(), *IncapType.ToString())), 1.0f);
 	}
-	if (InPlayerCharacter->bShowIncappedMessage)
+	if (K2_ShouldNotifyPlayerCharacterIncapped(InPlayerCharacter))
 	{
 		NetMulticast_OnPlayerCharacterIncapped(InPlayerCharacter, LastHitByDamageType, InstigatorController ? InstigatorController->GetPawn() : nullptr);
 	}
 }
 
-void AIDGameState::NetMulticast_OnPlayerCharacterIncapped_Implementation(APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn)
+bool AIDGameState::K2_ShouldNotifyPlayerCharacterIncapped_Implementation(APlayerCharacter* InPlayerCharacter) const
 {
-	if (LocalPlayerController)
-	{
-		LocalPlayerController->ShowPlayerCharacterIncappedMessage(InPlayerCharacter, InLastHitByDamageType, InInstigatorPawn);
-	}
+	return InPlayerCharacter != nullptr;
 }
 
-void AIDGameState::OnPlayerCharacterRevived(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InInstigatorPlayerCharacter)
+void AIDGameState::NetMulticast_OnPlayerCharacterIncapped_Implementation(APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn)
+{
+	OnPlayerCharacterIncappedDelegate.Broadcast(InPlayerCharacter, InLastHitByDamageType, InInstigatorPawn);
+}
+
+void AIDGameState::HandlePlayerCharacterRevived(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InInstigatorPlayerCharacter)
 {
 	check(HasAuthority());
 
@@ -794,21 +785,23 @@ void AIDGameState::OnPlayerCharacterRevived(APlayerCharacter* InRevivedPlayerCha
 	{
 		InstigatorPlayerState->AddStatValue(FName(TEXT("Revives")), 1.0f);
 	}
-	if (InRevivedPlayerCharacter->bShowRevivedMessage)
+	if (K2_ShouldNotifyPlayerCharacterRevived(InRevivedPlayerCharacter))
 	{
 		NetMulticast_OnPlayerCharacterRevived(InRevivedPlayerCharacter, InInstigatorPlayerCharacter);
 	}
 }
 
+bool AIDGameState::K2_ShouldNotifyPlayerCharacterRevived_Implementation(APlayerCharacter* InPlayerCharacter) const
+{
+	return InPlayerCharacter != nullptr;
+}
+
 void AIDGameState::NetMulticast_OnPlayerCharacterRevived_Implementation(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InRevivingPlayerCharacter)
 {
-	if (LocalPlayerController)
-	{
-		LocalPlayerController->ShowPlayerCharacterRevivedMessage(InRevivedPlayerCharacter, InRevivingPlayerCharacter);
-	}
+	OnPlayerCharacterRevivedDelegate.Broadcast(InRevivedPlayerCharacter, InRevivingPlayerCharacter);
 }
 //~ End Incap
-	
+
 //~ Begin Impact
 void AIDGameState::Local_CreateBulletTracerFX(const FFirearmData& InFirearmData, const FVector& InStart, const FVector& InEnd)
 {
@@ -1131,13 +1124,24 @@ void AIDGameState::SetCurrentPhase(const FName& InNewPhase)
 	FName OldPhase = CurrentPhase;
 	CurrentPhase = InNewPhase;
 
-	K2_OnPhaseChanged(OldPhase, CurrentPhase);
-	OnPhaseChangedDelegate.Broadcast(OldPhase, CurrentPhase);
+	if (HasAuthority())
+	{
+		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+		check(IDGameMode);
+
+		IDGameMode->K2_OnPhaseStarted(CurrentPhase);
+		IDGameMode->K2_OnPhaseEnded(OldPhase);
+
+		IDGameMode->GetIDLevelScriptActor()->K2_OnPhaseStarted(CurrentPhase);
+		IDGameMode->GetIDLevelScriptActor()->K2_OnPhaseEnded(OldPhase);
+	}
+	OnRep_CurrentPhase(OldPhase);
 }
 
 void AIDGameState::OnRep_CurrentPhase(const FName& InOldPhase)
 {
-	K2_OnPhaseChanged(InOldPhase, CurrentPhase);
+	K2_OnPhaseStarted(CurrentPhase);
+	K2_OnPhaseEnded(InOldPhase);
 	OnPhaseChangedDelegate.Broadcast(InOldPhase, CurrentPhase);
 }
 //~ End Phases

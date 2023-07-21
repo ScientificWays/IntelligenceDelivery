@@ -64,6 +64,7 @@ public:
 	void DebugTeleport(FName InTeleportLabel, FName InOptions);
 
 private:
+	virtual bool ProcessConsoleExec(const TCHAR* Cmd, FOutputDevice& Ar, UObject* Executor) override; // UObject
 	
 	UFUNCTION(Server, UnReliable)
 	void Server_Give(FName InItemName);
@@ -451,12 +452,6 @@ public:
 
 	UPROPERTY(Category = "Incap", BlueprintAssignable)
 	FDefaultEventSignature OnRevivedDelegate;
-
-	UPROPERTY(Category = "Incap", BlueprintReadWrite, EditAnywhere)
-	bool bShowIncappedMessage;
-
-	UPROPERTY(Category = "Incap", BlueprintReadWrite, EditAnywhere)
-	bool bShowRevivedMessage;
 
 protected:
 	virtual void OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);

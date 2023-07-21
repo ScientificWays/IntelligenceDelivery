@@ -2,12 +2,14 @@
 
 #include "Framework/FrameworkFunctionLibrary.h"
 
+#include "AI/IDAIController.h"
+
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
 #include "Framework/IDPlayerController.h"
+#include "Framework/IDGameState_MainMenu.h"
 
-#include "AI/IDAIController.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Mapping/MapPointSpawn.h"
@@ -208,6 +210,15 @@ bool UFrameworkFunctionLibrary::IsComponentVisibleFor(UPrimitiveComponent* InCom
 	return true;
 }
 //~ End Visibility
+
+//~ Begin MainMenu
+bool UFrameworkFunctionLibrary::IsInMainMenu(const UObject* InWCO)
+{
+	check(InWCO);
+	UWorld* World = InWCO->GetWorld();
+	return World ? (World->GetGameState<AIDGameState_MainMenu>() != nullptr) : false;
+}
+//~ End MainMenu
 
 //~ Begin Random
 int32 UFrameworkFunctionLibrary::GetRandomIntegerFromObject(UObject* InObject)

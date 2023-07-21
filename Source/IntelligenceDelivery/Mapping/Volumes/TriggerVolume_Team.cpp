@@ -66,10 +66,10 @@ void ATriggerVolume_Team::NotifyActorBeginOverlap(AActor* InOtherActor) // AActo
 		const FName& OtherTeamName = OtherTeamInterface->GetTeamIdentity().TeamName;
 		if (TargetTeamSet.Contains(OtherTeamName))
 		{
-			OnTeamMemberBeginOverlapDelegate.Broadcast(OtherTeamInterface);
+			OnTeamMemberBeginOverlapDelegate.Broadcast(this, OtherTeamInterface);
 			if (bCheckForAllTeamMembers && CheckAllTeamMembersOverlap())
 			{
-				OnAllTeamMembersOverlapDelegate.Broadcast();
+				OnAllTeamMembersOverlapDelegate.Broadcast(this);
 			}
 		}
 	}
@@ -84,10 +84,10 @@ void ATriggerVolume_Team::NotifyActorEndOverlap(AActor* InOtherActor) // AActor
 		const FName& OtherTeamName = OtherTeamInterface->GetTeamIdentity().TeamName;
 		if (TargetTeamSet.Contains(OtherTeamName))
 		{
-			OnTeamMemberEndOverlapDelegate.Broadcast(OtherTeamInterface);
+			OnTeamMemberEndOverlapDelegate.Broadcast(this, OtherTeamInterface);
 			if (bCheckForAllTeamMembers && CheckNoneTeamMembersOverlap())
 			{
-				OnNoneTeamMembersOverlapDelegate.Broadcast();
+				OnNoneTeamMembersOverlapDelegate.Broadcast(this);
 			}
 		}
 	}

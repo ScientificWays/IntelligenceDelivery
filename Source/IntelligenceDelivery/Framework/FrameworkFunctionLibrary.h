@@ -36,6 +36,12 @@ public:
 	static bool IsComponentVisibleFor(UPrimitiveComponent* InComponent, AActor* ForActor);
 //~ End Visibility
 
+//~ Begin MainMenu
+	
+	UFUNCTION(Category = "MainMenu", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
+	static bool IsInMainMenu(const UObject* InWCO);
+//~ End MainMenu
+
 //~ Begin Random
 public:
 	

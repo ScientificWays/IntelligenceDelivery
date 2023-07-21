@@ -24,27 +24,27 @@ public:
 	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, BlueprintAuthorityOnly, meta = (DisplayName = "HandlePreGameSetup"))
 	void K2_HandlePreGameSetup();
 //~ End Initialize
+	
+//~ Begin Requests
+public:
+
+	UFUNCTION(Category = "Requests", BlueprintCallable, BlueprintImplementableEvent, BlueprintAuthorityOnly, meta = (DisplayName = "HandleCustomRequest (IDLevelScriptActor)", AutoCreateRefTerm = "InRequestType"))
+	int32 K2_HandleCustomRequest(const FName& InRequestType, UObject* InOptionalObject = nullptr);
+//~ End Requests
 
 //~ Begin Events
 public:
-
-	//UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "PostInitMappingActors"))
-	//void K2_PostInitMappingActors();
 	
-	//UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseChanged"))
-	//void K2_OnPhaseChanged(const FName& FromPhase, const FName& ToPhase);
+	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseStarted"))
+	void K2_OnPhaseStarted(const FName& InPhase);
 
+	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseEnded"))
+	void K2_OnPhaseEnded(const FName& InPhase);
+	
 	UFUNCTION(Category = "Events", BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerCharacterSpawn"))
 	void K2_OnPlayerCharacterSpawn(class APlayerCharacter* InPlayerCharacter);
 //~ End Events
 
-//~ Begin Phases
-public:
-
-	UFUNCTION(Category = "Phases", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanEndPhase", AutoCreateRefTerm = "InPhase"))
-	bool K2_CanEndPhase(const FName& InPhase) const;
-//~ End Phases
-	
 //~ Begin Skin
 public:
 

@@ -74,9 +74,9 @@ const FTeamIdentity& UGameplayFunctionLibrary::TryGetActorTeamIdentityFromClass(
 	return TryGetActorTeamIdentity(InActorClass.GetDefaultObject());
 }
 
-const FLobbyTeamData& UGameplayFunctionLibrary::TryGetLobbyTeamDataForTeam(const UObject* InWorldContextObject, const FName& InTeamName)
+const FLobbyTeamData& UGameplayFunctionLibrary::TryGetLobbyTeamDataForTeam(const UObject* InWCO, const FName& InTeamName)
 {
-	UWorld* World = InWorldContextObject->GetWorld();
+	UWorld* World = InWCO->GetWorld();
 	check(World);
 
 	if (AIDGameState* IDGameState = World->GetGameState<AIDGameState>())
@@ -92,7 +92,7 @@ const FLobbyTeamData& UGameplayFunctionLibrary::TryGetLobbyTeamDataForTeam(const
 
 #define LOCTEXT_NAMESPACE "GameplayEvents"
 void UGameplayFunctionLibrary::BuildSourceToTargetEvent_PawnDied(
-	const UObject* InWorldContextObject,
+	const UObject* InWCO,
 	TSubclassOf<APawn> InDiedPawnClass,
 	TSubclassOf<UDamageType> InLastHitByDamageType,
 	class AIDPlayerState* InDiedPlayerState,
@@ -108,7 +108,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_PawnDied(
 {
 	AIDPlayerState* InstigatorPlayerState = InInstigatorPawn ? InInstigatorPawn->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutSourceText = FText::FromString(InstigatorPlayerState ? InstigatorPlayerState->GetPlayerName() : TryGetPawnBotName(InInstigatorPawn));
-	OutSourceColor = TryGetLobbyTeamDataForTeam(InWorldContextObject, TryGetActorTeamIdentity(InInstigatorPawn).TeamName).PrimaryColor;
+	OutSourceColor = TryGetLobbyTeamDataForTeam(InWCO, TryGetActorTeamIdentity(InInstigatorPawn).TeamName).PrimaryColor;
 
 	if (UIDDamageType_Base* DamageTypeCDO = Cast<UIDDamageType_Base>(InLastHitByDamageType.GetDefaultObject()))
 	{
@@ -123,12 +123,12 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_PawnDied(
 	OutEventColor = { 1.0f, 0.1f, 0.0f, 0.8f };
 
 	OutTargetText = FText::FromString(InDiedPlayerState ? InDiedPlayerState->GetPlayerName() : TryGetPawnBotNameFromClass(InDiedPawnClass));
-	OutTargetColor = TryGetLobbyTeamDataForTeam(InWorldContextObject, (InDiedPlayerState ? TryGetActorTeamIdentity(InDiedPlayerState) : TryGetActorTeamIdentityFromClass(InDiedPawnClass)).TeamName).PrimaryColor;
+	OutTargetColor = TryGetLobbyTeamDataForTeam(InWCO, (InDiedPlayerState ? TryGetActorTeamIdentity(InDiedPlayerState) : TryGetActorTeamIdentityFromClass(InDiedPawnClass)).TeamName).PrimaryColor;
 	
 }
 
 void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Incapped(
-	const UObject* InWorldContextObject,
+	const UObject* InWCO,
 	APlayerCharacter* InPlayerCharacter,
 	TSubclassOf<UDamageType> InLastHitByDamageType,
 	APawn* InInstigatorPawn,
@@ -143,7 +143,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Incapped(
 {
 	AIDPlayerState* InstigatorPlayerState = InInstigatorPawn ? InInstigatorPawn->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutSourceText = FText::FromString(InstigatorPlayerState ? InstigatorPlayerState->GetPlayerName() : TryGetPawnBotName(InInstigatorPawn));
-	OutSourceColor = TryGetLobbyTeamDataForTeam(InWorldContextObject, TryGetActorTeamIdentity(InInstigatorPawn).TeamName).PrimaryColor;
+	OutSourceColor = TryGetLobbyTeamDataForTeam(InWCO, TryGetActorTeamIdentity(InInstigatorPawn).TeamName).PrimaryColor;
 
 	OutEventText = LOCTEXT("Incapped", "incapped");
 	OutEventImage = nullptr;
@@ -151,11 +151,11 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Incapped(
 
 	AIDPlayerState* IncappedPlayerState = InPlayerCharacter ? InPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutTargetText = FText::FromString(IncappedPlayerState ? IncappedPlayerState->GetPlayerName() : InPlayerCharacter->GetPawnBotName());
-	OutTargetColor = TryGetLobbyTeamDataForTeam(InWorldContextObject, TryGetActorTeamIdentity(InPlayerCharacter).TeamName).PrimaryColor;
+	OutTargetColor = TryGetLobbyTeamDataForTeam(InWCO, TryGetActorTeamIdentity(InPlayerCharacter).TeamName).PrimaryColor;
 }
 
 void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Revived(
-	const UObject* InWorldContextObject,
+	const UObject* InWCO,
 	APlayerCharacter* InRevivedPlayerCharacter,
 	APlayerCharacter* InInstigatorPlayerCharacter,
 	FText& OutSourceText,
@@ -169,7 +169,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Revived(
 {
 	AIDPlayerState* InstigatorPlayerState = InInstigatorPlayerCharacter ? InInstigatorPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutSourceText = FText::FromString(InstigatorPlayerState ? InstigatorPlayerState->GetPlayerName() : InInstigatorPlayerCharacter->GetPawnBotName());
-	OutSourceColor = TryGetLobbyTeamDataForTeam(InWorldContextObject, InInstigatorPlayerCharacter->GetTeamIdentity().TeamName).PrimaryColor;
+	OutSourceColor = TryGetLobbyTeamDataForTeam(InWCO, InInstigatorPlayerCharacter->GetTeamIdentity().TeamName).PrimaryColor;
 
 	OutEventText = LOCTEXT("Revived", "revived");
 	OutEventImage = nullptr;
@@ -177,13 +177,13 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Revived(
 
 	AIDPlayerState* RevivedPlayerState = InRevivedPlayerCharacter ? InRevivedPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutTargetText = FText::FromString(RevivedPlayerState ? RevivedPlayerState->GetPlayerName() : InRevivedPlayerCharacter->GetPawnBotName());
-	OutTargetColor = TryGetLobbyTeamDataForTeam(InWorldContextObject, InRevivedPlayerCharacter->GetTeamIdentity().TeamName).PrimaryColor;
+	OutTargetColor = TryGetLobbyTeamDataForTeam(InWCO, InRevivedPlayerCharacter->GetTeamIdentity().TeamName).PrimaryColor;
 }
 #undef LOCTEXT_NAMESPACE
 //~ End Info
 
 //~ Begin Trace
-bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWorldContextObject, bool bMulti, bool bHitActorOnce, FVector InStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray)
+bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWCO, bool bMulti, bool bHitActorOnce, FVector InStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray)
 {
 	OutTraceEndLocationArray.Empty();
 	OutHitResultArray.Empty();
@@ -200,7 +200,7 @@ bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWorldContext
 		if (bMulti)
 		{
 			TArray<FHitResult> TraceHitResultArray;
-			UKismetSystemLibrary::SphereTraceMulti(InWorldContextObject, InStart, TraceEnd, InRadius, InTraceTypeQuery, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
+			UKismetSystemLibrary::SphereTraceMulti(InWCO, InStart, TraceEnd, InRadius, InTraceTypeQuery, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
 			if (TraceHitResultArray.Num() > 0)
 			{
 				FVector& LastBlockingHitLocation = TraceHitResultArray[0].Location;
@@ -235,7 +235,7 @@ bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWorldContext
 		else
 		{
 			FHitResult TraceHitResult;
-			if (UKismetSystemLibrary::SphereTraceSingle(InWorldContextObject, InStart, TraceEnd, InRadius, InTraceTypeQuery, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResult, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime))
+			if (UKismetSystemLibrary::SphereTraceSingle(InWCO, InStart, TraceEnd, InRadius, InTraceTypeQuery, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResult, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime))
 			{
 				OutHitResultArray.Add(TraceHitResult);
 				OutTraceEndLocationArray.Add(TraceEnd);
@@ -257,12 +257,13 @@ void UGameplayFunctionLibrary::GetTraceEndFromTraceStartAndRotation(const FVecto
 //~ End Trace
 
 //~ Begin Teams
-bool UGameplayFunctionLibrary::HasTeamLOS(const UObject* InWorldContextObject, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer)
+bool UGameplayFunctionLibrary::HasTeamLOS(const UObject* InWCO, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer)
 {
-	UWorld* World = InWorldContextObject->GetWorld();
+	UWorld* World = InWCO->GetWorld();
 	check(World);
 
 	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
+	check(IDGameState);
 
 	const TArray<FUniqueSlot>& UniqueSlotArray = IDGameState->GetTeamData(InTeamName).UniqueSlotArray;
 
@@ -330,27 +331,39 @@ bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharacters(const AVolume* I
 	return bAllInside;
 }
 
+bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharactersOfTeam(const AVolume* InVolume, const FName& InTeamName)
+{
+	UWorld* World = InVolume->GetWorld();
+	check(World);
+
+	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
+	check(IDGameState);
+
+	TArray<AIDCharacter_Base*> TeamCharacterArray;
+	IDGameState->GetTeamCharacterArray({ InTeamName }, TeamCharacterArray);
+
+	return IsVolumeOverlappingAllCharacters(InVolume, TeamCharacterArray);
+}
+
 bool UGameplayFunctionLibrary::IsCharacterInsideWall(ACharacter* InCharacter)
 {
 	const FVector& CharacterLocation = InCharacter->GetActorLocation();
-
 	const UCapsuleComponent* CapsuleComponent = InCharacter->GetCapsuleComponent();
 
 	EDrawDebugTrace::Type DrawDebugTraceType = /*EDrawDebugTrace::ForDuration*/EDrawDebugTrace::None;
-
 	FHitResult TraceHitResult;
 	const bool bBlockingHit = UKismetSystemLibrary::CapsuleTraceSingleForObjects(InCharacter, CharacterLocation, CharacterLocation, CapsuleComponent->GetScaledCapsuleRadius(), CapsuleComponent->GetScaledCapsuleHalfHeight(), { EObjectTypeQuery::ObjectTypeQuery1, EObjectTypeQuery::ObjectTypeQuery2 }, false, { InCharacter }, DrawDebugTraceType, TraceHitResult, true);
 
 	return bBlockingHit;
 }
 
-TArray<ACharacter*> UGameplayFunctionLibrary::GetAllCharactersInRadius(const UObject* InWorldContextObject, const FVector& InSearchLocation, const float InRadius)
+TArray<ACharacter*> UGameplayFunctionLibrary::GetAllCharactersInRadius(const UObject* InWCO, const FVector& InSearchLocation, const float InRadius, TSubclassOf<AIDCharacter_Base> InFilterCharacterClass)
 {
 	float RadiusSquared = InRadius * InRadius;
 
 	TArray<ACharacter*> OutCharacterArray;
 
-	for (TActorIterator<ACharacter> SampleCharacter(InWorldContextObject->GetWorld()); SampleCharacter; ++SampleCharacter)
+	for (TActorIterator<ACharacter> SampleCharacter(InWCO->GetWorld(), InFilterCharacterClass ? InFilterCharacterClass : AIDCharacter_Base::StaticClass()); SampleCharacter; ++SampleCharacter)
 	{
 		float DistanceSquared = (InSearchLocation - SampleCharacter->GetActorLocation()).SizeSquared();
 
@@ -363,9 +376,9 @@ TArray<ACharacter*> UGameplayFunctionLibrary::GetAllCharactersInRadius(const UOb
 	return OutCharacterArray;
 }
 
-TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByVisibility(const UObject* InWorldContextObject, const TArray<ACharacter*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible)
+TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByVisibility(const UObject* InWCO, const TArray<ACharacter*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible)
 {
-	UWorld* World = InWorldContextObject->GetWorld();
+	UWorld* World = InWCO->GetWorld();
 	check(World);
 
 	TArray<ACharacter*> OutCharacterArray;
@@ -405,9 +418,9 @@ TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByTeam(const TArra
 //~ End Characters
 
 //~ Begin Items
-AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWorldContextObject, const FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod, const bool bSimulatePhysics, const bool bUnlimitedPickUp, const bool bLockPickUp, AIDCharacter_Base* InInstigator, float InInstigatorDropImpulseMul)
+AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWCO, const FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod, const bool bSimulatePhysics, const bool bUnlimitedPickUp, const bool bLockPickUp, AIDCharacter_Base* InInstigator, float InInstigatorDropImpulseMul)
 {
-	UWorld* World = InWorldContextObject->GetWorld();
+	UWorld* World = InWCO->GetWorld();
 	check(World);
 	check(!World->IsNetMode(ENetMode::NM_Client));
 
@@ -439,43 +452,37 @@ bool UGameplayFunctionLibrary::TryGiveItemToCharacter(AIDCharacter_Base* InChara
 	return CharacterASC->TryGiveItem(FInventoryItem(InItemName, GetExtraDataForItem(CharacterASC, InItemName)));
 }
 
-TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWorldContextObject, const FName& InItemName)
+TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWCO, const FName& InItemName)
 {
-	UWorld* World = InWorldContextObject->GetWorld();
+	UWorld* World = InWCO->GetWorld();
 	check(World);
 
 	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
-
 	if (IDGameState == nullptr)
 	{
 		return TArray<int32>();
 	}
 	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
-
 	if (ItemDataTable == nullptr)
 	{
 		return TArray<int32>();
 	}
 	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItemName, FString());
-
 	if (ItemData == nullptr)
 	{
 		return TArray<int32>();
 	}
 	TArray<int32> OutExtraData;
-
 	switch (ItemData->ItemType)
 	{
 		case EItemType::Firearm:
 		{
 			const UDataTable* FirearmDataTable = IDGameState->GetClassData().FirearmDataTable;
-
 			check(FirearmDataTable);
 
 			if (const FFirearmData* FirearmData = FirearmDataTable->FindRow<FFirearmData>(ItemData->ExtraDataTableRow, FString()))
 			{
 				OutExtraData.Add(FirearmData->MaxMagazineAmmo);
-
 				OutExtraData.Add(FirearmData->MaxReserveAmmo);
 			}
 			else
@@ -495,7 +502,6 @@ TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWor
 		case EItemType::Consumable:
 		{
 			const UDataTable* ConsumableDataTable = IDGameState->GetClassData().ConsumableDataTable;
-
 			check(ConsumableDataTable);
 
 			if (const FConsumableData* ConsumableData = ConsumableDataTable->FindRow<FConsumableData>(ItemData->ExtraDataTableRow, FString()))
@@ -511,7 +517,6 @@ TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWor
 		case EItemType::Placeable:
 		{
 			const UDataTable* PlaceableDataTable = IDGameState->GetClassData().PlaceableDataTable;
-
 			check(PlaceableDataTable);
 
 			if (const FPlaceableData* PlaceableData = PlaceableDataTable->FindRow<FPlaceableData>(ItemData->ExtraDataTableRow, FString()))
@@ -527,13 +532,11 @@ TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWor
 		case EItemType::Custom:
 		{
 			// TODO: overridable implementation somewhere for custom type
-
 			break;
 		}
 		default:
 		{
 			checkNoEntry();
-
 			break;
 		}
 	}
@@ -543,7 +546,6 @@ TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWor
 int32 UGameplayFunctionLibrary::GetCharacterItemCount(const FName& InItemName, TArray<AIDCharacter_Base*> InCharacterArray)
 {
 	int32 OutItemCount = 0;
-
 	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
 	{
 		UIDASC_Character* CharacterASC = SampleCharacter->GetCharacterASC();
@@ -552,11 +554,10 @@ int32 UGameplayFunctionLibrary::GetCharacterItemCount(const FName& InItemName, T
 	return OutItemCount;
 }
 
-void UGameplayFunctionLibrary::GetCharactersWithItem(const UObject* InWorldContextObject, const FName& InItemName, TSubclassOf<AIDCharacter_Base> InFilterCharacterClass, TArray<AIDCharacter_Base*>& OutCharacterArray)
+void UGameplayFunctionLibrary::GetCharactersWithItem(const UObject* InWCO, const FName& InItemName, TSubclassOf<AIDCharacter_Base> InFilterCharacterClass, TArray<AIDCharacter_Base*>& OutCharacterArray)
 {
 	OutCharacterArray.Empty();
-
-	for (TActorIterator<AIDCharacter_Base> SampleCharacter(InWorldContextObject->GetWorld(), InFilterCharacterClass); SampleCharacter; ++SampleCharacter)
+	for (TActorIterator<AIDCharacter_Base> SampleCharacter(InWCO->GetWorld(), InFilterCharacterClass ? InFilterCharacterClass : AIDCharacter_Base::StaticClass()); SampleCharacter; ++SampleCharacter)
 	{
 		UIDASC_Character* CharacterASC = SampleCharacter->GetCharacterASC();
 		if (CharacterASC->HasItem(InItemName))
@@ -567,18 +568,68 @@ void UGameplayFunctionLibrary::GetCharactersWithItem(const UObject* InWorldConte
 	}
 }
 
-void UGameplayFunctionLibrary::GetItemActorArray(const UObject* InWorldContextObject, const FName& InItemName, TSubclassOf<AIDItem> InFilterItemClass, TArray<AIDItem*>& OutItemArray)
+void UGameplayFunctionLibrary::GetItemActorArray(const UObject* InWCO, const FName& InItemName, TSubclassOf<AIDItem> InFilterItemClass, TArray<AIDItem*>& OutItemArray, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors)
 {
-	const bool bFilterByName = !InItemName.IsNone();
-
-	for (TActorIterator<AIDItem> SampleItem(InWorldContextObject->GetWorld(), InFilterItemClass); SampleItem; ++SampleItem)
+	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
 	{
-		if (bFilterByName && SampleItem->GetItem().ItemName != InItemName)
+		if (!InItemName.IsNone() && SampleItem->GetItem().ItemName != InItemName)
+		{
+			continue;
+		}
+		if (bSkipItemsInAcceptors && SampleItem->GetHoldingAcceptor())
+		{
+			continue;
+		}
+		if (bOnlyItemsInAcceptors && !SampleItem->GetHoldingAcceptor())
 		{
 			continue;
 		}
 		OutItemArray.Add(*SampleItem);
 	}
+}
+
+int32 UGameplayFunctionLibrary::RemoveItemsFromCharacters(const UObject* InWCO, const FName& InItemName, int32 InCount, const bool bDrop, TSubclassOf<AIDCharacter_Base> InFilterChClass, const FName& InFilterTeam)
+{
+	int32 OutRemovedCount = 0;
+	for (TActorIterator<AIDCharacter_Base> SampleCh(InWCO->GetWorld(), InFilterChClass ? InFilterChClass : AIDCharacter_Base::StaticClass()); SampleCh; ++SampleCh)
+	{
+		if (InCount == 0)
+		{
+			break; // We removed enough items
+		}
+		UIDASC_Character* CharacterASC = SampleCh->GetCharacterASC();
+		int32 SampleRemovedCount = CharacterASC->RemoveItems(InItemName, InCount, bDrop); // Remove not more than InCount items
+
+		if (InCount > 0) // If we counting items to remove
+		{
+			InCount -= SampleRemovedCount; // Now we need to remove SampleRemovedCount less
+		}
+		OutRemovedCount += SampleRemovedCount; // Total removed counter
+	}
+	return OutRemovedCount;
+}
+
+int32 UGameplayFunctionLibrary::RemoveItemsInWorld(const UObject* InWCO, const FName& InItemName, int32 InCount, TSubclassOf<class AIDItem> InFilterItemClass, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors)
+{
+	int32 OutRemovedCount = 0;
+	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
+	{
+		if (!InItemName.IsNone() && SampleItem->GetItem().ItemName != InItemName)
+		{
+			continue;
+		}
+		if (bSkipItemsInAcceptors && SampleItem->GetHoldingAcceptor())
+		{
+			continue;
+		}
+		if (bOnlyItemsInAcceptors && !SampleItem->GetHoldingAcceptor())
+		{
+			continue;
+		}
+		SampleItem->Destroy();
+		++OutRemovedCount;
+	}
+	return OutRemovedCount;
 }
 //~ End Items
 
@@ -591,15 +642,15 @@ FGameplayEffectSpecHandle& UGameplayFunctionLibrary::SetGameplayEffectPeriod(FGa
 //~ End Effects
 
 //~ Begin FX
-void UGameplayFunctionLibrary::CreateWorldFX_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, UNiagaraSystem* InNiagaraFX)
+void UGameplayFunctionLibrary::CreateWorldFX_Replicated(const UObject* InWCO, const FVector& InLocation, UNiagaraSystem* InNiagaraFX)
 {
-	check(InWorldContextObject);
+	check(InWCO);
 
 	if (!InNiagaraFX)
 	{
 		return;
 	}
-	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
+	if (AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>())
 	{
 		IDGameState->NetMulticast_CreateWorldFX(InLocation, InNiagaraFX);
 	}
@@ -607,19 +658,19 @@ void UGameplayFunctionLibrary::CreateWorldFX_Replicated(const UObject* InWorldCo
 //~ End FX
 
 //~ Begin Explosion
-void UGameplayFunctionLibrary::CreateExplosion_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX)
+void UGameplayFunctionLibrary::CreateExplosion_Replicated(const UObject* InWCO, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX)
 {
-	check(InWorldContextObject);
+	check(InWCO);
 
-	CreateWorldFX_Replicated(InWorldContextObject, InLocation, InExplosionFX);
-	CreateExplosionImpactOnly(InWorldContextObject, InLocation, InRadius, InAffectedObjectTypeSet, InActorsToIgnoreSet, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
+	CreateWorldFX_Replicated(InWCO, InLocation, InExplosionFX);
+	CreateExplosionImpactOnly(InWCO, InLocation, InRadius, InAffectedObjectTypeSet, InActorsToIgnoreSet, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
 }
 
-void UGameplayFunctionLibrary::CreateExplosionImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
+void UGameplayFunctionLibrary::CreateExplosionImpactOnly(const UObject* InWCO, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
 {
-	check(InWorldContextObject);
+	check(InWCO);
 
-	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
+	if (AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>())
 	{
 		check(IDGameState->HasAuthority());
 		IDGameState->CreateExplosionImpactOnly(InLocation, InRadius, InAffectedObjectTypeSet, InActorsToIgnoreSet, InEventInstigator, InDamageCauser, InMaxDamage, InStumbleEffectClass, InStumbleEffectMaxDuration);
@@ -628,19 +679,19 @@ void UGameplayFunctionLibrary::CreateExplosionImpactOnly(const UObject* InWorldC
 //~ End Explosion
 
 //~ Begin Flash
-void UGameplayFunctionLibrary::CreateFlash_Replicated(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX)
+void UGameplayFunctionLibrary::CreateFlash_Replicated(const UObject* InWCO, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration, UNiagaraSystem* InExplosionFX)
 {
-	check(InWorldContextObject);
+	check(InWCO);
 
-	CreateWorldFX_Replicated(InWorldContextObject, InLocation, InExplosionFX);
-	CreateFlashImpactOnly(InWorldContextObject, InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
+	CreateWorldFX_Replicated(InWCO, InLocation, InExplosionFX);
+	CreateFlashImpactOnly(InWCO, InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
 }
 
-void UGameplayFunctionLibrary::CreateFlashImpactOnly(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration)
+void UGameplayFunctionLibrary::CreateFlashImpactOnly(const UObject* InWCO, const FVector& InLocation, const float InRadius, AController* InEventInstigator, AActor* InFlashCauser, float InFlashMaxDuration)
 {
-	check(InWorldContextObject);
+	check(InWCO);
 
-	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
+	if (AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>())
 	{
 		IDGameState->CreateFlashImpactOnly(InLocation, InRadius, InEventInstigator, InFlashCauser, InFlashMaxDuration);
 	}
@@ -837,7 +888,7 @@ void UGameplayFunctionLibrary::HandleShoveHit(UIDASC_Character* InShovingASC, co
 //~ End Damage
 
 //~ Begin Interact
-bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData)
+bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData)
 {
 	OutInteractData = FInteractData();
 
@@ -849,7 +900,7 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWorldContextObj
 
 	if (InTargetInteractInterface->TryReceiveInteractFrom(InSourceInteractInterface, InteractDuration))
 	{
-		AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(InWorldContextObject));
+		AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(InWCO));
 		check(IDGameState);
 
 		float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
@@ -863,13 +914,13 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWorldContextObj
 	return false;
 }
 
-bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWorldContextObject, TScriptInterface<IInteractInterface> InSourceInteractInterface, const bool bWasCancelled)
+bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, const bool bWasCancelled)
 {
 	if (InSourceInteractInterface == nullptr)
 	{
 		return false;
 	}
-	AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(InWorldContextObject));
+	AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(InWCO));
 	check(IDGameState);
 
 	float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
@@ -897,13 +948,13 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWorldContextOb
 	return false;
 }
 
-TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTargetInLocation(const UObject* InWorldContextObject, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilterArray)
+TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTargetInLocation(const UObject* InWCO, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilterArray)
 {
 	float RadiusSquared = InRadius * InRadius;
 
 	TArray<FHitResult> TraceHitResultArray;
 
-	UKismetSystemLibrary::SphereTraceMulti(InWorldContextObject, InLocation, InLocation, InRadius, TraceTypeQuery_Interact, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
+	UKismetSystemLibrary::SphereTraceMulti(InWCO, InLocation, InLocation, InRadius, TraceTypeQuery_Interact, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
 
 	TScriptInterface<IInteractInterface> OutInterface = TScriptInterface<IInteractInterface>();
 
@@ -923,7 +974,7 @@ TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTar
 			{
 				FHitResult CheckHitResult;
 
-				UKismetSystemLibrary::LineTraceSingle(InWorldContextObject, InLocation, SampleLocation, TraceTypeQuery_Interact, false, {}, InTraceDebugData.DrawDebugType, CheckHitResult, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
+				UKismetSystemLibrary::LineTraceSingle(InWCO, InLocation, SampleLocation, TraceTypeQuery_Interact, false, {}, InTraceDebugData.DrawDebugType, CheckHitResult, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
 
 				if (CheckHitResult.GetActor() == nullptr || CheckHitResult.GetActor() == SampleActor)
 				{
@@ -1020,9 +1071,9 @@ void UGameplayFunctionLibrary::TurnControllerViewRotationToLocation(AController*
 //~ End Animation
 
 //~ Begin DataTable
-bool UGameplayFunctionLibrary::TryGetItemDataFromItemName(const UObject* InWorldContextObject, const FName& InItemName, FItemData& OutItemData)
+bool UGameplayFunctionLibrary::TryGetItemDataFromItemName(const UObject* InWCO, const FName& InItemName, FItemData& OutItemData)
 {
-	AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>();
+	AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>();
 
 	check(IDGameState);
 
@@ -1128,9 +1179,9 @@ bool UGameplayFunctionLibrary::TryGetPlaceableData(const FItemCache& InItemCache
 	}
 }
 
-const FCharacterClassData& UGameplayFunctionLibrary::GetCharacterClassData(const UObject* InWorldContextObject, const FName& InClassName)
+const FCharacterClassData& UGameplayFunctionLibrary::GetCharacterClassData(const UObject* InWCO, const FName& InClassName)
 {
-	if (AIDGameState* IDGameState = InWorldContextObject->GetWorld()->GetGameState<AIDGameState>())
+	if (AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>())
 	{
 		if (const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable)
 		{
@@ -1294,7 +1345,7 @@ bool UGameplayFunctionLibrary::CheckActorFacingSameDirection(AActor* InFirstActo
 //~ End Utility
 
 //~ Begin Path
-void UGameplayFunctionLibrary::GetNavMeshPathLengthArray(const UObject* InWorldContextObject, const TArray<FVector>& InLocationArray, const FVector& InPathEnd, TArray<float>& OutPathLengthArray)
+void UGameplayFunctionLibrary::GetNavMeshPathLengthArray(const UObject* InWCO, const TArray<FVector>& InLocationArray, const FVector& InPathEnd, TArray<float>& OutPathLengthArray)
 {
 	OutPathLengthArray.Empty(InLocationArray.Num());
 	
@@ -1302,13 +1353,13 @@ void UGameplayFunctionLibrary::GetNavMeshPathLengthArray(const UObject* InWorldC
 	{
 		FVector ProjectedPathStart, ProjectedPathEnd;
 
-		OutPathLengthArray.Add(GetNavMeshPathLength(InWorldContextObject, SamplePathStart, InPathEnd, ProjectedPathStart, ProjectedPathEnd));
+		OutPathLengthArray.Add(GetNavMeshPathLength(InWCO, SamplePathStart, InPathEnd, ProjectedPathStart, ProjectedPathEnd));
 	}
 }
 
-float UGameplayFunctionLibrary::GetNavMeshPathLength(const UObject* InWorldContextObject, const FVector& InPathStart, const FVector& InPathEnd, FVector& OutProjectedPathStart, FVector& OutProjectedPathEnd)
+float UGameplayFunctionLibrary::GetNavMeshPathLength(const UObject* InWCO, const FVector& InPathStart, const FVector& InPathEnd, FVector& OutProjectedPathStart, FVector& OutProjectedPathEnd)
 {
-	UWorld* World = InWorldContextObject->GetWorld();
+	UWorld* World = InWCO->GetWorld();
 
 	check(World);
 
@@ -1337,7 +1388,7 @@ float UGameplayFunctionLibrary::GetNavMeshPathLength(const UObject* InWorldConte
 	return OutPathLength;
 }
 
-float UGameplayFunctionLibrary::GetPathNodeWeightedFraction(const UObject* InWorldContextObject, const FVector& InCheckLocation, const TArray<APathNode*>& InSortedPathNodeArray)
+float UGameplayFunctionLibrary::GetPathNodeWeightedFraction(const UObject* InWCO, const FVector& InCheckLocation, const TArray<APathNode*>& InSortedPathNodeArray)
 {
 	TArray<float> SortedPathNodeDistanceSquaredArray;
 

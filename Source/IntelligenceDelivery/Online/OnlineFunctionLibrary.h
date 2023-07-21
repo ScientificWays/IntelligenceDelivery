@@ -40,14 +40,14 @@ public:
 //~ Begin NetMode
 public:
 	
-	UFUNCTION(Category = "NetMode", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
-	static bool IsClient(const UObject* InWorldContextObject);
+	UFUNCTION(Category = "NetMode", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
+	static bool IsClient(const UObject* InWCO);
 
-	UFUNCTION(Category = "NetMode", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
-	static bool IsListenServer(const UObject* InWorldContextObject);
+	UFUNCTION(Category = "NetMode", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
+	static bool IsListenServer(const UObject* InWCO);
 
-	UFUNCTION(Category = "NetMode", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWorldContextObject"))
-	static bool IsMultiplayer(const UObject* InWorldContextObject);
+	UFUNCTION(Category = "NetMode", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
+	static bool IsMultiplayer(const UObject* InWCO);
 //~ End NetMode
 
 //~ Begin SteamID
@@ -78,7 +78,7 @@ public:
 	UFUNCTION(Category = "Steam | Users", BlueprintCallable, meta = (ExpandEnumAsExecs = "InOutResultExec"))
 	static void GetSteamUserPersonaName(const FUniqueNetIdRepl& InUniqueNetId, ESteamResultExec& InOutResultExec, FString& OutName);
 
-	UFUNCTION(Category = "Steam | Users", BlueprintCallable, meta = (WorldContext = "InWorldContextObject", ExpandEnumAsExecs = "InOutResultExec"))
-	static UTexture2D* GetSteamUserAvatar(const UObject* InWorldContextObject, const FUniqueNetIdRepl& InUniqueNetId, ESteamAvatarSize InAvatarSize, ESteamResultExec& InOutResultExec);
+	UFUNCTION(Category = "Steam | Users", BlueprintCallable, meta = (WorldContext = "InWCO", ExpandEnumAsExecs = "InOutResultExec"))
+	static UTexture2D* GetSteamUserAvatar(const UObject* InWCO, const FUniqueNetIdRepl& InUniqueNetId, ESteamAvatarSize InAvatarSize, ESteamResultExec& InOutResultExec);
 //~ End Users
 };

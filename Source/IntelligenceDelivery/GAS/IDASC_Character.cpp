@@ -49,9 +49,6 @@ void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvat
 {
 	Super::InitAbilityActorInfo(InOwnerActor, InAvatarActor);
 
-	OwnerCharacter = Cast<AIDCharacter_Base>(InAvatarActor ? InAvatarActor : InOwnerActor);
-	check(OwnerCharacter);
-
 	if (!GetWorld() || !GetWorld()->IsGameWorld())
 	{
 		return;
@@ -60,6 +57,8 @@ void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvat
 	{
 		return;
 	}
+	OwnerCharacter = Cast<AIDCharacter_Base>(InAvatarActor ? InAvatarActor : InOwnerActor);
+	check(OwnerCharacter);
 
 	//UpdateInventoryCacheAndItemMeshData();
 	//InitializeScopeSceneCaptureComponent();
@@ -607,14 +606,14 @@ void UIDASC_Character::Server_TryGiveItem_Implementation(const FInventoryItem& I
 	TryGiveItem(InNewItem, InTargetSlotIndex);
 }
 
-void UIDASC_Character::TryDropItemBySlotType(ESlotType InSlotType, float InInstigatorDropImpulseMul)
+bool UIDASC_Character::TryDropItemBySlotType(ESlotType InSlotType, float InInstigatorDropImpulseMul)
 {
 	check(IsOwnerActorAuthoritative());
 
 	int32 SampleIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
 	check(InventoryData.SlotArray.IsValidIndex(SampleIndex));
 
-	TryDropItemBySlotIndex(SampleIndex, InInstigatorDropImpulseMul);
+	return TryDropItemBySlotIndex(SampleIndex, InInstigatorDropImpulseMul);
 }
 
 void UIDASC_Character::Server_TryDropItemBySlotType_Implementation(ESlotType InSlotType, float InInstigatorDropImpulseMul)
@@ -622,14 +621,14 @@ void UIDASC_Character::Server_TryDropItemBySlotType_Implementation(ESlotType InS
 	TryDropItemBySlotType(InSlotType, InInstigatorDropImpulseMul);
 }
 
-void UIDASC_Character::TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul)
+bool UIDASC_Character::TryDropItemBySlotIndex(int32 InSlotIndex, float InInstigatorDropImpulseMul)
 {
 	check(IsOwnerActorAuthoritative());
 
 	const FInventoryItem& ItemToDrop = GetItemBySlotIndex(InSlotIndex);
 	if (ItemToDrop.ItemName.IsNone() || IsInventoryDisabled())
 	{
-		return;
+		return false;
 	}
 	USkeletalMeshComponent* ActiveItemMesh = OwnerCharacter->IsPlayerCharacter() ? GetFirstPersonActiveItemMesh() : GetThirdPersonActiveItemMesh();
 	check(ActiveItemMesh);
@@ -637,6 +636,7 @@ void UIDASC_Character::TryDropItemBySlotIndex(int32 InSlotIndex, float InInstiga
 	OnDropItemDelegate.Broadcast(ItemToDrop, ItemTransform, InInstigatorDropImpulseMul);
 
 	SetInventoryItemBySlotIndex(InSlotIndex, FDefaultInventoryItem::None);
+	return true;
 }
 
 void UIDASC_Character::Server_TryDropItemBySlotIndex_Implementation(int32 InSlotIndex, float InInstigatorDropImpulseMul)
@@ -644,35 +644,33 @@ void UIDASC_Character::Server_TryDropItemBySlotIndex_Implementation(int32 InSlot
 	TryDropItemBySlotIndex(InSlotIndex, InInstigatorDropImpulseMul);
 }
 
-void UIDASC_Character::RemoveItem(const FName& InItemName, int32 InCount)
+int32 UIDASC_Character::RemoveItems(const FName& InItemName, int32 InCount, const bool bDrop)
 {
+	int32 OutRemovedCount = 0;
 	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
 	{
-		if (InCount <= 0)
+		if (InCount == 0)
 		{
 			break;
 		}
-		if (InventoryData.SlotArray[SampleIndex].Item.ItemName == InItemName)
+		if (InItemName.IsNone() || InventoryData.SlotArray[SampleIndex].Item.ItemName == InItemName)
 		{
-			SetInventoryItemBySlotIndex(SampleIndex, FDefaultInventoryItem::None);
-			--InCount;
+			if (bDrop && !TryDropItemBySlotIndex(SampleIndex))
+			{
+				continue; // Couldn't drop item
+			}
+			else
+			{
+				SetInventoryItemBySlotIndex(SampleIndex, FDefaultInventoryItem::None);
+			}
+			if (InCount > 0)
+			{
+				--InCount;
+			}
+			++OutRemovedCount;
 		}
 	}
-}
-
-void UIDASC_Character::RemoveAllItems(const bool bDrop)
-{
-	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
-	{
-		if (bDrop)
-		{
-			TryDropItemBySlotIndex(SampleIndex);
-		}
-		else
-		{
-			SetInventoryItemBySlotIndex(SampleIndex, FDefaultInventoryItem::None);
-		}
-	}
+	return OutRemovedCount;
 }
 
 void UIDASC_Character::TryUpdateInventoryWidget(int32 InTargetSlotIndex)

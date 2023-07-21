@@ -4,6 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/IDGameState_Base.h"
+
 #include "Framework/Types_Lobby.h"
 #include "Framework/Types_Delegates.h"
 
@@ -17,7 +19,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAddonsLoadFinishSignature, const bo
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AIDGameState_MainMenu : public AGameStateBase
+class INTELLIGENCEDELIVERY_API AIDGameState_MainMenu : public AIDGameState_Base
 {
 	GENERATED_BODY()
 
@@ -73,9 +75,6 @@ public:
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable)
 	FLobbySlot& GetLobbyPlayerCommonSlotEditable(AIDPlayerState* InIDPlayerState);
-	
-	//UFUNCTION(Category = "Lobby", BlueprintCallable)
-	//const FLobbySlot_Unique& GetLobbyUniqueSlotFromTeamIdentity(const FTeamIdentity& InTeamIdentity) const;
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	void GetTeamPlayerArray(const FName& InTeamName, TArray<class AIDPlayerState*>& OutArray);

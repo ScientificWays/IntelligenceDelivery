@@ -72,9 +72,9 @@ void UIDGameUserSettings::ApplyNonResolutionSettings()
 	//ApplyAudioSettings(UGameInstanceSubsystem::GetGameInstance());
 }
 
-void UIDGameUserSettings::ApplyAudioSettings(const UObject* InWorldContextObject)
+void UIDGameUserSettings::ApplyAudioSettings(const UObject* InWCO)
 {
-	UWorld* World = GEngine->GetWorldFromContextObject(InWorldContextObject, EGetWorldErrorMode::LogAndReturnNull);
+	UWorld* World = GEngine->GetWorldFromContextObject(InWCO, EGetWorldErrorMode::LogAndReturnNull);
 
 	if (World == nullptr)
 	{
