@@ -1,6 +1,6 @@
 // Scientific Ways
 
-#include "Mapping/ItemSpawn.h"
+#include "Mapping/ItemSpawner.h"
 
 #include "Framework/IDGameState.h"
 #include "Framework/FrameworkFunctionLibrary.h"
@@ -10,7 +10,7 @@
 
 #include "Mapping/MappingFunctionLibrary.h"
 
-AItemSpawn::AItemSpawn(const FObjectInitializer& InObjectInitializer)
+AItemSpawner::AItemSpawner(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("RootComponent")).DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
 {
 	PreviewMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PreviewMeshComponent"));
@@ -26,7 +26,7 @@ AItemSpawn::AItemSpawn(const FObjectInitializer& InObjectInitializer)
 
 //~ Begin Editor
 #if WITH_EDITOR
-void AItemSpawn::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+void AItemSpawner::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
 {
 	Super::PostEditChangeProperty(InPropertyChangedEvent);
 
@@ -38,25 +38,25 @@ void AItemSpawn::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChanged
 	}
 }
 
-void AItemSpawn::EditorReplacedActor(AActor* InOldActor) // AActor
+void AItemSpawner::EditorReplacedActor(AActor* InOldActor) // AActor
 {
 	Super::EditorReplacedActor(InOldActor);
 
-	if (AItemSpawn* OldItemSpawnActor = Cast<AItemSpawn>(InOldActor))
+	if (AItemSpawner* OldItemSpawnerActor = Cast<AItemSpawner>(InOldActor))
 	{
-		PreviewMeshComponent->SetStaticMesh(OldItemSpawnActor->PreviewMeshComponent->GetStaticMesh());
-		ItemName = OldItemSpawnActor->ItemName;
-		bSpawnOnBeginPlay = OldItemSpawnActor->bSpawnOnBeginPlay;
-		bSimulatePhysics = OldItemSpawnActor->bSimulatePhysics;
-		bUnlimitedPickUp = OldItemSpawnActor->bUnlimitedPickUp;
-		bRemoveSpawnerAfterSpawn = OldItemSpawnActor->bRemoveSpawnerAfterSpawn;
+		PreviewMeshComponent->SetStaticMesh(OldItemSpawnerActor->PreviewMeshComponent->GetStaticMesh());
+		ItemName = OldItemSpawnerActor->ItemName;
+		bSpawnOnBeginPlay = OldItemSpawnerActor->bSpawnOnBeginPlay;
+		bSimulatePhysics = OldItemSpawnerActor->bSimulatePhysics;
+		bUnlimitedPickUp = OldItemSpawnerActor->bUnlimitedPickUp;
+		bRemoveSpawnerAfterSpawn = OldItemSpawnerActor->bRemoveSpawnerAfterSpawn;
 	}
 }
 #endif // WITH_EDITOR
 //~ End Editor
 
 //~ Begin Initialize
-void AItemSpawn::BeginPlay()
+void AItemSpawner::BeginPlay()
 {
 	Super::BeginPlay();
 
@@ -66,7 +66,7 @@ void AItemSpawn::BeginPlay()
 	}
 }
 
-void AItemSpawn::PostInitializeComponents()
+void AItemSpawner::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
@@ -75,7 +75,7 @@ void AItemSpawn::PostInitializeComponents()
 //~ End Initialize
 
 //~ Begin Item
-void AItemSpawn::SpawnItem()
+void AItemSpawner::SpawnItem()
 {
 	UGameplayFunctionLibrary::SpawnItem(this, FInventoryItem(ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)), GetActorTransform(), ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, bSimulatePhysics, bUnlimitedPickUp);
 

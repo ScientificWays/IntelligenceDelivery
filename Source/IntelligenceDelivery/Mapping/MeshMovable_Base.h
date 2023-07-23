@@ -37,7 +37,6 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void BeginPlay() override; // AActor
-	void PrepareStopFractionArray();
 //~ End Initialize
 
 //~ Begin Tick
@@ -119,6 +118,7 @@ public:
 protected:
 	virtual EMoveDirection GetInteractStartMoveDirection();
 	virtual void UpdatePivotTransform(const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr) {};
+	void PrepareStopFractionArray();
 	void SetCurrentFraction(float InFraction, const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr);
 	void MoveTick(float InDeltaTime);
 	void SetIsMoving(const bool bNewIsMoving);

@@ -12,9 +12,10 @@ namespace FDefaultPhases
 	const FName Prepare = FName("Prepare");
 }
 
-namespace FDefaultStrings
+namespace FDefaultContainers
 {
-	const FString Empty = FString();
+	const FString EmptyString = FString();
+	const FName EmptyName = NAME_None;
 }
 
 UENUM(BlueprintType)

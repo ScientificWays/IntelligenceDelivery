@@ -72,6 +72,30 @@ public:
 	static float RoundFloatBySortedFloatArray(const TArray<float>& InArray, float InValue, const bool bRoundUp = true);
 //~ Begin Arrays
 
+//~ Begin Maps
+public:
+	template<typename K, typename V1, typename V2>
+	static void SyncKeysInMaps(const TMap<K, V1>& InReferenceMap, TMap<K, V2>& InOutTargetMap)
+	{
+		for (const TPair<K, V1>& ReferncePair : InReferenceMap)
+		{
+			if (!InOutTargetMap.Find(ReferncePair.Key))
+			{
+				InOutTargetMap.Add(ReferncePair.Key);
+			}
+		}
+		TMap<K, V2> TargetMapCopy = InOutTargetMap;
+
+		for (const TPair<K, V2>& TargetPair : TargetMapCopy)
+		{
+			if (!InReferenceMap.Find(TargetPair.Key))
+			{
+				InOutTargetMap.Remove(TargetPair.Key);
+			}
+		}
+	}
+//~ End Maps
+
 //~ Begin Input
 public:
 

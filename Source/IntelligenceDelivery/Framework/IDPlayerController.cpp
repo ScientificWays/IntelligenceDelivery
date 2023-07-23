@@ -753,7 +753,7 @@ void AIDPlayerController::PopUpAccept()
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
 	check(IDPlayerState);
 
-	IDPlayerState->ServerSetCurrentPopUpInteractState(EPopUpInteract::Accept);
+	IDPlayerState->Server_SetCurrentPopUpInteractState(EPopUpInteract::Accept);
 }
 
 void AIDPlayerController::PopUpDeny()
@@ -761,7 +761,7 @@ void AIDPlayerController::PopUpDeny()
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
 	check(IDPlayerState);
 
-	IDPlayerState->ServerSetCurrentPopUpInteractState(EPopUpInteract::Deny);
+	IDPlayerState->Server_SetCurrentPopUpInteractState(EPopUpInteract::Deny);
 }
 
 void AIDPlayerController::PopUpSkip()
@@ -769,7 +769,7 @@ void AIDPlayerController::PopUpSkip()
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
 	check(IDPlayerState);
 
-	IDPlayerState->ServerSetCurrentPopUpInteractState(EPopUpInteract::Skip);
+	IDPlayerState->Server_SetCurrentPopUpInteractState(EPopUpInteract::Skip);
 }
 //~ End PopUp
 
@@ -790,3 +790,10 @@ void AIDPlayerController::OpenChatTeam()
 	}
 }
 //~ End Chat
+
+//~ Begin DirectionEvent
+void AIDPlayerController::Client_NotifyDirectionEvent_Implementation(EDirectionEventType InType, float InMagnitude, float InDirectionYaw)
+{
+	OnDirectionEvent.Broadcast(InType, InMagnitude, InDirectionYaw);
+}
+//~ End DirectionEvent

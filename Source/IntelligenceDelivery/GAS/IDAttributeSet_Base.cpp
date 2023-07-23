@@ -6,8 +6,8 @@
 
 UIDAttributeSet_Base::UIDAttributeSet_Base()
 {
-	InitTraceShootEvasionChance(0.0f);
-	InitMeleeSwingEvasionChance(0.0f);
+	InitBulletEvasionChance(0.0f);
+	InitMeleeEvasionChance(0.0f);
 	InitShoveEvasionChance(0.0f);
 	//InitHealth(100.0f);
 	//InitMaxHealth(100.0f);
@@ -20,8 +20,8 @@ void UIDAttributeSet_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
 
 	DOREPLIFETIME(ThisClass, Health);
 	DOREPLIFETIME(ThisClass, MaxHealth);
-	DOREPLIFETIME(ThisClass, TraceShootEvasionChance);
-	DOREPLIFETIME(ThisClass, MeleeSwingEvasionChance);
+	DOREPLIFETIME(ThisClass, BulletEvasionChance);
+	DOREPLIFETIME(ThisClass, MeleeEvasionChance);
 	DOREPLIFETIME(ThisClass, ShoveEvasionChance);
 }
 
@@ -37,11 +37,11 @@ void UIDAttributeSet_Base::PreAttributeChange(const FGameplayAttribute& InAttrib
 	{
 		InNewValue = FMath::Max(0.0f, InNewValue);
 	}
-	else if (InAttribute == GetTraceShootEvasionChanceAttribute())
+	else if (InAttribute == GetBulletEvasionChanceAttribute())
 	{
 		InNewValue = FMath::Clamp(InNewValue, 0.0f, 1.0f);
 	}
-	else if (InAttribute == GetMeleeSwingEvasionChanceAttribute())
+	else if (InAttribute == GetMeleeEvasionChanceAttribute())
 	{
 		InNewValue = FMath::Clamp(InNewValue, 0.0f, 1.0f);
 	}
@@ -92,16 +92,16 @@ void UIDAttributeSet_Base::OnRep_MaxHealth(const FGameplayAttributeData& InOldMa
 
 }
 
-void UIDAttributeSet_Base::OnRep_TraceShootEvasionChance(const FGameplayAttributeData& InOldTraceShootEvasionChance)
+void UIDAttributeSet_Base::OnRep_BulletEvasionChance(const FGameplayAttributeData& InOldBulletEvasionChance)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, TraceShootEvasionChance, InOldTraceShootEvasionChance);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, BulletEvasionChance, InOldBulletEvasionChance);
 
 
 }
 
-void UIDAttributeSet_Base::OnRep_MeleeSwingEvasionChance(const FGameplayAttributeData& InOldMeleeSwingEvasionChance)
+void UIDAttributeSet_Base::OnRep_MeleeEvasionChance(const FGameplayAttributeData& InOldMeleeEvasionChance)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MeleeSwingEvasionChance, InOldMeleeSwingEvasionChance);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MeleeEvasionChance, InOldMeleeEvasionChance);
 
 
 }

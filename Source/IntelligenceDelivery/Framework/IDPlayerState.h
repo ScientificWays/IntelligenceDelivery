@@ -79,7 +79,7 @@ public:
 
 	UFUNCTION(Category = "Pawn", BlueprintCallable)
 	void TrySetLastRelevantCharacterClassFromPawn(APawn* InPawn);
-
+	
 protected:
 
 	UPROPERTY(Transient)
@@ -96,7 +96,7 @@ public:
 	void SetCurrentPopUpInteractState(EPopUpInteract InCurrentPopUpInteractState);
 	
 	UFUNCTION(Server, UnReliable)
-	void ServerSetCurrentPopUpInteractState(EPopUpInteract InCurrentPopUpInteractState);
+	void Server_SetCurrentPopUpInteractState(EPopUpInteract InCurrentPopUpInteractState);
 
 protected:
 

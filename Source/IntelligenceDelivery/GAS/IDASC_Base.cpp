@@ -10,6 +10,7 @@
 #include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/IDDamageType_Melee.h"
 #include "Gameplay/IDDamageType_Bullet.h"
+#include "Gameplay/IDDamageType_Explosion.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 
 #include "GAS/IDGA_Base.h"
@@ -20,10 +21,9 @@
 UIDASC_Base::UIDASC_Base()
 {
 	AttributeSetClass = UIDAttributeSet_Base::StaticClass();
+	ExplosionStumbleMinDuration = 0.4f;
 
 	StaticFirearmData = FDefaultFirearmData::None;
-
-	
 }
 
 //~ Begin Replication
@@ -242,84 +242,184 @@ void UIDASC_Base::UpdateLocalInvisibleState()
 //~ End Tags
 
 //~ Begin Damage
-bool UIDASC_Base::ReceiveDamage(float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource)
+bool UIDASC_Base::ReceiveDamage(float InDamage, const FReceiveDamageData& InData)
 {
 	check(IsOwnerActorAuthoritative());
+
+	float DirectionYaw = InData.Direction.Rotation().Yaw;
 
 	if (IDGameState == nullptr)
 	{
 		return 0.0f;
 	}
-	const bool bBlocked = TryBlockDamage(InDamage, InDamageTypeClass, InInstigator, InSource);
-
-	if (bBlocked)
+	if (TryBlockDamage(InDamage, InData))
 	{
-		OnDamageBlocked.Broadcast(InDamage, InDamageTypeClass, InInstigator, InSource);
+		OnDamageBlocked.Broadcast(InDamage, InData);
+		PostBlockDamage(InDamage, InData);
+
+		if (OwnerPlayerController)
+		{
+			OwnerPlayerController->Client_NotifyDirectionEvent(EDirectionEventType::BlockDamage, InDamage, DirectionYaw);
+		}
+		return false;
+	}
+	else if (TryEvadeDamage(InDamage, InData))
+	{
+		OnDamageEvaded.Broadcast(InDamage, InData);
+		PostEvadeDamage(InDamage, InData);
+
+		if (OwnerPlayerController)
+		{
+			OwnerPlayerController->Client_NotifyDirectionEvent(EDirectionEventType::EvadeDamage, InDamage, DirectionYaw);
+		}
+		return false;
+	}
+	else if (TryTakeDamage(InDamage, InData))
+	{
+		OnDamageTaken.Broadcast(InDamage, InData);
+		PostTakeDamage(InDamage, InData);
+
+		if (OwnerPlayerController)
+		{
+			OwnerPlayerController->Client_NotifyDirectionEvent(EDirectionEventType::TakeDamage, InDamage, DirectionYaw);
+		}
+		return true;
 	}
 	else
 	{
-		OwnerPawn->LastHitBy = InInstigator;
-		LastHitByDamageType = InDamageTypeClass;
-
-		if (TSubclassOf<UGameplayEffect> DamageEffectClass = IDGameState->GetClassData().DamageEffectClass)
-		{
-			FGameplayEffectContextHandle DamageEffectContext = MakeEffectContext();
-			DamageEffectContext.AddSourceObject(this);
-			DamageEffectContext.AddInstigator(InInstigator, InSource);
-
-			FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(DamageEffectClass, 1.0f, DamageEffectContext);
-			DamageEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Health, -InDamage);
-			ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
-		}
-		else
-		{
-			UE_LOG(LogServer, Log, TEXT("UIDASC_Base::ReceiveDamage() DamageEffectClass == nullptr! Can't apply damage."));
-		}
-		OnDamageTaken.Broadcast(InDamage, InDamageTypeClass, InInstigator, InSource);
+		return false;
 	}
-	PostReceiveDamage(bBlocked, InDamage, InDamageTypeClass, InInstigator, InSource);
-	return !bBlocked;
 }
 
-bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource)
+bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData)
+{
+	OwnerPawn->LastHitBy = InData.Instigator;
+	LastHitByDamageType = InData.DamageTypeClass;
+
+	if (UIDDamageType_Explosion* ExplosionDamageType = Cast<UIDDamageType_Explosion>(InData.DamageTypeClass.GetDefaultObject()))
+	{
+		if (ExplosionDamageType->StumbleEffectClass && ExplosionDamageType->DamageToStumbleDurationCurve)
+		{
+			float ExplosionStumbleDuration = ExplosionDamageType->DamageToStumbleDurationCurve->GetFloatValue(InDamage);
+			if (ExplosionStumbleDuration >= ExplosionStumbleMinDuration)
+			{
+				TryApplyGameplayEffectByClass(ExplosionDamageType->StumbleEffectClass, ExplosionStumbleDuration);
+			}
+		}
+	}
+	if (TSubclassOf<UGameplayEffect> DamageEffectClass = IDGameState->GetClassData().DamageEffectClass)
+	{
+		FGameplayEffectContextHandle DamageEffectContext = MakeEffectContext();
+		DamageEffectContext.AddSourceObject(this);
+		DamageEffectContext.AddInstigator(InData.Instigator, InData.Source);
+
+		FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(DamageEffectClass, 1.0f, DamageEffectContext);
+		DamageEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Health, -InDamage);
+		ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
+		return true;
+	}
+	else
+	{
+		UE_LOG(LogServer, Log, TEXT("UIDASC_Base::TryTakeDamage() DamageEffectClass == nullptr! Can't apply damage."));
+		return false;
+	}
+}
+
+bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData)
 {
 	check(IsOwnerActorAuthoritative());
 
-	if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Bullet) && InDamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
+	if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Bullet) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
 	{
 		return true;
 	}
-	else if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Melee) && InDamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
+	else if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Melee) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
 	{
 		return true;
 	}
 	return false;
 }
-//~ End Damage
 
-//~ Begin Shove
-bool UIDASC_Base::ReceiveShove(const FShoveData& InShoveData, UIDASC_Character* InShovingASC)
+bool UIDASC_Base::TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData)
 {
 	check(IsOwnerActorAuthoritative());
 
-	float FinalStumbleDuration = InShoveData.StumbleDuration;
-	const bool bBlocked = TryBlockShove(FinalStumbleDuration, InShoveData.StumbleEffect, InShovingASC);
+	const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
+	check(AttributeSet);
 
-	if (bBlocked)
+	float EvasionChance = 0.0f;
+
+	if (InData.DamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
 	{
-		OnShoveBlocked.Broadcast(FinalStumbleDuration, InShoveData.StumbleEffect, InShovingASC);
+		EvasionChance = AttributeSet->GetBulletEvasionChance();
+	}
+	else if (InData.DamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
+	{
+		EvasionChance = AttributeSet->GetMeleeEvasionChance();
+	}
+	return FMath::FRand() <= EvasionChance;
+}
+//~ End Damage
+
+//~ Begin Shove
+bool UIDASC_Base::ReceiveShove(float InDuration, const FReceiveShoveData& InData)
+{
+	check(IsOwnerActorAuthoritative());
+
+	float DirectionYaw = InData.Direction.Rotation().Yaw;
+
+	if (TryBlockShove(InDuration, InData))
+	{
+		OnShoveBlocked.Broadcast(InDuration, InData);
+		PostBlockShove(InDuration, InData);
+
+		if (OwnerPlayerController)
+		{
+			OwnerPlayerController->Client_NotifyDirectionEvent(EDirectionEventType::BlockShove, InDuration, DirectionYaw);
+		}
+		return false;
+	}
+	else if (TryEvadeShove(InDuration, InData))
+	{
+		OnShoveEvaded.Broadcast(InDuration, InData);
+		PostEvadeShove(InDuration, InData);
+
+		if (OwnerPlayerController)
+		{
+			OwnerPlayerController->Client_NotifyDirectionEvent(EDirectionEventType::EvadeShove, InDuration, DirectionYaw);
+		}
+		return false;
+	}
+	else if (TryTakeShove(InDuration, InData))
+	{
+		OnShoveTaken.Broadcast(InDuration, InData);
+		PostTakeShove(InDuration, InData);
+
+		if (OwnerPlayerController)
+		{
+			OwnerPlayerController->Client_NotifyDirectionEvent(EDirectionEventType::TakeShove, InDuration, DirectionYaw);
+		}
+		return true;
 	}
 	else
 	{
-		TryApplyGameplayEffectByClass(InShoveData.StumbleEffect, FinalStumbleDuration);
-		CancelAbilities(&FIDGameplayTags::Get().Ability_Cancel_StumbleReceive.GetSingleTagContainer());
-
-		OnShoveReceived.Broadcast(FinalStumbleDuration, InShoveData.StumbleEffect, InShovingASC);
+		return false;
 	}
-	return !bBlocked;
 }
 
-bool UIDASC_Base::TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, UIDASC_Character* InShovingASC)
+bool UIDASC_Base::TryTakeShove(float InDuration, const FReceiveShoveData& InData)
+{
+	check(IsOwnerActorAuthoritative());
+
+	if (TryApplyGameplayEffectByClass(InData.StumbleEffectClass, InDuration).IsValid())
+	{
+		CancelAbilities(&FIDGameplayTags::Get().Ability_Cancel_StumbleReceive.GetSingleTagContainer());
+		return true;
+	}
+	return false;
+}
+
+bool UIDASC_Base::TryBlockShove(float& InOutAdjustedDuration, const FReceiveShoveData& InData)
 {
 	check(IsOwnerActorAuthoritative());
 
@@ -328,6 +428,17 @@ bool UIDASC_Base::TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<
 		return true;
 	}
 	return false;
+}
+
+bool UIDASC_Base::TryEvadeShove(float& InOutAdjustedDuration, const FReceiveShoveData& InData)
+{
+	check(IsOwnerActorAuthoritative());
+
+	const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
+	check(AttributeSet);
+
+	float ShoveEvasionChance = AttributeSet->GetShoveEvasionChance();
+	return FMath::FRand() <= ShoveEvasionChance;
 }
 //~ End Shove
 
@@ -576,23 +687,6 @@ FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclass
 	return ApplyGameplayEffectSpecToSelf(*EffectSpecHandle.Data);
 }
 //~ End Effects
-
-//~ Begin Evasion
-void UIDASC_Base::K2_OnTraceShootEvade_Implementation(float InEvadedDamage)
-{
-
-}
-
-void UIDASC_Base::K2_OnMeleeSwingEvade_Implementation(float InEvadedDamage)
-{
-
-}
-
-void UIDASC_Base::K2_OnShoveEvade_Implementation()
-{
-
-}
-//~ End Evasion
 
 //~ Begin Input
 bool UIDASC_Base::IsInputPressed(int32 InInputID) const

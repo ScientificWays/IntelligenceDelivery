@@ -93,7 +93,9 @@ protected:
 
 //~ Begin Damage
 protected:
-	virtual void PostReceiveDamage(const bool bBlocked, float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource) override; // UIDASC_Base
+	virtual void PostTakeDamage(float InDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
+	virtual void PostBlockDamage(float InDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
+	virtual void PostEvadeDamage(float InDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
 //~ End Damage
 
 //~ Begin ViewTarget

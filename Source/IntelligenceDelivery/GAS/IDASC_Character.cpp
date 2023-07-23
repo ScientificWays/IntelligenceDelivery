@@ -299,18 +299,19 @@ void UIDASC_Character::UpdateLocalInvisibleState() // UIDASC_Base
 //~ End Tags
 
 //~ Begin Damage
-void UIDASC_Character::PostReceiveDamage(const bool bBlocked, float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource) // UIDASC_Base
+void UIDASC_Character::PostTakeDamage(float InDamage, const FReceiveDamageData& InData) // UIDASC_Base
 {
-	check(IsOwnerActorAuthoritative());
+	IDGameState->OnCharacterTookDamage(OwnerCharacter, Cast<AIDCharacter_Base>(InData.Source), InDamage);
+}
 
-	if (bBlocked)
-	{
-		IDGameState->OnCharacterBlockedDamage(OwnerCharacter, InDamage);
-	}
-	else
-	{
-		IDGameState->OnCharacterReceivedDamage(OwnerCharacter, Cast<AIDCharacter_Base>(InSource), InDamage);
-	}
+void UIDASC_Character::PostBlockDamage(float InDamage, const FReceiveDamageData& InData) // UIDASC_Base
+{
+	IDGameState->OnCharacterBlockedDamage(OwnerCharacter, Cast<AIDCharacter_Base>(InData.Source), InDamage);
+}
+
+void UIDASC_Character::PostEvadeDamage(float InDamage, const FReceiveDamageData& InData) // UIDASC_Base
+{
+	IDGameState->OnCharacterEvadedDamage(OwnerCharacter, Cast<AIDCharacter_Base>(InData.Source), InDamage);
 }
 //~ End Damage
 
