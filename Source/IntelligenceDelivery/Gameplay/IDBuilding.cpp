@@ -143,8 +143,12 @@ float AIDBuilding::TakeDamage(float InDamageAmount, FDamageEvent const& InDamage
 {
 	check(HasAuthority());
 
+	FHitResult HitResult;
+	FVector Direction;
+	InDamageEvent.GetBestHitInfo(this, InEventInstigator, HitResult, Direction);
+
 	float AdjustedDamage = Super::TakeDamage(InDamageAmount, InDamageEvent, InEventInstigator, InDamageCauser);
-	AdjustedDamage = BuildingASC->ReceiveDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
+	AdjustedDamage = BuildingASC->ReceiveDamage(AdjustedDamage, { Direction, HitResult, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser });
 
 	return AdjustedDamage;
 }

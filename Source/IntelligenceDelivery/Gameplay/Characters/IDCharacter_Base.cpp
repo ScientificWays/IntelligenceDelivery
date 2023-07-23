@@ -133,13 +133,6 @@ void AIDCharacter_Base::PostInitializeComponents() // AActor
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Clinging, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnClingingTagChanged);
 
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
-	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_None, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
-	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Walking, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
-	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_NavWalking, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
-	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Falling, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
-	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Swimming, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
-	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Flying, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
-	//CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode_Custom, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
 }
 
 void AIDCharacter_Base::OnConstruction(const FTransform& InTransform) // AActor
@@ -418,8 +411,12 @@ float AIDCharacter_Base::TakeDamage(float InDamageAmount, FDamageEvent const& In
 {
 	check(HasAuthority());
 
+	FHitResult HitResult;
+	FVector Direction;
+	InDamageEvent.GetBestHitInfo(this, InEventInstigator, HitResult, Direction);
+
 	float AdjustedDamage = Super::TakeDamage(InDamageAmount, InDamageEvent, InEventInstigator, InDamageCauser);
-	AdjustedDamage = CharacterASC->ReceiveDamage(AdjustedDamage, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser);
+	AdjustedDamage = CharacterASC->ReceiveDamage(AdjustedDamage, { Direction, HitResult, InDamageEvent.DamageTypeClass, InEventInstigator, InDamageCauser });
 
 	return AdjustedDamage;
 }

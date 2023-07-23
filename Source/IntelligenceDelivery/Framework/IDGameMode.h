@@ -78,9 +78,24 @@ protected:
 //~ Begin General
 public:
 
+	UFUNCTION(Category = "General", BlueprintNativeEvent, meta = (DisplayName = "Get Session Seed"))
+	int32 K2_GetSessionSeed() const;
+
 	UFUNCTION(Category = "General", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "HandleCustomRequest (GameMode)", AutoCreateRefTerm = "InRequestType"))
 	int32 K2_HandleCustomRequest(const FName& InRequestType, UObject* InOptionalObject = nullptr);
+
+protected:
+
+	UPROPERTY(Category = "General", BlueprintReadOnly)
+	int32 SessionSeed;
 //~ End General
+	
+//~ Begin Mapping
+public:
+	
+	UFUNCTION(Category = "Mapping", BlueprintImplementableEvent, meta = (DisplayName = "Receive Map Setting"))
+	void K2_ReceiveMapSetting(const FName& InKey, const FString& InValue);
+//~ End Mapping
 
 //~ Begin Procedural
 public:
@@ -131,8 +146,8 @@ public:
 protected:
 	void RemovePlayerFromLobbyJoiningArray(AController* InController);
 	
-	UFUNCTION(Category = "Lobby", BlueprintImplementableEvent, meta = (DisplayName = "OnInitializeLobbyJoiningPlayerArray"))
-	void K2_OnInitializeLobbyJoiningPlayerArray();
+	UFUNCTION(Category = "Lobby", BlueprintImplementableEvent, meta = (DisplayName = "OnLobbyJoiningPlayerArraySet"))
+	void K2_OnLobbyJoiningPlayerArraySet();
 	
 	UFUNCTION(Category = "Lobby", BlueprintNativeEvent, meta = (DisplayName = "OnAllLobbyPlayersJoined"))
 	void K2_OnAllLobbyPlayersJoined();
@@ -462,16 +477,6 @@ protected:
 
 	FTimerHandle PopUpCloseHandle;
 //~ End PopUp
-
-//~ Begin Mapping
-public:
-	
-	UFUNCTION(Category = "Mapping", BlueprintImplementableEvent, meta = (DisplayName = "Receive Map Setting"))
-	void K2_ReceiveMapSetting(const FName& InKey, const FString& InValue);
-
-	UFUNCTION(Category = "Mapping", BlueprintImplementableEvent, meta = (DisplayName = "Get Random Case Seed"))
-	int32 K2_GetRandomCaseSeed(class AMapRandomCase* InMapRandomCase);
-//~ End Mapping
 
 //~ Begin Reset
 public:

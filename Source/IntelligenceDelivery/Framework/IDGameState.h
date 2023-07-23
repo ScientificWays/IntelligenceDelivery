@@ -199,10 +199,13 @@ public:
 	float K2_AdjustFallDamage(class AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const;
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
-	void OnCharacterReceivedDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage);
+	void OnCharacterTookDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InDamage);
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
-	void OnCharacterBlockedDamage(class AIDCharacter_Base* InTargetCharacter, float InBlockedDamage);
+	void OnCharacterBlockedDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InDamage);
+	
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
+	void OnCharacterEvadedDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InDamage);
 
 protected:
 	
@@ -317,10 +320,6 @@ public:
 //~ End FX
 	
 //~ Begin Explosion
-public:
-	
-	UFUNCTION(Category = "Explosion", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InActorsToIgnoreSet"))
-	void CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
 //~ End Explosion
 	
 //~ Begin Flash

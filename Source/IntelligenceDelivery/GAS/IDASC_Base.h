@@ -11,9 +11,48 @@
 
 #include "IDASC_Base.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOnDamageEventSignature, float, InDamage, TSubclassOf<UDamageType>, InDamageTypeClass, AController*, InInstigator, AActor*, InSource);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnShoveEventSignature, float, InDuration, TSubclassOf<UGameplayEffect>, InStumbleEffect, class UIDASC_Character*, InShovingASC);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInputEventSignature, int32, InInputID);
+USTRUCT(BlueprintType)
+struct FReceiveDamageData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	FVector Direction;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	FHitResult HitResult;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	TSubclassOf<UDamageType> DamageTypeClass;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	TObjectPtr<AController> Instigator;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	TObjectPtr<AActor> Source;
+};
+
+USTRUCT(BlueprintType)
+struct FReceiveShoveData
+{
+	GENERATED_BODY()
+		
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	FVector Direction;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	FHitResult HitResult;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	TSubclassOf<UGameplayEffect> StumbleEffectClass;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	TObjectPtr<class UIDASC_Character> ShovingASC;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDamageEventSignature, float, InDamage, const FReceiveDamageData&, InData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FShoveEventSignature, float, InDuration, const FReceiveShoveData&, InData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInputEventSignature, int32, InInputID);
 
 /**
  * 
@@ -125,19 +164,53 @@ public:
 	TSubclassOf<UDamageType> GetLastHitByDamageType() const { return LastHitByDamageType; }
 	
 	UPROPERTY(Category = "Damage", BlueprintAssignable)
-	FOnDamageEventSignature OnDamageTaken;
+	FDamageEventSignature OnDamageTaken;
 
 	UPROPERTY(Category = "Damage", BlueprintAssignable)
-	FOnDamageEventSignature OnDamageBlocked;
+	FDamageEventSignature OnDamageBlocked;
+
+	UPROPERTY(Category = "Damage", BlueprintAssignable)
+	FDamageEventSignature OnDamageEvaded;
 	
-	bool ReceiveDamage(float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource);
+	bool ReceiveDamage(float InDamage, const FReceiveDamageData& InData);
 protected:
-	virtual bool TryBlockDamage(float& InOutAdjustedDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource);
-	virtual void PostReceiveDamage(const bool bBlocked, float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource) {};
+	virtual bool TryTakeDamage(float InDamage, const FReceiveDamageData& InData);
+	virtual bool TryBlockDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData);
+	virtual bool TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData);
+
+	virtual void PostTakeDamage(float InDamage, const FReceiveDamageData& InData) {};
+	virtual void PostBlockDamage(float InDamage, const FReceiveDamageData& InData) {};
+	virtual void PostEvadeDamage(float InDamage, const FReceiveDamageData& InData) {};
+	
+	UPROPERTY(Category = "Damage", BlueprintReadOnly, EditAnywhere)
+	float ExplosionStumbleMinDuration;
 	
 	UPROPERTY()
 	TSubclassOf<UDamageType> LastHitByDamageType;
 //~ End Damage
+	
+//~ Begin Shove
+public:
+	
+	UPROPERTY(Category = "Shove", BlueprintAssignable)
+	FShoveEventSignature OnShoveTaken;
+
+	UPROPERTY(Category = "Shove", BlueprintAssignable)
+	FShoveEventSignature OnShoveBlocked;
+
+	UPROPERTY(Category = "Shove", BlueprintAssignable)
+	FShoveEventSignature OnShoveEvaded;
+
+	bool ReceiveShove(float InDuration, const FReceiveShoveData& InData);
+protected:
+	virtual bool TryTakeShove(float InDuration, const FReceiveShoveData& InData);
+	virtual bool TryBlockShove(float& InOutAdjustedDuration, const FReceiveShoveData& InData);
+	virtual bool TryEvadeShove(float& InOutAdjustedDuration, const FReceiveShoveData& InData);
+
+	virtual void PostTakeShove(float InStumbleDuration, const FReceiveShoveData& InData) {};
+	virtual void PostBlockShove(float InStumbleDuration, const FReceiveShoveData& InData) {};
+	virtual void PostEvadeShove(float InStumbleDuration, const FReceiveShoveData& InData) {};
+//~ End Shove
 
 //~ Begin Death
 public:
@@ -145,21 +218,6 @@ public:
 	UPROPERTY(Category = "Damage", BlueprintAssignable)
 	FDefaultEventSignature OnDiedDelegate;
 //~ End Death
-
-//~ Begin Shove
-public:
-	
-	UPROPERTY(Category = "Shove", BlueprintAssignable)
-	FOnShoveEventSignature OnShoveReceived;
-
-	UPROPERTY(Category = "Shove", BlueprintAssignable)
-	FOnShoveEventSignature OnShoveBlocked;
-
-	bool ReceiveShove(const FShoveData& InShoveData, class UIDASC_Character* InShovingASC);
-protected:
-	virtual bool TryBlockShove(float& InOutAdjustedDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC);
-	virtual void PostReceiveShove(const bool bBlocked, float InStumbleDuration, const TSubclassOf<UGameplayEffect>& InStumbleEffect, class UIDASC_Character* InShovingASC) {};
-//~ End Shove
 
 //~ Begin ViewTarget
 public:
@@ -285,19 +343,6 @@ public:
 	FActiveGameplayEffectHandle TryApplyGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, float InDuration = -1.0f, float InLevel = 1.0f);
 //~ End Effects
 	
-//~ Begin Evasion
-public:
-
-	UFUNCTION(Category = "Evasion", BlueprintNativeEvent, meta = (DisplayName = "OnTraceShootEvade"))
-	void K2_OnTraceShootEvade(float InEvadedDamage);
-
-	UFUNCTION(Category = "Evasion", BlueprintNativeEvent, meta = (DisplayName = "OnMeleeSwingEvade"))
-	void K2_OnMeleeSwingEvade(float InEvadedDamage);
-
-	UFUNCTION(Category = "Evasion", BlueprintNativeEvent, meta = (DisplayName = "OnShoveEvade"))
-	void K2_OnShoveEvade();
-//~ End Evasion
-
 //~ Begin Input
 public:
 	
@@ -316,10 +361,10 @@ public:
 	void Server_SetInputReleasedFromWaitInputTask(int32 InInputID);
 
 	UPROPERTY(Category = "Input", BlueprintAssignable)
-	FOnInputEventSignature OnInputPressedDelegate;
+	FInputEventSignature OnInputPressedDelegate;
 	
 	UPROPERTY(Category = "Input", BlueprintAssignable)
-	FOnInputEventSignature OnInputReleasedDelegate;
+	FInputEventSignature OnInputReleasedDelegate;
 
 protected:
 	void AbilityLocalInputPressed(int32 InInputID) override; // UAbilitySystemComponent

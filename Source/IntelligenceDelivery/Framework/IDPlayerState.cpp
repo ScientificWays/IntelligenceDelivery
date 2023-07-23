@@ -173,7 +173,7 @@ void AIDPlayerState::SetCurrentPopUpInteractState(EPopUpInteract InCurrentPopUpI
 	ForceNetUpdate();
 }
 
-void AIDPlayerState::ServerSetCurrentPopUpInteractState_Implementation(EPopUpInteract InCurrentPopUpInteractState)
+void AIDPlayerState::Server_SetCurrentPopUpInteractState_Implementation(EPopUpInteract InCurrentPopUpInteractState)
 {
 	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState);

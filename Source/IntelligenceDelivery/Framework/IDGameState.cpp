@@ -13,6 +13,7 @@
 #include "Framework/IDLevelScriptActor.h"
 #include "Framework/IDPhysicsCollisionHandler.h"
 
+#include "Gameplay/IDDamageType_Explosion.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "GAS/IDASC_Base.h"
@@ -621,13 +622,13 @@ float AIDGameState::K2_AdjustFallDamage_Implementation(AIDCharacter_Base* InChar
 	return InDamage;
 }
 
-void AIDGameState::OnCharacterReceivedDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InReceivedDamage)
+void AIDGameState::OnCharacterTookDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InDamage)
 {
 	check(HasAuthority() && InTargetCharacter);
 
 	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
 	{
-		TargetPlayerState->AddStatValue(FName(TEXT("ReceivedDamage")), InReceivedDamage);
+		TargetPlayerState->AddStatValue(FName(TEXT("DamageTaken")), InDamage);
 	}
 	if (InInstigatorCharacter)
 	{
@@ -635,30 +636,40 @@ void AIDGameState::OnCharacterReceivedDamage(AIDCharacter_Base* InTargetCharacte
 		{
 			if (InTargetCharacter == InInstigatorCharacter)
 			{
-				InstigatorPlayerState->AddStatValue(TEXT("SelfDamage"), InReceivedDamage);
+				InstigatorPlayerState->AddStatValue(TEXT("SelfDamage"), InDamage);
 			}
 			else
 			{
 				const FName& CharacterDamageType = FName(InTargetCharacter->GetCharacterType().ToString() + TEXT("Damage"));
 
-				InstigatorPlayerState->AddStatValue(CharacterDamageType, InReceivedDamage);
+				InstigatorPlayerState->AddStatValue(CharacterDamageType, InDamage);
 
 				const FName& TeamDamageType = InTargetCharacter->GetTeamIdentity().TeamName == InInstigatorCharacter->GetTeamIdentity().TeamName
 					? TEXT("FriendlyDamage") : TEXT("EnemyDamage");
 
-				InstigatorPlayerState->AddStatValue(TeamDamageType, InReceivedDamage);
+				InstigatorPlayerState->AddStatValue(TeamDamageType, InDamage);
 			}
 		}
 	}
 }
 
-void AIDGameState::OnCharacterBlockedDamage(AIDCharacter_Base* InTargetCharacter, float InBlockedDamage)
+void AIDGameState::OnCharacterBlockedDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InDamage)
 {
 	check(HasAuthority() && InTargetCharacter);
 
 	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
 	{
-		TargetPlayerState->AddStatValue(FName(TEXT("BlockedDamage")), InBlockedDamage);
+		TargetPlayerState->AddStatValue(FName(TEXT("DamageBlocked")), InDamage);
+	}
+}
+
+void AIDGameState::OnCharacterEvadedDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InDamage)
+{
+	check(HasAuthority() && InTargetCharacter);
+
+	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
+	{
+		TargetPlayerState->AddStatValue(FName(TEXT("DamageEvaded")), InDamage);
 	}
 }
 //~ End Damage
@@ -927,40 +938,6 @@ void AIDGameState::NetMulticast_CreateWorldFX_Implementation(const FVector& InLo
 //~ End FX
 
 //~ Begin Explosion
-void AIDGameState::CreateExplosionImpactOnly(const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration)
-{
-	check(HasAuthority());
-
-	const float RadiusSquared = InRadius * InRadius;
-
-	TArray<AActor*> AffectedActorArray;
-	UKismetSystemLibrary::SphereOverlapActors(this, InLocation, InRadius, InAffectedObjectTypeSet.Array(), nullptr, InActorsToIgnoreSet.Array(), AffectedActorArray);
-
-	for (AActor* SampleAffectedActor : AffectedActorArray)
-	{
-		if (!SampleAffectedActor->CanBeDamaged())
-		{
-			continue;
-		}
-		const float DistanceSquared = (SampleAffectedActor->GetActorLocation() - InLocation).SizeSquared();
-		const float DamageFalloff = 1.0f - DistanceSquared / RadiusSquared;
-		const float FinalDamage = InMaxDamage * DamageFalloff;
-		const float FinalDuration = InStumbleEffectMaxDuration * DamageFalloff;
-
-		UGameplayStatics::ApplyDamage(SampleAffectedActor, FinalDamage, InEventInstigator, InDamageCauser, UDamageType::StaticClass());
-
-		if (FinalDuration > 0.01f)
-		{
-			if (UIDASC_Base* AffectedBaseASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(SampleAffectedActor))
-			{
-				if (InStumbleEffectClass)
-				{
-					AffectedBaseASC->TryApplyGameplayEffectByClass(InStumbleEffectClass, FinalDuration);
-				}
-			}
-		}
-	}
-}
 //~ End Explosion
 
 //~ Begin Flash

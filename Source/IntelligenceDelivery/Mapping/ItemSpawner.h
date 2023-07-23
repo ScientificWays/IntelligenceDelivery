@@ -6,19 +6,19 @@
 
 #include "Mapping/MappingActor_Base.h"
 
-#include "ItemSpawn.generated.h"
+#include "ItemSpawner.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AItemSpawn : public AMappingActor_Base
+class INTELLIGENCEDELIVERY_API AItemSpawner : public AMappingActor_Base
 {
 	GENERATED_BODY()
 
 public:	
 
-	AItemSpawn(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
+	AItemSpawner(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 	
 //~ Begin Editor
 #if WITH_EDITOR

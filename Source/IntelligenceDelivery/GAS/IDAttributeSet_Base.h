@@ -44,13 +44,13 @@ public:
 	FGameplayAttributeData MaxHealth;
 	ATTRIBUTE_ACCESSORS(ThisClass, MaxHealth)
 
-	UPROPERTY(ReplicatedUsing = "OnRep_TraceShootEvasionChance", BlueprintReadOnly)
-	FGameplayAttributeData TraceShootEvasionChance;
-	ATTRIBUTE_ACCESSORS(ThisClass, TraceShootEvasionChance)
+	UPROPERTY(ReplicatedUsing = "OnRep_BulletEvasionChance", BlueprintReadOnly)
+	FGameplayAttributeData BulletEvasionChance;
+	ATTRIBUTE_ACCESSORS(ThisClass, BulletEvasionChance)
 
-	UPROPERTY(ReplicatedUsing = "OnRep_MeleeSwingEvasionChance", BlueprintReadOnly)
-	FGameplayAttributeData MeleeSwingEvasionChance;
-	ATTRIBUTE_ACCESSORS(ThisClass, MeleeSwingEvasionChance)
+	UPROPERTY(ReplicatedUsing = "OnRep_MeleeEvasionChance", BlueprintReadOnly)
+	FGameplayAttributeData MeleeEvasionChance;
+	ATTRIBUTE_ACCESSORS(ThisClass, MeleeEvasionChance)
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ShoveEvasionChance", BlueprintReadOnly)
 	FGameplayAttributeData ShoveEvasionChance;
@@ -67,10 +67,10 @@ protected:
 	virtual void OnRep_MaxHealth(const FGameplayAttributeData& InOldMaxHealth);
 
 	UFUNCTION()
-	virtual void OnRep_TraceShootEvasionChance(const FGameplayAttributeData& InOldTraceShootEvasionChance);
+	virtual void OnRep_BulletEvasionChance(const FGameplayAttributeData& InOldBulletEvasionChance);
 
 	UFUNCTION()
-	virtual void OnRep_MeleeSwingEvasionChance(const FGameplayAttributeData& InOldMeleeSwingEvasionChance);
+	virtual void OnRep_MeleeEvasionChance(const FGameplayAttributeData& InOldMeleeEvasionChance);
 
 	UFUNCTION()
 	virtual void OnRep_ShoveEvasionChance(const FGameplayAttributeData& InOldShoveEvasionChance);

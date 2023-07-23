@@ -75,13 +75,13 @@ struct INTELLIGENCEDELIVERY_API FFirearmData : public FTableRowBase
 	bool bResetFirstDelay = false;
 	
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> ShootOwnerEffect = nullptr;
+	TSubclassOf<UGameplayEffect> ShootOwnerEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
 	bool bRemoveShootOwnerEffectOnAbilityEnd = true;
 
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> ShootTargetEffect = nullptr;
+	TSubclassOf<UGameplayEffect> ShootTargetEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Reload", BlueprintReadOnly, EditDefaultsOnly)
 	bool bCanReload = false;
@@ -178,7 +178,7 @@ struct FMeleeBlockData
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "Toggle", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
-	float EnterEffectDelay = 0.0f;
+	float EnterEffectApplyDelay = 0.0f;
 	
 	UPROPERTY(Category = "Toggle", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
 	float EnterPoseDelay = 0.2f;
@@ -190,10 +190,10 @@ struct FMeleeBlockData
 	FCharacterMontageData ParryMontageData = FCharacterMontageData();
 	
 	UPROPERTY(Category = "Parry", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> ParryOwnerEffect = nullptr;
+	TSubclassOf<UGameplayEffect> ParryOwnerEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Parry", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> ParryTargetEffect = nullptr;
+	TSubclassOf<UGameplayEffect> ParryTargetEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Riposte", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<FMeleePatternData> RipostePatternArray = TArray<FMeleePatternData>();
@@ -202,10 +202,10 @@ struct FMeleeBlockData
 	float RiposteActivationMaxDelay = 0.5f;
 	
 	UPROPERTY(Category = "Riposte", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> RiposteOwnerEffect = nullptr;
+	TSubclassOf<UGameplayEffect> RiposteOwnerEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Riposte", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> RiposteTargetEffect = nullptr;
+	TSubclassOf<UGameplayEffect> RiposteTargetEffectClass = nullptr;
 };
 
 USTRUCT(BlueprintType)
@@ -238,13 +238,13 @@ struct INTELLIGENCEDELIVERY_API FMeleeData : public FTableRowBase
 	TArray<FMeleePatternData> SwingPatternArray = TArray<FMeleePatternData>();
 	
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> SwingOwnerEffect = nullptr;
+	TSubclassOf<UGameplayEffect> SwingOwnerEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
 	bool bRemoveSwingOwnerEffectOnAbilityEnd = true;
 
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> SwingTargetEffect = nullptr;
+	TSubclassOf<UGameplayEffect> SwingTargetEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
 	bool bApplySwingTargetEffectOnRiposte = true;
@@ -293,7 +293,7 @@ struct FConsumableData : public FTableRowBase
 	FCharacterMontageData ConsumeMontageData = FCharacterMontageData();
 	
 	UPROPERTY(Category = "Consume", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> ConsumeEffect = nullptr;
+	TSubclassOf<UGameplayEffect> ConsumeEffectClass = nullptr;
 
 	UPROPERTY(Category = "Consume", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1"))
 	int32 MaxCharges = 1;
@@ -359,7 +359,7 @@ struct FShoveData
 	float StumbleDuration = 0.0f;
 	
 	UPROPERTY(Category = "Stumble", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> StumbleEffect = nullptr;
+	TSubclassOf<UGameplayEffect> StumbleEffectClass = nullptr;
 };
 
 UENUM(BlueprintType)

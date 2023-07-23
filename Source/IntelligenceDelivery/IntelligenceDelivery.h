@@ -158,6 +158,8 @@ DECLARE_LOG_CATEGORY_EXTERN(LogProcedural, Log, All);
 #define TraceTypeQuery_Melee					ETraceTypeQuery::TraceTypeQuery6
 #define TraceTypeQuery_OverlapAllShapes			ETraceTypeQuery::TraceTypeQuery7
 
+#define ECC_Shoot								ECollisionChannel::ECC_GameTraceChannel1
+#define ECC_Interact							ECollisionChannel::ECC_GameTraceChannel2
 #define ECC_OnlyCharacterIgnore					ECollisionChannel::ECC_GameTraceChannel5
 #define ECC_OverlapAllShapes					ECollisionChannel::ECC_GameTraceChannel10
 

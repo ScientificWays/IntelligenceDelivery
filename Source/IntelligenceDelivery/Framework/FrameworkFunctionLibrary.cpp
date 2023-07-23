@@ -314,6 +314,9 @@ float UFrameworkFunctionLibrary::RoundFloatBySortedFloatArray(const TArray<float
 }
 //~ End Arrays
 
+//~ Begin Maps
+//~ End Maps
+
 //~ Begin Input
 void UFrameworkFunctionLibrary::ReloadInputConfig()
 {

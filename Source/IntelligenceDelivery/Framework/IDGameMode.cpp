@@ -158,6 +158,8 @@ void AIDGameMode::InitGame(const FString& InMapName, const FString& InOptions, F
 {
 	Super::InitGame(InMapName, InOptions, InOutErrorMessage);
 
+	SessionSeed = FMath::Rand();
+
 	UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
 	check(IDGameInstance);
 
@@ -166,7 +168,7 @@ void AIDGameMode::InitGame(const FString& InMapName, const FString& InOptions, F
 
 	if (LobbyJoiningPlayerArray.Num() > 0)
 	{
-		K2_OnInitializeLobbyJoiningPlayerArray();
+		K2_OnLobbyJoiningPlayerArraySet();
 	}
 	bPreGameSetupHandled = false;
 }
@@ -242,6 +244,13 @@ bool AIDGameMode::TryEndGame()
 	return true;
 }
 //~ End Initialize
+
+//~ Begin General
+int32 AIDGameMode::K2_GetSessionSeed_Implementation() const
+{
+	return SessionSeed;
+}
+//~ End General
 
 //~ Begin Procedural
 int32 AIDGameMode::GetCurrentProceduralStageIndex() const

@@ -177,13 +177,12 @@ public:
 
 	UFUNCTION(Category = "Effects", BlueprintCallable)
 	static FGameplayEffectSpecHandle& SetGameplayEffectPeriod(UPARAM(ref) FGameplayEffectSpecHandle& InEffectHandle, float InNewPeriod);
-
 //~ End Effects
 
 //~ Begin FX
 public:
 
-	UFUNCTION(Category = "Fx", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
+	UFUNCTION(Category = "FX", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
 	static void CreateWorldFX_Replicated(const UObject* InWCO, const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
 //~ End FX
 	
@@ -191,10 +190,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InActorsToIgnoreSet"))
-	static void CreateExplosion_Replicated(const UObject* InWCO, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration, UNiagaraSystem* InExplosionFX);
-
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InActorsToIgnoreSet"))
-	static void CreateExplosionImpactOnly(const UObject* InWCO, const FVector& InLocation, const float InRadius, const TSet<TEnumAsByte<EObjectTypeQuery>>& InAffectedObjectTypeSet, const TSet<AActor*>& InActorsToIgnoreSet, AController* InEventInstigator, AActor* InDamageCauser, const float InMaxDamage, TSubclassOf<UGameplayEffect> InStumbleEffectClass, float InStumbleEffectMaxDuration);
+	static void CreateExplosion_Replicated(const UObject* InWCO, float InBaseDamage, float InMinDamage, const FVector& InOrigin, float InInnerRadius, float InOuterRadius, float InDamageFalloff, TSubclassOf<class UIDDamageType_Explosion> InDamageTypeClass, const TArray<AActor*>& InActorsToIgnoreArray, AActor* InDamageCauser = nullptr, AController* InInstigator = nullptr, ECollisionChannel InDamagePreventionChannel = ECC_Visibility, UNiagaraSystem* InExplosionFX = nullptr);
 //~ End Explosion
 	
 //~ Begin Flash

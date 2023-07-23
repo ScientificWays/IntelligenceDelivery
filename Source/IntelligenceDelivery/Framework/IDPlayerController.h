@@ -16,6 +16,19 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTryJoinTeamSignature, bool, bSuccess);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FFlashSignature, float, InDuration);
 
+UENUM(BlueprintType)
+enum class EDirectionEventType : uint8
+{
+	TakeDamage,
+	BlockDamage,
+	EvadeDamage,
+	TakeShove,
+	BlockShove,
+	EvadeShove,
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDirectionEventSignature, EDirectionEventType, InType, float, InMagnitude, const float&, InDirectionYaw);
+
 /**
  * 
  */
@@ -335,6 +348,16 @@ public:
 	UFUNCTION(Category = "Chat", BlueprintCallable)
 	void OpenChatTeam();
 //~ End Chat
+
+//~ Begin DirectionEvent
+public:
+
+	UFUNCTION(Client, UnReliable)
+	void Client_NotifyDirectionEvent(EDirectionEventType InType, float InMagnitude, float InDirectionYaw);
+	
+	UPROPERTY(Category = "DirectionEvent", BlueprintAssignable)
+	FDirectionEventSignature OnDirectionEvent;
+//~ End DirectionEvent
 
 //~ Begin Cached
 public:

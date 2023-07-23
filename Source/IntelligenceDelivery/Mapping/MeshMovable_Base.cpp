@@ -83,8 +83,11 @@ void AMeshMovable_Base::OnConstruction(const FTransform& InTransform) // AActor
 {
 	Super::OnConstruction(InTransform);
 
-	CurrentFraction_Linear = CurrentFraction;
-	SetCurrentFraction(CurrentFraction);
+	if (HasAuthority())
+	{
+		CurrentFraction_Linear = CurrentFraction;
+		SetCurrentFraction(CurrentFraction);
+	}
 }
 
 void AMeshMovable_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
@@ -107,13 +110,6 @@ void AMeshMovable_Base::BeginPlay() // AActor
 
 	CurrentFraction_Linear = CurrentFraction;
 	PrepareStopFractionArray();
-}
-
-void AMeshMovable_Base::PrepareStopFractionArray()
-{
-	TSet<float> StopFractionSet = TSet<float>(StopFractionArray);
-	StopFractionArray = StopFractionSet.Array();
-	StopFractionArray.Sort();
 }
 //~ End Initialize
 
@@ -292,6 +288,13 @@ EMoveDirection AMeshMovable_Base::GetInteractStartMoveDirection()
 	{
 		return EMoveDirection::Any;
 	}
+}
+
+void AMeshMovable_Base::PrepareStopFractionArray()
+{
+	TSet<float> StopFractionSet = TSet<float>(StopFractionArray);
+	StopFractionArray = StopFractionSet.Array();
+	StopFractionArray.Sort();
 }
 
 void AMeshMovable_Base::SetCurrentFraction(float InFraction, const bool bSweep, FHitResult* OutSweepHitResult)
