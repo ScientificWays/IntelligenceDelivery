@@ -253,7 +253,7 @@ void UIDASC_Character::UpdateLocalAimingState()
 {
 	const FFirearmData& FirearmData = GetRelevantFirearmData();
 
-	if (GetGameplayTagCount(FIDGameplayTags::Get().State_Aiming))
+	if (HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming))
 	{
 		UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(OwnerCharacter, true, FirearmData.AimToggleTime, true, true);
 		UAnimationFunctionLibrary::ToggleCharacterEnableIdleAnimation(OwnerCharacter, !FirearmData.bUseScopeMaterial, true, false);
@@ -273,7 +273,7 @@ void UIDASC_Character::UpdateLocalBlockingState()
 {
 	const FMeleeData& MeleeData = GetRelevantMeleeData();
 
-	if (GetGameplayTagCount(FIDGameplayTags::Get().State_Blocking))
+	if (HasMatchingGameplayTag(FIDGameplayTags::Get().State_Blocking))
 	{
 		UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(OwnerCharacter, true, MeleeData.BlockData.EnterPoseDelay, true, true);
 	}
@@ -287,7 +287,7 @@ void UIDASC_Character::UpdateLocalInvisibleState() // UIDASC_Base
 {
 	Super::UpdateLocalInvisibleState();
 
-	if (GetGameplayTagCount(FIDGameplayTags::Get().State_Invisible))
+	if (HasMatchingGameplayTag(FIDGameplayTags::Get().State_Invisible))
 	{
 		
 	}
@@ -1012,7 +1012,7 @@ bool UIDASC_Character::CanHolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
 	// Reject when index is invalid, trying to select active slot or items are blocked
 	return InventoryData.SlotArray.IsValidIndex(InSlotIndex)
 		&& InventoryData.ActiveSlotIndex != InSlotIndex
-		&& GetGameplayTagCount(FIDGameplayTags::Get().Effect_BlockActivation_Item) == 0;
+		&& !HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockActivation_Item);
 }
 
 void UIDASC_Character::InputItemSwitchScroll(const FInputActionInstance& InActionInstance)
@@ -1140,8 +1140,8 @@ bool UIDASC_Character::ApplyEquipEffectsAndPlayMontages()
 //~ Begin Inventory | Disabled
 void UIDASC_Character::UpdateInventoryDisabledState()
 {
-	const bool bStumbled = GetGameplayTagCount(FIDGameplayTags::Get().State_Stumbled) > 0;
-	const bool bCaptured = GetGameplayTagCount(FIDGameplayTags::Get().State_Captured) > 0;
+	const bool bStumbled = HasMatchingGameplayTag(FIDGameplayTags::Get().State_Stumbled);
+	const bool bCaptured = HasMatchingGameplayTag(FIDGameplayTags::Get().State_Captured);
 
 	Local_SetInventoryDisabled(bStumbled || bCaptured);
 }

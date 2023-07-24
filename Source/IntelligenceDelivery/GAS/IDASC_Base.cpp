@@ -4,6 +4,7 @@
 
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerController.h"
+#include "Framework/FrameworkFunctionLibrary.h"
 
 #include "Gameplay/IDPreview.h"
 #include "Gameplay/IDBuilding.h"
@@ -229,15 +230,9 @@ void UIDASC_Base::OnInvisibleTagChanged(const FGameplayTag InCallbackTag, int32 
 void UIDASC_Base::UpdateLocalInvisibleState()
 {
 	const FGameplayTag& InvisibleTag = FIDGameplayTags::Get().State_Invisible;
+	const bool bHideActor = HasMatchingGameplayTag(InvisibleTag) && !OwnerPawn->IsLocallyViewed();
 
-	if (GetGameplayTagCount(InvisibleTag) > 0 && !OwnerPawn->IsLocallyViewed())
-	{
-		EnablePawnHiddenInGameSource_Local(InvisibleTag.GetTagName());
-	}
-	else
-	{
-		DisablePawnHiddenInGameSource_Local(InvisibleTag.GetTagName());
-	}
+	UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(OwnerPawn, InvisibleTag.GetTagName(), bHideActor);
 }
 //~ End Tags
 
@@ -771,29 +766,3 @@ bool UIDASC_Base::DestroyPreviewActor()
 	return false;
 }
 //~ End Preview
-
-//~ Begin HiddenInGame
-void UIDASC_Base::EnablePawnHiddenInGameSource_Local(const FName& InSourceName)
-{
-	PawnHiddenInGameSourceSet.Add(InSourceName);
-	UpdatePawnHiddenInGameState_Local();
-}
-
-void UIDASC_Base::DisablePawnHiddenInGameSource_Local(const FName& InSourceName)
-{
-	PawnHiddenInGameSourceSet.Remove(InSourceName);
-	UpdatePawnHiddenInGameState_Local();
-}
-
-void UIDASC_Base::UpdatePawnHiddenInGameState_Local()
-{
-	if (PawnHiddenInGameSourceSet.Num() > 0)
-	{
-		OwnerPawn->SetActorHiddenInGame(true);
-	}
-	else
-	{
-		OwnerPawn->SetActorHiddenInGame(false);
-	}
-}
-//~ End HiddenInGame

@@ -5,6 +5,7 @@
 #include "Camera/IDCameraModifier_Aim.h"
 
 #include "Gameplay/Characters/PlayerCharacter.h"
+#include "Gameplay/Characters/ThirdPersonMeshPivotComponent.h"
 
 AIDPlayerCameraManager::AIDPlayerCameraManager()
 {
@@ -34,7 +35,7 @@ void AIDPlayerCameraManager::AssignViewTarget(AActor* InNewTarget, FTViewTarget&
 {
 	Super::AssignViewTarget(InNewTarget, InVT, InTransitionParams);
 
-	UpdateViewRotationLimits();
+	UpdateViewRotationMode();
 }
 //~ End ViewTarget
 
@@ -57,13 +58,21 @@ void AIDPlayerCameraManager::DisableAimModifier(float InAlphaOutTime)
 	CachedAimModifier->DisableModifier();
 }
 
-void AIDPlayerCameraManager::UpdateViewRotationLimits()
+void AIDPlayerCameraManager::UpdateViewRotationMode()
 {
+	FRotator ControlRotation = PCOwner->GetControlRotation();
+	ControlRotation.Roll = 0.0f;
+
+	PCOwner->SetControlRotation(ControlRotation);
+
 	if (APlayerCharacter* TargetPlayerCharacter = Cast<APlayerCharacter>(GetViewTarget()))
 	{
-		if (TargetPlayerCharacter->IsIncapped())
+		bIncappedView = TargetPlayerCharacter->IsIncapped();
+
+		if (bIncappedView)
 		{
 			ViewPitchMin = IncappedViewPitchMin;
+			IncappedViewCachedYaw = TargetPlayerCharacter->GetThirdPersonMeshPivot()->GetComponentRotation().Yaw;
 		}
 		else
 		{
@@ -73,6 +82,7 @@ void AIDPlayerCameraManager::UpdateViewRotationLimits()
 	else
 	{
 		ViewPitchMin = CachedViewPitchMin;
+		bIncappedView = false;
 	}
 }
 //~ End Aim
@@ -83,6 +93,16 @@ void AIDPlayerCameraManager::LimitViewRotation(FRotator& InOutViewRotation)
 	LimitViewPitch(InOutViewRotation, ViewPitchMin, ViewPitchMax);
 	LimitViewYaw(InOutViewRotation, ViewYawMin, ViewYawMax);
 	LimitViewRoll(InOutViewRotation, ViewRollMin, ViewRollMax);
+}
+
+void AIDPlayerCameraManager::ProcessViewRotation(float InDeltaTime, FRotator& InOutViewRotation, FRotator& InOutDeltaRotation)
+{
+	Super::ProcessViewRotation(InDeltaTime, InOutViewRotation, InOutDeltaRotation);
+
+	if (bIncappedView)
+	{
+		InOutViewRotation.Roll = InOutViewRotation.Yaw - IncappedViewCachedYaw;
+	}
 }
 //~ End Rotation
 

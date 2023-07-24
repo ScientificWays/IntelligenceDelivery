@@ -16,6 +16,7 @@
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
 #include "Framework/IDPlayerController.h"
+#include "Framework/FrameworkFunctionLibrary.h"
 
 #include "Gameplay/Types_NPC.h"
 #include "Gameplay/IDVehicle.h"
@@ -530,7 +531,7 @@ void APlayerCharacter::PossessedBy(AController* InController) // APawn
 //~ Begin View
 bool APlayerCharacter::IsInThirdPersonView() const // AIDCharacter_Base
 {
-	return CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().Effect_ThirdPersonView) > 0;
+	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_ThirdPersonView);
 }
 
 void APlayerCharacter::AddFirstPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
@@ -567,7 +568,7 @@ void APlayerCharacter::UpdateViewingPlayerAimingState(AIDPlayerController* InIDP
 	}
 	const FFirearmData& RelevantFirearmData = CharacterASC->GetRelevantFirearmData();
 
-	if (CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().State_Aiming) && LocalViewingPlayerSet.Contains(InIDPlayerController))
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming) && LocalViewingPlayerSet.Contains(InIDPlayerController))
 	{
 		InIDPlayerController->EnableCameraAimModifier(RelevantFirearmData);
 		MouseInputScale = RelevantFirearmData.bUseScopeMaterial ? (1.0f / FMath::Pow(90.0f / RelevantFirearmData.ScopeFOV, 0.5f)) : (1.0f - 1.0f / RelevantFirearmData.AimZoomMagnification);
@@ -799,6 +800,11 @@ void APlayerCharacter::InputControllerPitchYaw(const FInputActionInstance& InAct
 {
 	FVector2D InputValue = InActionInstance.GetValue().Get<FVector2D>();
 
+	float ViewRoll = Controller->GetControlRotation().Roll;
+	if (ViewRoll != 0.0f)
+	{
+		InputValue = InputValue.GetRotated(ViewRoll);
+	}
 	Super::AddControllerPitchInput(InputValue.Y * MouseInputScale);
 	Super::AddControllerYawInput(InputValue.X * MouseInputScale);
 }
@@ -1167,7 +1173,7 @@ void APlayerCharacter::OnRep_MoodValue()
 //~ Begin GhostMode
 bool APlayerCharacter::IsInGhostMode() const
 {
-	return CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().State_Ghost) > 0;
+	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Ghost);
 }
 
 void APlayerCharacter::ApplyGhostModeEffect()
@@ -1246,15 +1252,9 @@ void APlayerCharacter::UpdateGhostModeVisibility()
 
 			const FTeamIdentity& LocalPlayerTeamIdentity = LocalPlayerController->GetTeamIdentity();
 			const FTeamIdentity& CharacterTeamIdentity = GetTeamIdentity();
+			const bool bHideActor = LocalPlayerTeamIdentity.TeamName != CharacterTeamIdentity.TeamName && IsInGhostMode();
 
-			if (LocalPlayerTeamIdentity.TeamName != CharacterTeamIdentity.TeamName && IsInGhostMode())
-			{
-				CharacterASC->EnablePawnHiddenInGameSource_Local(GhostModeTag.GetTagName());
-			}
-			else
-			{
-				CharacterASC->DisablePawnHiddenInGameSource_Local(GhostModeTag.GetTagName());
-			}
+			UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(this, GhostModeTag.GetTagName(), bHideActor);
 		}
 	}
 }
@@ -1300,12 +1300,12 @@ void APlayerCharacter::OnRep_CanLeaveGhostMode()
 //~ Begin Incap
 bool APlayerCharacter::IsIncapped() const
 {
-	return CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().State_Incapped) > 0;
+	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Incapped);
 }
 
 bool APlayerCharacter::IsBeingRevived() const
 {
-	return CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().State_BeingRevived) > 0;
+	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_BeingRevived);
 }
 
 bool APlayerCharacter::TryIncap()
@@ -1388,7 +1388,7 @@ void APlayerCharacter::HandleIncappedChanged()
 	{
 		if (AIDPlayerCameraManager* SampleCameraManager = SampleLocalViewingPlayer->GetIDPlayerCameraManager())
 		{
-			SampleCameraManager->UpdateViewRotationLimits();
+			SampleCameraManager->UpdateViewRotationMode();
 		}
 	}
 	UIDWidgetSubsystem::NotifyPlayerInfoChanged(GetPlayerState<AIDPlayerState>());

@@ -563,7 +563,7 @@ void AIDPlayerController::InteractFocusUpdate()
 			{
 				float InteractDuration = 0.0f;
 
-				if (InteractTarget->TryReceiveInteractFrom(PlayerCharacter.Get(), InteractDuration))
+				if (InteractTarget->CanHaveLocalFocus() && InteractTarget->TryReceiveInteractFrom(PlayerCharacter.Get(), InteractDuration))
 				{
 					if (InteractTarget != InteractLocalFocusTarget)
 					{

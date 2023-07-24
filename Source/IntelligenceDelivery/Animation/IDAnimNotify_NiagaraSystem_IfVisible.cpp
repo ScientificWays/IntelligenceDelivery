@@ -77,7 +77,7 @@ FString UIDAnimNotify_NiagaraSystem_IfVisible::GetNotifyName_Implementation() co
 
 void UIDAnimNotify_NiagaraSystem_IfVisible::Notify(USkeletalMeshComponent* InMeshComponent, UAnimSequenceBase* InAnimationSequenceBase, const FAnimNotifyEventReference& InEventReference) // UAnimNotify
 {
-	if (!UFrameworkFunctionLibrary::IsComponentVisibleFor(InMeshComponent, InMeshComponent->GetOwner()))
+	if (!UFrameworkFunctionLibrary::IsComponentRenderedFor(InMeshComponent, InMeshComponent->GetOwner()))
 	{
 		return;
 	}

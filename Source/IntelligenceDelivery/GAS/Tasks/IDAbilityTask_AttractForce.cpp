@@ -11,7 +11,7 @@ UIDAbilityTask_AttractForce::UIDAbilityTask_AttractForce()
 	bSimulatedTask = true;
 }
 
-UIDAbilityTask_AttractForce* UIDAbilityTask_AttractForce::CharacterAttractForce(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InTargetCharacter, FVector InAttractLocation, float InForceScale, const bool bIgnoreMass, const bool bArriveCheck, float InArriveTolerance)
+UIDAbilityTask_AttractForce* UIDAbilityTask_AttractForce::CharacterAttractForce(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InTargetCharacter, FVector InAttractLocation, float InForceScale, const bool bIgnoreMass, const bool bArriveCheck, float InArriveTolerance, float InTimeOut)
 {
 	UIDAbilityTask_AttractForce* OutTaskObject = NewAbilityTask<UIDAbilityTask_AttractForce>(InOwningAbility);
 
@@ -23,6 +23,7 @@ UIDAbilityTask_AttractForce* UIDAbilityTask_AttractForce::CharacterAttractForce(
 
 	OutTaskObject->bArriveCheck = bArriveCheck;
 	OutTaskObject->ArriveTolerance = InArriveTolerance;
+	OutTaskObject->TimeOut = InTimeOut;
 
 	return OutTaskObject;
 }
@@ -30,11 +31,16 @@ UIDAbilityTask_AttractForce* UIDAbilityTask_AttractForce::CharacterAttractForce(
 //~ Begin Initialize
 void UIDAbilityTask_AttractForce::Activate() // UGameplayTask
 {
+	if (TimeOut > 0.0f)
+	{
+		GetWorld()->GetTimerManager().SetTimer(TimeOutTimerHandle, this, &UIDAbilityTask_AttractForce::OnTimeOut, TimeOut, false);
+	}
 	Super::Activate();
 }
 
 void UIDAbilityTask_AttractForce::OnDestroy(bool bAbilityIsEnding) // UGameplayTask
 {
+	GetWorld()->GetTimerManager().ClearTimer(TimeOutTimerHandle);
 	Super::OnDestroy(bAbilityIsEnding);
 }
 //~ End Initialize
@@ -45,16 +51,15 @@ void UIDAbilityTask_AttractForce::TickTask(float InDeltaTime) // UGameplayTask
 	if (!TargetCharacter)
 	{
 		EndTask();
-
 		return;
 	}
 	FVector CurrentLocation = TargetCharacter->GetActorLocation();
 
 	if (bArriveCheck && CurrentLocation.Equals(AttractLocation, ArriveTolerance))
 	{
-		OnArrived.Broadcast();
-
+		OnArrivedExec.Broadcast();
 		EndTask();
+		return;
 	}
 	UIDCMC_Base* TargetCMC = TargetCharacter->GetBaseCMC();
 
@@ -70,3 +75,11 @@ void UIDAbilityTask_AttractForce::TickTask(float InDeltaTime) // UGameplayTask
 	TargetCMC->AddForce(FinalAddForce);
 }
 //~ End Tick
+
+//~ Begin TimeOut
+void UIDAbilityTask_AttractForce::OnTimeOut()
+{
+	OnTimeOutExec.Broadcast();
+	EndTask();
+}
+//~ End TimeOut

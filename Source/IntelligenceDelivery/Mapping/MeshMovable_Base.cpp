@@ -171,7 +171,9 @@ bool AMeshMovable_Base::TryFinishReceiveInteract(const bool bWasCancelled)
 	}
 	return false;
 }
+//~ End Interact
 
+//~ Begin Focus
 void AMeshMovable_Base::OnReceiveLocalFocus() // IInteractInterface
 {
 	StaticMeshComponent->SetRenderCustomDepth(true);
@@ -181,7 +183,7 @@ void AMeshMovable_Base::OnLostLocalFocus() // IInteractInterface
 {
 	StaticMeshComponent->SetRenderCustomDepth(false);
 }
-//~ End Interact
+//~ End Focus
 
 //~ Begin Move
 void AMeshMovable_Base::StartMove(const EMoveDirection InMoveDirection)

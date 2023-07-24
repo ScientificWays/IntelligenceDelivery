@@ -37,7 +37,7 @@ protected:
 
 //~ Begin Editor
 #if WITH_EDITOR
-	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
 #endif // WITH_EDITOR	
 //~ End Editor
 
@@ -93,8 +93,8 @@ protected:
 public:
 
 protected:
-	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
-	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
+	virtual bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
+	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 	
 	UPROPERTY(Category = "Interact", BlueprintReadOnly, EditDefaultsOnly)
 	float InteractDelay;
@@ -102,7 +102,8 @@ protected:
 
 //~ Begin Focus
 protected:
-	void OnReceiveLocalFocus() override; // IInteractInterface
-	void OnLostLocalFocus() override; // IInteractInterface
+	virtual bool CanHaveLocalFocus() const override { return true; } // IInteractInterface
+	virtual void OnReceiveLocalFocus() override; // IInteractInterface
+	virtual void OnLostLocalFocus() override; // IInteractInterface
 //~ End Focus
 };

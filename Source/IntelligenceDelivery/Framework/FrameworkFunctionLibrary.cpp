@@ -10,6 +10,7 @@
 #include "Framework/IDPlayerController.h"
 #include "Framework/IDGameState_MainMenu.h"
 
+#include "Gameplay/VisibilityComponent.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Mapping/MapPointSpawn.h"
@@ -187,7 +188,7 @@ void UFrameworkFunctionLibrary::ApplyMaterialDataToStaticMesh(const FGeometryMat
 #undef LOCTEXT_NAMESPACE
 
 //~ Begin Visibility
-bool UFrameworkFunctionLibrary::IsComponentVisibleFor(UPrimitiveComponent* InComponent, AActor* ForActor)
+bool UFrameworkFunctionLibrary::IsComponentRenderedFor(UPrimitiveComponent* InComponent, AActor* ForActor)
 {
 	if (!InComponent->IsVisible())
 	{
@@ -208,6 +209,32 @@ bool UFrameworkFunctionLibrary::IsComponentVisibleFor(UPrimitiveComponent* InCom
 		}
 	}
 	return true;
+}
+
+void UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(AActor* InActor, const FName& InSource, const bool bAddSource)
+{
+	if (bAddSource)
+	{
+		if (UVisibilityComponent* VisibilityComponent = InActor->FindComponentByClass<UVisibilityComponent>())
+		{
+			VisibilityComponent->AddHiddenInGameSource_Local(InSource);
+		}
+		else
+		{
+			InActor->SetActorHiddenInGame(true);
+		}
+	}
+	else
+	{
+		if (UVisibilityComponent* VisibilityComponent = InActor->FindComponentByClass<UVisibilityComponent>())
+		{
+			VisibilityComponent->RemoveHiddenInGameSource_Local(InSource);
+		}
+		else
+		{
+			InActor->SetActorHiddenInGame(false);
+		}
+	}
 }
 //~ End Visibility
 

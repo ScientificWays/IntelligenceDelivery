@@ -45,9 +45,12 @@ protected:
 	
 //~ Begin Focus
 public:
+	
+	UFUNCTION(Category = "Focus", BlueprintCallable)
+	virtual bool CanHaveLocalFocus() const { return false; }
 
 	UFUNCTION(Category = "Focus", BlueprintCallable)
-	virtual const bool HasLocalFocus() const { return bHasLocalFocus; }
+	virtual bool HasLocalFocus() const { return bHasLocalFocus; }
 
 	UFUNCTION()
 	virtual void SetHasLocalFocus(const bool bValue) { bHasLocalFocus = bValue; }

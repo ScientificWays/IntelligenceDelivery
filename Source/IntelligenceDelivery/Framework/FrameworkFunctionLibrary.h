@@ -32,8 +32,11 @@ public:
 //~ Begin Visibility
 public:
 
-	UFUNCTION(Category = "Arrays", BlueprintCallable, BlueprintPure)
-	static bool IsComponentVisibleFor(UPrimitiveComponent* InComponent, AActor* ForActor);
+	UFUNCTION(Category = "Visibility", BlueprintCallable, BlueprintPure)
+	static bool IsComponentRenderedFor(UPrimitiveComponent* InComponent, AActor* ForActor);
+
+	UFUNCTION(Category = "Visibility", BlueprintCallable)
+	static void TryUpdateActorHiddenInGameSource(AActor* InActor, const FName& InSource, const bool bAddSource);
 //~ End Visibility
 
 //~ Begin MainMenu

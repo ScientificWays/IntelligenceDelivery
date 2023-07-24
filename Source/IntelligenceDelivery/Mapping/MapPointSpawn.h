@@ -38,12 +38,12 @@ public:
 	UFUNCTION(Category = "Team", BlueprintCallable)
 	const TSet<FName>& GetTeamSet() const { return TeamSet; }
 	
-	UFUNCTION(BlueprintCallable, meta = (AutoCreateRefTerm = InTeamName))
+	UFUNCTION(BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	bool HasTeam(const FName& InTeamName) const { return TeamSet.Contains(InTeamName); }
 
 protected:
 
-	UPROPERTY(Category = "Properties | Team", EditInstanceOnly)
+	UPROPERTY(Category = "Properties | Team", EditAnywhere)
 	TSet<FName> TeamSet;
 //~ End Team
 };
