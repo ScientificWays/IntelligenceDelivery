@@ -78,7 +78,7 @@ FString UIDAnimNotify_PlaySound_IfVisible::GetNotifyName_Implementation() const 
 
 void UIDAnimNotify_PlaySound_IfVisible::Notify(USkeletalMeshComponent* InMeshComponent, UAnimSequenceBase* InAnimationSequenceBase, const FAnimNotifyEventReference& InEventReference) // UAnimNotify
 {
-	if (!UFrameworkFunctionLibrary::IsComponentVisibleFor(InMeshComponent, InMeshComponent->GetOwner()))
+	if (!UFrameworkFunctionLibrary::IsComponentRenderedFor(InMeshComponent, InMeshComponent->GetOwner()))
 	{
 		return;
 	}

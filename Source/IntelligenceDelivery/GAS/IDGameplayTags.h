@@ -63,7 +63,7 @@ public:
 	FGameplayTag State_Blocking;
 	FGameplayTag State_Captured;
 	FGameplayTag State_Capturing;
-	FGameplayTag State_Clinging;
+	//FGameplayTag State_Clinging;
 	FGameplayTag State_Crouching;
 	FGameplayTag State_Driving;
 	FGameplayTag State_FlashlightOn;
@@ -72,7 +72,7 @@ public:
 	FGameplayTag State_Invisible;
 	FGameplayTag State_Jumping;
 	FGameplayTag State_Kamikaze_Dash;
-	FGameplayTag State_OnLadder;
+	//FGameplayTag State_OnLadder;
 	FGameplayTag State_Reloading;
 	FGameplayTag State_Riposting;
 	FGameplayTag State_Sprinting;
@@ -104,17 +104,19 @@ public:
 	FGameplayTag MovementMode_Falling;
 	FGameplayTag MovementMode_Swimming;
 	FGameplayTag MovementMode_Flying;
-	FGameplayTag MovementMode_Custom;
+
+	FGameplayTag MovementMode_Custom_Ladder;
+	FGameplayTag MovementMode_Custom_Cling;
 
 	TMap<uint8, FGameplayTag> MovementModeTagMap;
 	TMap<uint8, FGameplayTag> CustomMovementModeTagMap;
 
 	FGameplayTag GameplayCue_Firearm_Shoot;
-	FGameplayTag GameplayCue_Firearm_Reload;
-	FGameplayTag GameplayCue_Firearm_Impact;
-	FGameplayTag GameplayCue_Melee_Swing;
-	FGameplayTag GameplayCue_Melee_Parry;
-	FGameplayTag GameplayCue_Melee_Riposte;
+	//FGameplayTag GameplayCue_Firearm_Reload;
+	//FGameplayTag GameplayCue_Firearm_Impact;
+	//FGameplayTag GameplayCue_Melee_Swing;
+	//FGameplayTag GameplayCue_Melee_Parry;
+	//FGameplayTag GameplayCue_Melee_Riposte;
 
 private:
 	void AddAllTags(UGameplayTagsManager& Manager);

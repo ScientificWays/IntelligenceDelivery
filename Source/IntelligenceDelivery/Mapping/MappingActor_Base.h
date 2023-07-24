@@ -36,10 +36,10 @@ protected:
 //~ Begin Components
 protected:
 #if WITH_EDITORONLY_DATA
-	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Components", VisibleDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UBillboardComponent> BillboardComponent;
 
-	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Components", VisibleDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UArrowComponent> ArrowComponent;
 #endif // WITH_EDITORONLY_DATA
 //~ End Components

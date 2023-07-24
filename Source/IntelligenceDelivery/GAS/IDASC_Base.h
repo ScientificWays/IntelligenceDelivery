@@ -390,25 +390,6 @@ protected:
 	TObjectPtr<class AIDPreview> PreviewActor;
 //~ End Preview
 
-//~ Begin HiddenInGame
-public:
-	
-	UFUNCTION(Category = "HiddenInGame", BlueprintCallable, BlueprintAuthorityOnly)
-	bool IsPawnHiddenInGameSourceEnabled(const FName& InSourceName) { return PawnHiddenInGameSourceSet.Contains(InSourceName); }
-
-	UFUNCTION(Category = "HiddenInGame", BlueprintCallable, BlueprintAuthorityOnly)
-	void EnablePawnHiddenInGameSource_Local(const FName& InSourceName);
-	
-	UFUNCTION(Category = "HiddenInGame", BlueprintCallable, BlueprintAuthorityOnly)
-	void DisablePawnHiddenInGameSource_Local(const FName& InSourceName);
-
-protected:
-	void UpdatePawnHiddenInGameState_Local();
-
-	UPROPERTY()
-	TSet<FName> PawnHiddenInGameSourceSet;
-//~ End HiddenInGame
-	
 //~ Begin Cached
 public:
 	

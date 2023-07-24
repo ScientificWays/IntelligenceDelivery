@@ -4,9 +4,11 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Mapping/MappingActor_Base.h"
+#include "Framework/Types_Delegates.h"
 
 #include "Interfaces/InteractInterface.h"
+
+#include "Mapping/MappingActor_Base.h"
 
 #include "Ladder_Spline.generated.h"
 
@@ -40,7 +42,7 @@ protected:
 protected:
 	
 	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UBoxComponent> TriggerComponent;
+	TObjectPtr<UBoxComponent> EnterTriggerComponent;
 	
 	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UIDSplineComponent> PathSplineComponent;
@@ -56,20 +58,35 @@ public:
 	void SetInteractDuration(float InDuration) { InteractDuration = InDuration; }
 	
 	UPROPERTY(Category = "Interact", BlueprintAssignable, meta = (DisplayName = "On Use Disabled"))
-	FDefaultEventSignature OnUseDisabledDelegate;
+	FCharacterSignature OnUseDisabledDelegate;
 	
 protected:
 	virtual bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface // IInteractInterface
 	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 
+	bool CanCharacterInteractWithLadder(class AIDCharacter_Base* InCharacter, const bool bCheckEnabledState) const;
+
 	UFUNCTION(Category = "Interact", NetMulticast, UnReliable, BlueprintCallable, BlueprintCosmetic)
-	void MulticastOnUseDisabled();
+	void NetMulticast_OnUseDisabled(class AIDCharacter_Base* InCharacter);
 	
-	UFUNCTION()
-	void OnLadderOverlapCallback(AActor* InOverlappedActor, AActor* InOtherActor);
-	
-	UPROPERTY(Category = "Properties|Interact", EditAnywhere, meta = (EditCondition = "bInteractable", ClampMin = "0.0"))
+	UPROPERTY(Category = "Properties | Interact", BlueprintReadWrite, EditAnywhere, meta = (EditCondition = "bInteractable", ClampMin = "0.0"))
 	float InteractDuration;
+
+	bool CheckTeamFilter(TScriptInterface<class ITeamInterface> InTeamInterface) const;
+	/**
+	* If not empty, only this teams are allowed/not allowed to use the ladder, depending on filter rule
+	* @see bOnlyForTeams
+	*/
+	UPROPERTY(Category = "Properties | Interact", BlueprintReadWrite, EditAnywhere)
+	TArray<FName> TeamFilterArray;
+
+	/**
+	* If true, only teams in TeamFilterArray are allowed to use the ladder
+	* If false, all teams not in TeamFilterArray are allowed to use the ladder
+	* @see TeamFilterArray
+	*/
+	UPROPERTY(Category = "Properties | Interact", BlueprintReadWrite, EditAnywhere)
+	bool bOnlyForTeams;
 
 	FScriptDelegate LadderOverlapDelegate;
 //~ End Interact
@@ -83,8 +100,21 @@ public:
 	UFUNCTION(Category = "Ladder", BlueprintCallable, meta = (KeyWords = "GetCharacterAttachLocation"))
 	FVector GetCharacterSplineLocation(class AIDCharacter_Base* InCharacter) const;
 	
+	UPROPERTY(Category = "Ladder", BlueprintAssignable, meta = (DisplayName = "On Enter"))
+	FCharacterSignature OnEnterDelegate;
+	
+	UPROPERTY(Category = "Ladder", BlueprintAssignable, meta = (DisplayName = "On Enter"))
+	FCharacterSignature OnLeaveDelegate;
+	
+	UPROPERTY(Category = "Ladder", EditAnywhere, meta = (ClampMin = "0.001"))
+	FVector2D CharacterCapsuleSize;
+	
 	FVector ProcessCharacterLocation(class AIDCharacter_Base* InCharacter, float InDeltaTime, float InForwardVelocity, float InRightVelocity);
 protected:
+
+	virtual void NotifyActorBeginOverlap(AActor* InOtherActor) override; // AActor
+	virtual void NotifyActorEndOverlap(AActor* InOtherActor) override; // AActor
+
 	void OnUpdateSplineData();
 
 	float LadderSplineKeyMax;
@@ -93,17 +123,14 @@ protected:
 //~ Begin Debug
 public:
 #if WITH_EDITORONLY_DATA
-	UPROPERTY(Category = "Properties|Debug", EditAnywhere, Transient)
+	UPROPERTY(Category = "Properties | Debug", EditAnywhere, Transient)
 	bool bShowDebugCapsule;
 	
-	UPROPERTY(Category = "Properties|Debug", EditAnywhere, meta = (ClampMin = "0.001"))
-	FVector2D DebugCapsuleSize;
-	
-	UPROPERTY(Category = "Properties|Debug", EditAnywhere, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Properties | Debug", EditAnywhere, meta = (ClampMin = "0.0"))
 	float DebugCapsulePosition;
 
-	UPROPERTY(Category = "Properties|Debug", EditAnywhere)
-	TArray<TEnumAsByte<EObjectTypeQuery>> DebugObjectTypes;
+	UPROPERTY(Category = "Properties | Debug", EditAnywhere)
+	TArray<TEnumAsByte<EObjectTypeQuery>> DebugCollisionObjectTypes;
 protected:
 	void DebugCapsuleTraceTick();
 	void DebugCapsuleTrace(float InDuration = 0.0f);

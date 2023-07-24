@@ -53,6 +53,11 @@ protected:
 	virtual void Tick(float InDeltaTime) override; // AActor
 	virtual void Destroyed() override; // AActor
 //~ End Initialize
+
+//~ Begin Components
+public:
+	virtual UActorComponent* FindComponentByClass(const TSubclassOf<UActorComponent> InComponentClass) const override; // AActor
+//~ End Components
 	
 //~ Begin View
 public:
@@ -279,6 +284,18 @@ protected:
 	TObjectPtr<class UThirdPersonMeshPivotComponent> ThirdPersonMeshPivot;
 //~ End Meshes
 
+//~ Begin Visibility
+public:
+	
+	UFUNCTION(Category = "Visibility", BlueprintCallable)
+	class UVisibilityComponent* GetVisibilityComponent() const { return VisibilityComponent; }
+	
+protected:
+	
+	UPROPERTY(Category = "Visibility", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<class UVisibilityComponent> VisibilityComponent;
+//~ End Visibility
+
 //~ Begin AI
 public:
 
@@ -431,7 +448,10 @@ public:
 	UPROPERTY(Category = "Ladder", BlueprintAssignable)
 	FDefaultEventSignature OnHitLadderEndDelegate;
 	
+	FORCEINLINE const FVector& GetCurrentLadderOffset() const { return CurrentLadderOffset; }
+	FORCEINLINE void SetCurrentLadderOffset(const FVector& InOffset) { CurrentLadderOffset = InOffset; }
 protected:
+	FVector CurrentLadderOffset;
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ActiveLadder")
 	TObjectPtr<class ALadder_Spline> ActiveLadder;
@@ -448,12 +468,6 @@ public:
 	
 	UFUNCTION(Category = "Cling", BlueprintCallable)
 	bool TryJumpOffClingSurface();
-	
-protected:
-	virtual void OnClingingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
-
-	//UPROPERTY()
-	//bool bClinging;
 //~ End Cling
 	
 //~ Begin Collision
@@ -495,8 +509,7 @@ public:
 protected:
 
 	UPROPERTY(Category = "Tactics", EditAnywhere)
-	class AIDTacticMeta* ForcedTactic;
-
+	TObjectPtr<class AIDTacticMeta> ForcedTactic;
 //~ End Tactics
 
 //~ Begin Cached

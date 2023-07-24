@@ -2,6 +2,8 @@
 
 #include "GAS/IDGameplayTags.h"
 
+#include "Gameplay/Types_Gameplay.h"
+
 #include "GameplayTagsManager.h"
 
 #define AddTag(InTagVariable, InTagString, InDescriptionString) InTagVariable = UGameplayTagsManager::Get().AddNativeGameplayTag(FName(TEXT(InTagString)), FString(TEXT("(Native) ")) + FString(TEXT(InDescriptionString)));
@@ -68,7 +70,7 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	//AddTag(State_Captured, "State.Captured", "TODO: Add description");
 	State_Captured = FGameplayTag::RequestGameplayTag(FName("State.Captured"));
 	AddTag(State_Capturing, "State.Capturing", "TODO: Add description");
-	AddTag(State_Clinging, "State.Clinging", "TODO: Add description");
+	//AddTag(State_Clinging, "State.Clinging", "TODO: Add description");
 	AddTag(State_Crouching, "State.Crouching", "TODO: Add description");
 	AddTag(State_Driving, "State.Driving", "TODO: Add description");
 	AddTag(State_FlashlightOn, "State.FlashlightOn", "TODO: Add description");
@@ -78,7 +80,7 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	AddTag(State_Invisible, "State.Invisible", "TODO: Add description");
 	AddTag(State_Jumping, "State.Jumping", "TODO: Add description");
 	AddTag(State_Kamikaze_Dash, "State.Kamikaze.Dash", "TODO: Add description");
-	AddTag(State_OnLadder, "State.OnLadder", "TODO: Add description");
+	//AddTag(State_OnLadder, "State.OnLadder", "TODO: Add description");
 	AddTag(State_Reloading, "State.Reloading", "TODO: Add description");
 	AddTag(State_Riposting, "State.Riposting", "TODO: Add description");
 	AddTag(State_Sprinting, "State.Sprinting", "TODO: Add description");
@@ -113,7 +115,9 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	AddMovementModeTag(MovementMode_Falling, "MovementMode.Falling", MOVE_Falling);
 	AddMovementModeTag(MovementMode_Swimming, "MovementMode.Swimming", MOVE_Swimming);
 	AddMovementModeTag(MovementMode_Flying, "MovementMode.Flying", MOVE_Flying);
-	AddMovementModeTag(MovementMode_Custom, "MovementMode.Custom", MOVE_Custom);
+
+	AddCustomMovementModeTag(MovementMode_Custom_Ladder, "MovementMode.Custom.Ladder", static_cast<uint8>(EIDCustomMovementMode::Ladder));
+	AddCustomMovementModeTag(MovementMode_Custom_Cling, "MovementMode.Custom.Cling", static_cast<uint8>(EIDCustomMovementMode::Cling));
 
 	AddTag(GameplayCue_Firearm_Shoot, "GameplayCue.Firearm.Shoot", "Complex cue which handles animations, tracers, and impacts");
 }

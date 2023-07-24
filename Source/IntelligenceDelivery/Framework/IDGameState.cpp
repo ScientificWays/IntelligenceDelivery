@@ -11,6 +11,7 @@
 #include "Framework/IDGameInstance.h"
 #include "Framework/IDPlayerController.h"
 #include "Framework/IDLevelScriptActor.h"
+#include "Framework/FrameworkFunctionLibrary.h"
 #include "Framework/IDPhysicsCollisionHandler.h"
 
 #include "Gameplay/IDDamageType_Explosion.h"
@@ -180,6 +181,7 @@ void AIDGameState::SetLocalPlayerController(AIDPlayerController* InPlayerControl
 		UE_LOG(LogServer, Warning, TEXT("SetLocalPlayerController() LocalPlayerController already exist as %s, reassigning with %s"), *LocalPlayerController->GetName(), *InPlayerController->GetName());
 	}
 	LocalPlayerController = InPlayerController;
+	UpdateTeamBasedVisibilityActors();
 }
 
 void AIDGameState::AddPlayerState(APlayerState* InPlayerState) // AGameStateBase
@@ -597,6 +599,71 @@ void AIDGameState::OnRep_TeamDataArray()
 	UIDWidgetSubsystem::NotifyPlayerInfoChanged(nullptr);
 }
 //~ End Teams
+
+//~ Begin Teams | Visibility
+FTeamBasedVisibilityActorData AIDGameState::GetTeamBasedVisibilityActorData(AActor* InActor) const
+{
+	int32 DataIndex = TeamBasedVisibilityActorDataArray.Find(FTeamBasedVisibilityActorData(InActor));
+
+	if (TeamBasedVisibilityActorDataArray.IsValidIndex(DataIndex))
+	{
+		return TeamBasedVisibilityActorDataArray[DataIndex];
+	}
+	return FTeamBasedVisibilityActorData(nullptr);
+}
+	
+void AIDGameState::RegisterTeamBasedVisibilityActor(AActor* InActor, const bool bOnlyVisibleFor, const TArray<FName>& InFilterTeams)
+{
+	TeamBasedVisibilityActorDataArray.AddUnique({ InActor, bOnlyVisibleFor, InFilterTeams });
+	UpdateTeamBasedVisibilityActors(InActor);
+}
+	
+void AIDGameState::UnRegisterTeamBasedVisibilityActor(AActor* InActor)
+{
+	if (TeamBasedVisibilityActorDataArray.RemoveSingleSwap(FTeamBasedVisibilityActorData(InActor)))
+	{
+		UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(InActor, TEXT("TeamBasedVisibility"), false);
+	}
+}
+	
+void AIDGameState::UpdateTeamBasedVisibilityActors(AActor* InSpecificActor)
+{
+	if (LocalPlayerController == nullptr)
+	{
+		return;
+	}
+	if (InSpecificActor)
+	{
+		int32 DataIndex = TeamBasedVisibilityActorDataArray.Find(FTeamBasedVisibilityActorData(InSpecificActor));
+
+		if (TeamBasedVisibilityActorDataArray.IsValidIndex(DataIndex))
+		{
+			UpdateTeamBasedVisibilityActor(TeamBasedVisibilityActorDataArray[DataIndex]);
+		}
+	}
+	else
+	{
+		TeamBasedVisibilityActorDataArray.Remove(FTeamBasedVisibilityActorData(nullptr));
+
+		for (const FTeamBasedVisibilityActorData& SampleActorData : TeamBasedVisibilityActorDataArray)
+		{
+			UpdateTeamBasedVisibilityActor(SampleActorData);
+		}
+	}
+}
+
+void AIDGameState::UpdateTeamBasedVisibilityActor(const FTeamBasedVisibilityActorData& InData)
+{
+	if (LocalPlayerController == nullptr)
+	{
+		return;
+	}
+	const FName& LocalTeamName = LocalPlayerController->GetTeamIdentity().TeamName;
+	const bool bHideActor = InData.bOnlyVisibleFor != InData.FilterTeams.Contains(LocalTeamName);
+
+	UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(InData.Actor, TEXT("TeamBasedVisibility"), bHideActor);
+}
+//~ End Teams | Visibility
 
 //~ Begin Damage
 float AIDGameState::K2_GetTeamDamageMultiplier_Implementation(const FTeamIdentity& InSourceTeamIdentity, const FTeamIdentity& InTargetTeamIdentity) const
@@ -1141,22 +1208,22 @@ void AIDGameState::SetGhostModeLocked(bool InValue)
 //~ End GhostMode
 
 //~ Begin Mapping
-bool AIDGameState::K2_CanCharacterPressButton_Implementation(AIDCharacter_Base* InCharacter, AMeshButton* InButton) const
+bool AIDGameState::K2_CanCharacterPressButton_Implementation(AIDCharacter_Base* InCharacter, const AMeshButton* InButton) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterUseMovableMesh_Implementation(AIDCharacter_Base* InCharacter, AMeshMovable_Base* InMovableMesh) const
+bool AIDGameState::K2_CanCharacterUseMovableMesh_Implementation(AIDCharacter_Base* InCharacter, const AMeshMovable_Base* InMovableMesh) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterEnterLadder_Implementation(AIDCharacter_Base* InCharacter, ALadder_Spline* InLadder) const
+bool AIDGameState::K2_CanCharacterEnterLadder_Implementation(AIDCharacter_Base* InCharacter, const ALadder_Spline* InLadder) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterLeaveLadder_Implementation(AIDCharacter_Base* InCharacter, ALadder_Spline* InLadder) const
+bool AIDGameState::K2_CanCharacterLeaveLadder_Implementation(AIDCharacter_Base* InCharacter, const ALadder_Spline* InLadder) const
 {
 	return true;
 }

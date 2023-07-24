@@ -19,6 +19,26 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPlayerCharacterRevivedSignature, c
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPhaseChangedSignature, const FName&, InOldPhase, const FName&, InNewPhase);
 
+USTRUCT(BlueprintType)
+struct FTeamBasedVisibilityActorData : public FTableRowBase
+{
+	GENERATED_BODY()
+		
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	TObjectPtr<AActor> Actor = nullptr;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bOnlyVisibleFor = true;
+		
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	TArray<FName> FilterTeams = TArray<FName>();
+
+	FORCEINLINE bool operator==(const FTeamBasedVisibilityActorData& InOther) const { return Actor == InOther.Actor; }
+	FORCEINLINE bool operator!=(const FTeamBasedVisibilityActorData& InOther) const { return !(*this == InOther); }
+
+	FTeamBasedVisibilityActorData(AActor* InActor = nullptr, const bool bInOnlyVisibleFor = true, TArray<FName> InFilterTeams = TArray<FName>()) : Actor(InActor), bOnlyVisibleFor(bInOnlyVisibleFor), FilterTeams(InFilterTeams) {}
+};
+
 USTRUCT()
 struct FReplicatedSequenceData
 {
@@ -185,6 +205,28 @@ protected:
 	UFUNCTION()
 	virtual void OnRep_TeamDataArray();
 //~ End Teams
+
+//~ Begin Teams | Visibility
+public:
+	
+	UFUNCTION(Category = "Teams | Visibility", BlueprintCallable)
+	FTeamBasedVisibilityActorData GetTeamBasedVisibilityActorData(AActor* InActor) const;
+	
+	UFUNCTION(Category = "Teams | Visibility", BlueprintCallable, meta = (bOnlyVisibleFor = "true"))
+	void RegisterTeamBasedVisibilityActor(AActor* InActor, const bool bOnlyVisibleFor, const TArray<FName>& InFilterTeams);
+	
+	UFUNCTION(Category = "Teams | Visibility", BlueprintCallable)
+	void UnRegisterTeamBasedVisibilityActor(AActor* InActor);
+	
+	UFUNCTION(Category = "Teams | Visibility", BlueprintCallable)
+	void UpdateTeamBasedVisibilityActors(AActor* InSpecificActor = nullptr);
+	
+protected:
+	void UpdateTeamBasedVisibilityActor(const FTeamBasedVisibilityActorData& InData);
+
+	UPROPERTY()
+	TArray<FTeamBasedVisibilityActorData> TeamBasedVisibilityActorDataArray;
+//~ End Teams | Visibility
 
 //~ Begin Damage
 public:
@@ -471,16 +513,16 @@ protected:
 public:
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseButton"))
-	bool K2_CanCharacterPressButton(class AIDCharacter_Base* InCharacter, class AMeshButton* InButton) const;
+	bool K2_CanCharacterPressButton(class AIDCharacter_Base* InCharacter, const class AMeshButton* InButton) const;
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseMeshMovable"))
-	bool K2_CanCharacterUseMovableMesh(class AIDCharacter_Base* InCharacter, class AMeshMovable_Base* InMovableMesh) const;
+	bool K2_CanCharacterUseMovableMesh(class AIDCharacter_Base* InCharacter, const class AMeshMovable_Base* InMovableMesh) const;
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterEnterLadder"))
-	bool K2_CanCharacterEnterLadder(class AIDCharacter_Base* InCharacter, class ALadder_Spline* InLadder) const;
+	bool K2_CanCharacterEnterLadder(class AIDCharacter_Base* InCharacter, const class ALadder_Spline* InLadder) const;
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterLeaveLadder"))
-	bool K2_CanCharacterLeaveLadder(class AIDCharacter_Base* InCharacter, class ALadder_Spline* InLadder) const;
+	bool K2_CanCharacterLeaveLadder(class AIDCharacter_Base* InCharacter, const class ALadder_Spline* InLadder) const;
 //~ End Mapping
 	
 //~ Begin Miscellaneous

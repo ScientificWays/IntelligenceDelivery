@@ -12,7 +12,6 @@ AMappingActor_Base::AMappingActor_Base(const FObjectInitializer& InObjectInitial
 	}
 #if WITH_EDITORONLY_DATA
 	BillboardComponent = CreateOptionalDefaultSubobject<UBillboardComponent>(TEXT("BillboardComponent"));
-
 	ArrowComponent = CreateOptionalDefaultSubobject<UArrowComponent>(TEXT("ArrowComponent"));
 
 	if (!IsRunningCommandlet())

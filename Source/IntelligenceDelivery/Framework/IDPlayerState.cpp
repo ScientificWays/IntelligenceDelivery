@@ -120,6 +120,10 @@ void AIDPlayerState::OnSetTeamIdentity()
 			{
 				SamplePlayerCharacter->UpdateLocalTeamBasedData();
 			}
+			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+			check(IDGameState);
+
+			IDGameState->UpdateTeamBasedVisibilityActors();
 		}
 	}
 	UIDWidgetSubsystem::NotifyPlayerInfoChanged();
@@ -183,7 +187,6 @@ void AIDPlayerState::Server_SetCurrentPopUpInteractState_Implementation(EPopUpIn
 		SetCurrentPopUpInteractState(InCurrentPopUpInteractState);
 
 		AIDGameMode* IDGameMode = Cast<AIDGameMode>(UGameplayStatics::GetGameMode(this));
-
 		check(IDGameMode);
 
 		IDGameMode->TryClosePopUp(false);

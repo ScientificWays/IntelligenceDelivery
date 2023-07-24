@@ -15,8 +15,9 @@
 #include "Framework/IDLevelScriptActor.h"
 
 #include "Gameplay/IDVehicle.h"
-#include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/VisibilityComponent.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
+#include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/FirstPersonMeshComponent.h"
 #include "Gameplay/Characters/ThirdPersonMeshPivotComponent.h"
 
@@ -47,6 +48,8 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 
 	GetThirdPersonMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	GetThirdPersonMesh()->SetupAttachment(ThirdPersonMeshPivot);
+
+	VisibilityComponent = CreateDefaultSubobject<UVisibilityComponent>(TEXT("VisibilityComponent"));
 
 	GetCapsuleComponent()->InitCapsuleSize(30.0f, 90.0f);
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
@@ -129,8 +132,6 @@ void AIDCharacter_Base::PostInitializeComponents() // AActor
 
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Captured, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnCapturedTagChanged);
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Capturing, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnCapturingTagChanged);
-
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Clinging, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnClingingTagChanged);
 
 	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
 }
@@ -215,6 +216,21 @@ void AIDCharacter_Base::Destroyed() // AActor
 	Super::Destroyed();
 }
 //~ End Initialize
+
+//~ Begin Components
+UActorComponent* AIDCharacter_Base::FindComponentByClass(const TSubclassOf<UActorComponent> InComponentClass) const
+{
+	if (!InComponentClass)
+	{
+		return nullptr;
+	}
+	if (VisibilityComponent && VisibilityComponent->IsA(InComponentClass))
+	{
+		return VisibilityComponent;
+	}
+	return Super::FindComponentByClass(InComponentClass);
+}
+//~ End Components
 
 //~ Begin View
 void AIDCharacter_Base::GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const // AActor
@@ -453,15 +469,26 @@ void AIDCharacter_Base::HandleDeath()
 {
 	check(HasAuthority());
 
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Dead))
+	{
+		return;
+	}
+	CharacterASC->SetLooseGameplayTagCount(FIDGameplayTags::Get().State_Dead, 1);
 	//ApplyRagdollEffect();
 
-	CharacterASC->DestroyActiveState();
 	CharacterASC->RemoveItems(NAME_None, INDEX_NONE, true);
+	CharacterASC->DestroyActiveState();
 
 	IDGameState->HandlePawnDied(this);
 	CharacterASC->OnDiedDelegate.Broadcast();
 
-	Destroy(true);
+	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
+	{
+		if (IsValid(this))
+		{
+			Destroy(true);
+		}
+	}));
 }
 //~ End Death
 
@@ -523,6 +550,14 @@ void AIDCharacter_Base::UpdateCharacterMovementMode()
 	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Flying))
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_Flying);
+	}
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Custom_Ladder))
+	{
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_Custom, static_cast<uint8>(EIDCustomMovementMode::Ladder));
+	}
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Custom_Cling))
+	{
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_Custom, static_cast<uint8>(EIDCustomMovementMode::Cling));
 	}
 	else
 	{
@@ -671,7 +706,7 @@ void AIDCharacter_Base::OnThirdPersonMeshAnimInstanceInitialize()
 //~ Begin Ragdoll
 bool AIDCharacter_Base::IsRagdoll() const
 {
-	return CharacterASC->GetGameplayTagCount(FIDGameplayTags::Get().State_Ragdoll) > 0;
+	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Ragdoll);
 }
 	
 void AIDCharacter_Base::ApplyRagdollEffect()
@@ -854,6 +889,7 @@ bool AIDCharacter_Base::TryEnterLadder(ALadder_Spline* InLadder)
 
 		if (CharacterASC->TryActivateLadderAbility())
 		{
+			ActiveLadder->OnEnterDelegate.Broadcast(this);
 			return true;
 		}
 		else
@@ -883,6 +919,7 @@ void AIDCharacter_Base::OnLeaveLadder()
 {
 	if (ActiveLadder)
 	{
+		ActiveLadder->OnLeaveDelegate.Broadcast(this);
 		ActiveLadder = nullptr;
 	}
 }
@@ -913,27 +950,6 @@ bool AIDCharacter_Base::TryJumpOffClingSurface()
 	{
 		return false;
 	}
-}
-
-void AIDCharacter_Base::OnClingingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
-{
-	/*const bool bNewClinging = InNewCount > 0;
-
-	if (bNewClinging != bClinging)
-	{
-		bClinging = bNewClinging;
-
-		if (bClinging)
-		{
-			check(InNewCount == 1);
-
-			//bUseControllerRotationYaw = false;
-		}
-		else
-		{
-			//bUseControllerRotationYaw = true;
-		}
-	}*/
 }
 //~ End Cling
 

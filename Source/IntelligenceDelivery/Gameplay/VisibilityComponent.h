@@ -1,0 +1,39 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "VisibilityComponent.generated.h"
+
+/**
+ *
+ */
+UCLASS()
+class INTELLIGENCEDELIVERY_API UVisibilityComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+
+	UVisibilityComponent();
+
+//~ Begin HiddenInGame
+public:
+	
+	UFUNCTION(Category = "HiddenInGame", BlueprintCallable, BlueprintAuthorityOnly)
+	bool IsHiddenInGameSourceEnabled(const FName& InSource) { return HiddenInGameSourceArray.Contains(InSource); }
+
+	UFUNCTION(Category = "HiddenInGame", BlueprintCallable, BlueprintAuthorityOnly)
+	void AddHiddenInGameSource_Local(const FName& InSource);
+	
+	UFUNCTION(Category = "HiddenInGame", BlueprintCallable, BlueprintAuthorityOnly)
+	void RemoveHiddenInGameSource_Local(const FName& InSource);
+
+protected:
+	void UpdateHiddenInGame_Local();
+
+	UPROPERTY()
+	TArray<FName> HiddenInGameSourceArray;
+//~ End HiddenInGame
+};

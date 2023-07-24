@@ -16,21 +16,38 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_MoveActor : public UAbilityTask
 
 	UIDAbilityTask_MoveActor();
 	
-	UPROPERTY(BlueprintAssignable)
-	FGenericGameplayTaskDelegate OnArrived;
+	UPROPERTY(BlueprintAssignable, meta = (DisplayName = "On Arrived"))
+	FGenericGameplayTaskDelegate OnArrivedExec;
+	
+	UPROPERTY(BlueprintAssignable, meta = (DisplayName = "On Time Out"))
+	FGenericGameplayTaskDelegate OnTimeOutExec;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_MoveActor* MoveActor(UGameplayAbility* InOwningAbility, AActor* InTargetActor, FVector InMoveLocation, float InMoveSpeed = 500.0f, float InArriveTolerance = 1.0f);
-
+	static UIDAbilityTask_MoveActor* MoveActor(UGameplayAbility* InOwningAbility, AActor* InTargetActor, FVector InMoveLocation, float InMoveSpeed = 500.0f, float InArriveTolerance = 1.0f, float InTimeOut = -1.0f);
+	
+//~ Begin Initialize
 protected:
 	virtual void Activate() override; // UGameplayTask
 	virtual void OnDestroy(bool bAbilityIsEnding) override; // UGameplayTask
-	virtual void TickTask(float InDeltaTime) override; // UGameplayTask
+//~ End Initialize
 
-	UPROPERTY()
-	TObjectPtr<AActor> TargetActor;
+//~ Begin Tick
+protected:
+	virtual void TickTask(float InDeltaTime) override; // UGameplayTask
+//~ End Tick
+	
+//~ Begin TimeOut
+protected:
+	void OnTimeOut();
+//~ End TimeOut
 
 	FVector MoveLocation;
 	float MoveSpeed;
 	float ArriveTolerance;
+
+	FTimerHandle TimeOutTimerHandle;
+	float TimeOut;
+
+	UPROPERTY()
+	TObjectPtr<AActor> TargetActor;
 };

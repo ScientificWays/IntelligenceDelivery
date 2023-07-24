@@ -56,8 +56,6 @@ public:
 protected:
 	virtual bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface // IInteractInterface
 	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
-	virtual void OnReceiveLocalFocus() override; // IInteractInterface
-	virtual void OnLostLocalFocus() override; // IInteractInterface
 	
 	UPROPERTY(Category = "Properties|Interact", EditAnywhere, BlueprintReadWrite)
 	bool bInteractable;
@@ -65,6 +63,13 @@ protected:
 	UPROPERTY(Category = "Properties|Interact", EditAnywhere, meta = (EditCondition = "bInteractable"))
 	float InteractDuration;
 //~ End Interact
+	
+//~ Begin Focus
+protected:
+	virtual bool CanHaveLocalFocus() const override { return bInteractable; } // IInteractInterface
+	virtual void OnReceiveLocalFocus() override; // IInteractInterface
+	virtual void OnLostLocalFocus() override; // IInteractInterface
+//~ End Focus
 
 //~ Begin Mesh
 public:

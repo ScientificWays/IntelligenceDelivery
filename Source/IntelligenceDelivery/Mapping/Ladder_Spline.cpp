@@ -18,10 +18,11 @@ ALadder_Spline::ALadder_Spline(const FObjectInitializer& InObjectInitializer)
 	bReplicates = true;
 	NetUpdateFrequency = 1.0f;
 
-	TriggerComponent = CreateDefaultSubobject<UBoxComponent>("TriggerComponent");
-	TriggerComponent->SetCollisionProfileName(TEXT("Ladder"));
-	TriggerComponent->Mobility = EComponentMobility::Movable;
-	TriggerComponent->SetupAttachment(RootComponent);
+	EnterTriggerComponent = CreateDefaultSubobject<UBoxComponent>("EnterTriggerComponent");
+	EnterTriggerComponent->SetCollisionProfileName(TEXT("LadderTrigger"));
+	EnterTriggerComponent->Mobility = EComponentMobility::Movable;
+	EnterTriggerComponent->SetLineThickness(2.5f);
+	EnterTriggerComponent->SetupAttachment(RootComponent);
 
 	PathSplineComponent = CreateDefaultSubobject<UIDSplineComponent>(TEXT("PathSplineComponent"));
 	PathSplineComponent->Mobility = EComponentMobility::Movable;
@@ -38,12 +39,14 @@ ALadder_Spline::ALadder_Spline(const FObjectInitializer& InObjectInitializer)
 		}
 	}
 	bShowDebugCapsule = false;
-	DebugCapsuleSize = { 30.0f, 90.0f };
 	DebugCapsulePosition = 0.0f;
-	DebugObjectTypes = { ObjectTypeQuery_WorldStatic, ObjectTypeQuery_WorldDynamic };
+	DebugCollisionObjectTypes = { ObjectTypeQuery_WorldStatic, ObjectTypeQuery_WorldDynamic };
 #endif // WITH_EDITORONLY_DATA
 
 	InteractDuration = 0.0f;
+	bOnlyForTeams = true;
+
+	CharacterCapsuleSize = { 30.0f, 90.0f };
 }
 
 //~ Begin Editor
@@ -56,16 +59,19 @@ void ALadder_Spline::PostEditChangeProperty(FPropertyChangedEvent& InPropertyCha
 	{
 		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
 
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(ALadder_Spline, bShowDebugCapsule))
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, bShowDebugCapsule))
 		{
-			GetWorldTimerManager().ClearTimer(DebugCapsuleTraceTimerHandle);
-
-			if (bShowDebugCapsule)
+			if (GetWorld() && !GetWorld()->IsPreviewWorld())
 			{
-				DebugCapsuleTraceTimerHandle = GetWorldTimerManager().SetTimerForNextTick(this, &ALadder_Spline::DebugCapsuleTraceTick);
+				GetWorldTimerManager().ClearTimer(DebugCapsuleTraceTimerHandle);
+
+				if (bShowDebugCapsule)
+				{
+					DebugCapsuleTraceTimerHandle = GetWorldTimerManager().SetTimerForNextTick(this, &ALadder_Spline::DebugCapsuleTraceTick);
+				}
 			}
 		}
-		else if (PropertyName == GET_MEMBER_NAME_CHECKED(ALadder_Spline, DebugCapsulePosition))
+		else if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, DebugCapsulePosition))
 		{
 			OnUpdateSplineData();
 		}
@@ -103,9 +109,6 @@ void ALadder_Spline::BeginPlay() // AActor
 	Super::BeginPlay();
 
 	OnUpdateSplineData();
-
-	LadderOverlapDelegate.BindUFunction(this, TEXT("OnLadderOverlapCallback"));
-	OnActorBeginOverlap.Add(LadderOverlapDelegate);
 }
 //~ End Initialize
 
@@ -114,12 +117,7 @@ bool ALadder_Spline::TryReceiveInteractFrom(TScriptInterface<IInteractInterface>
 {
 	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-		check(IDGameState);
-
-		if (SourceCharacter->GetActiveLadder() == this
-			? IDGameState->K2_CanCharacterLeaveLadder(SourceCharacter, this)
-			: IDGameState->K2_CanCharacterEnterLadder(SourceCharacter, this))
+		if (CanCharacterInteractWithLadder(SourceCharacter, false))
 		{
 			if (bEnabled)
 			{
@@ -128,7 +126,7 @@ bool ALadder_Spline::TryReceiveInteractFrom(TScriptInterface<IInteractInterface>
 			}
 			else
 			{
-				MulticastOnUseDisabled();
+				NetMulticast_OnUseDisabled(SourceCharacter);
 			}
 		}
 	}
@@ -139,15 +137,18 @@ bool ALadder_Spline::TryFinishReceiveInteract(const bool bWasCancelled)
 {
 	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
-		if (!bWasCancelled && bEnabled)
+		if (CanCharacterInteractWithLadder(SourceCharacter, true))
 		{
-			if (SourceCharacter->GetActiveLadder() == this)
+			if (!bWasCancelled)
 			{
-				SourceCharacter->TryLeaveLadder();
-			}
-			else
-			{
-				SourceCharacter->TryEnterLadder(this);
+				if (SourceCharacter->GetActiveLadder() == this)
+				{
+					SourceCharacter->TryLeaveLadder();
+				}
+				else
+				{
+					SourceCharacter->TryEnterLadder(this);
+				}
 			}
 		}
 		return true;
@@ -155,20 +156,32 @@ bool ALadder_Spline::TryFinishReceiveInteract(const bool bWasCancelled)
 	return false;
 }
 
-void ALadder_Spline::MulticastOnUseDisabled_Implementation()
+bool ALadder_Spline::CanCharacterInteractWithLadder(AIDCharacter_Base* InCharacter, const bool bCheckEnabledState) const
 {
-	OnUseDisabledDelegate.Broadcast();
-}
-
-void ALadder_Spline::OnLadderOverlapCallback(AActor* InOverlappedActor, AActor* InOtherActor)
-{
-	if (AIDCharacter_Base* SampleCharacter = Cast<AIDCharacter_Base>(InOtherActor))
+	if ((!bCheckEnabledState || bEnabled) && CheckTeamFilter(InCharacter) && CheckOcclusionForCharacter(InCharacter))
 	{
-		if (SampleCharacter->GetActiveLadder() == nullptr)
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+		check(IDGameState);
+
+		if (InCharacter->GetActiveLadder() == this
+			? IDGameState->K2_CanCharacterLeaveLadder(InCharacter, this)
+			: IDGameState->K2_CanCharacterEnterLadder(InCharacter, this))
 		{
-			SampleCharacter->TryEnterLadder(this);
+			return true;
 		}
 	}
+	return false;
+}
+
+void ALadder_Spline::NetMulticast_OnUseDisabled_Implementation(AIDCharacter_Base* InCharacter)
+{
+	OnUseDisabledDelegate.Broadcast(InCharacter);
+}
+
+bool ALadder_Spline::CheckTeamFilter(TScriptInterface<ITeamInterface> InTeamInterface) const
+{
+	const FName& TeamName = InTeamInterface->GetTeamIdentity().TeamName;
+	return TeamFilterArray.IsEmpty() || bOnlyForTeams == TeamFilterArray.Contains(TeamName);
 }
 //~ End Interact
 
@@ -188,12 +201,12 @@ bool ALadder_Spline::CheckOcclusionForCharacter_Implementation(AIDCharacter_Base
 
 	if (DistanceSquared < CheckRadius * CheckRadius)
 	{
-		return false;
+		return true;
 	}
 	EndLocation -= TraceDirection * CheckRadius;
 
 	FHitResult HitResult;
-	return UKismetSystemLibrary::SphereTraceSingleByProfile(GetWorld(), StartLocation, EndLocation, CheckRadius, CapsuleComponent->GetCollisionProfileName(), false, { InCharacter }, EDrawDebugTrace::ForDuration, HitResult, false);
+	return !UKismetSystemLibrary::SphereTraceSingleByProfile(GetWorld(), StartLocation, EndLocation, CheckRadius, CapsuleComponent->GetCollisionProfileName(), false, { InCharacter }, EDrawDebugTrace::ForDuration, HitResult, false);
 }
 
 FVector ALadder_Spline::GetCharacterSplineLocation(AIDCharacter_Base* InCharacter) const
@@ -203,14 +216,15 @@ FVector ALadder_Spline::GetCharacterSplineLocation(AIDCharacter_Base* InCharacte
 
 FVector ALadder_Spline::ProcessCharacterLocation(AIDCharacter_Base* InCharacter, float InDeltaTime, float InForwardVelocity, float InRightVelocity)
 {
-	float CurrentKey = PathSplineComponent->FindInputKeyClosestToWorldLocation(InCharacter->GetCapsuleComponent()->GetComponentLocation());
+	UCapsuleComponent* CapsuleComponent = InCharacter->GetCapsuleComponent();
 
+	float CurrentKey = PathSplineComponent->FindInputKeyClosestToWorldLocation(CapsuleComponent->GetComponentLocation() - InCharacter->GetCurrentLadderOffset());
 	float CurrentDistance = PathSplineComponent->GetDistanceAlongSplineAtSplineInputKey(CurrentKey);
 
 	FVector LadderForwardDirection = PathSplineComponent->GetDirectionAtSplineInputKey(CurrentKey, ESplineCoordinateSpace::World);
-	FVector CharacterForwardDirection = InCharacter->GetViewRotation().Vector();
+	FVector CharacterLookDirection = InCharacter->GetViewRotation().Vector();
 
-	float RelativeForwardValueMultiplier = FMath::Clamp((FVector::DotProduct(CharacterForwardDirection, LadderForwardDirection) + 0.5f) * 4.0f, -1.0f, 1.0f);
+	float RelativeForwardValueMultiplier = FMath::Clamp((FVector::DotProduct(CharacterLookDirection, LadderForwardDirection) + 0.5f) * 4.0f, -1.0f, 1.0f);
 	float RelativeForwardVelocity = RelativeForwardValueMultiplier * InForwardVelocity;
 
 	if ((CurrentKey == 0.0f && RelativeForwardVelocity < 0.0f) || (CurrentKey == LadderSplineKeyMax && RelativeForwardVelocity > 0.0f))
@@ -218,6 +232,26 @@ FVector ALadder_Spline::ProcessCharacterLocation(AIDCharacter_Base* InCharacter,
 		InCharacter->OnHitLadderEndDelegate.Broadcast();
 	}
 	return PathSplineComponent->GetLocationAtDistanceAlongSpline(CurrentDistance + RelativeForwardVelocity * InDeltaTime, ESplineCoordinateSpace::World);
+}
+
+void ALadder_Spline::NotifyActorBeginOverlap(AActor* InOtherActor) // AActor
+{
+	Super::NotifyActorBeginOverlap(InOtherActor);
+
+	if (AIDCharacter_Base* OverlappingCharacter = Cast<AIDCharacter_Base>(InOtherActor))
+	{
+		if (CanCharacterInteractWithLadder(OverlappingCharacter, true))
+		{
+			OverlappingCharacter->TryEnterLadder(this);
+		}
+	}
+}
+
+void ALadder_Spline::NotifyActorEndOverlap(AActor* InOtherActor) // AActor
+{
+	Super::NotifyActorEndOverlap(InOtherActor);
+
+	
 }
 
 void ALadder_Spline::OnUpdateSplineData()
@@ -247,7 +281,7 @@ void ALadder_Spline::DebugCapsuleTrace(float InDuration)
 		FVector DrawLocation = PathSplineComponent->GetLocationAtSplineInputKey(DebugCapsulePosition, ESplineCoordinateSpace::World);
 
 		TArray<FHitResult> DebugHitResults;
-		UKismetSystemLibrary::CapsuleTraceMultiForObjects(GetWorld(), DrawLocation, DrawLocation, DebugCapsuleSize.X, DebugCapsuleSize.Y, DebugObjectTypes, true, TArray<AActor*>(), EDrawDebugTrace::ForDuration, DebugHitResults, false, FLinearColor::Green, FLinearColor::Red, InDuration);
+		UKismetSystemLibrary::CapsuleTraceMultiForObjects(GetWorld(), DrawLocation, DrawLocation, CharacterCapsuleSize.X, CharacterCapsuleSize.Y, DebugCollisionObjectTypes, true, TArray<AActor*>(), EDrawDebugTrace::ForDuration, DebugHitResults, false, FLinearColor::Green, FLinearColor::Red, InDuration);
 	}
 }
 #endif // WITH_EDITORONLY_DATA

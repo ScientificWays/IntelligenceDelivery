@@ -26,23 +26,28 @@ public:
 	
 //~ Begin Replication
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 //~ End Replication
 
 //~ Begin Initialize
 protected:
-	void OnConstruction(const FTransform& InTransform) override; // AActor
-	void BeginPlay() override; // AActor
-	void Destroyed() override; // AActor
+	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
+	virtual void BeginPlay() override; // AActor
+	virtual void Destroyed() override; // AActor
 //~ End Initialize
 
 //~ Begin Interact
 protected:
-	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
-	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
-	void OnReceiveLocalFocus() override; // IInteractInterface
-	void OnLostLocalFocus() override; // IInteractInterface
+	virtual bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
+	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 //~ End Interact
+
+//~ Begin Focus
+protected:
+	virtual bool CanHaveLocalFocus() const override { return true; } // IInteractInterface
+	virtual void OnReceiveLocalFocus() override; // IInteractInterface
+	virtual void OnLostLocalFocus() override; // IInteractInterface
+//~ End Focus
 
 //~ Begin Item
 public:
