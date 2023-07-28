@@ -23,8 +23,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings")
 	bool bCovered = true;
 
-	UPROPERTY(Category = "Input keys", EditAnywhere)
-	FBlackboardKeySelector InEnemyActorKey;
+	//UPROPERTY(Category = "Input keys", EditAnywhere)
+	//FBlackboardKeySelector InEnemyActorKey;
 
 	UPROPERTY(Category = "Otput keys", EditAnywhere)
 	FBlackboardKeySelector OutAIGridPointKey;

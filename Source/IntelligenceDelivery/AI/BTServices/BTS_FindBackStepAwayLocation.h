@@ -22,12 +22,18 @@ protected:
 
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override;
 
-	UPROPERTY(Category = "Keys", EditAnywhere, BlueprintReadWrite)
-	FBlackboardKeySelector OutBackStepAwayLocationKey;
-
 	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
-	FVector CheckNavigablenessExtent = FVector(0.0f, 0.0f, -550.0f);
+	FVector NavigationExtent = FVector(30.0f, 30.0f, 300.0f);
 
 	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
 	float InDistanceToLocation = 700.0f;
+
+	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
+	FVector AddContextLocationOffset = FVector(0.0f, 0.0f, -300.0f);
+
+	UPROPERTY(Category = "Output keys", EditAnywhere)
+	FBlackboardKeySelector OutBackStepAwayLocationKey;
+
+	UPROPERTY(Category = "Debug", EditAnywhere, BlueprintReadWrite)
+	bool bDrawDebug = false;
 };

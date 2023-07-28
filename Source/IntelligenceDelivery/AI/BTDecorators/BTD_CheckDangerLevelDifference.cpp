@@ -21,7 +21,11 @@ bool UBTD_CheckDangerLevelDifference::CalculateRawConditionValue(UBehaviorTreeCo
 			{
 				if (AIDCharacter_Base* EnemyCharacterBase = Cast<AIDCharacter_Base>(OwnerBlackboardComponent->GetValueAsObject(InEnemyActorKey.SelectedKeyName)))
 				{
-					uint8 DangerLevelDifference = static_cast<uint8>(OwnerCharacterBase->GetDangerLevel()) - static_cast<uint8>(EnemyCharacterBase->GetDangerLevel());
+					uint8 OwnerDangerLevel = static_cast<uint8>(OwnerCharacterBase->GetDangerLevel());
+
+					uint8 EnemyDangerLevel = static_cast<uint8>(EnemyCharacterBase->GetDangerLevel());
+
+					int8 DangerLevelDifference = OwnerDangerLevel - EnemyDangerLevel;
 
 					if (DangerLevelDifference < 0 && SelectedDiifferenceType == EDiifferenceType::Negative)
 					{
