@@ -50,11 +50,11 @@ void UBTS_GetEnemyPotentialEmergencePoint::TickNode(UBehaviorTreeComponent& InOw
 
 					if (bDrawDebug)
 					{
-						DrawDebugLine(GetWorld(), OwnerPawn->GetPawnViewLocation(), OutPoint, FColor::Red, false, 2, 0, 5);
+						DrawDebugLine(GetWorld(), OwnerPawn->GetPawnViewLocation(), OutPoint + FVector(0, 0, -90), FColor(245, 66, 197) /*Pink*/, false, InDeltaSeconds, 0, 5);
 
-						DrawDebugBox(GetWorld(), OutPoint, FVector(10, 10, 10), FColor::Red, false, 2.0f, 0, 5.0f);
+						DrawDebugBox(GetWorld(), OutPoint + FVector(0, 0, -90), FVector(10, 10, 10), FColor(245, 66, 197) /*Pink*/, false, InDeltaSeconds, 0, 5.0f);
 
-						DrawDebugString(GetWorld(), OutPoint + FVector(0, 0, 20), TEXT("Enemy Potential Emergence Point"), 0, FColor::Red, 2.0f, false, 1);
+						DrawDebugString(GetWorld(), OutPoint + FVector(0, 0, -90), TEXT("Enemy Potential Emergence Point"), 0, FColor(245, 66, 197) /*Pink*/, InDeltaSeconds, false, 1);
 					}
 				}
 			}

@@ -134,16 +134,13 @@ struct FAIGridPointData : public FVertexData<FVector>
 {
 	FAIGridPointData() {}
 
-	FAIGridPointData(FVector& InAIGridPointLocation) : FVertexData(InAIGridPointLocation), bValid(true) {}
+	FAIGridPointData(FVector& InAIGridPointLocation) : FVertexData(InAIGridPointLocation), bValid(true), HolderPawn(nullptr) {}
 
-// Vertex: FVector AIGridPoint;
-
-// Metadata
 	UPROPERTY(BlueprintReadOnly)
 	bool bValid;
 
-	//UPROPERTY(BlueprintReadOnly)
-	//EBattlefieldZoneType CommonBattlefieldZoneType;
+	UPROPERTY(BlueprintReadOnly)
+	APawn* HolderPawn;
 };
 
 struct FCrowdTeamAndAIGridPointLinkData : public FLinkData<FCrowdTeamData*, FAIGridPointData*>
@@ -181,8 +178,8 @@ struct FCrowdPawnAndAIGridPointLinkData : public FLinkData<FCrowdPawnData*, FAIG
 	UPROPERTY()
 	bool bCoveredFor; // AIGridPoint Covered For CrowdPawn;
 
-	UPROPERTY()
-	bool bTaken; // AIGridPoint taken by CrowdPawn
+	//UPROPERTY()
+	//bool bTaken; // AIGridPoint taken by CrowdPawn
 
 	UPROPERTY()
 	EBattlefieldZoneType BattlefieldZoneType;
@@ -393,8 +390,12 @@ protected:
 // AIGrid // Begin
 public:
 
+	// @param InContextLocation - location for check distance from AIGridPoints to this location
 	UFUNCTION(BlueprintCallable)
-	FVector GetNearestAIGridPointOpenedForPoint(FVector InPoint, FVector InContextLocation) const;
+	FVector GetNearestAIGridPointOpenedForPoint(FVector InPoint, APawn* InQuerierPawn, bool bUntakenOnly = true) const;
+
+	UFUNCTION(BlueprintCallable)
+	FVector TakeNearestAIGridPointOpenedForPoint(FVector InPoint, APawn* InQuerierPawn) const;
 
 protected:
 
@@ -413,6 +414,9 @@ protected:
 	void TryAddSomeNewAIGridPoints();
 
 	void AddNewAIGridPoint(FAIGridPointData* InAIGridPointData);
+
+	// @param InContextLocation - location for check distance from AIGridPoints to this location
+	FAIGridPointData* GetNearestAIGridPointDataOpenedForPoint(FVector InPoint, APawn* InContextPawn, bool bUntakenOnly = true) const;
 
 	TArray<FVector> NewAIGridPointArray;
 
@@ -466,7 +470,7 @@ public:
 
 	FVector TakeRelevantAIGridPoint(APawn* InPawn, bool bCovered);
 
-	bool TryFreeAIGridPoint(APawn* InPawn);
+	bool TryFreeAIGridPoint(APawn* InPawn) const;
 
 	const TArray<FCrowdPawnAndAIGridPointLinkData*>& GetCrowdPawnAndAIGridPointLinks() { return CrowdPawnAndAIGridPointLinkDataArray; }
 

@@ -89,9 +89,6 @@ public:
 	TObjectPtr<class UAISenseConfig_Damage> DamageConfig;
 
 	UPROPERTY(BlueprintReadOnly)
-	FVector StoredAIGridPoint;
-
-	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<class ASquadHint_Defence> StoredDefenceTarget;
 
 	struct FTacticTask* StoredTacticTask;

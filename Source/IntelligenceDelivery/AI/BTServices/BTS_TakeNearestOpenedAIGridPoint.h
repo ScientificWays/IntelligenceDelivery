@@ -4,19 +4,19 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "BTS_GetNearestOpenedAIGridPoint.generated.h"
+#include "BTS_TakeNearestOpenedAIGridPoint.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UBTS_GetNearestOpenedAIGridPoint : public UBTService
+class INTELLIGENCEDELIVERY_API UBTS_TakeNearestOpenedAIGridPoint : public UBTService
 {
 	GENERATED_BODY()
 
 public:
 
-	UBTS_GetNearestOpenedAIGridPoint();
+	UBTS_TakeNearestOpenedAIGridPoint();
 
 protected:
 
@@ -28,8 +28,8 @@ protected:
 	UPROPERTY(Category = "Input keys", EditAnywhere)
 	FBlackboardKeySelector InContextActorKey;
 
-	UPROPERTY(Category = "Input keys", EditAnywhere)
-	FBlackboardKeySelector InContextLocationKey;
+	//UPROPERTY(Category = "Input keys", EditAnywhere)
+	//FBlackboardKeySelector InContextLocationKey;
 
 	UPROPERTY(Category = "Output keys", EditAnywhere)
 	FBlackboardKeySelector OutAIGridPointLocationKey;

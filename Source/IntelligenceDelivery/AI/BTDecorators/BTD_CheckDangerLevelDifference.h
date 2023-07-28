@@ -9,9 +9,9 @@
 UENUM(BlueprintType)
 enum class EDiifferenceType : uint8
 {
-	Negative,
-	Zero,
-	Positive
+	Negative  = 0u,
+	Zero      = 1u,
+	Positive  = 2u
 };
 
 /** Subtracts the enemy's danger level from the owner's danger level and check it for sign and equivalence to zero

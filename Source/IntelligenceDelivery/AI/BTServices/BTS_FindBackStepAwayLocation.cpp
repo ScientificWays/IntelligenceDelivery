@@ -33,20 +33,27 @@ void UBTS_FindBackStepAwayLocation::TickNode(UBehaviorTreeComponent& InOwnerComp
 
 					for (int32 i = 0; i < 4; i++)
 					{
-						OwnerPawnBackwardDirection = FRotator(0.0f, i * 40.0f, 0.0f).RotateVector(OwnerPawnBackwardDirection);
-
-						if (NavSystem->ProjectPointToNavigation(OwnerPawnBackwardDirection * InDistanceToLocation + OwnerPawn->GetActorLocation(), NewNavLocation, CheckNavigablenessExtent))
+						if (NavSystem->ProjectPointToNavigation(OwnerPawnBackwardDirection * InDistanceToLocation + OwnerPawn->GetActorLocation() + AddContextLocationOffset, NewNavLocation, NavigationExtent))
 						{
 							AcceptableLocationArray.Add(NewNavLocation.Location);
 						}
+						OwnerPawnBackwardDirection = FRotator(0.0f, 40.0f, 0.0f).RotateVector(OwnerPawnBackwardDirection);
 					}
+					FVector OutBackStepAwayLocation = OwnerPawn->GetActorLocation();
+
 					if (!AcceptableLocationArray.IsEmpty())
 					{
-						OwnerBlackboardComponent->SetValueAsVector(OutBackStepAwayLocationKey.SelectedKeyName, AcceptableLocationArray[FMath::RandRange(0, AcceptableLocationArray.Num() - 1)]);
+						OutBackStepAwayLocation = AcceptableLocationArray[FMath::RandRange(0, AcceptableLocationArray.Num() - 1)];
 					}
-					else
+					OwnerBlackboardComponent->SetValueAsVector(OutBackStepAwayLocationKey.SelectedKeyName, OutBackStepAwayLocation);
+
+					if (bDrawDebug)
 					{
-						OwnerBlackboardComponent->SetValueAsVector(OutBackStepAwayLocationKey.SelectedKeyName, OwnerPawn->GetActorLocation());
+						DrawDebugLine(GetWorld(), OwnerPawn->GetPawnViewLocation(), OutBackStepAwayLocation, FColor::Blue, false, InDeltaSeconds, 0, 5);
+
+						DrawDebugBox(GetWorld(), OutBackStepAwayLocation, FVector(25.0f, 25.0f, 10.0f), FColor::Blue, false, InDeltaSeconds, 0, 5.0f);
+
+						DrawDebugString(GetWorld(), OutBackStepAwayLocation, TEXT("Back step away location"), 0, FColor::Blue, InDeltaSeconds, false, 1);
 					}
 				}
 			}

@@ -14,6 +14,8 @@
 
 #include "Mapping/SquadHint_Defence.h"
 
+//#include "KismetTraceUtils.h"
+
 FCrowdPawnData::FCrowdPawnData() : FCrowdPawnData(nullptr, FName()) {}
 
 FCrowdPawnData::FCrowdPawnData(APawn* InPawn, FName InTeamName) : FVertexData(InPawn), TeamName(InTeamName)
@@ -513,11 +515,13 @@ void UIDCrowdManager::TryDrawAIGridDebug()
 
 	switch (Settings->AIGridDebugSettings.AIGridGebugType)
 	{
-		case EAIGridGebugType::JustShowGrid:
+		case EAIGridGebugType::ShowPureGrid:
 		{
+			if (GEngine) GEngine->AddOnScreenDebugMessage(0, Settings->AIGridDebugSettings.DrawDebugLifeTime, Settings->AIGridDebugSettings.ShowPureGridColor, TEXT("AIGridPoint"));
+
 			for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
 			{
-				DrawDebugBox(World, AIGridPointData->Vertex, AIGridPointExtent, Settings->AIGridDebugSettings.JustShowGridColor, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 5.0f);
+				DrawDebugBox(World, AIGridPointData->Vertex, AIGridPointExtent, Settings->AIGridDebugSettings.ShowPureGridColor, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 5.0f);
 			}
 		}
 		break;
@@ -526,16 +530,21 @@ void UIDCrowdManager::TryDrawAIGridDebug()
 		{
 			if (!DebugContextPawn) return;
 
-			DrawDebugString(GetWorld(), DebugContextPawn->GetActorLocation() + FVector(0.0f, 0.0f, 130.0f), TEXT("Debug Context"), 0, FColor::Red, Settings->AIGridDebugSettings.DrawDebugLifeTime, false, 2.0f);
+			DrawDebugString(GetWorld(), DebugContextPawn->GetActorLocation() + FVector(0.0f, 0.0f, 130.0f), TEXT("Debug Context Pawn"), 0, FColor::Red, Settings->AIGridDebugSettings.DrawDebugLifeTime, false, 2.0f);
 
 			if (Settings->AIGridDebugSettings.CoverageRelationType == ECoverageRelationType::ForContextPawn)
 			{
+				if (GEngine)
+				{
+					GEngine->AddOnScreenDebugMessage(0, Settings->AIGridDebugSettings.DrawDebugLifeTime, Settings->AIGridDebugSettings.CoveredAIGridPointColor, TEXT("Covered AIGridPoint for ContextPawn"));
+					GEngine->AddOnScreenDebugMessage(1, Settings->AIGridDebugSettings.DrawDebugLifeTime, Settings->AIGridDebugSettings.UncoveredAIGridPointColor, TEXT("Uncovered AIGridPoint for ContextPawn"));
+				}
 				for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 				{
 					if (CrowdPawnAndAIGridPointLinkData->FirstVertex->Vertex == DebugContextPawn)
 					{
 						if (CrowdPawnAndAIGridPointLinkData->bCoveredFor)
-						{
+						{ 
 							DrawDebugBox(World, CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex, AIGridPointExtent, Settings->AIGridDebugSettings.CoveredAIGridPointColor, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 5.0f);
 						}
 						else
@@ -549,6 +558,11 @@ void UIDCrowdManager::TryDrawAIGridDebug()
 			{
 				for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 				{
+					if (GEngine)
+					{
+						GEngine->AddOnScreenDebugMessage(0, Settings->AIGridDebugSettings.DrawDebugLifeTime, Settings->AIGridDebugSettings.CoveredAIGridPointColor, TEXT("Covered AIGridPoint from ContextPawn"));
+						GEngine->AddOnScreenDebugMessage(1, Settings->AIGridDebugSettings.DrawDebugLifeTime, Settings->AIGridDebugSettings.UncoveredAIGridPointColor, TEXT("Uncovered AIGridPoint from ContextPawn"));
+					}
 					if (CrowdPawnAndAIGridPointLinkData->FirstVertex->Vertex == DebugContextPawn)
 					{
 						if (CrowdPawnAndAIGridPointLinkData->bCoveredFrom)
@@ -569,8 +583,15 @@ void UIDCrowdManager::TryDrawAIGridDebug()
 		{
 			if (!DebugContextPawn) return;
 
-			DrawDebugString(GetWorld(), DebugContextPawn->GetActorLocation() + FVector(0.0f, 0.0f, 130.0f), TEXT("Debug Context"), 0, FColor::Red, Settings->AIGridDebugSettings.DrawDebugLifeTime, false, 2.0f);
+			DrawDebugString(GetWorld(), DebugContextPawn->GetActorLocation() + FVector(0.0f, 0.0f, 130.0f), TEXT("Debug Context Pawn"), 0, FColor::Red, Settings->AIGridDebugSettings.DrawDebugLifeTime, false, 2.0f);
 
+			if (GEngine)
+			{
+				GEngine->AddOnScreenDebugMessage(0, Settings->AIGridDebugSettings.DrawDebugLifeTime, Settings->AIGridDebugSettings.TeamZoneColor, TEXT("TeamZone's AIGridPoint"));
+				GEngine->AddOnScreenDebugMessage(1, Settings->AIGridDebugSettings.DrawDebugLifeTime, Settings->AIGridDebugSettings.FrontZoneColor, TEXT("FrontZone's AIGridPoint"));
+				GEngine->AddOnScreenDebugMessage(2, Settings->AIGridDebugSettings.DrawDebugLifeTime, Settings->AIGridDebugSettings.RearZoneColor, TEXT("RearZone's AIGridPoint"));
+				GEngine->AddOnScreenDebugMessage(3, Settings->AIGridDebugSettings.DrawDebugLifeTime, Settings->AIGridDebugSettings.FlankZoneColor, TEXT("FlankZone's AIGridPoint"));
+			}
 			for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 			{
 				if (CrowdPawnAndAIGridPointLinkData->FirstVertex->Vertex != DebugContextPawn) continue;
@@ -608,6 +629,18 @@ void UIDCrowdManager::TryDrawAIGridDebug()
 		break;
 
 		default: break;
+	}
+	if (Settings->AIGridDebugSettings.bDrawTakenAIGridPointMarks && Settings->AIGridDebugSettings.AIGridGebugType != EAIGridGebugType::DoNotShow)
+	{
+		GEngine->AddOnScreenDebugMessage(10, Settings->AIGridDebugSettings.DrawDebugLifeTime, Settings->AIGridDebugSettings.TakenAIGridPointsMarkColor, TEXT("Taken AIGridPoint"));
+
+		for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
+		{
+			if (AIGridPointData->HolderPawn)
+			{
+				DrawDebugBox(World, AIGridPointData->Vertex, AIGridPointExtent * 0.7f, Settings->AIGridDebugSettings.TakenAIGridPointsMarkColor, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 5.0f);
+			}
+		}
 	}
 }
 // Debug // End
@@ -953,30 +986,29 @@ FCrowdPawnData* UIDCrowdManager::GetEditableCrowdPawnData(APawn* InPawn)
 // CrowdPawn // End
 
 // AIGrid // Begin
-FVector UIDCrowdManager::GetNearestAIGridPointOpenedForPoint(FVector InPoint, FVector InContextLocation) const
+FVector UIDCrowdManager::GetNearestAIGridPointOpenedForPoint(FVector InPoint, APawn* InQuerierPawn, bool bUntakenOnly/* = true*/) const
 {
-	UWorld* World = GetWorld();
-
-	float CurrSquaredDistance = NULL;
-
-	float MinSquaredDistance = MAX_FLT;
-
-	FVector OutAIGridPoint = FVector::ZeroVector;
-
-	for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
+	if (FAIGridPointData* OutAIGridPointData = GetNearestAIGridPointDataOpenedForPoint(InPoint, InQuerierPawn))
 	{
-		CurrSquaredDistance = (AIGridPointData->Vertex - InContextLocation).SizeSquared();
-
-		if (CurrSquaredDistance < MinSquaredDistance)
-		{
-			if (World->LineTraceTestByChannel(AIGridPointData->Vertex + 160.0f, InPoint, ECC_Visibility)) continue;
-
-			MinSquaredDistance = CurrSquaredDistance;
-
-			OutAIGridPoint = AIGridPointData->Vertex;
-		}
+		return OutAIGridPointData->Vertex;
 	}
-	return OutAIGridPoint;
+	else
+	{
+		return FVector(4, 0, 4);
+	}
+}
+
+FVector UIDCrowdManager::TakeNearestAIGridPointOpenedForPoint(FVector InPoint, APawn* InQuerierPawn) const
+{
+	TryFreeAIGridPoint(InQuerierPawn);
+
+	if (FAIGridPointData* AIGridPointData = GetNearestAIGridPointDataOpenedForPoint(InPoint, InQuerierPawn))
+	{
+		AIGridPointData->HolderPawn = InQuerierPawn;
+
+		return AIGridPointData->Vertex;
+	}
+	return FVector(4, 0, 4);
 }
 
 void UIDCrowdManager::TryUpdateNewAIGridCenter()
@@ -1188,6 +1220,36 @@ void UIDCrowdManager::AddNewAIGridPoint(FAIGridPointData* InAIGridPointData)
 		TryRecordArrayEditAction(bNeedRecordCrowdTeamAndAIGridPointLinkDataArrayEditActions, CrowdTeamAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdTeamAndAIGridPointLinkDataArray.Num() - 1));
 	}
 }
+
+FAIGridPointData* UIDCrowdManager::GetNearestAIGridPointDataOpenedForPoint(FVector InPoint, APawn* InContextPawn, bool bUntakenOnly/* = true*/) const
+{
+	UWorld* World = GetWorld();
+
+	float CurrSquaredDistance = NULL;
+
+	float MinSquaredDistance = MAX_FLT;
+
+	FAIGridPointData* OutAIGridPointData = nullptr;
+
+	FVector ContextPawnLocation = InContextPawn->GetActorLocation();
+
+	for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
+	{
+		if (bUntakenOnly && AIGridPointData->HolderPawn && AIGridPointData->HolderPawn != InContextPawn) continue;
+
+		CurrSquaredDistance = (AIGridPointData->Vertex - ContextPawnLocation).SizeSquared();
+
+		if (CurrSquaredDistance < MinSquaredDistance)
+		{
+			if (World->LineTraceTestByChannel(AIGridPointData->Vertex + FVector(0.0f, 0.0f, 160.0f), InPoint, ECC_Visibility)) continue;
+
+			MinSquaredDistance = CurrSquaredDistance;
+
+			OutAIGridPointData = AIGridPointData;
+		}
+	}
+	return OutAIGridPointData;
+}
 // AIGrid // End
 
 // CrowdTeam + AIGrid // Begin
@@ -1198,95 +1260,58 @@ void UIDCrowdManager::TryUpdateCrowdTeamAndAIGridPointLinkData()
 // CrowdTeam + AIGrid // End
 
 // CrowdPawn + AIGrid // Begin
-FVector UIDCrowdManager::TakeRelevantAIGridPoint(APawn* InPawn, bool bCovered)
+FVector UIDCrowdManager::TakeRelevantAIGridPoint(APawn* InQuerierPawn, bool bCovered)
 {
-	if (!InPawn) return FVector::ZeroVector;
+	if (!InQuerierPawn) return FVector(4, 0, 4);
 
-	int32 CheckedLinksWithQuerierPawnNum = 0;
+	TryFreeAIGridPoint(InQuerierPawn);
 
-	FVector RelevantAIGridPoint = FVector(4, 0, 4);
+	FVector QuerierCrowdPawnLocation = InQuerierPawn->GetActorLocation();
 
-	if (AIDAIController* IDAIController = InPawn->GetController<AIDAIController>())
+	float MinSquaredDistance = MAX_FLT;
+
+	float CurrentSquaredDistance = NULL;
+
+	FAIGridPointData* RelevantAIGridPointData = nullptr;
+
+	for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 	{
-		TArray<FCrowdPawnAndAIGridPointLinkData*> QuerierCrowdPawnAndAIGridPointLinkDataArray;
+		if (CrowdPawnAndAIGridPointLinkData->bCoveredFor != bCovered) continue;
 
-		QuerierCrowdPawnAndAIGridPointLinkDataArray.Reserve(AIGridPointDataArray.Num());
+		if (CrowdPawnAndAIGridPointLinkData->SecondVertex->HolderPawn) continue;
 
-		for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
+		CurrentSquaredDistance = (QuerierCrowdPawnLocation - CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex).SizeSquared();
+
+		if (CurrentSquaredDistance < MinSquaredDistance)
 		{
-			if (CrowdPawnAndAIGridPointLinkData->FirstVertex->Vertex == InPawn)
-			{
-				QuerierCrowdPawnAndAIGridPointLinkDataArray.Add(CrowdPawnAndAIGridPointLinkData);
+			RelevantAIGridPointData = CrowdPawnAndAIGridPointLinkData->SecondVertex;
 
-				CrowdPawnAndAIGridPointLinkData->bTaken = false;
-
-				CheckedLinksWithQuerierPawnNum++;
-
-				if (CheckedLinksWithQuerierPawnNum >= AIGridPointDataArray.Num()) break;
-			}
-		}
-		FName QuerierPawnTeam = GetCrowdPawnData(InPawn)->TeamName;
-
-		float MinSquaredDistance = MAX_FLT;
-
-		float CurrentSquaredDistance = NULL;
-
-		for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
-		{
-			if (CrowdPawnAndAIGridPointLinkData->FirstVertex->Vertex == InPawn) continue;
-
-			if (CrowdPawnAndAIGridPointLinkData->bCoveredFor != bCovered) continue;
-
-			if (CrowdPawnAndAIGridPointLinkData->bTaken) continue;
-
-			if (CrowdPawnAndAIGridPointLinkData->FirstVertex->TeamName == QuerierPawnTeam) continue;
-
-			//if (!CrowdPawnAndAIGridPointLinkData->bPathExists) continue;
-
-			CurrentSquaredDistance = (CrowdPawnAndAIGridPointLinkData->FirstVertex->Location - CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex).SizeSquared();
-
-			if (CurrentSquaredDistance < MinSquaredDistance)
-			{
-				RelevantAIGridPoint = CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex;
-
-				MinSquaredDistance = CurrentSquaredDistance;
-			}
-		}
-		if (RelevantAIGridPoint != FVector(4, 0, 4))
-		{
-			for (FCrowdPawnAndAIGridPointLinkData* QuerierLinkData : QuerierCrowdPawnAndAIGridPointLinkDataArray)
-			{
-				if (QuerierLinkData->SecondVertex->Vertex == RelevantAIGridPoint)
-				{
-					QuerierLinkData->bTaken = true;
-
-					IDAIController->StoredAIGridPoint = RelevantAIGridPoint;
-				}
-			}
-			return RelevantAIGridPoint;
+			MinSquaredDistance = CurrentSquaredDistance;
 		}
 	}
-	//check(false);
+	if (RelevantAIGridPointData)
+	{
+		RelevantAIGridPointData->HolderPawn = InQuerierPawn;
 
-	return FVector(4, 0, 4);
+		return RelevantAIGridPointData->Vertex;
+	}
+	else
+	{
+		return FVector(4, 0, 4);
+	}
 }
 
-bool UIDCrowdManager::TryFreeAIGridPoint(APawn* InPawn)
+bool UIDCrowdManager::TryFreeAIGridPoint(APawn* InQuerierPawn) const
 {
-	if (AIDAIController* IDAIController = Cast<AIDAIController>(InPawn->GetController()))
+	if (!InQuerierPawn) return false;
+
+	for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
 	{
-		FVector StoredAIGridPoint = IDAIController->StoredAIGridPoint;
-
-		for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
+		if (AIGridPointData->HolderPawn == InQuerierPawn)
 		{
-			if (CrowdPawnAndAIGridPointLinkData->FirstVertex->Vertex == InPawn && CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex == StoredAIGridPoint)
-			{
-				CrowdPawnAndAIGridPointLinkData->bTaken = false;
+			AIGridPointData->HolderPawn = nullptr;
 
-				IDAIController->StoredAIGridPoint = FVector(4, 0, 4);
-
-				return true;
-			}
+			return true;
 		}
 	}
 	return false;
@@ -1420,6 +1445,8 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 	});
 }
 
+static TAutoConsoleVariable<float> DebugTraceParams(TEXT("AIGridPoints_CoveredFrom"), 0.0f, TEXT("Description."), ECVF_SetByConsole);
+
 void UIDCrowdManager::UpdateAIGridPointsCoverageFromCrowdPawns()
 {
 	UWorld* World = GetWorld();
@@ -1445,6 +1472,13 @@ void UIDCrowdManager::UpdateAIGridPointsCoverageFromCrowdPawns()
 			CollisionQueryParams.AddIgnoredActor(CrowdPawnAndAIGridPointLinkData.FirstVertex->Vertex);
 		}
 		CrowdPawnAndAIGridPointLinkData.bCoveredFrom = World->LineTraceTestByChannel(CrowdPawnViewLocation, CrowdPawnAndAIGridPointLinkData.SecondVertex->Vertex + FVector(0.0f, 0.0f, 50.f), ECC_OnlyCharacterIgnore, CollisionQueryParams);
+	
+		//if (CrowdPawnAndAIGridPointLinkData.bCoveredFrom && DebugTraceParams.GetValueOnAnyThread() > 0) DrawDebugLine(World, CrowdPawnViewLocation, CrowdPawnAndAIGridPointLinkData.SecondVertex->Vertex + FVector(0.0f, 0.0f, 50.f), FColor::Orange, false, DebugTraceParams.GetValueOnGameThread(), 0, 1);
+	
+		/*if (CrowdPawnAndAIGridPointLinkData.bCoveredFrom)
+		{
+			DrawDebugLine(World, CrowdPawnViewLocation, CrowdPawnAndAIGridPointLinkData.SecondVertex->Vertex + FVector(0.0f, 0.0f, 50.f), FColor::Orange, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 1);
+		}*/
 	}
 }
 

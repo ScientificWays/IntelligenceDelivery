@@ -39,7 +39,7 @@ UENUM(BlueprintType)
 enum class EAIGridGebugType : uint8
 {
 	DoNotShow,
-	JustShowGrid,
+	ShowPureGrid,
 	ShowCoverage,
 	ShowBattlefieldZones
 };
@@ -62,8 +62,17 @@ struct FAIGridDebugSettings
 	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Draw Debug Life Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5", EditCondition = "AIGridGebugType != EAIGridGebugType::DoNotShow"))
 	float DrawDebugLifeTime = 1.0f;
 
-	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Just Show Grid Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::JustShowGrid"))
-	FColor JustShowGridColor = FColor(0, 150, 0);
+	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Draw Taken AIGridPoint Marks", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType != EAIGridGebugType::DoNotShow"))
+	bool bDrawTakenAIGridPointMarks = false;
+
+	UPROPERTY(Category = "Debug", DisplayName = "Draw Coverage Traces", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType != EAIGridGebugType::DoNotShow"))
+	bool bDrawCoverageTraces = false;
+
+	UPROPERTY(Category = "AIGrid | Debug", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType != EAIGridGebugType::DoNotShow && bDrawTakenAIGridPointMarks"))
+	FColor TakenAIGridPointsMarkColor = FColor(3, 148, 252);
+
+	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Just Show Grid Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowPureGrid"))
+	FColor ShowPureGridColor = FColor(0, 150, 0);
 
 	UPROPERTY(Category = "AIGrid | Debug | Coverage", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
 	ECoverageRelationType CoverageRelationType;
@@ -95,6 +104,10 @@ class INTELLIGENCEDELIVERY_API UIDCrowdManagerSettings : public UDeveloperSettin
 public:
 
 	UIDCrowdManagerSettings() {}
+
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+#endif // WITH_EDITOR	
 	
 	UPROPERTY(DisplayName = "AIGrid", EditDefaultsOnly, BlueprintReadOnly)
 	FAIGridDebugSettings AIGridDebugSettings;
