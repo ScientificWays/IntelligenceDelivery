@@ -22,8 +22,8 @@ public:
 	static void CheckStaticMeshFullOverlap(UStaticMeshComponent* InStaticMeshComponent);
 	static void TryFixStaticMeshDynamicMaterial(UStaticMeshComponent* InStaticMeshComponent);
 
-	static void GetOriginOffsetFromStaticMesh(FVector& OutOffset, UStaticMeshComponent* InStaticMeshComponent);
-	static void ApplyOriginOffsetToStaticMesh(const FVector& InOffset, UStaticMeshComponent* InStaticMeshComponent);
+	static void GetOriginOffsetFromStaticMesh(FVector& OutOffset, const FBox& InUnscaledBoudingBox, UStaticMeshComponent* InStaticMeshComponent);
+	static void ApplyOriginOffsetToStaticMesh(const FVector& InOffset, const FBox& InUnscaledBoudingBox, UStaticMeshComponent* InStaticMeshComponent);
 	static void GetOrInitMaterialDataFromStaticMesh(FGeometryMaterialData& OutData, UStaticMeshComponent* InStaticMeshComponent);
 	static void ApplyMaterialDataToStaticMesh(const FGeometryMaterialData& InData, UStaticMeshComponent* InStaticMeshComponent);
 #endif // WITH_EDITOR

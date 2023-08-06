@@ -14,6 +14,9 @@ ATriggerVolume_Team::ATriggerVolume_Team()
 	BrushColor.G = 130;
 	BrushColor.B = 255;
 	BrushColor.A = 255;
+
+	bDestroyAfterTeamMemberBeginOverlap = false;
+	bDestroyAfterTeamMemberEndOverlap = false;
 }
 
 //~ Begin Initialize
@@ -71,6 +74,10 @@ void ATriggerVolume_Team::NotifyActorBeginOverlap(AActor* InOtherActor) // AActo
 			{
 				OnAllTeamMembersOverlapDelegate.Broadcast(this);
 			}
+			if (bDestroyAfterTeamMemberBeginOverlap)
+			{
+				Destroy();
+			}
 		}
 	}
 }
@@ -88,6 +95,10 @@ void ATriggerVolume_Team::NotifyActorEndOverlap(AActor* InOtherActor) // AActor
 			if (bCheckForAllTeamMembers && CheckNoneTeamMembersOverlap())
 			{
 				OnNoneTeamMembersOverlapDelegate.Broadcast(this);
+			}
+			if (bDestroyAfterTeamMemberEndOverlap)
+			{
+				Destroy();
 			}
 		}
 	}

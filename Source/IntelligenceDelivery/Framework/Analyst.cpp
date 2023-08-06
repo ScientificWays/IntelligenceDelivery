@@ -289,15 +289,25 @@ void AAnalyst::SetAnalysisPathData(TArray<APathNode*> InUnsortedPathNodeArray)
 	});
 }
 
-void AAnalyst::GetAnalysisPathFraction(const TArray<AActor*>& InCheckActorArray, TArray<float>& OutPathFractionArray)
+float AAnalyst::GetAnalysisPathFractionForActor(const AActor* InActor) const
 {
 	if (SortedPathNodeArray.Num())
 	{
-		for (AActor* SampleActor : InCheckActorArray)
-		{
-			float WeightedFraction = UGameplayFunctionLibrary::GetPathNodeWeightedFraction(this, SampleActor->GetActorLocation(), SortedPathNodeArray);
+		return UGameplayFunctionLibrary::GetPathNodeWeightedFraction(this, InActor->GetActorLocation(), SortedPathNodeArray);
+	}
+	else
+	{
+		return -1.0f;
+	}
+}
 
-			OutPathFractionArray.Add(WeightedFraction);
+void AAnalyst::GetAnalysisPathFractionForActorArray(const TArray<AActor*>& InActorArray, TArray<float>& OutPathFractionArray) const
+{
+	if (SortedPathNodeArray.Num())
+	{
+		for (AActor* SampleActor : InActorArray)
+		{
+			OutPathFractionArray.Add(GetAnalysisPathFractionForActor(SampleActor));
 		}
 	}
 }

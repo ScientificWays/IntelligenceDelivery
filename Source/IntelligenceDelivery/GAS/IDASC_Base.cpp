@@ -105,7 +105,6 @@ void UIDASC_Base::BeginPlay() // UActorComponent
 	if (IsOwnerActorAuthoritative())
 	{
 		ApplySpawnEffect();
-		
 		InitializeStaticAbilities();
 	}
 }
@@ -118,7 +117,6 @@ bool UIDASC_Base::GetShouldTick() const // UGameplayTasksComponent
 void UIDASC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction)
 {
 	Super::TickComponent(InDeltaTime, InTickType, InThisTickFunction);
-
 	AbilityPostEndCooldownTick(InDeltaTime);
 }
 //~ End Initialize
@@ -134,6 +132,11 @@ const FText& UIDASC_Base::GetOwnerPawnDisplayName() const
 		return OwnerPawnInterface->GetPawnDisplayName();
 	}
 	return FText::GetEmpty();
+}
+
+bool UIDASC_Base::IsAlive() const
+{
+	return !HasMatchingGameplayTag(FIDGameplayTags::Get().State_Dead);
 }
 //~ End Info
 
@@ -170,13 +173,11 @@ void UIDASC_Base::AddHealth(float InHealth)
 	}
 	if (TSubclassOf<UGameplayEffect> AddHealthEffectClass = IDGameState->GetClassData().AddHealthEffectClass)
 	{
-		FGameplayEffectSpecHandle AddHealthEffectHandle = MakeOutgoingSpec(AddHealthEffectClass, 1.0f, MakeEffectContext());
-		AddHealthEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Health, InHealth);
-		ApplyGameplayEffectSpecToSelf(*AddHealthEffectHandle.Data.Get());
+		TryApplyGameplayEffectByClass(AddHealthEffectClass, -1.0f, InHealth);
 	}
 	else
 	{
-		UE_LOG(LogServer, Log, TEXT("UIDASC_Base::AddHealth() AddHealthEffectClass == nullptr! Can't add health."));
+		UE_LOG(LogServer, Warning, TEXT("UIDASC_Base::AddHealth() AddHealthEffectClass == nullptr! Can't add health."));
 	}
 }
 
@@ -188,13 +189,11 @@ void UIDASC_Base::SetHealth(float InHealth)
 	}
 	if (TSubclassOf<UGameplayEffect> SetHealthEffectClass = IDGameState->GetClassData().SetHealthEffectClass)
 	{
-		FGameplayEffectSpecHandle SetHealthEffectHandle = MakeOutgoingSpec(SetHealthEffectClass, 1.0f, MakeEffectContext());
-		SetHealthEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Health, InHealth);
-		ApplyGameplayEffectSpecToSelf(*SetHealthEffectHandle.Data.Get());
+		TryApplyGameplayEffectByClass(SetHealthEffectClass, -1.0f, InHealth);
 	}
 	else
 	{
-		UE_LOG(LogServer, Log, TEXT("UIDASC_Base::SetHealth() SetHealthEffectClass == nullptr! Can't set health."));
+		UE_LOG(LogServer, Warning, TEXT("UIDASC_Base::SetHealth() SetHealthEffectClass == nullptr! Can't set health."));
 	}
 }
 
@@ -309,7 +308,7 @@ bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData
 		DamageEffectContext.AddInstigator(InData.Instigator, InData.Source);
 
 		FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(DamageEffectClass, 1.0f, DamageEffectContext);
-		DamageEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Health, -InDamage);
+		DamageEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Magnitude, -InDamage);
 		ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
 		return true;
 	}
@@ -667,7 +666,7 @@ void UIDASC_Base::InitializeStaticAbilities()
 //~ End Abilities
 
 //~ Begin Effects
-FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, float InDuration, float InLevel)
+FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, float InDuration, float InMagnitude, float InLevel)
 {
 	if (InClass == nullptr)
 	{
@@ -679,9 +678,17 @@ FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclass
 	{
 		EffectSpecHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Duration, InDuration);
 	}
+	EffectSpecHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Magnitude, InMagnitude);
 	return ApplyGameplayEffectSpecToSelf(*EffectSpecHandle.Data);
 }
 //~ End Effects
+
+//~ Begin GhostMode
+bool UIDASC_Base::IsInGhostMode() const
+{
+	return HasMatchingGameplayTag(FIDGameplayTags::Get().State_Ghost);
+}
+//~ End GhostMode
 
 //~ Begin Input
 bool UIDASC_Base::IsInputPressed(int32 InInputID) const

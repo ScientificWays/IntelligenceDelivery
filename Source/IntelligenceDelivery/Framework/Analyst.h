@@ -210,7 +210,10 @@ public:
 	void SetAnalysisPathData(TArray<class APathNode*> InUnsortedPathNodeArray);
 	
 	UFUNCTION(Category = "Path", BlueprintCallable)
-	void GetAnalysisPathFraction(const TArray<AActor*>& InCheckActorArray, TArray<float>& OutPathFractionArray);
+	float GetAnalysisPathFractionForActor(const AActor* InActor) const;
+
+	UFUNCTION(Category = "Path", BlueprintCallable)
+	void GetAnalysisPathFractionForActorArray(const TArray<AActor*>& InActorArray, TArray<float>& OutPathFractionArray) const;
 
 	// OutArray: [0] - Most early and possible location, further descending
 	UFUNCTION(Category = "Path", BlueprintCallable)

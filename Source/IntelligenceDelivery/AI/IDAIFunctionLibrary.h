@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/Types_Framework.h"
+#include "Framework/Types_Teams.h"
 
 #include "IDAIFunctionLibrary.generated.h"
 

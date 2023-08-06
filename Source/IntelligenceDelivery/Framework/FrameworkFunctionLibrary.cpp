@@ -102,34 +102,27 @@ void UFrameworkFunctionLibrary::TryFixStaticMeshDynamicMaterial(UStaticMeshCompo
 	}
 }
 
-void UFrameworkFunctionLibrary::GetOriginOffsetFromStaticMesh(FVector& OutOffset, UStaticMeshComponent* InStaticMeshComponent)
+void UFrameworkFunctionLibrary::GetOriginOffsetFromStaticMesh(FVector& OutOffset, const FBox& InUnscaledBoudingBox, UStaticMeshComponent* InStaticMeshComponent)
 {
 	check(InStaticMeshComponent);
 
 	FVector RelativeLocation = InStaticMeshComponent->GetRelativeLocation();
-
-	FBox MeshBoundingBox = InStaticMeshComponent->GetStaticMesh()->GetBoundingBox();
-
 	FVector NormalizedOffset = {
-		FMath::GetRangePct(MeshBoundingBox.Min.X, MeshBoundingBox.Max.X, RelativeLocation.X),
-		FMath::GetRangePct(MeshBoundingBox.Min.Y, MeshBoundingBox.Max.Y, RelativeLocation.Y),
-		FMath::GetRangePct(MeshBoundingBox.Min.Z, MeshBoundingBox.Max.Z, RelativeLocation.Z)
+		FMath::GetRangePct(InUnscaledBoudingBox.Min.X, InUnscaledBoudingBox.Max.X, RelativeLocation.X),
+		FMath::GetRangePct(InUnscaledBoudingBox.Min.Y, InUnscaledBoudingBox.Max.Y, RelativeLocation.Y),
+		FMath::GetRangePct(InUnscaledBoudingBox.Min.Z, InUnscaledBoudingBox.Max.Z, RelativeLocation.Z)
 	};
-
 	OutOffset = NormalizedOffset * 2.0f - 1.0f;
 }
 
-void UFrameworkFunctionLibrary::ApplyOriginOffsetToStaticMesh(const FVector& InOffset, UStaticMeshComponent* InStaticMeshComponent)
+void UFrameworkFunctionLibrary::ApplyOriginOffsetToStaticMesh(const FVector& InOffset, const FBox& InUnscaledBoudingBox, UStaticMeshComponent* InStaticMeshComponent)
 {
 	check(InStaticMeshComponent);
 
 	if (UStaticMesh* StaticMesh = InStaticMeshComponent->GetStaticMesh())
 	{
-		FBox MeshBoundingBox = StaticMesh->GetBoundingBox();
-
 		FVector NormalizedOffset = (InOffset + FVector::OneVector) * 0.5f;
-
-		InStaticMeshComponent->SetRelativeLocation(FMath::Lerp(MeshBoundingBox.Min, MeshBoundingBox.Max, NormalizedOffset));
+		InStaticMeshComponent->SetRelativeLocation(FMath::Lerp(InUnscaledBoudingBox.Min, InUnscaledBoudingBox.Max, NormalizedOffset));
 	}
 	else
 	{

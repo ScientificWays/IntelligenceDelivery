@@ -292,19 +292,11 @@ void AIDCharacter_Base::EndViewTarget(APlayerController* InPlayerController) // 
 void AIDCharacter_Base::SetInteractData(const FInteractData& InInteractData) // IInteractInterface
 {
 	ReplicatedInteractData = InInteractData;
-
-	if (IsLocallyViewed())
-	{
-		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(ReplicatedInteractData);
-	}
 }
 
 void AIDCharacter_Base::OnRep_ReplicatedInteractData(const FInteractData& InOldInteractData)
 {
-	if (IsLocallyViewed())
-	{
-		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(ReplicatedInteractData);
-	}
+	
 }
 //~ End Interact
 
@@ -319,8 +311,7 @@ const FTeamIdentity& AIDCharacter_Base::GetTeamIdentity() const // ITeamInterfac
 //~ Begin Info
 bool AIDCharacter_Base::IsAlive() const
 {
-	check(CharacterASC);
-	return !CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Dead);
+	return CharacterASC && CharacterASC->IsAlive();
 }
 //~ End Info
 
@@ -423,6 +414,41 @@ void AIDCharacter_Base::HandleGameplayCue(UObject* InSelf, FGameplayTag InGamepl
 //~ End GameplayCue
 
 //~ Begin Health
+float AIDCharacter_Base::GetHealth() const
+{
+	return CharacterASC->GetHealth();
+}
+
+float AIDCharacter_Base::GetRestorableHealth() const
+{
+	return CharacterASC->GetRestorableHealth();
+}
+
+float AIDCharacter_Base::GetMaxHealth() const
+{
+	return CharacterASC->GetMaxHealth();
+}
+
+bool AIDCharacter_Base::IsFullHealth() const
+{
+	return CharacterASC->IsFullHealth();
+}
+
+void AIDCharacter_Base::AddHealth(float InHealth)
+{
+	CharacterASC->AddHealth(InHealth);
+}
+
+void AIDCharacter_Base::SetHealth(float InHealth)
+{
+	CharacterASC->SetHealth(InHealth);
+}
+
+void AIDCharacter_Base::SetRestorableHealth(float InHealth)
+{
+	CharacterASC->SetRestorableHealth(InHealth);
+}
+
 float AIDCharacter_Base::TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) // AActor
 {
 	check(HasAuthority());
@@ -460,11 +486,16 @@ void AIDCharacter_Base::OnMaxHealthChanged(float InMaxHealth)
 
 void AIDCharacter_Base::OnZeroHealth()
 {
-	HandleDeath();
+	KillCharacter();
 }
 //~ End Health
 
 //~ Begin Death
+void AIDCharacter_Base::KillCharacter()
+{
+	HandleDeath();
+}
+
 void AIDCharacter_Base::HandleDeath()
 {
 	check(HasAuthority());
@@ -512,7 +543,7 @@ void AIDCharacter_Base::K2_OnDropItem_Implementation(const FInventoryItem& InIte
 {
 	check(IDGameMode);
 
-	if (IDGameMode->K2_ShouldSpawnItemDrop(InItem, GetActorLocation()))
+	if (IDGameMode->K2_ShouldSpawnItemDrop(InItem, GetActorLocation(), this))
 	{
 		UGameplayFunctionLibrary::SpawnItem(this, InItem, InTransform, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, true, false, false, this, InInstigatorDropImpulseMul);
 	}
@@ -876,9 +907,11 @@ bool AIDCharacter_Base::IsOnLadder() const
 
 bool AIDCharacter_Base::TryEnterLadder(ALadder_Spline* InLadder)
 {
+	check(HasAuthority());
+
 	if (ActiveLadder)
 	{
-		if (!TryLeaveLadder())
+		if (!TryLeaveActiveLadder())
 		{
 			return false;
 		}
@@ -886,47 +919,52 @@ bool AIDCharacter_Base::TryEnterLadder(ALadder_Spline* InLadder)
 	if (IDGameState->K2_CanCharacterEnterLadder(this, InLadder))
 	{
 		ActiveLadder = InLadder;
-
-		if (CharacterASC->TryActivateLadderAbility())
-		{
-			ActiveLadder->OnEnterDelegate.Broadcast(this);
-			return true;
-		}
-		else
-		{
-			ActiveLadder = nullptr;
-		}
+		HandleEnterLadder(ActiveLadder);
 	}
 	return false;
 }
 
-bool AIDCharacter_Base::TryLeaveLadder()
+bool AIDCharacter_Base::TryLeaveActiveLadder()
 {
+	check(HasAuthority());
+
 	if (ActiveLadder)
 	{
 		if (IDGameState->K2_CanCharacterLeaveLadder(this, ActiveLadder))
 		{
-			if (CharacterASC->TryCancelLadderAbility())
-			{
-				return true;
-			}
+			HandleLeaveLadder(ActiveLadder);
+			ActiveLadder = nullptr;
+			return true;
 		}
 	}
 	return false;
 }
 
-void AIDCharacter_Base::OnLeaveLadder()
+void AIDCharacter_Base::HandleEnterLadder(ALadder_Spline* InLadder)
 {
-	if (ActiveLadder)
+	if (InLadder)
 	{
-		ActiveLadder->OnLeaveDelegate.Broadcast(this);
-		ActiveLadder = nullptr;
+		CharacterASC->TryActivateLadderAbility();
+		InLadder->OnEnterDelegate.Broadcast(this);
 	}
 }
 
-void AIDCharacter_Base::OnRep_ActiveLadder()
+void AIDCharacter_Base::HandleLeaveLadder(ALadder_Spline* InLadder)
 {
+	if (InLadder)
+	{
+		CharacterASC->TryCancelLadderAbility();
+		InLadder->OnLeaveDelegate.Broadcast(this);
+	}
+}
 
+void AIDCharacter_Base::OnRep_ActiveLadder(ALadder_Spline* InOldLadder)
+{
+	if (IsLocallyControlled())
+	{
+		HandleLeaveLadder(InOldLadder);
+		HandleEnterLadder(ActiveLadder);
+	}
 }
 //~ End Ladder
 

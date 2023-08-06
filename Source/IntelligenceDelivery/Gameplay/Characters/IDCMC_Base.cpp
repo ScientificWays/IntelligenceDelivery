@@ -365,10 +365,24 @@ bool UIDCMC_Base::IsOnLadder() const
 	return CustomMovementMode == static_cast<uint32>(EIDCustomMovementMode::Ladder);
 }
 
-void UIDCMC_Base::SetLadderInput(float InForwardValue, float InRightValue)
+void UIDCMC_Base::SetLadderInput_Replicated(float InForwardValue, float InRightValue)
 {
-	LadderInputForwardValue = InForwardValue;
-	LadderInputRightValue = InRightValue;
+	if (LadderInputForwardValue != InForwardValue || LadderInputRightValue != InRightValue)
+	{
+		LadderInputForwardValue = InForwardValue;
+		LadderInputRightValue = InRightValue;
+
+		if (CharacterOwner->GetLocalRole() == ENetRole::ROLE_AutonomousProxy)
+		{
+			Server_ReplicateLadderInput(InForwardValue, InRightValue);
+		}
+	}
+}
+
+void UIDCMC_Base::Server_ReplicateLadderInput_Implementation(float InForwardValue, float InRightValue)
+{
+	UE_LOG(LogServer, Log, TEXT("UIDCMC_Base::Server_ReplicateLadderInput() Received ladder input replication."));
+	SetLadderInput_Replicated(InForwardValue, InRightValue);
 }
 
 void UIDCMC_Base::ProcessLadder(float InDeltaTime)

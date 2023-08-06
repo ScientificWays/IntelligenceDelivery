@@ -8,6 +8,45 @@
 
 #include "ItemSpawner.generated.h"
 
+USTRUCT(BlueprintType)
+struct FItemSpawnerFilterData
+{
+	GENERATED_BODY()
+		
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bFilterItemName;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	FName ItemName;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bFilterLocation;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	FVector Location;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	float RadiusSquared;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bFilterPawnVisibility;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	mutable TObjectPtr<APawn> VisibilityTestPawn;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bFilterUnLimitedPickUp;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bUnLimitedPickUp;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bFilterOccupied;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bOccupied;
+};
+
 /**
  * 
  */
@@ -40,6 +79,13 @@ protected:
 	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> PreviewMeshComponent;
 //~ End Components
+	
+//~ Begin Filter
+public:
+	
+	UFUNCTION(Category = "Filter", BlueprintCallable)
+	bool CheckPassesFilters(const FItemSpawnerFilterData& InData) const;
+//~ End Filter
 
 //~ Begin Item
 public:
@@ -54,15 +100,28 @@ public:
 	bool ShouldSimulatePhysics() const { return bSimulatePhysics; }
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
-	bool HasUnlimitedPickUp() const { return bUnlimitedPickUp; }
+	bool IsUnLimitedPickUp() const { return bUnLimitedPickUp; }
+
+	UFUNCTION(Category = "Item", BlueprintCallable, BlueprintNativeEvent)
+	bool K2_IsOccupied() const;
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	bool ShouldRemoveSpawnerAfterSpawn() const { return bRemoveSpawnerAfterSpawn; }
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
+	const TArray<class AIDItem*>& GetSpawnedItems() const { return SpawnedItems; }
+	
+	UFUNCTION(Category = "Item", BlueprintCallable)
 	void SpawnItem();
 
+	UFUNCTION(Category = "Item", BlueprintCallable)
+	void SetItemAsSpawned(class AIDItem* InItem);
+
 protected:
+	void OnSpawnItem(class AIDItem* InItem);
+
+	UFUNCTION()
+	void OnSpawnedItemDestroyed(AActor* InActor);
 
 	UPROPERTY(Category = "Properties | Item", EditAnywhere)
 	FName ItemName;
@@ -74,9 +133,17 @@ protected:
 	bool bSimulatePhysics;
 
 	UPROPERTY(Category = "Properties | Item", EditAnywhere)
-	bool bUnlimitedPickUp;
+	bool bUnLimitedPickUp;
 
+	/**
+	 * Spawner will be removed when item is spawned. Keeping actor useful if you want to use occupation feature
+	 * (when player nearby drops the item same as the spawner's, it will go to this spawner's position)
+	 * You can use inactive spawners just for that feature
+	 */
 	UPROPERTY(Category = "Properties | Item", EditAnywhere)
 	bool bRemoveSpawnerAfterSpawn;
+
+	UPROPERTY()
+	TArray<TObjectPtr<class AIDItem>> SpawnedItems;
 //~ End Item
 };

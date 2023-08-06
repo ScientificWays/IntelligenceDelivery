@@ -19,6 +19,9 @@ UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPlayerStateSignature, class AIDPlayerState*, InPlayerState);
 
 UDELEGATE()
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPlayerControllerSignature, class AIDPlayerController*, InPlayerController);
+
+UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FCharacterSignature, class AIDCharacter_Base*, InCharacter);
 
 UDELEGATE()
@@ -26,3 +29,6 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityBaseSignature, class UIDGA_B
 
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTeamInterfaceSignature, TScriptInterface<class ITeamInterface>, InTeamInterface);
+
+UDELEGATE()
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTrySignature, bool, bSuccess);

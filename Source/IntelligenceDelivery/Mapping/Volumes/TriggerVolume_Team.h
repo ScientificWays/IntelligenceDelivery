@@ -43,6 +43,12 @@ public:
 	UPROPERTY(Category = "Trigger", EditAnywhere)
 	bool bCheckForAllTeamMembers;
 
+	UPROPERTY(Category = "Trigger", EditAnywhere)
+	bool bDestroyAfterTeamMemberBeginOverlap;
+
+	UPROPERTY(Category = "Trigger", EditAnywhere)
+	bool bDestroyAfterTeamMemberEndOverlap;
+
 	UPROPERTY(Category = "Trigger", BlueprintAssignable, meta = (DisplayName = "On Team Member Begin Overlap"))
 	FTeamTriggerVolumeInterfaceSignature OnTeamMemberBeginOverlapDelegate;
 	

@@ -47,6 +47,7 @@ ALadder_Spline::ALadder_Spline(const FObjectInitializer& InObjectInitializer)
 	bOnlyForTeams = true;
 
 	CharacterCapsuleSize = { 30.0f, 90.0f };
+	ClimbVelocityMul = FVector2D::UnitVector;
 }
 
 //~ Begin Editor
@@ -124,7 +125,7 @@ bool ALadder_Spline::TryReceiveInteractFrom(TScriptInterface<IInteractInterface>
 				OutInteractDuration = InteractDuration;
 				return true;
 			}
-			else
+			else if (HasAuthority())
 			{
 				NetMulticast_OnUseDisabled(SourceCharacter);
 			}
@@ -139,11 +140,11 @@ bool ALadder_Spline::TryFinishReceiveInteract(const bool bWasCancelled)
 	{
 		if (CanCharacterInteractWithLadder(SourceCharacter, true))
 		{
-			if (!bWasCancelled)
+			if (!bWasCancelled && HasAuthority())
 			{
 				if (SourceCharacter->GetActiveLadder() == this)
 				{
-					SourceCharacter->TryLeaveLadder();
+					SourceCharacter->TryLeaveActiveLadder();
 				}
 				else
 				{
@@ -216,6 +217,9 @@ FVector ALadder_Spline::GetCharacterSplineLocation(AIDCharacter_Base* InCharacte
 
 FVector ALadder_Spline::ProcessCharacterLocation(AIDCharacter_Base* InCharacter, float InDeltaTime, float InForwardVelocity, float InRightVelocity)
 {
+	InForwardVelocity *= ClimbVelocityMul.X;
+	InRightVelocity *= ClimbVelocityMul.Y;
+
 	UCapsuleComponent* CapsuleComponent = InCharacter->GetCapsuleComponent();
 
 	float CurrentKey = PathSplineComponent->FindInputKeyClosestToWorldLocation(CapsuleComponent->GetComponentLocation() - InCharacter->GetCurrentLadderOffset());
@@ -238,11 +242,14 @@ void ALadder_Spline::NotifyActorBeginOverlap(AActor* InOtherActor) // AActor
 {
 	Super::NotifyActorBeginOverlap(InOtherActor);
 
-	if (AIDCharacter_Base* OverlappingCharacter = Cast<AIDCharacter_Base>(InOtherActor))
+	if (HasAuthority())
 	{
-		if (CanCharacterInteractWithLadder(OverlappingCharacter, true))
+		if (AIDCharacter_Base* OverlappingCharacter = Cast<AIDCharacter_Base>(InOtherActor))
 		{
-			OverlappingCharacter->TryEnterLadder(this);
+			if (CanCharacterInteractWithLadder(OverlappingCharacter, true))
+			{
+				OverlappingCharacter->TryEnterLadder(this);
+			}
 		}
 	}
 }

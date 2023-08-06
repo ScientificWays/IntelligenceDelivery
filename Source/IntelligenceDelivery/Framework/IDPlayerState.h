@@ -70,6 +70,9 @@ public:
 
 	UFUNCTION(Category = "Pawn", BlueprintCallable)
 	bool IsAlive() const;
+
+	UFUNCTION(Category = "Pawn", BlueprintCallable)
+	bool IsInGhostMode() const;
 	
 	UFUNCTION(Category = "Pawn", BlueprintCallable)
 	class APlayerCharacter* GetPlayerCharacter() const;

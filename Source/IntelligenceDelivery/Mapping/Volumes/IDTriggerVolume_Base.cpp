@@ -9,10 +9,11 @@ AIDTriggerVolume_Base::AIDTriggerVolume_Base()
 	GetBrushComponent()->bReceivesDecals = false;
 	GetBrushComponent()->SetCollisionProfileName(TEXT("Trigger"));
 
-	bReplicates = true;
+	bNetLoadOnClient = false;
+	bReplicates = false;
 	NetUpdateFrequency = 1.0f;
 	MinNetUpdateFrequency = 0.1f;
-	SetReplicatingMovement(true);
+	SetReplicatingMovement(false);
 
 	bEnableAutoLODGeneration = false;
 
@@ -26,6 +27,9 @@ AIDTriggerVolume_Base::AIDTriggerVolume_Base()
 #endif // WITH_EDITORONLY_DATA
 
 	bEnabled = true;
+
+	bDestroyAfterBeginOverlap = false;
+	bDestroyAfterEndOverlap = false;
 }
 
 //~ Begin Initialize
@@ -83,3 +87,25 @@ void AIDTriggerVolume_Base::OnSetEnabled()
 	GetBrushComponent()->SetGenerateOverlapEvents(bEnabled);
 }
 //~ End Common
+
+//~ Begin Trigger
+void AIDTriggerVolume_Base::NotifyActorBeginOverlap(AActor* InOtherActor) // AActor
+{
+	Super::NotifyActorBeginOverlap(InOtherActor);
+
+	if (bDestroyAfterBeginOverlap)
+	{
+		Destroy();
+	}
+}
+
+void AIDTriggerVolume_Base::NotifyActorEndOverlap(AActor* InOtherActor) // AActor
+{
+	Super::NotifyActorEndOverlap(InOtherActor);
+
+	if (bDestroyAfterEndOverlap)
+	{
+		Destroy();
+	}
+}
+//~ End Trigger

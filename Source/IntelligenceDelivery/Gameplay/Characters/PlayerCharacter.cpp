@@ -18,7 +18,6 @@
 #include "Framework/IDPlayerController.h"
 #include "Framework/FrameworkFunctionLibrary.h"
 
-#include "Gameplay/Types_NPC.h"
 #include "Gameplay/IDVehicle.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
@@ -231,7 +230,10 @@ void APlayerCharacter::BeginPlay() // AActor
 			ApplyGhostModeEffect();
 		}
 	}
-	UIDWidgetSubsystem::NotifyPlayerInfoChanged();
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(nullptr);
+	}
 }
 
 void APlayerCharacter::Tick(float InDeltaTime) // AActor
@@ -286,7 +288,7 @@ void APlayerCharacter::DebugTeleport(FName InTeleportLabel, FName InOptions)
 bool APlayerCharacter::ProcessConsoleExec(const TCHAR* InCmd, FOutputDevice& InAr, UObject* InExecutor) // UObject
 {
 	bool bHandled = Super::ProcessConsoleExec(InCmd, InAr, InExecutor);
-	if (!bHandled)
+	if (!bHandled && IDCrowdManager)
 	{
 		bHandled &= IDCrowdManager->ProcessConsoleExec(InCmd, InAr, InExecutor);
 	}
@@ -429,7 +431,10 @@ void APlayerCharacter::SetInteractData(const FInteractData& InInteractData)
 {
 	Super::SetInteractData(InInteractData);
 
-	
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnCharacterInteractDataChanged.Broadcast(this, ReplicatedInteractData);
+	}
 }
 
 bool APlayerCharacter::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
@@ -479,6 +484,7 @@ bool APlayerCharacter::TryFinishReceiveInteract(const bool bWasCancelled)
 void APlayerCharacter::OnRep_ReplicatedInteractData(const FInteractData& InOldInteractData) // AIDCharacter_Base
 {
 	Super::OnRep_ReplicatedInteractData(InOldInteractData);
+	SetInteractData(ReplicatedInteractData);
 
 	if (IsBeingRevived())
 	{
@@ -568,7 +574,7 @@ void APlayerCharacter::UpdateViewingPlayerAimingState(AIDPlayerController* InIDP
 	}
 	const FFirearmData& RelevantFirearmData = CharacterASC->GetRelevantFirearmData();
 
-	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming) && LocalViewingPlayerSet.Contains(InIDPlayerController))
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming) && LocalViewingPlayerArray.Contains(InIDPlayerController))
 	{
 		InIDPlayerController->EnableCameraAimModifier(RelevantFirearmData);
 		MouseInputScale = RelevantFirearmData.bUseScopeMaterial ? (1.0f / FMath::Pow(90.0f / RelevantFirearmData.ScopeFOV, 0.5f)) : (1.0f - 1.0f / RelevantFirearmData.AimZoomMagnification);
@@ -594,7 +600,7 @@ void APlayerCharacter::BecomeViewTarget(APlayerController* InPlayerController) /
 	{
 		if (SampleViewingPlayer->IsLocalController())
 		{
-			LocalViewingPlayerSet.Add(SampleViewingPlayer);
+			LocalViewingPlayerArray.Add(SampleViewingPlayer);
 
 			UpdateViewingPlayerAimingState(SampleViewingPlayer);
 			UpdateFirstPersonLegsOffset();
@@ -610,7 +616,7 @@ void APlayerCharacter::EndViewTarget(APlayerController* InPlayerController) // A
 	{
 		if (SampleViewingPlayer->IsLocalController())
 		{
-			LocalViewingPlayerSet.Remove(SampleViewingPlayer);
+			LocalViewingPlayerArray.Remove(SampleViewingPlayer);
 
 			UpdateViewingPlayerAimingState(SampleViewingPlayer);
 			UpdateFirstPersonLegsOffset();
@@ -822,7 +828,7 @@ void APlayerCharacter::InputHorizontalMovement(const FInputActionInstance& InAct
 	}
 	else if (IsOnLadder())
 	{
-		BaseCMC->SetLadderInput(MoveForwardValue, MoveRightValue);
+		BaseCMC->SetLadderInput_Replicated(MoveForwardValue, MoveRightValue);
 	}
 	else if (IsClinging())
 	{
@@ -1040,14 +1046,17 @@ void APlayerCharacter::OnHealthChanged(float InHealth) // AIDCharacter_Base
 {
 	Super::OnHealthChanged(InHealth);
 
-	UIDWidgetSubsystem::NotifyPlayerInfoChanged(GetPlayerState<AIDPlayerState>());
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(GetPlayerState<AIDPlayerState>());
+	}
 }
 
 void APlayerCharacter::OnZeroHealth()
 {
 	if (IsIncapped() || CurrentIncapNum >= IncapMaxNum)
 	{
-		HandleDeath();
+		KillCharacter();
 	}
 	else
 	{
@@ -1061,6 +1070,10 @@ void APlayerCharacter::HandleDeath() // AIDCharacter_Base
 {
 	check(HasAuthority() && IDGameMode);
 
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Dead))
+	{
+		return;
+	}
 	AController* LastController = GetController();
 	IDGameMode->TryStartDelayedPlayerCharacterRespawn(this, LastController);
 
@@ -1087,7 +1100,7 @@ void APlayerCharacter::Landed(const FHitResult& InHitResult) // ACharacter
 	{
 		return;
 	}
-	for (AIDPlayerController* SampleLocalViewingPlayer : LocalViewingPlayerSet)
+	for (AIDPlayerController* SampleLocalViewingPlayer : LocalViewingPlayerArray)
 	{
 		if (AIDPlayerCameraManager* SampleCameraManager = SampleLocalViewingPlayer->GetIDPlayerCameraManager())
 		{
@@ -1110,7 +1123,7 @@ void APlayerCharacter::UpdateFirstPersonLegsOffset()
 {
 	bool bApplyFirstPersonLegsOffset = false;
 
-	if (LocalViewingPlayerSet.Num() > 0 && !IsIncapped())
+	if (LocalViewingPlayerArray.Num() > 0 && !IsIncapped())
 	{
 		bApplyFirstPersonLegsOffset = true;
 	}
@@ -1173,7 +1186,7 @@ void APlayerCharacter::OnRep_MoodValue()
 //~ Begin GhostMode
 bool APlayerCharacter::IsInGhostMode() const
 {
-	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Ghost);
+	return CharacterASC->IsInGhostMode();
 }
 
 void APlayerCharacter::ApplyGhostModeEffect()
@@ -1235,18 +1248,18 @@ void APlayerCharacter::HandleGhostModeChanged()
 
 	OnGhostModeChanged.Broadcast();
 
-	if (IsLocallyControlled())
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
-		UIDWidgetSubsystem::NotifyLocalGhostModeChanged();
+		IDWidgetSubsystem->OnCharacterGhostModeChanged.Broadcast(this);
+		//IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(GetPlayerState<AIDPlayerState>());
 	}
-	UIDWidgetSubsystem::NotifyPlayerInfoChanged(GetPlayerState<AIDPlayerState>());
 }
 
 void APlayerCharacter::UpdateGhostModeVisibility()
 {
 	if (IDGameState)
 	{
-		if (AIDPlayerController* LocalPlayerController = IDGameState->GetLocalPlayerController())
+		if (AIDPlayerController* LocalPlayerController = IDGameState->GetLocalPlayerController(0))
 		{
 			const FGameplayTag& GhostModeTag = FIDGameplayTags::Get().State_Ghost;
 
@@ -1267,7 +1280,7 @@ void APlayerCharacter::UpdateCanLeaveGhostMode_Implementation()
 
 	if (IsInGhostMode() && !IDGameState->IsGhostModeLocked())
 	{
-		if (!UGameplayFunctionLibrary::HasTeamLOS(this, FDefaultTeams::Agents, GetActorLocation(), true, true))
+		if (!UGameplayFunctionLibrary::HasTeamLOS(this, FDefaultTeamNames::Agents, GetActorLocation(), true, true))
 		{
 			if (!UGameplayFunctionLibrary::IsCharacterInsideWall(this))
 			{
@@ -1277,23 +1290,23 @@ void APlayerCharacter::UpdateCanLeaveGhostMode_Implementation()
 	}
 	if (bCanLeaveGhostMode != bOldState)
 	{
-		OnCanLeaveGhostModeChanged.Broadcast();
+		
+	}
+}
 
-		if (IsLocallyControlled())
-		{
-			UIDWidgetSubsystem::NotifyLocalCanLeaveGhostModeChanged();
-		}
+void APlayerCharacter::OnCanLeaveGhostModeChanged()
+{
+	OnCanLeaveGhostModeChangedDelegate.Broadcast();
+
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnCharacterCanLeaveGhostModeChanged.Broadcast(this);
 	}
 }
 
 void APlayerCharacter::OnRep_CanLeaveGhostMode()
 {
-	OnCanLeaveGhostModeChanged.Broadcast();
-
-	if (IsLocallyControlled())
-	{
-		UIDWidgetSubsystem::NotifyLocalCanLeaveGhostModeChanged();
-	}
+	OnCanLeaveGhostModeChanged();
 }
 //~ End GhostMode
 
@@ -1384,14 +1397,17 @@ void APlayerCharacter::HandleIncappedChanged()
 	UpdateCapsuleCollisionProfile();
 	UpdateFirstPersonLegsOffset();
 
-	for (AIDPlayerController* SampleLocalViewingPlayer : LocalViewingPlayerSet)
+	for (AIDPlayerController* SampleLocalViewingPlayer : LocalViewingPlayerArray)
 	{
 		if (AIDPlayerCameraManager* SampleCameraManager = SampleLocalViewingPlayer->GetIDPlayerCameraManager())
 		{
 			SampleCameraManager->UpdateViewRotationMode();
 		}
 	}
-	UIDWidgetSubsystem::NotifyPlayerInfoChanged(GetPlayerState<AIDPlayerState>());
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(GetPlayerState<AIDPlayerState>());
+	}
 }
 
 void APlayerCharacter::OnReviveStart()

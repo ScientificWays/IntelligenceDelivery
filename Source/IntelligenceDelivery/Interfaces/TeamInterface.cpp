@@ -8,7 +8,7 @@ const bool ITeamInterface::IsEnemy(AActor* InActor) const
 	{
 		const FTeamIdentity& OtherTeamIdentity = OtherTeamInterface->GetTeamIdentity();
 
-		if (OtherTeamIdentity.TeamName != FDefaultTeams::Spectators && OtherTeamIdentity.TeamName != FDefaultTeams::None)
+		if (OtherTeamIdentity.TeamName != FDefaultTeamNames::Spectators && OtherTeamIdentity.TeamName != FDefaultTeamNames::None)
 		{
 			if (GetTeamIdentity().TeamName != OtherTeamIdentity.TeamName)
 			{

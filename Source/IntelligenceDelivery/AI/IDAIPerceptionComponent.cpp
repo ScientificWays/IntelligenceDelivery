@@ -62,7 +62,7 @@ void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutAct
 
 		FName CheckedTeam = CheckedTeamInterface->GetTeamIdentity().TeamName;
 
-		if (CheckedTeam == FDefaultTeams::Spectators) continue;
+		if (CheckedTeam == FDefaultTeamNames::Spectators) continue;
 
 		if (InIDAIPerceptionParams.bOnlyEnemy && OwnerTeam == CheckedTeam) continue;
 

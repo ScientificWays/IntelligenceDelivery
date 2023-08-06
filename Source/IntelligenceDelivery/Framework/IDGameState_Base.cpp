@@ -38,13 +38,21 @@ void AIDGameState_Base::BeginPlay() // AActor
 void AIDGameState_Base::AddPlayerState(APlayerState* InPlayerState)
 {
 	Super::AddPlayerState(InPlayerState);
-	UIDWidgetSubsystem::NotifyPlayerStateArrayChanged();
+
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerStateArrayChanged.Broadcast();
+	}
 }
 
 void AIDGameState_Base::RemovePlayerState(APlayerState* InPlayerState)
 {
 	Super::RemovePlayerState(InPlayerState);
-	UIDWidgetSubsystem::NotifyPlayerStateArrayChanged();
+
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerStateArrayChanged.Broadcast();
+	}
 }
 //~ End Players
 

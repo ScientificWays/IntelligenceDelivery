@@ -203,6 +203,27 @@ public:
 public:
 	
 	UFUNCTION(Category = "Health", BlueprintCallable)
+	float GetHealth() const;
+
+	UFUNCTION(Category = "Health", BlueprintCallable)
+	float GetMaxHealth() const;
+	
+	UFUNCTION(Category = "Health", BlueprintCallable)
+	float GetRestorableHealth() const;
+	
+	UFUNCTION(Category = "Health", BlueprintCallable)
+	bool IsFullHealth() const;
+	
+	UFUNCTION(Category = "Health", BlueprintCallable)
+	void AddHealth(float InHealth);
+	
+	UFUNCTION(Category = "Health", BlueprintCallable)
+	void SetHealth(float InHealth);
+	
+	UFUNCTION(Category = "Attributes", BlueprintCallable)
+	void SetRestorableHealth(float InRestorableHealth);
+
+	UFUNCTION(Category = "Health", BlueprintCallable)
 	FLinearColor GetHealthStateColor() const { return HealthStateColor; }
 	
 protected:
@@ -217,6 +238,11 @@ protected:
 //~ End Health
 	
 //~ Begin Death
+public:
+
+	UFUNCTION(Category = "Death", BlueprintCallable)
+	void KillCharacter();
+
 protected:
 	virtual void HandleDeath();
 //~ End Death
@@ -439,25 +465,25 @@ public:
 	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintAuthorityOnly)
 	bool TryEnterLadder(class ALadder_Spline* InLadder);
 
-	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TryLeaveLadder();
+	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "TryLeaveLadder"))
+	bool TryLeaveActiveLadder();
 
-	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintAuthorityOnly)
-	void OnLeaveLadder();
-	
 	UPROPERTY(Category = "Ladder", BlueprintAssignable)
 	FDefaultEventSignature OnHitLadderEndDelegate;
 	
 	FORCEINLINE const FVector& GetCurrentLadderOffset() const { return CurrentLadderOffset; }
 	FORCEINLINE void SetCurrentLadderOffset(const FVector& InOffset) { CurrentLadderOffset = InOffset; }
 protected:
+	void HandleEnterLadder(class ALadder_Spline* InLadder);
+	void HandleLeaveLadder(class ALadder_Spline* InLadder);
+
 	FVector CurrentLadderOffset;
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ActiveLadder")
 	TObjectPtr<class ALadder_Spline> ActiveLadder;
 
 	UFUNCTION()
-	virtual void OnRep_ActiveLadder();
+	virtual void OnRep_ActiveLadder(class ALadder_Spline* InOldLadder);
 //~ End Ladder
 
 //~ Begin Cling

@@ -20,7 +20,6 @@ void UGeometryMeshComponent_Spline::OnRegister() // UActorComponent
 	Super::OnRegister();
 
 #if WITH_EDITOR
-	//ResetStartPos();
 	UFrameworkFunctionLibrary::GetOrInitMaterialDataFromStaticMesh(MaterialData, this);
 #endif // WITH_EDITOR
 }
@@ -34,11 +33,7 @@ void UGeometryMeshComponent_Spline::PostEditChangeProperty(FPropertyChangedEvent
 	{
 		const FName& MemberPropertyName = InPropertyChangedEvent.MemberProperty->GetFName();
 
-		if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(FSplineMeshParams, StartPos))
-		{
-			//ResetStartPos();
-		}
-		else if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, MaterialData))
+		if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, MaterialData))
 		{
 			UFrameworkFunctionLibrary::ApplyMaterialDataToStaticMesh(MaterialData, this);
 		}
@@ -67,20 +62,3 @@ bool UGeometryMeshComponent_Spline::SetStaticMesh(UStaticMesh* InStaticMesh) // 
 	return Super::SetStaticMesh(InStaticMesh);
 }
 //~ End Mesh
-
-//~ Begin TransformCommon
-#if WITH_EDITOR
-void UGeometryMeshComponent_Spline::ResetStartPos()
-{
-	FVector LocationDelta = GetStartPosition();
-
-	SetStartPosition(FVector::ZeroVector);
-	SetEndPosition(GetEndPosition() - LocationDelta);
-
-	AGeometryMesh_Spline* OwnerGeometryMesh = GetOwner<AGeometryMesh_Spline>();
-	OwnerGeometryMesh->AddActorWorldOffset(LocationDelta);
-
-	Modify();
-}
-#endif // WITH_EDITOR
-//~ End TransformCommon

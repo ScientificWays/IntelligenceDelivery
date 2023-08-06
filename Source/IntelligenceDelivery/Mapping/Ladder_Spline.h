@@ -103,11 +103,14 @@ public:
 	UPROPERTY(Category = "Ladder", BlueprintAssignable, meta = (DisplayName = "On Enter"))
 	FCharacterSignature OnEnterDelegate;
 	
-	UPROPERTY(Category = "Ladder", BlueprintAssignable, meta = (DisplayName = "On Enter"))
+	UPROPERTY(Category = "Ladder", BlueprintAssignable, meta = (DisplayName = "On Leave"))
 	FCharacterSignature OnLeaveDelegate;
 	
-	UPROPERTY(Category = "Ladder", EditAnywhere, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "Properties | Ladder", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.001"))
 	FVector2D CharacterCapsuleSize;
+	
+	UPROPERTY(Category = "Properties | Ladder", EditAnywhere, BlueprintReadWrite)
+	FVector2D ClimbVelocityMul;
 	
 	FVector ProcessCharacterLocation(class AIDCharacter_Base* InCharacter, float InDeltaTime, float InForwardVelocity, float InRightVelocity);
 protected:

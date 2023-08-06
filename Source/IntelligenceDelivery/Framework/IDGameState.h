@@ -20,7 +20,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPlayerCharacterRevivedSignature, c
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPhaseChangedSignature, const FName&, InOldPhase, const FName&, InNewPhase);
 
 USTRUCT(BlueprintType)
-struct FTeamBasedVisibilityActorData : public FTableRowBase
+struct FTeamBasedVisibilityActorData
 {
 	GENERATED_BODY()
 		
@@ -100,6 +100,7 @@ public:
 	
 protected:
 	virtual void OnRep_ReplicatedHasBegunPlay() override; // AGameStateBase
+	virtual void OnRep_ReplicatedWorldTimeSeconds(); // AGameStateBase
 	
 	UPROPERTY(Transient, ReplicatedUsing = "OnRep_GameEnded")
 	bool bGameEnded;
@@ -112,17 +113,20 @@ protected:
 public:
 
 	UFUNCTION(Category = "Players", BlueprintCallable)
-	class AIDPlayerController* GetLocalPlayerController() const { return LocalPlayerController; }
+	const TArray<class AIDPlayerController*>& GetLocalPlayerControllerArray() const { return LocalPlayerControllerArray; }
 	
 	UFUNCTION(Category = "Players", BlueprintCallable)
-	void SetLocalPlayerController(class AIDPlayerController* InPlayerController);
+	class AIDPlayerController* GetLocalPlayerController(int32 InPlayerIndex = 0) const { return LocalPlayerControllerArray.IsValidIndex(InPlayerIndex) ? LocalPlayerControllerArray[InPlayerIndex] : nullptr; }
+	
+	UFUNCTION(Category = "Players", BlueprintCallable)
+	void AddLocalPlayerController(class AIDPlayerController* InPlayerController);
 	
 protected:
 	void AddPlayerState(APlayerState* InPlayerState) override; // AGameStateBase
 	void RemovePlayerState(APlayerState* InPlayerState) override; // AGameStateBase
 	
 	UPROPERTY(Transient)
-	TObjectPtr<class AIDPlayerController> LocalPlayerController;
+	TArray<TObjectPtr<class AIDPlayerController>> LocalPlayerControllerArray;
 //~ End Players
 
 //~ Begin Teams
@@ -142,6 +146,9 @@ public:
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	const TArray<FUniqueSlot>& GetTeamUniqueSlotArray(const FName& InTeamName) const;
+
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	int32 GetTeamUniqueSlotNum(const FName& InTeamName) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
 	const FUniqueSlot& GetTeamUniqueSlot(const FTeamIdentity& InTeamIdentity) const;
@@ -149,11 +156,14 @@ public:
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
 	FUniqueSlot& GetTeamUniqueSlotEditable(const FTeamIdentity& InTeamIdentity);
 	
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	int32 GetTeamScore(const FName& InTeamName) const;
+	
 	UFUNCTION(Category = "Teams", BlueprintCallable)
 	void GetTeamCharacterArray(const TSet<FName>& InTeamSet, TArray<AIDCharacter_Base*>& OutCharacterArray) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false) const;
+	void GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false, const bool bSkipIncapped = false) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	void GetTeamUniqueSlotPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false) const;
@@ -279,7 +289,7 @@ public:
 
 	UFUNCTION(Category = "Death", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "OnPawnDied"))
 	void K2_OnPawnDied(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn);
-
+	
 	UPROPERTY(Category = "Death", BlueprintAssignable)
 	FPawnDiedSignature OnPawnDiedDelegate;
 //~ End Death
@@ -294,6 +304,9 @@ public:
 	UFUNCTION(NetMulticast, UnReliable)
 	void NetMulticast_OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn);
 	
+	UFUNCTION(Category = "Incap", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerCharacterIncapped"))
+	void K2_OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn);
+	
 	UPROPERTY(Category = "Incap", BlueprintAssignable, meta = (DisplayName = "OnPlayerCharacterIncapped"))
 	FPlayerCharacterIncappedSignature OnPlayerCharacterIncappedDelegate;
 	
@@ -304,6 +317,9 @@ public:
 	
 	UFUNCTION(NetMulticast, UnReliable)
 	void NetMulticast_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
+
+	UFUNCTION(Category = "Incap", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerCharacterRevived"))
+	void K2_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
 	
 	UPROPERTY(Category = "Incap", BlueprintAssignable, meta = (DisplayName = "OnPlayerCharacterRevived"))
 	FPlayerCharacterRevivedSignature OnPlayerCharacterRevivedDelegate;
@@ -411,7 +427,7 @@ public:
 	bool K2_CanCharacterUseSupplyBag(class AIDCharacter_Base* InCharacter, class AIDSupplyBag* InSupplyBag) const;
 
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetInteractMaxDistance"))
-	float K2_GetInteractMaxDistance() const;
+	float K2_GetInteractMaxDistance(const TScriptInterface<IInteractInterface>& InSourceInteractInterface) const;
 //~ End Interact
 
 //~ Begin Vehicles
@@ -433,9 +449,11 @@ public:
 	UFUNCTION(Exec, Category = "Phases", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "SetPhase, StartPhase", AutoCreateRefTerm = "InNewPhase"))
 	void SetCurrentPhase(const FName& InNewPhase);
 
+	// Call order: Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseStarted"))
 	void K2_OnPhaseStarted(const FName& InPhase);
 
+	// Call order: Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseEnded"))
 	void K2_OnPhaseEnded(const FName& InPhase);
 	
@@ -540,16 +558,31 @@ protected:
 
 //~ Begin Settings
 public:
+	
+	UFUNCTION(Category = "Settings", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
+	bool HasConfigValue(const FName& InKey) const;
+	
+	UFUNCTION(Category = "Settings", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
+	const FString& GetConfigStringValue(const FName& InKey) const;
+	
+	UFUNCTION(Category = "Settings", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
+	int32 GetConfigIntValue(const FName& InKey) const;
+	
+	UFUNCTION(Category = "Config", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
+	float GetConfigFloatValue(const FName& InKey) const;
+	
+	UFUNCTION(Category = "Config", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
+	bool GetConfigBoolValue(const FName& InKey) const;
 
-	// Default variable used in editor preview mode
+	// Default value used in PIE
 	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class UGameModeDataAsset> GameModeDataAsset;
 
-	// Default variable used in editor preview mode
+	// Default value used in PIE
 	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class UConfigDataAsset> ConfigDataAsset;
 
-	// Default variable used in editor preview mode
+	// Default value used in PIE
 	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
 	bool bMarathon;
 //~ End Settings

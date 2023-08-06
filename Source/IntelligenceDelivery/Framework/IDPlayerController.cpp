@@ -56,11 +56,11 @@ void AIDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	//~ Begin Widgets
-	DOREPLIFETIME_CONDITION(ThisClass, bHUDWidgetVisible, ELifetimeCondition::COND_AutonomousOnly);
+	DOREPLIFETIME(ThisClass, bHUDWidgetVisible);
 	//~ End Widgets
 
 	//~ Begin ClassSelect
-	DOREPLIFETIME_CONDITION(ThisClass, ClassSelectArray, ELifetimeCondition::COND_AutonomousOnly);
+	DOREPLIFETIME(ThisClass, ClassSelectArray);
 	//~ End ClassSelect
 }
 
@@ -98,12 +98,12 @@ void AIDPlayerController::BeginPlay() // AActor
 
 	if (IsLocalController())
 	{
-		if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
-		{
-			IDGameState->SetLocalPlayerController(this);
-		}
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+		check(IDGameState);
+		IDGameState->AddLocalPlayerController(this);
+		
 		FTimerManager& TimerManager = GetWorldTimerManager();
-		TimerManager.SetTimer(InteractFocusUpdateHandle, this, &AIDPlayerController::InteractFocusUpdate, 0.228f * 2.0f, true);
+		TimerManager.SetTimer(InteractFocusUpdateHandle, this, &AIDPlayerController::InteractFocusUpdate, 0.228f, true);
 
 		OnCursorShowWidgetNumUpdate();
 		OnGameCommonInputBlockWidgetNumUpdate();
@@ -189,17 +189,14 @@ void AIDPlayerController::OnUnPossess() // AController
 void AIDPlayerController::SetPawn(APawn* InPawn) // AController
 {
 	PlayerCharacter = Cast<APlayerCharacter>(InPawn);
-
 	Super::SetPawn(InPawn);
 
-	//OnCharacterChanged.Broadcast();
-	//UIDWidgetSubsystem::NotifyPlayerInfoChanged();
-
-	if (IsLocalController())
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
-		UIDWidgetSubsystem::NotifyLocalGhostModeChanged();
-		UIDWidgetSubsystem::NotifyLocalInventoryChanged();
-		UIDWidgetSubsystem::NotifyLocalInteractDataChanged(PlayerCharacter ? PlayerCharacter->GetInteractData() : FDefaultInteractData::Invalid);
+		IDWidgetSubsystem->OnCharacterGhostModeChanged.Broadcast(PlayerCharacter);
+		IDWidgetSubsystem->OnCharacterInventoryChanged.Broadcast(PlayerCharacter, INDEX_NONE);
+
+		IDWidgetSubsystem->OnCharacterInteractDataChanged.Broadcast(PlayerCharacter, PlayerCharacter ? PlayerCharacter->GetInteractData() : FDefaultInteractData::Invalid);
 	}
 }
 
@@ -233,7 +230,7 @@ void AIDPlayerController::PawnLeavingGame() // APlayerController
 
 	check(PlayerCharacter);
 
-	if (GetTeamIdentity().TeamName == FDefaultTeams::Spectators)
+	if (GetTeamIdentity().TeamName == FDefaultTeamNames::Spectators)
 	{
 		UE_LOG(LogServer, Log, TEXT("%s PawnLeavingGame() Spectator %s leaves the game"), *GetName(), *PlayerState->GetPlayerName());
 
@@ -543,19 +540,19 @@ void AIDPlayerController::ClientSetCinematicMode_Implementation(bool bInCinemati
 //~ Begin Interact
 void AIDPlayerController::InteractFocusUpdate()
 {
-	if (PlayerCharacter)
+	if (TScriptInterface<IInteractInterface> InteractInterface = GetPawn())
 	{
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
 
-		FVector TraceStart = PlayerCharacter->GetViewLocation();
-		FVector TraceEnd = TraceStart + GetControlRotation().Vector() * (IDGameState->K2_GetInteractMaxDistance() - 32.0f);
+		FVector TraceStart = GetPawn()->GetPawnViewLocation();
+		FVector TraceEnd = TraceStart + GetControlRotation().Vector() * (IDGameState->K2_GetInteractMaxDistance(InteractInterface) - 32.0f);
 
 		//EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::ForDuration;
 		EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::None;
 
 		FHitResult TraceHitResult;
-		const bool bWasHit = UKismetSystemLibrary::LineTraceSingle(this, TraceStart, TraceEnd, TraceTypeQuery_Interact, false, { PlayerCharacter }, DrawDebugTraceType, TraceHitResult, false, FLinearColor::Red, FLinearColor::Green, 10.0f);
+		const bool bWasHit = UKismetSystemLibrary::LineTraceSingle(this, TraceStart, TraceEnd, TraceTypeQuery_Interact, false, { GetPawn() }, DrawDebugTraceType, TraceHitResult, false, FLinearColor::Red, FLinearColor::Green, 10.0f);
 
 		if (bWasHit)
 		{
@@ -563,7 +560,7 @@ void AIDPlayerController::InteractFocusUpdate()
 			{
 				float InteractDuration = 0.0f;
 
-				if (InteractTarget->CanHaveLocalFocus() && InteractTarget->TryReceiveInteractFrom(PlayerCharacter.Get(), InteractDuration))
+				if (InteractTarget->CanHaveLocalFocus() && InteractTarget->TryReceiveInteractFrom(InteractInterface, InteractDuration))
 				{
 					if (InteractTarget != InteractLocalFocusTarget)
 					{
@@ -576,8 +573,9 @@ void AIDPlayerController::InteractFocusUpdate()
 						InteractTarget->OnReceiveLocalFocus();
 
 						InteractLocalFocusTarget = InteractTarget;
+						return; // Focus target changed
 					}
-					return; // Do not reset local focus target
+					return; // Focus target still the same, do not do anything
 				}
 			}
 		}
@@ -586,6 +584,7 @@ void AIDPlayerController::InteractFocusUpdate()
 	{
 		InteractLocalFocusTarget->OnLostLocalFocus();
 		InteractLocalFocusTarget = nullptr;
+		return; // Reset focus target
 	}
 }
 //~ End Interact
@@ -597,6 +596,13 @@ bool AIDPlayerController::IsAlive() const // IControllerInterface
 }
 //~ End Info
 
+//~ Begin Restart
+bool AIDPlayerController::CanRestartPlayer()
+{
+	return Super::CanRestartPlayer();
+}
+//~ End Restart
+
 //~ Begin Team
 const FTeamIdentity& AIDPlayerController::GetTeamIdentity() const // ITeamInterface
 {
@@ -604,19 +610,17 @@ const FTeamIdentity& AIDPlayerController::GetTeamIdentity() const // ITeamInterf
 	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
 }
 
-bool AIDPlayerController::TryJoinTeam(const FTeamIdentity& InNewTeamIdentity)
+bool AIDPlayerController::TryJoinTeam_Request(const FTeamIdentity& InNewTeamIdentity)
 {
 	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState);
 
 	const bool bCanJoin = IDGameState->CanPlayerJoinTeam(this, InNewTeamIdentity);
-
 	if (bCanJoin)
 	{
 		Server_TryJoinTeam(InNewTeamIdentity);
 	}
 	OnTryJoinTeam.Broadcast(bCanJoin);
-
 	return bCanJoin;
 }
 
@@ -634,24 +638,13 @@ void AIDPlayerController::Server_TryJoinTeam_Implementation(const FTeamIdentity&
 
 					IDGameMode->OnPlayerLeaveTeam(this, OldTeamIdentity);
 					IDGameMode->OnPlayerJoinTeam(this, InNewTeamIdentity);
+					return;
 				}
 			}
 		}
 	}
 }
 //~ End Team
-
-//~ Begin Events
-//~ End Events
-
-//~ Begin Restart
-bool AIDPlayerController::CanRestartPlayer()
-{
-
-
-	return Super::CanRestartPlayer();
-}
-//~ End Restart
 
 //~ Begin ClassSelect
 const TArray<FName>& AIDPlayerController::GetClassSelectArray() const
@@ -665,9 +658,9 @@ void AIDPlayerController::SetClassSelectArray(const TArray<FName>& InArray)
 
 	OnClassSelectArrayChanged.Broadcast();
 
-	if (IsLocalController())
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
-		UIDWidgetSubsystem::NotifyLocalClassSelectArrayChanged();
+		IDWidgetSubsystem->OnPlayerClassSelectArrayChanged.Broadcast(this);
 	}
 }
 
@@ -710,18 +703,17 @@ void AIDPlayerController::TryRespawnAsClass(const FName& InClassName)
 	}
 }
 
-bool AIDPlayerController::TrySelectClass(int32 InIndex)
+bool AIDPlayerController::TrySelectClass_Request(int32 InIndex)
 {
 	const bool bCanSelect = ClassSelectArray.IsValidIndex(InIndex);
-
 	if (bCanSelect)
 	{
-		Server_SelectClass(InIndex);
+		Server_TrySelectClass(InIndex);
 	}
 	return bCanSelect;
 }
 
-void AIDPlayerController::Server_SelectClass_Implementation(int32 InIndex)
+void AIDPlayerController::Server_TrySelectClass_Implementation(int32 InIndex)
 {
 	if (ClassSelectArray.IsValidIndex(InIndex))
 	{
@@ -731,12 +723,7 @@ void AIDPlayerController::Server_SelectClass_Implementation(int32 InIndex)
 
 void AIDPlayerController::OnRep_ClassSelectArray()
 {
-	OnClassSelectArrayChanged.Broadcast();
-
-	if (IsLocalController())
-	{
-		UIDWidgetSubsystem::NotifyLocalClassSelectArrayChanged();
-	}
+	SetClassSelectArray(ClassSelectArray);
 }
 //~ End ClassSelect
 

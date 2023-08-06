@@ -42,7 +42,7 @@ public:
 	
 	UFUNCTION(Category = "Common", BlueprintCallable, meta = (KeyWords = "GenerateOverlapEvents"))
 	void SetEnabled(const bool bNewEnabled);
-	
+
 	UPROPERTY(Category = "Common", BlueprintAssignable, meta = (DisplayName = "On Enabled"))
 	FDefaultEventSignature OnEnabledDelegate;
 	
@@ -55,4 +55,18 @@ protected:
 	UPROPERTY(Category = "Common", EditAnywhere, meta = (DisplayName = "Enabled (Generate overlap events)"))
 	bool bEnabled;
 //~ End Common
+
+//~ Begin Trigger
+public:
+
+	UPROPERTY(Category = "Trigger", EditAnywhere)
+	bool bDestroyAfterBeginOverlap;
+
+	UPROPERTY(Category = "Trigger", EditAnywhere)
+	bool bDestroyAfterEndOverlap;
+
+protected:
+	virtual void NotifyActorBeginOverlap(AActor* InOtherActor) override; // AActor
+	virtual void NotifyActorEndOverlap(AActor* InOtherActor) override; // AActor
+//~ End Trigger
 };

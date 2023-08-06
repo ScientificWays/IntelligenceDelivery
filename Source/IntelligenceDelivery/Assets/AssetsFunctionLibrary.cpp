@@ -70,7 +70,7 @@ void UAssetsFunctionLibrary::GetConfigDataAssetsClass(TArray<TSubclassOf<UConfig
 			{
 				continue;
 			}
-			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->GetDefaultObject<UConfigDataAsset>()->SupportedGameModes.Contains(GameModeFilter))
+			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->GetDefaultObject<UConfigDataAsset>()->CanSupportGameMode(GameModeFilter))
 			{
 				continue;
 			}
@@ -95,7 +95,7 @@ void UAssetsFunctionLibrary::GetMapDataAssetsClass(TArray<TSubclassOf<UMapDataAs
 	{
 		if (TSubclassOf<UMapDataAsset> SampleDataAsset = IDAssetManager.GetPrimaryAssetObjectClass<UMapDataAsset>(SampleAssetId))
 		{
-			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->GetDefaultObject<UMapDataAsset>()->SupportedGameModes.Contains(GameModeFilter))
+			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->GetDefaultObject<UMapDataAsset>()->CanSupportGameMode(GameModeFilter))
 			{
 				continue;
 			}
@@ -174,7 +174,7 @@ void UAssetsFunctionLibrary::GetConfigDataAssets(TArray<UConfigDataAsset*>& OutA
 			{
 				continue;
 			}
-			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->SupportedGameModes.Contains(GameModeFilter))
+			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->CanSupportGameMode(GameModeFilter))
 			{
 				continue;
 			}
@@ -203,7 +203,7 @@ void UAssetsFunctionLibrary::GetMapDataAssets(TArray<UMapDataAsset*>& OutArray, 
 			{
 				continue;
 			}
-			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->SupportedGameModes.Contains(GameModeFilter))
+			if (!GameModeFilter.IsEmpty() && !SampleDataAsset->CanSupportGameMode(GameModeFilter))
 			{
 				continue;
 			}

@@ -32,11 +32,4 @@ protected:
 	UPROPERTY(Category = "Components", BlueprintReadOnly)
 	TObjectPtr<class UGeometryMeshComponent_Spline> SplineGeometryMeshComponent;
 //~ End Components
-	
-//~ Begin TransformCommon
-protected:
-
-	//UFUNCTION(Category = "TransformCommon", BlueprintCallable)
-	//void ResetRelativeScale3D();
-//~ End TransformCommon
 };

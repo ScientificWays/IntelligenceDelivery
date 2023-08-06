@@ -94,6 +94,9 @@ public:
 	
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	virtual const FText& GetOwnerPawnDisplayName() const;
+	
+	UFUNCTION(Category = "Info", BlueprintCallable)
+	bool IsAlive() const;
 //~ End Info
 
 //~ Begin GameplayCue
@@ -118,7 +121,7 @@ public:
 	
 	UFUNCTION(Category = "Attributes", BlueprintCallable)
 	float GetMaxHealth() const { return CachedMaxHealth; }
-
+	
 	UFUNCTION(Category = "Attributes", BlueprintCallable)
 	bool IsFullHealth() const;
 	
@@ -339,9 +342,17 @@ protected:
 //~ Begin Effects
 public:
 	
+	// Duration should be greater than zero to be applied
 	UFUNCTION(Category = "Effects", BlueprintCallable)
-	FActiveGameplayEffectHandle TryApplyGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, float InDuration = -1.0f, float InLevel = 1.0f);
+	FActiveGameplayEffectHandle TryApplyGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, float InDuration = -1.0f, float InMagnitude = 0.0f, float InLevel = 1.0f);
 //~ End Effects
+
+//~ Begin GhostMode
+public:
+	
+	UFUNCTION(Category = "GhostMode", BlueprintCallable)
+	bool IsInGhostMode() const;
+//~ End GhostMode
 	
 //~ Begin Input
 public:

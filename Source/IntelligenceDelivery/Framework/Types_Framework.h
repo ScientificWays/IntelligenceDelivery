@@ -94,6 +94,9 @@ struct FGameStateClassData
 	
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> SetHealthEffectClass = nullptr;
+	
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> SetRestorableHealthEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> HealthRestoreEffectClass = nullptr;
@@ -159,9 +162,6 @@ struct FGameStateClassData
 	TObjectPtr<UDataTable> CharacterClassDataTable = nullptr;
 
 	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UDataTable> NPCTypeDataTable = nullptr;
-
-	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> ItemDataTable = nullptr;
 
 	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
@@ -185,58 +185,6 @@ struct FGameStateClassData
 	UPROPERTY(Category = "Curves", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UCurveFloat> VelocityToFallDamageCurve;
 };
-
-USTRUCT(BlueprintType)
-struct FUniqueSlot
-{
-	GENERATED_BODY()
-		
-	UPROPERTY(Category = "UniqueSlot", BlueprintReadOnly)
-	TSubclassOf<class APlayerCharacter> PlayerCharacterClass = nullptr;
-
-	UPROPERTY(Category = "UniqueSlot", BlueprintReadOnly)
-	TObjectPtr<class APlayerCharacter> PlayerCharacter = nullptr;
-	
-	UPROPERTY(Category = "UniqueSlot", BlueprintReadOnly)
-	TObjectPtr<class AIDPlayerState> PlayerState = nullptr;
-
-	//UPROPERTY(Category = "UniqueSlot"/*, NotReplicated*/, BlueprintReadOnly)
-	//TObjectPtr<class AIDPlayerController> PlayerController = nullptr;
-
-	UPROPERTY(Category = "UniqueSlot", BlueprintReadOnly)
-	TObjectPtr<class AIDPlayerState> BotPlayerState = nullptr;
-};
-
-namespace FDefaultUniqueSlot
-{
-	const FUniqueSlot Invalid = FUniqueSlot();
-}
-
-USTRUCT(BlueprintType)
-struct FTeamData
-{
-	GENERATED_BODY()
-
-	UPROPERTY(Category = "Info", BlueprintReadOnly)
-	FName TeamName = NAME_None;
-	
-	UPROPERTY(Category = "Players", BlueprintReadOnly)
-	TArray<FUniqueSlot> UniqueSlotArray = TArray<FUniqueSlot>();
-	
-	UPROPERTY(Category = "Players", BlueprintReadOnly)
-	int32 MaxHumanPlayers = 0;
-
-	FTeamData(const FName& InTeamName = FName(), int32 InUniqueSlotNum = 0, int32 InMaxHumanPlayers = INDEX_NONE) : TeamName(InTeamName), MaxHumanPlayers(InMaxHumanPlayers)
-	{
-		UniqueSlotArray.Init(FUniqueSlot(), InUniqueSlotNum);
-	}
-};
-
-namespace FDefaultTeamData
-{
-	static const FTeamData None = FTeamData();
-	static FTeamData NoneEditable = FTeamData();
-}
 
 USTRUCT(BlueprintType)
 struct FStatInfo

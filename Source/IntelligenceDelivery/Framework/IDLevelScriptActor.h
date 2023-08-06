@@ -21,8 +21,12 @@ public:
 //~ Begin Initialize
 public:
 
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, BlueprintAuthorityOnly, meta = (DisplayName = "HandlePreGameSetup"))
-	void K2_HandlePreGameSetup();
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, BlueprintAuthorityOnly, meta = (DisplayName = "HandlePreGameSetup (Persistent Level)"))
+	void K2_HandlePreGameSetup_PersistentLevel(class AIDGameMode* InIDGameMode, class AIDGameState* InIDGameState);
+	
+protected:
+	virtual void PreInitializeComponents() override; // AActor
+	virtual void BeginPlay() override; // AActor
 //~ End Initialize
 	
 //~ Begin Requests
@@ -34,10 +38,12 @@ public:
 
 //~ Begin Events
 public:
-	
+
+	// Call order: Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseStarted"))
 	void K2_OnPhaseStarted(const FName& InPhase);
 
+	// Call order: Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseEnded"))
 	void K2_OnPhaseEnded(const FName& InPhase);
 	
@@ -51,17 +57,4 @@ public:
 	UFUNCTION(Category = "Skin", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetCharacterSkinType"))
 	ECharacterSkinType K2_GetCharacterSkinType(class AIDCharacter_Base* InCharacter);
 //~ End Skin
-
-//~ Begin Cached
-public:
-	void SetIDGameMode(class AIDGameMode* InIDGameMode) { IDGameMode = InIDGameMode; }
-	void SetIDGameState(class AIDGameState* InIDGameState) { IDGameState = InIDGameState; }
-protected:
-
-	UPROPERTY(Category = "Cached", BlueprintReadOnly, Transient)
-	TObjectPtr<class AIDGameMode> IDGameMode;
-
-	UPROPERTY(Category = "Cached", BlueprintReadOnly, Transient)
-	TObjectPtr<class AIDGameState> IDGameState;
-//~ Begin Cached
 };

@@ -76,7 +76,7 @@ struct FLobbySlot
 	UPROPERTY(Category = "Player", BlueprintReadOnly)
 	TObjectPtr<class AIDPlayerState> IDPlayerState = nullptr;
 
-	bool IsEmpty() { return IDPlayerState == nullptr; }
+	bool IsEmptySlot() { return IDPlayerState == nullptr; }
 };
 
 USTRUCT(BlueprintType)

@@ -648,7 +648,7 @@ void UIDCrowdManager::TryDrawAIGridDebug()
 // CrowdTeam // Begin
 FName UIDCrowdManager::GetRelevantEnemyTeamName(FName InQuerierTeamName)
 {
-	FName OutRelevantTeamName = FDefaultTeams::None;
+	FName OutRelevantTeamName = FDefaultTeamNames::None;
 
 	FVector QuerierTeamCenterLocation = GetCrowdPawnMeetingCenter(InQuerierTeamName);
 
@@ -720,7 +720,7 @@ void UIDCrowdManager::TryAddCrowdPawn(APawn* InPawn)
 	{
 		const FTeamIdentity& TeamIdentity = TeamInterface->GetTeamIdentity();
 
-		if (TeamIdentity.TeamName == FDefaultTeams::Spectators) return;
+		if (TeamIdentity.TeamName == FDefaultTeamNames::Spectators) return;
 
 		for (const FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 		{

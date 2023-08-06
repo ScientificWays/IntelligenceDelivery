@@ -21,7 +21,7 @@ AInterceptorCharacter::AInterceptorCharacter()
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 
 	CharacterType = TEXT("Interceptor");
-	DefaultTeamIdentity = FTeamIdentity(FDefaultTeams::Interceptors);
+	DefaultTeamIdentity = FTeamIdentity(FDefaultTeamNames::Interceptors);
 
 	NightvisionComponent = CreateDefaultSubobject<UPointLightComponent>(TEXT("NightvisionComponent"));
 	NightvisionComponent->SetVisibility(false);
@@ -114,7 +114,7 @@ void AInterceptorCharacter::HandleGhostModeChanged() // APlayerCharacter
 		{
 			if (CharacterASC->IsInventoryBased() && CharacterASC->IsDelayedInventoryInitialize())
 			{
-				CharacterASC->InitializeInventoryData();
+				CharacterASC->InitializeInventoryDataFromItemNameArray(CharacterASC->InitialItemArray);
 			}
 		}
 	}
