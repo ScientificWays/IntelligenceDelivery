@@ -138,8 +138,13 @@ public:
 	//UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
 	//float LadderEnterCooldown;
 	
-	virtual void SetLadderInput(float InForwardValue, float InRightValue);
+	virtual void SetLadderInput_Replicated(float InForwardValue, float InRightValue);
+
 protected:
+
+	UFUNCTION(Server, Reliable)
+	void Server_ReplicateLadderInput(float InForwardValue, float InRightValue);
+
 	virtual void ProcessLadder(float InDeltaTime);
 
 	float LadderInputForwardValue;

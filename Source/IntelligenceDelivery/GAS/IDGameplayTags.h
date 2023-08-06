@@ -51,8 +51,8 @@ public:
 	//FGameplayTag GameplayEvent_Reset;
 	//FGameplayTag GameplayEvent_RequestReset;
 
-	FGameplayTag SetByCaller_Health;
 	FGameplayTag SetByCaller_Duration;
+	FGameplayTag SetByCaller_Magnitude;
 	FGameplayTag SetByCaller_MoveSpeedMul;
 
 	FGameplayTag Cheat_Invulnerable;

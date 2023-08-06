@@ -27,7 +27,7 @@ public:
 	static TArray<class AMappingActor_Base*> FilterMappingActorsByDistance(const UObject* InWCO, const TArray<class AMappingActor_Base*>& InMappingActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bReturnAllInsteadOfNothing = false);
 
 	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO"))
-	static TArray<class AMappingActor_Base*> FilterMappingActorsByVisibility(const UObject* InWCO, const TArray<class AMappingActor_Base*>& InMappingActorArray, const TArray<APawn*> InVisibilityFilterPawnArray, const bool bReturnAllInsteadOfNothing = false);
+	static TArray<class AMappingActor_Base*> FilterMappingActorsByVisibility(const UObject* InWCO, const TArray<class AMappingActor_Base*>& InMappingActorArray, const TArray<APawn*>& InVisibilityFilterPawnArray, const bool bReturnAllInsteadOfNothing = false);
 //~ End Filter
 
 //~ Begin Teleport
@@ -39,4 +39,14 @@ public:
 	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO"))
 	static void TeleportPawnToPointActor(const UObject* InWCO, APawn* InPawn, class AMappingActor_Base* InMappingActor);
 //~ End Teleport
+
+//~ Begin Items
+public:
+
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName"))
+	static void GetItemSpawnersInRadius(const UObject* InWCO, const FName& InItemName, const FVector& InLocation, float InRadius, TArray<AItemSpawner*>& OutItemSpawnerArray);
+
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName"))
+	static AItemSpawner* GetItemSpawnerFiltered(const UObject* InWCO, TSubclassOf<AItemSpawner> InFilterItemSpawnerClass, const bool bFindNearest, FItemSpawnerFilterData& InFilterData);
+//~ End Items
 };

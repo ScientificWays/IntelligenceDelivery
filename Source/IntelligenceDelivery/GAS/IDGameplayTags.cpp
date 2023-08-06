@@ -57,8 +57,8 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	//AddTag(GameplayEvent_Reset, "GameplayEvent.Reset", "Event that fires once a player reset is executed.");
 	//AddTag(GameplayEvent_RequestReset, "GameplayEvent.RequestReset", "Event to request a player's pawn to be instantly replaced with a new one at a valid spawn location.");
 
-	AddTag(SetByCaller_Health, "SetByCaller.Health", "SetByCaller tag used by health changing gameplay effects.");
 	AddTag(SetByCaller_Duration, "SetByCaller.Duration", "SetByCaller tag used by gameplay effects with custom duration.");
+	AddTag(SetByCaller_Magnitude, "SetByCaller.Magnitude", "SetByCaller tag used by gameplay effects with custom magnitude.");
 	AddTag(SetByCaller_MoveSpeedMul, "SetByCaller.MoveSpeedMul", "SetByCaller tag used by move speed changing gameplay effects.");
 
 	AddTag(Cheat_Invulnerable, "Cheat.Invulnerable", "Invulnerable cheat is active on the owner.");

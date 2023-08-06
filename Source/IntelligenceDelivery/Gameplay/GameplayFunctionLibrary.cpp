@@ -16,6 +16,7 @@
 #include "Gameplay/IDBuilding.h"
 #include "Gameplay/IDSupplyBag.h"
 #include "Gameplay/Types_Physics.h"
+#include "Gameplay/Types_Characters.h"
 #include "Gameplay/IDDamageType_Melee.h"
 #include "Gameplay/IDDamageType_Bullet.h"
 #include "Gameplay/IDDamageType_Explosion.h"
@@ -257,6 +258,30 @@ void UGameplayFunctionLibrary::GetTraceEndFromTraceStartAndRotation(const FVecto
 }
 //~ End Trace
 
+//~ Begin Visibility
+bool UGameplayFunctionLibrary::CheckPawnHasLineOfSightTo(/*const */APawn* InPawn, const AActor* ToActor)
+{
+	if (InPawn == nullptr || ToActor == nullptr)
+	{
+		return false;
+	}
+	if (AController* PawnController = InPawn->GetController())
+	{
+		return PawnController->LineOfSightTo(ToActor);
+	}
+	else
+	{
+		const FVector& PawnViewLocation = InPawn->GetPawnViewLocation();
+		FVector TargetLocation = ToActor->GetTargetLocation(InPawn);
+		
+		FCollisionQueryParams CollisionParms(SCENE_QUERY_STAT(LineOfSight), true, ToActor);
+		CollisionParms.AddIgnoredActor(InPawn);
+
+		return !InPawn->GetWorld()->LineTraceTestByChannel(PawnViewLocation, TargetLocation, ECC_Visibility, CollisionParms);
+	}
+}
+//~ End Visibility
+
 //~ Begin Teams
 bool UGameplayFunctionLibrary::HasTeamLOS(const UObject* InWCO, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer)
 {
@@ -319,21 +344,22 @@ bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharacters(const AVolume* I
 	{
 		return false;
 	}
-	bool bAllInside = true;
-
 	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
 	{
 		if (!InVolume->IsOverlappingActor(SampleCharacter))
 		{
-			bAllInside = false;
-			break;
+			return false;
 		}
 	}
-	return bAllInside;
+	return true;
 }
 
 bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharactersOfTeam(const AVolume* InVolume, const FName& InTeamName)
 {
+	if (InVolume == nullptr)
+	{
+		return false;
+	}
 	UWorld* World = InVolume->GetWorld();
 	check(World);
 
@@ -416,18 +442,56 @@ TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByTeam(const TArra
 	}
 	return OutCharacterArray;
 }
+
+void UGameplayFunctionLibrary::GetCharacterSaveData(class AIDCharacter_Base* InCharacter, FCharacterSaveData& OutData)
+{
+	if (InCharacter == nullptr)
+	{
+		return;
+	}
+	if (UIDASC_Character* CharacterASC = InCharacter->GetCharacterASC())
+	{
+		OutData.bValidTransform = true;
+		OutData.Transform = InCharacter->GetActorTransform();
+		OutData.Health = CharacterASC->GetHealth();
+		OutData.RestorableHealth = CharacterASC->GetRestorableHealth();
+		CharacterASC->GetItemArray(OutData.InventoryItemArray);
+		OutData.InventoryActiveSlotIndex = CharacterASC->GetActiveSlotIndex();
+	}
+}
+
+void UGameplayFunctionLibrary::ApplyCharacterSaveData(class AIDCharacter_Base* InCharacter, const FCharacterSaveData& InData)
+{
+	if (InCharacter == nullptr)
+	{
+		return;
+	}
+	if (UIDASC_Character* CharacterASC = InCharacter->GetCharacterASC())
+	{
+		if (InData.bValidTransform)
+		{
+			InCharacter->SetActorTransform(InData.Transform);
+		}
+		CharacterASC->SetHealth(InData.Health);
+		CharacterASC->SetRestorableHealth(InData.RestorableHealth);
+		CharacterASC->InitializeInventoryDataFromItemArray(InData.InventoryItemArray);
+		CharacterASC->TrySwitchToItemBySlotIndex(InData.InventoryActiveSlotIndex);
+	}
+}
 //~ End Characters
 
 //~ Begin Items
-AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWCO, const FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod, const bool bSimulatePhysics, const bool bUnlimitedPickUp, const bool bLockPickUp, AIDCharacter_Base* InInstigator, float InInstigatorDropImpulseMul)
+AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWCO, const FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod, const bool bSimulatePhysics, const bool bUnLimitedPickUp, const bool bLockPickUp, AIDCharacter_Base* InInstigator, float InInstigatorDropImpulseMul)
 {
 	UWorld* World = InWCO->GetWorld();
 	check(World);
 	check(!World->IsNetMode(ENetMode::NM_Client));
 
 	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
-	check(IDGameState);
-
+	if (IDGameState == nullptr)
+	{
+		return nullptr;
+	}
 	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
 	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItem.ItemName, FString());
 
@@ -438,12 +502,61 @@ AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWCO, const FInvent
 	}
 	AIDItem* SpawnedItem = World->SpawnActorDeferred<AIDItem>(IDGameState->GetClassData().ItemClass, InTransform, nullptr, InInstigator, InCollisionHandlingMethod);
 	SpawnedItem->GetItemMeshComponent()->BodyInstance.bSimulatePhysics = bSimulatePhysics;
-	SpawnedItem->SetUnlimitedPickUp(bUnlimitedPickUp);
+	SpawnedItem->SetUnLimitedPickUp(bUnLimitedPickUp);
 	SpawnedItem->SetLockPickUp(bLockPickUp);
 	SpawnedItem->SetInstigatorDropImpulseMul(InInstigatorDropImpulseMul);
 	SpawnedItem->SetItem(InItem);
 	SpawnedItem->FinishSpawning(FTransform(), true);
 	return SpawnedItem;
+}
+
+void UGameplayFunctionLibrary::GetItemsInRadius(const UObject* InWCO, const FName& InItemName, TSubclassOf<AIDItem> InFilterItemClass, const FVector& InLocation, float InRadius, TArray<AIDItem*>& OutItemArray)
+{
+	OutItemArray.Empty();
+
+	TArray<AActor*> NearbyItemArray;
+	UKismetSystemLibrary::SphereOverlapActors(InWCO, InLocation, InRadius, {}, InFilterItemClass, {}, NearbyItemArray);
+
+	for (AActor* SampleItemActor : NearbyItemArray)
+	{
+		AIDItem* SampleItem = Cast<AIDItem>(SampleItemActor);
+		check(SampleItem);
+
+		if (SampleItem->GetItem().ItemName == InItemName)
+		{
+			OutItemArray.Add(SampleItem);
+		}
+	}
+}
+
+AIDItem* UGameplayFunctionLibrary::GetItemFiltered(const UObject* InWCO, TSubclassOf<AIDItem> InFilterItemClass, const bool bFindNearest, FItemFilterData& InFilterData)
+{
+	if (InWCO == nullptr)
+	{
+		return nullptr;
+	}
+	float NearestDistanceSquared = FLT_MAX;
+	AIDItem* FilteredItem = nullptr;
+	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
+	{
+		float SampleDistanceSquared = bFindNearest ? (SampleItem->GetActorLocation() - InFilterData.Location).SizeSquared() : 0.0f;
+		InFilterData.RadiusSquared = FMath::Min(InFilterData.RadiusSquared, NearestDistanceSquared);
+
+		if (SampleItem->CheckPassesFilters(InFilterData))
+		{
+			FilteredItem = *SampleItem;
+
+			if (bFindNearest)
+			{
+				NearestDistanceSquared = SampleDistanceSquared;
+			}
+			else
+			{
+				break;
+			}
+		}
+	}
+	return FilteredItem;
 }
 
 bool UGameplayFunctionLibrary::TryGiveItemToCharacter(AIDCharacter_Base* InCharacter, const FName& InItemName)
@@ -861,7 +974,7 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWCO, TScriptInt
 	return false;
 }
 
-bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, const bool bWasCancelled)
+bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, const FVector& InTargetInteractLocation, const bool bWasCancelled)
 {
 	if (InSourceInteractInterface == nullptr)
 	{
@@ -870,12 +983,12 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptIn
 	AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(InWCO));
 	check(IDGameState);
 
-	float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
-	const float InteractDistance = IDGameState->K2_GetInteractMaxDistance();
+	const float InteractDistance = IDGameState->K2_GetInteractMaxDistance(InSourceInteractInterface);
 
 	const FInteractData& InteractData = InSourceInteractInterface->GetInteractData();
-	const bool bForceCancel = bWasCancelled || InteractData.SourceActor->GetDistanceTo(InteractData.TargetActor) > InteractDistance;
+	const bool bForceCancel = bWasCancelled || (InteractData.SourceActor->GetActorLocation() - InTargetInteractLocation).SizeSquared() > FMath::Square(InteractDistance);
 
+	float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
 	if (InteractData.TargetActor && (bForceCancel || TimeSeconds >= InteractData.FinishTime))
 	{
 		TScriptInterface<IInteractInterface> TargetInteractInterface = InteractData.TargetActor;
@@ -1156,11 +1269,8 @@ void UGameplayFunctionLibrary::TryApplyHitImpulse(const FHitResult& InHitResult,
 		if (HitComponent->IsSimulatingPhysics())
 		{
 			FVector FinalImpulse = InHitResult.TraceEnd - InHitResult.TraceStart;
-
 			FinalImpulse.Normalize();
-
-			FinalImpulse *= InImpulseScale * 10000.0f;
-
+			FinalImpulse *= InImpulseScale * 1000.0f;
 			HitComponent->AddImpulseAtLocation(FinalImpulse, InHitResult.Location);
 		}
 	}

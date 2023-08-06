@@ -42,7 +42,7 @@ protected:
 	bool GetLightMapResolution(int32& OutWidth, int32& OutHeight) const override; // UPrimitiveComponent
 	void GetEstimatedLightMapResolution(int32& OutWidth, int32& OutHeight) const override; // UStaticMeshComponent
 	
-	UPROPERTY(Category = "Static Mesh", EditInstanceOnly, meta = (ClampMin = "4", ClampMax = "4096", SliderExponent = "2"))
+	UPROPERTY(Category = "Static Mesh", EditAnywhere, meta = (ClampMin = "4", ClampMax = "4096", SliderExponent = "2"))
 	int32 LightmapResolution;
 //~ End Static Mesh
 
@@ -50,18 +50,21 @@ protected:
 #if WITH_EDITORONLY_DATA
 protected:
 
-	UPROPERTY(Category = "TransformCommon", BlueprintReadOnly, EditInstanceOnly, Transient, meta = (ClampMin = "-1.0", ClampMax = "1.0"))
+	UPROPERTY(Category = "TransformCommon", BlueprintReadOnly, EditAnywhere, Transient, meta = (ClampMin = "-1.0", ClampMax = "1.0"))
 	FVector OriginOffset;
+
+	UPROPERTY(Category = "TransformCommon", BlueprintReadOnly, EditAnywhere, Transient)
+	FBox UnscaledBoudingBox;
 #endif // WITH_EDITORONLY_DATA
 //~ End TransformCommon
 	
 //~ Begin Materials
 #if WITH_EDITORONLY_DATA
 protected:
-	UPROPERTY(Category = "Materials", Transient, BlueprintReadOnly, EditInstanceOnly)
+	UPROPERTY(Category = "Materials", Transient, BlueprintReadOnly, EditAnywhere)
 	FGeometryMaterialData MaterialData;
 
-	UPROPERTY(Category = "Materials", BlueprintReadOnly, EditInstanceOnly)
+	UPROPERTY(Category = "Materials", BlueprintReadOnly, EditAnywhere)
 	uint32 bFixDynamicMaterialInstanceOnMapCheck:1;
 #endif // WITH_EDITORONLY_DATA
 //~ End Materials

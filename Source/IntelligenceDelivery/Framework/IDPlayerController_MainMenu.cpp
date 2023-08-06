@@ -110,7 +110,7 @@ const FTeamIdentity& AIDPlayerController_MainMenu::GetTeamIdentity() const
 	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
 }
 
-bool AIDPlayerController_MainMenu::TryJoinTeam(const FTeamIdentity& InNewTeamIdentity)
+bool AIDPlayerController_MainMenu::TryJoinTeam_Request(const FTeamIdentity& InNewTeamIdentity)
 {
 	AIDGameState_MainMenu* IDGameState_MainMenu = GetWorld()->GetGameState<AIDGameState_MainMenu>();
 	check(IDGameState_MainMenu);
@@ -141,7 +141,7 @@ void AIDPlayerController_MainMenu::Server_TryJoinTeam_Implementation(const FTeam
 	}
 }
 
-bool AIDPlayerController_MainMenu::TrySelectClass(int32 InClassArrayIndex)
+bool AIDPlayerController_MainMenu::TrySelectClass_Request(int32 InClassArrayIndex)
 {
 	AIDGameState_MainMenu* IDGameState_MainMenu = GetWorld()->GetGameState<AIDGameState_MainMenu>();
 	check(IDGameState_MainMenu);
@@ -149,17 +149,17 @@ bool AIDPlayerController_MainMenu::TrySelectClass(int32 InClassArrayIndex)
 	const bool bCanSelect = IDGameState_MainMenu->CanSelectUniqueSlotClass(GetTeamIdentity(), InClassArrayIndex);
 	if (bCanSelect)
 	{
-		ServerTrySelectClass(InClassArrayIndex);
+		Server_TrySelectClass(InClassArrayIndex);
 	}
 	return bCanSelect;
 }
 
-void AIDPlayerController_MainMenu::ServerTrySelectClass_Implementation(int32 InClassArrayIndex)
+void AIDPlayerController_MainMenu::Server_TrySelectClass_Implementation(int32 InIndex)
 {
 	AIDGameState_MainMenu* IDGameState_MainMenu = GetWorld()->GetGameState<AIDGameState_MainMenu>();
 	check(IDGameState_MainMenu);
 
-	if (IDGameState_MainMenu->CanSelectUniqueSlotClass(GetTeamIdentity(), InClassArrayIndex))
+	if (IDGameState_MainMenu->CanSelectUniqueSlotClass(GetTeamIdentity(), InIndex))
 	{
 		AIDGameMode_MainMenu* IDGameMode_MainMenu = GetWorld()->GetAuthGameMode<AIDGameMode_MainMenu>();
 		check(IDGameMode_MainMenu);
@@ -167,7 +167,7 @@ void AIDPlayerController_MainMenu::ServerTrySelectClass_Implementation(int32 InC
 		AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
 		check(IDPlayerState);
 
-		IDGameMode_MainMenu->SetUniqueSlotSelectedClass(GetTeamIdentity(), InClassArrayIndex);
+		IDGameMode_MainMenu->SetUniqueSlotSelectedClass(GetTeamIdentity(), InIndex);
 	}
 }
 //~ End Team

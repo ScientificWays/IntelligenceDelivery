@@ -97,6 +97,13 @@ public:
 	static void GetTraceEndFromTraceStartAndRotation(const FVector& InStart, const FRotator& InRotation, float InDistance, FVector& OutEnd);
 //~ End Trace
 
+//~ Begin Visibility
+public:
+
+	UFUNCTION(Category = "Trace", BlueprintCallable)
+	static bool CheckPawnHasLineOfSightTo(/*const */APawn* InPawn, const AActor* ToActor);
+//~ End Visibility
+
 //~ Begin Teams
 public:
 
@@ -107,34 +114,46 @@ public:
 //~ Begin Characters
 public:
 	
-	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
 	static bool IsVolumeOverlappingAnyCharacter(const AVolume* InVolume, TArray<class AIDCharacter_Base*> InCharacterArray);
 
-	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
 	static bool IsVolumeOverlappingAllCharacters(const AVolume* InVolume, TArray<class AIDCharacter_Base*> InCharacterArray);
 	
-	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InTeamName"))
 	static bool IsVolumeOverlappingAllCharactersOfTeam(const AVolume* InVolume, const FName& InTeamName);
 
-	UFUNCTION(Category = "Collision", BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
 	static bool IsCharacterInsideWall(ACharacter* InCharacter);
 	
-	UFUNCTION(Category = "Collision", BlueprintCallable, meta = (WorldContext = "InWCO"))
+	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (WorldContext = "InWCO"))
 	static TArray<ACharacter*> GetAllCharactersInRadius(const UObject* InWCO, const FVector& InSearchLocation, const float InRadius, TSubclassOf<AIDCharacter_Base> InFilterCharacterClass);
 
-	UFUNCTION(Category = "Collision", BlueprintCallable, meta = (WorldContext = "InWCO"))
+	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (WorldContext = "InWCO"))
 	static TArray<ACharacter*> FilterCharactersByVisibility(const UObject* InWCO, const TArray<ACharacter*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible);
 
-	UFUNCTION(Category = "Collision", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	static TArray<ACharacter*> FilterCharactersByTeam(const TArray<ACharacter*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam);
+	
+	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
+	static void GetCharacterSaveData(class AIDCharacter_Base* InCharacter, struct FCharacterSaveData& OutData);
+
+	UFUNCTION(Category = "Characters", BlueprintCallable)
+	static void ApplyCharacterSaveData(class AIDCharacter_Base* InCharacter, const FCharacterSaveData& InData);
 //~ End Characters
 
 //~ Begin Items
 public:
 
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
-	static class AIDItem* SpawnItem(const UObject* InWCO, const struct FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, const bool bSimulatePhysics = false, const bool bUnlimitedPickUp = false, const bool bLockPickUp = false, class AIDCharacter_Base* InInstigator = nullptr, float InInstigatorDropImpulseMul = -1.0f);
+	static class AIDItem* SpawnItem(const UObject* InWCO, const struct FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, const bool bSimulatePhysics = false, const bool bUnLimitedPickUp = false, const bool bLockPickUp = false, class AIDCharacter_Base* InInstigator = nullptr, float InInstigatorDropImpulseMul = -1.0f);
 	
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName, InLocation"))
+	static void GetItemsInRadius(const UObject* InWCO, const FName& InItemName, TSubclassOf<class AIDItem> InFilterItemClass, const FVector& InLocation, float InRadius, TArray<class AIDItem*>& OutItemArray);
+	
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
+	static class AIDItem* GetItemFiltered(const UObject* InWCO, TSubclassOf<class AIDItem> InFilterItemClass, const bool bFindNearest, UPARAM(Ref) struct FItemFilterData& InFilterData);
+
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InItemName"))
 	static bool TryGiveItemToCharacter(class AIDCharacter_Base* InCharacter, const FName& InItemName);
 
@@ -233,7 +252,7 @@ public:
 	static bool TryStartInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData);
 
 	UFUNCTION(Category = "Interact", BlueprintCallable, meta = (WorldContext = "InWCO"))
-	static bool TryFinishInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, const bool bWasCancelled);
+	static bool TryFinishInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, const FVector& InTargetInteractLocation, const bool bWasCancelled);
 
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InTraceDebugData, InActorFilterArray"))
 	static TScriptInterface<IInteractInterface> TryGetInteractTargetInLocation(const UObject* InWCO, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilterArray);
@@ -242,9 +261,6 @@ public:
 //~ Begin Firearm
 public:
 
-	//UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
-	//static void TryCreateShootImpactFX(const UObject* InWCO, const FHitResult& InHitResult, const struct FFirearmData& InFirearmData);
-	
 	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
 	static float GetCharacterFirearmSpread(const UIDASC_Character* InCharacterASC, UCharacterMovementComponent* InCharacterMovement, const FFirearmData& InFirearmData, const bool bWithLastTimeShootAdditive);
 	

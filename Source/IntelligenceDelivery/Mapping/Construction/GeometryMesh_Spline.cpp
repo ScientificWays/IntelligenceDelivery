@@ -15,11 +15,10 @@ AGeometryMesh_Spline::AGeometryMesh_Spline(const FObjectInitializer& InObjectIni
 	SplineGeometryMeshComponent->Mobility = EComponentMobility::Static;
 	SplineGeometryMeshComponent->SetupAttachment(RootComponent);
 	{
-		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> StaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube_Simple001.SM_GeometryCube_Simple001'"));
+		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> StaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube_Simple001a.SM_GeometryCube_Simple001a'"));
 		SplineGeometryMeshComponent->SetStaticMesh(StaticMeshObject.Get());
 	}
 	bCanBeInCluster = true;
-	//ResetRelativeScale3D();
 }
 
 //~ Begin Editor
@@ -49,18 +48,9 @@ void AGeometryMesh_Spline::PostEditChangeProperty(FPropertyChangedEvent& InPrope
 	if (InPropertyChangedEvent.Property)
 	{
 		const FName& MemberPropertyName = InPropertyChangedEvent.MemberProperty->GetFName();
-		if (MemberPropertyName == FName(TEXT("RelativeScale3D")))
-		{
-			//ResetRelativeScale3D();
-		}
+		
+
 	}
 }
 #endif // WITH_EDITOR
 //~ End Editor
-
-//~ Begin TransformCommon
-/*void AGeometryMesh_Spline::ResetRelativeScale3D()
-{
-	SetActorScale3D(FVector::OneVector);
-}*/
-//~ End TransformCommon

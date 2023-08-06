@@ -14,7 +14,7 @@ ANonPlayerCharacter::ANonPlayerCharacter(const FObjectInitializer& InObjectIniti
 	AIControllerClass = AIDAIController_NPC::StaticClass();
 
 	CharacterType = TEXT("GenericNPC");
-	DefaultTeamIdentity = FTeamIdentity(FDefaultTeams::Neutrals);
+	DefaultTeamIdentity = FTeamIdentity(FDefaultTeamNames::Neutrals);
 
 	NavigationInvokerComponent->SetGenerationRadii(3000.0f, 5000.0f);
 }

@@ -140,7 +140,11 @@ bool UIDGA_Base::IsInputPressed() const
 void UIDGA_Base::SetCurrentCooldownInfo(float InCurrentCooldownInfo)
 {
 	CurrentCooldownInfo = InCurrentCooldownInfo;
-	UIDWidgetSubsystem::NotifyAbilityCooldownInfoChanged(this);
+
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnAbilityCooldownInfoChanged.Broadcast(this);
+	}
 }
 
 bool UIDGA_Base::CheckCooldown(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, FGameplayTagContainer* InOutOptionalRelevantTags) const // UGameplayAbility

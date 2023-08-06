@@ -16,6 +16,23 @@ UIDAbilityTask_MoveActor* UIDAbilityTask_MoveActor::MoveActor(UGameplayAbility* 
 
 	OutTaskObject->MoveLocation = InMoveLocation;
 	OutTaskObject->MoveSpeed = InMoveSpeed;
+	OutTaskObject->bUsePerAxisSpeed = false;
+
+	OutTaskObject->ArriveTolerance = InArriveTolerance;
+	OutTaskObject->TimeOut = InTimeOut;
+
+	return OutTaskObject;
+}
+
+UIDAbilityTask_MoveActor* UIDAbilityTask_MoveActor::MoveActorWithSpeedPerAxis(UGameplayAbility* InOwningAbility, AActor* InTargetActor, FVector InMoveLocation, FVector InMoveSpeedPerAxis, float InArriveTolerance, float InTimeOut)
+{
+	UIDAbilityTask_MoveActor* OutTaskObject = NewAbilityTask<UIDAbilityTask_MoveActor>(InOwningAbility);
+
+	OutTaskObject->TargetActor = InTargetActor;
+
+	OutTaskObject->MoveLocation = InMoveLocation;
+	OutTaskObject->MoveSpeedPerAxis = InMoveSpeedPerAxis;
+	OutTaskObject->bUsePerAxisSpeed = true;
 
 	OutTaskObject->ArriveTolerance = InArriveTolerance;
 	OutTaskObject->TimeOut = InTimeOut;
@@ -43,17 +60,29 @@ void UIDAbilityTask_MoveActor::OnDestroy(bool bAbilityIsEnding) // UGameplayTask
 //~ Begin Tick
 void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
 {
-	float MoveDistance = MoveSpeed * InDeltaTime;
-
+	if (!IsValid(TargetActor))
+	{
+		EndTask();
+		return;
+	}
 	FVector CurrentLocation = TargetActor->GetActorLocation();
 	FVector DistanceVector = MoveLocation - CurrentLocation;
+	FVector NewLocation = CurrentLocation;
 
-	FVector MoveDirection = DistanceVector;
-	MoveDirection.Normalize();
+	if (bUsePerAxisSpeed)
+	{
+		FVector MoveDistancePerAxis = MoveSpeedPerAxis * InDeltaTime;
+		NewLocation += MoveDistancePerAxis.ComponentMin(DistanceVector);
+	}
+	else
+	{
+		float MoveDistance = MoveSpeed * InDeltaTime;
+		float DistanceLeft = DistanceVector.Size();
 
-	float DistanceLeft = DistanceVector.Size();
-	FVector NewLocation = CurrentLocation + MoveDirection * FMath::Min(MoveDistance, DistanceLeft);
-
+		FVector MoveDirection = DistanceVector;
+		MoveDirection.Normalize();
+		NewLocation += MoveDirection * FMath::Min(MoveDistance, DistanceLeft);
+	}
 	TargetActor->SetActorLocation(NewLocation);
 
 	if (NewLocation.Equals(MoveLocation, ArriveTolerance))

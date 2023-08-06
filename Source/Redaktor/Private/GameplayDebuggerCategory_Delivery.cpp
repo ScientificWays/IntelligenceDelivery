@@ -49,7 +49,7 @@ void FGameplayDebuggerCategory_Delivery::CollectData(APlayerController* InPlayer
 	}
 	TArray<APlayerCharacter*> InterceptorCharacterArray;
 
-	IDGameState->GetTeamPlayerCharacterArray(FDefaultTeams::Interceptors, InterceptorCharacterArray);
+	IDGameState->GetTeamPlayerCharacterArray(FDefaultTeamNames::Interceptors, InterceptorCharacterArray);
 
 	CurrentInterceptorNum = InterceptorCharacterArray.Num();
 

@@ -8,6 +8,7 @@ UGeometryMeshComponent::UGeometryMeshComponent()
 {
 #if WITH_EDITORONLY_DATA
 	LightmapResolution = 16;
+	UnscaledBoudingBox = FBox(FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f));
 	MaterialData = FDefaultGeometryMaterialData::Initial;
 	bFixDynamicMaterialInstanceOnMapCheck = true;
 #endif // WITH_EDITORONLY_DATA
@@ -19,7 +20,7 @@ void UGeometryMeshComponent::OnRegister() // UActorComponent
 	Super::OnRegister();
 
 #if WITH_EDITOR
-	UFrameworkFunctionLibrary::GetOriginOffsetFromStaticMesh(OriginOffset, this);
+	UFrameworkFunctionLibrary::GetOriginOffsetFromStaticMesh(OriginOffset, UnscaledBoudingBox, this);
 	UFrameworkFunctionLibrary::GetOrInitMaterialDataFromStaticMesh(MaterialData, this);
 #endif // WITH_EDITOR
 }
@@ -46,7 +47,7 @@ void UGeometryMeshComponent::PostEditChangeProperty(FPropertyChangedEvent& InPro
 			ROUND_IF_NEARLY_EQUAL(OriginOffset.Z, 1.0f);
 			ROUND_IF_NEARLY_EQUAL(OriginOffset.Z, -1.0f);
 
-			UFrameworkFunctionLibrary::ApplyOriginOffsetToStaticMesh(OriginOffset, this);
+			UFrameworkFunctionLibrary::ApplyOriginOffsetToStaticMesh(OriginOffset, UnscaledBoudingBox, this);
 		}
 		else if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, MaterialData))
 		{
@@ -91,7 +92,7 @@ bool UGeometryMeshComponent::SetStaticMesh(UStaticMesh* InStaticMesh) // UStatic
 #if WITH_EDITOR
 	if (bSuccess && InStaticMesh && IsRegistered())
 	{
-		UFrameworkFunctionLibrary::ApplyOriginOffsetToStaticMesh(OriginOffset, this);
+		UFrameworkFunctionLibrary::ApplyOriginOffsetToStaticMesh(OriginOffset, UnscaledBoudingBox, this);
 		UFrameworkFunctionLibrary::ApplyMaterialDataToStaticMesh(MaterialData, this);
 	}
 #endif // WITH_EDITOR

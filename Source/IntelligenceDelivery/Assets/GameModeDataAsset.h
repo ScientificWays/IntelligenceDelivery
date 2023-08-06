@@ -26,7 +26,7 @@ public:
 public:
 
 	UPROPERTY(Category = "Lobby", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1", ClampMax = "128"))
-	int32 MaxPlayerNum = 1;
+	int32 MaxPlayers = 10;
 	
 	UPROPERTY(Category = "Lobby", BlueprintReadOnly, EditDefaultsOnly)
 	bool bAllowSpectators = true;

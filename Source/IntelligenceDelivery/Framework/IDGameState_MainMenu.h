@@ -44,16 +44,19 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	bool LobbyGameModeHasTeamData(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	const TArray<FLobbyTeamData>& GetLobbyTeamDataArray() const;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
 	const TArray<FLobbyTeamSlotData>& GetLobbyTeamSlotDataArray() const { return LobbyTeamSlotDataArray; }
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable)
 	TArray<FLobbyTeamSlotData>& GetLobbyTeamSlotDataArrayEditable() { return LobbyTeamSlotDataArray; }
+	
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
+	bool HasLobbyTeamSlotData(const FName& InTeamName) const;
+	
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
+	bool GameModeHasLobbyTeamData(const FName& InTeamName) const;
+	
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
+	const TArray<FLobbyTeamData>& GetLobbyTeamDataArray() const;
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	const FLobbyTeamData& GetLobbyTeamData(const FName& InTeamName) const;
@@ -69,6 +72,9 @@ public:
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	int32 GetLobbyTeamFreeCommonSlotIndex(const FName& InTeamName) const;
+	
+	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	bool TeamHasFreeCommonSlotIndex(const FName& InTeamName) const;
 	
 	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	FLobbySlot& GetLobbyTeamFreeCommonSlotEditable(const FName& InTeamName);
@@ -106,7 +112,7 @@ public:
 protected:
 	void RebuildTeamSlotDataArray();
 	void AssignPlayersToTeamSlotsByTeamIdentity();
-	
+
 	UPROPERTY(ReplicatedUsing = "OnRep_LobbyTeamSlotDataArray")
 	TArray<FLobbyTeamSlotData> LobbyTeamSlotDataArray;
 	

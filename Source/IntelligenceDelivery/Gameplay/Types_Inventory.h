@@ -454,10 +454,10 @@ struct FItemData : public FTableRowBase
 	FItemStaticAnimationData ThirdPersonItemStaticAnimationData = FItemStaticAnimationData();
 	
 	UPROPERTY(Category = "Appearance", BlueprintReadOnly, EditDefaultsOnly)
-	FFirstPersonStaticAnimationData FirstPersonArmsStaticAnimationData = FFirstPersonStaticAnimationData();
+	FFirstPersonStaticAnimationData FirstPersonStaticAnimationData = FFirstPersonStaticAnimationData();
 
 	UPROPERTY(Category = "Appearance", BlueprintReadOnly, EditDefaultsOnly)
-	FThirdPersonStaticAnimationData ThirdPersonCharacterStaticAnimationData = FThirdPersonStaticAnimationData();
+	FThirdPersonStaticAnimationData ThirdPersonStaticAnimationData = FThirdPersonStaticAnimationData();
 	
 	UPROPERTY(Category = "Appearance", BlueprintReadOnly, EditDefaultsOnly)
 	FOutlineData OutlineData = FOutlineData();

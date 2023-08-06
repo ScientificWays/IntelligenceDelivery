@@ -9,6 +9,9 @@
 
 #include "Gameplay/Characters/PlayerCharacter.h"
 
+#include "GAS/IDASC_Base.h"
+#include "GAS/IDAbilitySystemGlobals.h"
+
 #include "Widgets/IDWidgetSubsystem.h"
 
 AIDPlayerState::AIDPlayerState()
@@ -87,7 +90,7 @@ void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNew
 	{
 		if (IsABot())
 		{
-			if (TeamIdentity == FDefaultTeams::None)
+			if (TeamIdentity == FDefaultTeamNames::None)
 			{
 				SetTeamIdentity(NewCharacter->GetDefaultTeamIdentity());
 			}
@@ -95,7 +98,10 @@ void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNew
 		}
 		NewCharacter->NotifyPlayerStateChanged(this);
 	}
-	UIDWidgetSubsystem::NotifyPlayerInfoChanged();
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(nullptr);
+	}
 }
 //~ End General
 
@@ -110,7 +116,7 @@ void AIDPlayerState::OnSetTeamIdentity()
 {
 	if (AIDPlayerController* IDPlayerController = Cast<AIDPlayerController>(GetOwner()))
 	{
-		if (IDPlayerController->IsLocalController())
+		if (HasActorBegunPlay() && IDPlayerController->IsLocalController())
 		{
 			if (UIDLocalPlayer* IDLocalPlayer = IDPlayerController->GetIDLocalPlayer())
 			{
@@ -126,7 +132,10 @@ void AIDPlayerState::OnSetTeamIdentity()
 			IDGameState->UpdateTeamBasedVisibilityActors();
 		}
 	}
-	UIDWidgetSubsystem::NotifyPlayerInfoChanged();
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(nullptr);
+	}
 	ForceNetUpdate();
 }
 
@@ -139,14 +148,20 @@ void AIDPlayerState::OnRep_TeamIdentity()
 //~ Begin Pawn
 bool AIDPlayerState::IsAlive() const
 {
-	if (AIDCharacter_Base* Character = GetPawn<AIDCharacter_Base>())
+	if (UIDASC_Base* PawnASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(GetPawn()))
 	{
-		return Character->IsAlive();
+		return PawnASC->IsAlive();
 	}
-	else
+	return GetPawn() != nullptr;
+}
+
+bool AIDPlayerState::IsInGhostMode() const
+{
+	if (UIDASC_Base* PawnASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(GetPawn()))
 	{
-		return GetPawn() != nullptr;
+		return PawnASC->IsInGhostMode();
 	}
+	return false;
 }
 
 APlayerCharacter* AIDPlayerState::GetPlayerCharacter() const

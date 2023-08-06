@@ -35,13 +35,13 @@ void UBTS_GetNearestToNextPossiblePathHint::TickNode(UBehaviorTreeComponent& Own
 
 		if (IDGameState && IDGameMode)
 		{
-			const FTeamData& AgentTeamData = IDGameState->GetTeamData(FDefaultTeams::Agents);
+			const FTeamData& AgentTeamData = IDGameState->GetTeamData(FDefaultTeamNames::Agents);
 
 			AAnalyst* Analyst = IDGameMode->GetAnalyst();
 
 			TArray<APlayerCharacter*> PlayerCharacterArray;
 
-			IDGameState->GetTeamUniqueSlotPlayerCharacterArray(FDefaultTeams::Agents, PlayerCharacterArray, true);
+			IDGameState->GetTeamUniqueSlotPlayerCharacterArray(FDefaultTeamNames::Agents, PlayerCharacterArray, true);
 
 			TArray<AActor*> AllHintActorArray;
 

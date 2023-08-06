@@ -57,7 +57,7 @@ void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Bas
 
 		if (InItemData)
 		{
-			FistPersonAnimInstance->SetStaticAnimationData(InItemData->FirstPersonArmsStaticAnimationData);
+			FistPersonAnimInstance->SetStaticAnimationData(InItemData->FirstPersonStaticAnimationData);
 		}
 		else
 		{
@@ -70,7 +70,7 @@ void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Bas
 
 		if (InItemData)
 		{
-			ThirdPersonAnimInstance->SetStaticAnimationData(InItemData->ThirdPersonCharacterStaticAnimationData);
+			ThirdPersonAnimInstance->SetStaticAnimationData(InItemData->ThirdPersonStaticAnimationData);
 		}
 		else
 		{

@@ -116,7 +116,7 @@ void AIDGameState::HandleBeginPlay() // AGameStateBase
 	OnGameStartedDelegate.Broadcast();
 }
 
-void AIDGameState::BeginPlay()
+void AIDGameState::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
@@ -161,6 +161,21 @@ void AIDGameState::OnRep_ReplicatedHasBegunPlay() // AGameStateBase
 	}
 }
 
+void AIDGameState::OnRep_ReplicatedWorldTimeSeconds() // AGameStateBase
+{
+	if (ServerWorldTimeSecondsUpdateFrequency > 1.0f)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			ServerWorldTimeSecondsDelta = ReplicatedWorldTimeSeconds - World->GetTimeSeconds();
+		}
+	}
+	else
+	{
+		Super::OnRep_ReplicatedWorldTimeSeconds();
+	}
+}
+
 void AIDGameState::OnRep_GameEnded()
 {
 	if (!HasAuthority())
@@ -174,13 +189,9 @@ void AIDGameState::OnRep_GameEnded()
 //~ End Game
 
 //~ Begin Players
-void AIDGameState::SetLocalPlayerController(AIDPlayerController* InPlayerController)
+void AIDGameState::AddLocalPlayerController(AIDPlayerController* InPlayerController)
 {
-	if (LocalPlayerController)
-	{
-		UE_LOG(LogServer, Warning, TEXT("SetLocalPlayerController() LocalPlayerController already exist as %s, reassigning with %s"), *LocalPlayerController->GetName(), *InPlayerController->GetName());
-	}
-	LocalPlayerController = InPlayerController;
+	LocalPlayerControllerArray.AddUnique(InPlayerController);
 	UpdateTeamBasedVisibilityActors();
 }
 
@@ -227,7 +238,7 @@ FTeamData& AIDGameState::GetTeamDataEditable(const FName& InTeamName)
 			return SampleTeamData;
 		}
 	}
-	checkf(false, TEXT("GetTeamDataEditable() called for unknown TeamName (%s)"), *InTeamName.ToString());
+	checkf(false, TEXT("AIDGameState::GetTeamDataEditable() called for unknown TeamName (%s)"), *InTeamName.ToString());
 
 	return FDefaultTeamData::NoneEditable;
 }
@@ -236,6 +247,11 @@ const TArray<FUniqueSlot>& AIDGameState::GetTeamUniqueSlotArray(const FName& InT
 {
 	const FTeamData& TeamData = GetTeamData(InTeamName);
 	return TeamData.UniqueSlotArray;
+}
+
+int32 AIDGameState::GetTeamUniqueSlotNum(const FName& InTeamName) const
+{
+	return GetTeamUniqueSlotArray(InTeamName).Num();
 }
 
 const FUniqueSlot& AIDGameState::GetTeamUniqueSlot(const FTeamIdentity& InTeamIdentity) const
@@ -256,6 +272,12 @@ FUniqueSlot& AIDGameState::GetTeamUniqueSlotEditable(const FTeamIdentity& InTeam
 	return UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
 }
 
+int32 AIDGameState::GetTeamScore(const FName& InTeamName) const
+{
+	const FTeamData& TeamData = GetTeamData(InTeamName);
+	return TeamData.TeamScore;
+}
+
 void AIDGameState::GetTeamCharacterArray(const TSet<FName>& InTeamSet, TArray<AIDCharacter_Base*>& OutCharacterArray) const
 {
 	OutCharacterArray.Empty();
@@ -272,7 +294,7 @@ void AIDGameState::GetTeamCharacterArray(const TSet<FName>& InTeamSet, TArray<AI
 	}
 }
 
-void AIDGameState::GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly) const
+void AIDGameState::GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly, const bool bSkipIncapped) const
 {
 	OutPlayerCharacterArray.Empty();
 
@@ -285,6 +307,10 @@ void AIDGameState::GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<A
 			continue;
 		}
 		if (bHumansOnly && SamplePlayerCharacter->IsBotControlled())
+		{
+			continue;
+		}
+		if (bSkipIncapped && SamplePlayerCharacter->IsIncapped())
 		{
 			continue;
 		}
@@ -331,8 +357,7 @@ void AIDGameState::GetTeamFreeUniqueSlotIndexArray(const FName& InTeamName, TArr
 
 void AIDGameState::GetTeamPlayerControllerArray(const FName& InTeamName, TArray<AIDPlayerController*>& OutPlayerControllerArray) const
 {
-	UE_LOG(LogServer, Log, TEXT("GetTeamPlayerControllerArray() %s"), *InTeamName.ToString());
-
+	UE_LOG(LogServer, Verbose, TEXT("AIDGameState::GetTeamPlayerControllerArray() %s"), *InTeamName.ToString());
 	OutPlayerControllerArray.Empty();
 
 	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
@@ -348,8 +373,7 @@ void AIDGameState::GetTeamPlayerControllerArray(const FName& InTeamName, TArray<
 
 void AIDGameState::GetTeamPlayerStateArray(const FName& InTeamName, TArray<AIDPlayerState*>& OutArray, const bool bSkipBotsWithoutPawn, const bool bSkipUniqueSlots) const
 {
-	//UE_LOG(LogServer, Log, TEXT("AIDGameState::GetTeamPlayerStateArray() called for team %s"), *InTeamName.ToString());
-
+	UE_LOG(LogServer, Verbose, TEXT("AIDGameState::GetTeamPlayerStateArray() %s"), *InTeamName.ToString());
 	OutArray.Empty();
 
 	for (APlayerState* SamplePlayerState : PlayerArray)
@@ -385,7 +409,6 @@ void AIDGameState::GetTeamPlayerStateArray(const FName& InTeamName, TArray<AIDPl
 void AIDGameState::GetTeamUniqueSlotPlayerStateArray(const FName& InTeamName, TArray<AIDPlayerState*>& OutPlayerStateArray, const bool bHumansOnly) const
 {
 	OutPlayerStateArray.Empty();
-
 	const FTeamData& TeamData = GetTeamData(InTeamName);
 
 	for (const FUniqueSlot& SampleUniqueSlot : TeamData.UniqueSlotArray)
@@ -420,7 +443,7 @@ void AIDGameState::GetTeamWithLeastHumanPlayers(FName& OutTeamName, const bool b
 
 	for (const FTeamData& TeamData : TeamDataArray)
 	{
-		if (bNoSpectatorTeam && TeamData.TeamName == FDefaultTeams::Spectators)
+		if (bNoSpectatorTeam && TeamData.TeamName == FDefaultTeamNames::Spectators)
 		{
 			continue;
 		}
@@ -450,7 +473,7 @@ void AIDGameState::FilterTeamsHumanPlayers(TArray<FName>& OutTeamNameArray, cons
 	{
 		const FName& SampleTeamName = SampleTeamData.TeamName;
 
-		if (bNoSpectatorTeam && SampleTeamName == FDefaultTeams::Spectators)
+		if (bNoSpectatorTeam && SampleTeamName == FDefaultTeamNames::Spectators)
 		{
 			continue;
 		}
@@ -485,7 +508,7 @@ void AIDGameState::FilterTeamsFillPercentage(TArray<FName>& OutTeamNameArray, co
 	{
 		const FName& SampleTeamName = SampleTeamData.TeamName;
 
-		if (bNoSpectatorTeam && SampleTeamName == FDefaultTeams::Spectators)
+		if (bNoSpectatorTeam && SampleTeamName == FDefaultTeamNames::Spectators)
 		{
 			continue;
 		}
@@ -512,7 +535,6 @@ bool AIDGameState::CanPlayerJoinTeam(AIDPlayerController* InPlayerController, co
 	if (TeamData.MaxHumanPlayers == 0)
 	{
 		UE_LOG(LogServer, Warning, TEXT("CanPlayerJoinTeam() %s can't join team %s: max human players is 0"), *InPlayerController->GetName(), *InTeamIdentity.TeamName.ToString());
-
 		return false;
 	}
 	if (TeamData.MaxHumanPlayers > 0)
@@ -523,8 +545,7 @@ bool AIDGameState::CanPlayerJoinTeam(AIDPlayerController* InPlayerController, co
 
 		if (HumanPlayerNum == TeamData.MaxHumanPlayers)
 		{
-			UE_LOG(LogServer, Log, TEXT("CanPlayerJoinTeam() %s can't join team %s: human players limit"), *InPlayerController->GetName(), *InTeamIdentity.TeamName.ToString());
-
+			UE_LOG(LogServer, Verbose, TEXT("CanPlayerJoinTeam() %s can't join team %s: human players limit"), *InPlayerController->GetName(), *InTeamIdentity.TeamName.ToString());
 			return false;
 		}
 	}
@@ -534,15 +555,13 @@ bool AIDGameState::CanPlayerJoinTeam(AIDPlayerController* InPlayerController, co
 
 		if (UniqueSlot.PlayerState != nullptr)
 		{
-			UE_LOG(LogServer, Log, TEXT("CanPlayerJoinTeam() %s can't join team %s: unique slot occupied"), *InPlayerController->GetName(), *InTeamIdentity.TeamName.ToString());
-
+			UE_LOG(LogServer, Warning, TEXT("CanPlayerJoinTeam() %s can't join team %s: unique slot is already occupied"), *InPlayerController->GetName(), *InTeamIdentity.TeamName.ToString());
 			return false;
 		}
 	}
 	if (!K2_CanPlayerJoinTeam(InPlayerController, InTeamIdentity))
 	{
-		UE_LOG(LogServer, Log, TEXT("CanPlayerJoinTeam() %s can't join team %s: blueprint check K2_CanPlayerJoinTeam() cancelled"), *InPlayerController->GetName(), *InTeamIdentity.TeamName.ToString());
-
+		UE_LOG(LogServer, Verbose, TEXT("CanPlayerJoinTeam() %s can't join team %s: blueprint check K2_CanPlayerJoinTeam() cancelled"), *InPlayerController->GetName(), *InTeamIdentity.TeamName.ToString());
 		return false;
 	}
 	return true;
@@ -578,7 +597,7 @@ bool AIDGameState::K2_GetTeamBasedOcclusionOutline_Implementation(const FTeamIde
 
 		return true;
 	}
-	else if (InObserverTeamIdentity.TeamName == FDefaultTeams::Spectators)
+	else if (InObserverTeamIdentity.TeamName == FDefaultTeamNames::Spectators)
 	{
 		OutOutlineID = 1;
 
@@ -596,7 +615,10 @@ void AIDGameState::OnRep_TeamDataArray()
 {
 	OnTeamDataChanged.Broadcast();
 
-	UIDWidgetSubsystem::NotifyPlayerInfoChanged(nullptr);
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(nullptr);
+	}
 }
 //~ End Teams
 
@@ -628,7 +650,7 @@ void AIDGameState::UnRegisterTeamBasedVisibilityActor(AActor* InActor)
 	
 void AIDGameState::UpdateTeamBasedVisibilityActors(AActor* InSpecificActor)
 {
-	if (LocalPlayerController == nullptr)
+	if (LocalPlayerControllerArray.IsEmpty())
 	{
 		return;
 	}
@@ -654,11 +676,11 @@ void AIDGameState::UpdateTeamBasedVisibilityActors(AActor* InSpecificActor)
 
 void AIDGameState::UpdateTeamBasedVisibilityActor(const FTeamBasedVisibilityActorData& InData)
 {
-	if (LocalPlayerController == nullptr)
+	if (LocalPlayerControllerArray.IsEmpty())
 	{
 		return;
 	}
-	const FName& LocalTeamName = LocalPlayerController->GetTeamIdentity().TeamName;
+	const FName& LocalTeamName = LocalPlayerControllerArray[0]->GetTeamIdentity().TeamName;
 	const bool bHideActor = InData.bOnlyVisibleFor != InData.FilterTeams.Contains(LocalTeamName);
 
 	UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(InData.Actor, TEXT("TeamBasedVisibility"), bHideActor);
@@ -848,6 +870,7 @@ bool AIDGameState::K2_ShouldNotifyPlayerCharacterIncapped_Implementation(APlayer
 
 void AIDGameState::NetMulticast_OnPlayerCharacterIncapped_Implementation(APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn)
 {
+	K2_OnPlayerCharacterIncapped(InPlayerCharacter, InLastHitByDamageType, InInstigatorPawn);
 	OnPlayerCharacterIncappedDelegate.Broadcast(InPlayerCharacter, InLastHitByDamageType, InInstigatorPawn);
 }
 
@@ -876,6 +899,7 @@ bool AIDGameState::K2_ShouldNotifyPlayerCharacterRevived_Implementation(APlayerC
 
 void AIDGameState::NetMulticast_OnPlayerCharacterRevived_Implementation(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InRevivingPlayerCharacter)
 {
+	K2_OnPlayerCharacterRevived(InRevivedPlayerCharacter, InRevivingPlayerCharacter);
 	OnPlayerCharacterRevivedDelegate.Broadcast(InRevivedPlayerCharacter, InRevivingPlayerCharacter);
 }
 //~ End Incap
@@ -1142,9 +1166,9 @@ bool AIDGameState::K2_CanCharacterUseSupplyBag_Implementation(AIDCharacter_Base*
 	return true;
 }
 
-float AIDGameState::K2_GetInteractMaxDistance_Implementation() const
+float AIDGameState::K2_GetInteractMaxDistance_Implementation(const TScriptInterface<IInteractInterface>& InSourceInteractInterface) const
 {
-	return 500.0f;
+	return 250.0f;
 }
 //~ End Interact
 
@@ -1165,6 +1189,10 @@ void AIDGameState::SetCurrentPhase(const FName& InNewPhase)
 {
 	check(HasAuthority());
 
+	if (!GetWorld() || GetWorld()->bIsTearingDown)
+	{
+		return;
+	}
 	FName OldPhase = CurrentPhase;
 	CurrentPhase = InNewPhase;
 
@@ -1173,19 +1201,19 @@ void AIDGameState::SetCurrentPhase(const FName& InNewPhase)
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 		check(IDGameMode);
 
-		IDGameMode->K2_OnPhaseStarted(CurrentPhase);
 		IDGameMode->K2_OnPhaseEnded(OldPhase);
+		IDGameMode->K2_OnPhaseStarted(CurrentPhase);
 
-		IDGameMode->GetIDLevelScriptActor()->K2_OnPhaseStarted(CurrentPhase);
 		IDGameMode->GetIDLevelScriptActor()->K2_OnPhaseEnded(OldPhase);
+		IDGameMode->GetIDLevelScriptActor()->K2_OnPhaseStarted(CurrentPhase);
 	}
 	OnRep_CurrentPhase(OldPhase);
 }
 
 void AIDGameState::OnRep_CurrentPhase(const FName& InOldPhase)
 {
-	K2_OnPhaseStarted(CurrentPhase);
 	K2_OnPhaseEnded(InOldPhase);
+	K2_OnPhaseStarted(CurrentPhase);
 	OnPhaseChangedDelegate.Broadcast(InOldPhase, CurrentPhase);
 }
 //~ End Phases
@@ -1228,3 +1256,31 @@ bool AIDGameState::K2_CanCharacterLeaveLadder_Implementation(AIDCharacter_Base* 
 	return true;
 }
 //~ End Mapping
+
+//~ Begin Settings
+bool AIDGameState::HasConfigValue(const FName& InKey) const
+{
+	return ConfigDataAsset ? ConfigDataAsset->HasValue(InKey) : false;
+}
+
+const FString& AIDGameState::GetConfigStringValue(const FName& InKey) const
+{
+	return ConfigDataAsset ? ConfigDataAsset->GetStringValue(InKey) : FDefaultContainers::EmptyString;
+}
+	
+int32 AIDGameState::GetConfigIntValue(const FName& InKey) const
+{
+	return ConfigDataAsset ? ConfigDataAsset->GetIntValue(InKey) : 0;
+}
+
+float AIDGameState::GetConfigFloatValue(const FName& InKey) const
+{
+	return ConfigDataAsset ? ConfigDataAsset->GetFloatValue(InKey) : 0.0f;
+}
+
+bool AIDGameState::GetConfigBoolValue(const FName& InKey) const
+{
+	return ConfigDataAsset ? ConfigDataAsset->GetBoolValue(InKey) : false;
+}
+//~ End Settings
+	

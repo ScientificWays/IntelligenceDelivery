@@ -18,10 +18,13 @@ AItemSpawner::AItemSpawner(const FObjectInitializer& InObjectInitializer)
 	if (PreviewMeshComponent)
 	{
 		PreviewMeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		PreviewMeshComponent->Mobility = EComponentMobility::Static;
+		PreviewMeshComponent->Mobility = EComponentMobility::Movable;
 		RootComponent = PreviewMeshComponent;
 	}
-	bRemoveSpawnerAfterSpawn = true;
+	bSpawnOnBeginPlay = false;
+	bSimulatePhysics = false;
+	bUnLimitedPickUp = false;
+	bRemoveSpawnerAfterSpawn = false;
 }
 
 //~ Begin Editor
@@ -48,7 +51,7 @@ void AItemSpawner::EditorReplacedActor(AActor* InOldActor) // AActor
 		ItemName = OldItemSpawnerActor->ItemName;
 		bSpawnOnBeginPlay = OldItemSpawnerActor->bSpawnOnBeginPlay;
 		bSimulatePhysics = OldItemSpawnerActor->bSimulatePhysics;
-		bUnlimitedPickUp = OldItemSpawnerActor->bUnlimitedPickUp;
+		bUnLimitedPickUp = OldItemSpawnerActor->bUnLimitedPickUp;
 		bRemoveSpawnerAfterSpawn = OldItemSpawnerActor->bRemoveSpawnerAfterSpawn;
 	}
 }
@@ -74,14 +77,68 @@ void AItemSpawner::PostInitializeComponents()
 }
 //~ End Initialize
 
+//~ Begin Filter
+bool AItemSpawner::CheckPassesFilters(const FItemSpawnerFilterData& InData) const
+{
+	if (InData.bFilterItemName && InData.ItemName != GetItemName())
+	{
+		return false;
+	}
+	if (InData.bFilterUnLimitedPickUp && IsUnLimitedPickUp() != InData.bUnLimitedPickUp)
+	{
+		return false;
+	}
+	if (InData.bFilterOccupied && K2_IsOccupied() == InData.bFilterOccupied)
+	{
+		return false;
+	}
+	if (InData.bFilterLocation && (GetActorLocation() - InData.Location).SizeSquared() >= InData.RadiusSquared)
+	{
+		return false;
+	}
+	if (InData.bFilterPawnVisibility && !UGameplayFunctionLibrary::CheckPawnHasLineOfSightTo(InData.VisibilityTestPawn, this))
+	{
+		return false;
+	}
+	return true;
+}
+//~ End Filter
+
 //~ Begin Item
+bool AItemSpawner::K2_IsOccupied_Implementation() const
+{
+	return GetSpawnedItems().Num() > 0;
+}
+
 void AItemSpawner::SpawnItem()
 {
-	UGameplayFunctionLibrary::SpawnItem(this, FInventoryItem(ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)), GetActorTransform(), ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, bSimulatePhysics, bUnlimitedPickUp);
+	AIDItem* SpawnedItem = UGameplayFunctionLibrary::SpawnItem(this, FInventoryItem(ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)), GetActorTransform(), ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, ShouldSimulatePhysics(), IsUnLimitedPickUp());
+	OnSpawnItem(SpawnedItem);
+}
 
+void AItemSpawner::SetItemAsSpawned(AIDItem* InItem)
+{
+	InItem->SetActorTransform(GetActorTransform());
+	InItem->GetItemMeshComponent()->SetSimulatePhysics(ShouldSimulatePhysics());
+	InItem->SetUnLimitedPickUp(IsUnLimitedPickUp());
+	OnSpawnItem(InItem);
+}
+
+void AItemSpawner::OnSpawnItem(AIDItem* InItem)
+{
 	if (bRemoveSpawnerAfterSpawn)
 	{
 		Destroy();
 	}
+	else
+	{
+		InItem->OnDestroyed.AddDynamic(this, &AItemSpawner::OnSpawnedItemDestroyed);
+		SpawnedItems.Add(InItem);
+	}
+}
+
+void AItemSpawner::OnSpawnedItemDestroyed(AActor* InActor)
+{
+	SpawnedItems.Remove((AIDItem*)InActor);
 }
 //~ End Item

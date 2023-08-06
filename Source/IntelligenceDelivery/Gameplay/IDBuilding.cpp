@@ -48,7 +48,7 @@ AIDBuilding::AIDBuilding()
 	BuildingASC->SetIsReplicated(true);
 	BuildingASC->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
 
-	DefaultTeamIdentity = FTeamIdentity(FDefaultTeams::Neutrals);
+	DefaultTeamIdentity = FTeamIdentity(FDefaultTeamNames::Neutrals);
 
 	BuildingDisplayName = FText::GetEmpty();
 }

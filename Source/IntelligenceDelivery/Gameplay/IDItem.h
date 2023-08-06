@@ -12,6 +12,45 @@
 
 #include "IDItem.generated.h"
 
+USTRUCT(BlueprintType)
+struct FItemFilterData
+{
+	GENERATED_BODY()
+		
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bFilterItemName;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	FName ItemName;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bFilterLocation;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	FVector Location;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	float RadiusSquared;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bFilterPawnVisibility;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	mutable TObjectPtr<APawn> VisibilityTestPawn;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bFilterUnLimitedPickUp;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bUnLimitedPickUp;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bFilterInAcceptor;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	bool bInAcceptor;
+};
+
 /**
 * 
 */
@@ -49,6 +88,13 @@ protected:
 	virtual void OnLostLocalFocus() override; // IInteractInterface
 //~ End Focus
 
+//~ Begin Filter
+public:
+	
+	UFUNCTION(Category = "Filter", BlueprintCallable)
+	bool CheckPassesFilters(const FItemFilterData& InData) const;
+//~ End Filter
+
 //~ Begin Item
 public:
 	const FInventoryItem& GetItem() const { return Item; }
@@ -56,10 +102,10 @@ public:
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	void SetItem(const FInventoryItem& InItem);
 	
-	const bool IsUnlimitedPickUp() const { return bUnlimitedPickUp; }
+	bool IsUnLimitedPickUp() const { return bUnLimitedPickUp; }
 
 	UFUNCTION(Category = "Item", BlueprintCallable)
-	void SetUnlimitedPickUp(const bool InValue) { bUnlimitedPickUp = InValue; }
+	void SetUnLimitedPickUp(const bool InValue) { bUnLimitedPickUp = InValue; }
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	void SetLockPickUp(const bool InValue) { bLockPickUp = InValue; }
@@ -83,7 +129,7 @@ protected:
 	FInventoryItem Item;
 
 	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
-	uint32 bUnlimitedPickUp:1;
+	uint32 bUnLimitedPickUp:1;
 	
 	UPROPERTY(Category = "Item", BlueprintReadOnly, Replicated, meta = (ExposeOnSpawn = "true"))
 	uint32 bLockPickUp:1;
@@ -143,6 +189,9 @@ public:
 
 	UFUNCTION(Category = "Acceptor", BlueprintCallable)
 	class AItemAcceptor* GetHoldingAcceptor() const { return HoldingAcceptor; }
+
+	UFUNCTION(Category = "Acceptor", BlueprintCallable)
+	bool IsInAcceptor() const { return GetHoldingAcceptor() != nullptr; }
 
 	UFUNCTION(Category = "Acceptor", BlueprintCallable)
 	void SetHoldingAcceptor(class AItemAcceptor* InAcceptor) { HoldingAcceptor = InAcceptor; }

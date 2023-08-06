@@ -122,7 +122,7 @@ void UIDASC_Character::BeginPlay() // UActorComponent
 
 		if (IsInventoryBased() && !IsDelayedInventoryInitialize())
 		{
-			InitializeInventoryData();
+			InitializeInventoryDataFromItemNameArray(InitialItemArray);
 		}
 	}
 	UpdateInventoryCacheAndItemMeshData();
@@ -147,16 +147,17 @@ const FTeamIdentity& UIDASC_Character::GetTeamIdentity() const
 void UIDASC_Character::UpdateRelevantItemArray()
 {
 	check(OwnerCharacter);
-
 	RelevantItemArray.Empty();
 
 	if (MaxRelevantItemNum < 1 || InventoryData.SlotArray.Num() <= 0)
 	{
-		UIDWidgetSubsystem::NotifyCharacterRelevantItemArrayChanged(OwnerCharacter);
+		if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+		{
+			IDWidgetSubsystem->OnCharacterRelevantItemArrayChanged.Broadcast(OwnerCharacter);
+		}
 		return;
 	}
 	check(InventoryData.SlotArray.IsValidIndex(InventoryData.ActiveSlotIndex));
-
 	const FName& ActiveItemName = InventoryData.SlotArray[InventoryData.ActiveSlotIndex].Item.ItemName;
 
 	if (!ActiveItemName.IsNone())
@@ -165,7 +166,10 @@ void UIDASC_Character::UpdateRelevantItemArray()
 
 		if (MaxRelevantItemNum == 1)
 		{
-			UIDWidgetSubsystem::NotifyCharacterRelevantItemArrayChanged(OwnerCharacter);
+			if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+			{
+				IDWidgetSubsystem->OnCharacterRelevantItemArrayChanged.Broadcast(OwnerCharacter);
+			}
 			return;
 		}
 	}
@@ -184,11 +188,37 @@ void UIDASC_Character::UpdateRelevantItemArray()
 			}
 		}
 	}
-	UIDWidgetSubsystem::NotifyCharacterRelevantItemArrayChanged(OwnerCharacter);
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnCharacterRelevantItemArrayChanged.Broadcast(OwnerCharacter);
+	}
 }
 //~ End Info
 
 //~ Begin Attributes
+float UIDASC_Character::GetRestorableHealth() const
+{
+	const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
+	check(AttributeSet);
+	return AttributeSet->GetRestorableHealth();
+}
+
+void UIDASC_Character::SetRestorableHealth(float InHealth)
+{
+	if (IDGameState == nullptr)
+	{
+		return;
+	}
+	if (TSubclassOf<UGameplayEffect> SetRestorableHealthEffectClass = IDGameState->GetClassData().SetRestorableHealthEffectClass)
+	{
+		TryApplyGameplayEffectByClass(SetRestorableHealthEffectClass, -1.0f, InHealth);
+	}
+	else
+	{
+		UE_LOG(LogServer, Warning, TEXT("UIDASC_Character::SetRestorableHealth() SetRestorableHealthEffectClass == nullptr! Can't set restorable health."));
+	}
+}
+
 void UIDASC_Character::OnHealthChanged(const FOnAttributeChangeData& InData) // UIDASC_Base
 {
 	Super::OnHealthChanged(InData);
@@ -334,7 +364,19 @@ void UIDASC_Character::NotifyEndViewTarget(APlayerController* InPlayerController
 //~ End ViewTarget
 
 //~ Begin Invetory | Common
-void UIDASC_Character::InitializeInventoryData()
+void UIDASC_Character::InitializeInventoryDataFromItemNameArray(const TArray<FName>& InArray)
+{
+	check(IsOwnerActorAuthoritative());
+
+	TArray<FInventoryItem> ItemArray;
+	for (const FName& SampleItemName : InArray)
+	{
+		ItemArray.Add(FInventoryItem(SampleItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, SampleItemName)));
+	}
+	InitializeInventoryDataFromItemArray(ItemArray);
+}
+
+void UIDASC_Character::InitializeInventoryDataFromItemArray(const TArray<FInventoryItem>& InArray)
 {
 	check(IsOwnerActorAuthoritative());
 
@@ -353,20 +395,28 @@ void UIDASC_Character::InitializeInventoryData()
 	}
 	InventoryData.SlotArray.Init(FInventorySlot(), InventorySlotNum);
 
-	for (int32 SampleIndex = 0; SampleIndex < InitialItemArray.Num(); ++SampleIndex)
+	for (int32 SampleIndex = 0; SampleIndex < InArray.Num(); ++SampleIndex)
 	{
 		if (!InventoryData.SlotArray.IsValidIndex(SampleIndex))
 		{
 			break;
 		}
-		const FName& SampleItem = InitialItemArray[SampleIndex];
-		SetInventoryItemBySlotIndex(SampleIndex, FInventoryItem({ SampleItem, UGameplayFunctionLibrary::GetExtraDataForItem(this, SampleItem) }));
+		SetInventoryItemBySlotIndex_Direct(SampleIndex, InArray[SampleIndex]);
 	}
 	UpdateInventoryCacheAndItemMeshData();
 
 	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
 	{
-		IDGameMode->K2_OnCharacterInitializeInventory(OwnerCharacter);
+		IDGameMode->K2_PostCharacterInitializeInventory(OwnerCharacter);
+	}
+}
+
+void UIDASC_Character::GetItemArray(TArray<FInventoryItem>& OutArray) const
+{
+	OutArray.Empty(InventoryData.SlotArray.Num());
+	for (const FInventorySlot& SampleSlot : InventoryData.SlotArray)
+	{
+		OutArray.Add(SampleSlot.Item);
 	}
 }
 
@@ -466,10 +516,15 @@ void UIDASC_Character::SetInventoryItemBySlotIndex(int32 InSlotIndex, const FInv
 {
 	if (InventoryData.SlotArray.IsValidIndex(InSlotIndex))
 	{
-		InventoryData.SlotArray[InSlotIndex].Item = InNewItem;
+		SetInventoryItemBySlotIndex_Direct(InSlotIndex, InNewItem);
 
 		UpdateInventoryCacheAndItemMeshData();
 	}
+}
+
+void UIDASC_Character::SetInventoryItemBySlotIndex_Direct(int32 InSlotIndex, const FInventoryItem& InNewItem)
+{
+	InventoryData.SlotArray[InSlotIndex].Item = InNewItem;
 }
 
 void UIDASC_Character::GetConsumableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges)
@@ -676,18 +731,9 @@ int32 UIDASC_Character::RemoveItems(const FName& InItemName, int32 InCount, cons
 
 void UIDASC_Character::TryUpdateInventoryWidget(int32 InTargetSlotIndex)
 {
-	if (GetWorld()->bIsTearingDown)
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
-		return;
-	}
-	if (OwnerPlayerController && OwnerPlayerController->IsLocalPlayerController())
-	{
-		UIDWidgetSubsystem::NotifyLocalInventoryChanged(InTargetSlotIndex);
-
-		if (InTargetSlotIndex == InventoryData.ActiveSlotIndex)
-		{
-			UIDWidgetSubsystem::NotifyLocalActiveItemInfoChanged();
-		}
+		IDWidgetSubsystem->OnCharacterInventoryChanged.Broadcast(OwnerCharacter, InTargetSlotIndex);
 	}
 }
 
@@ -807,7 +853,6 @@ void UIDASC_Character::UpdateItemCacheByIndex(int32 InSlotIndex)
 
 				SampleItemCache.ThrowableData = ThrowableDataTable->FindRow<FThrowableData>(SampleItemCache.ItemData->ExtraDataTableRow, FString());
 				check(SampleItemCache.ThrowableData);
-
 				break;
 			}
 			case EItemType::Consumable:
@@ -817,7 +862,6 @@ void UIDASC_Character::UpdateItemCacheByIndex(int32 InSlotIndex)
 
 				SampleItemCache.ConsumableData = ConsumableDataTable->FindRow<FConsumableData>(SampleItemCache.ItemData->ExtraDataTableRow, FString());
 				check(SampleItemCache.ConsumableData);
-
 				break;
 			}
 			case EItemType::Placeable:
@@ -827,19 +871,16 @@ void UIDASC_Character::UpdateItemCacheByIndex(int32 InSlotIndex)
 
 				SampleItemCache.PlaceableData = PlaceableDataTable->FindRow<FPlaceableData>(SampleItemCache.ItemData->ExtraDataTableRow, FString());
 				check(SampleItemCache.PlaceableData);
-
 				break;
 			}
 			case EItemType::Custom:
 			{
 				// TODO: overridable implementation somewhere for custom type
-
 				break;
 			}
 			default:
 			{
 				checkNoEntry();
-
 				break;
 			}
 		}
@@ -1524,9 +1565,9 @@ void UIDASC_Character::OnShoot()
 {
 	Super::OnShoot();
 
-	if (OwnerCharacter->IsLocallyViewed())
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
-		UIDWidgetSubsystem::NotifyLocalFirearmShoot();
+		IDWidgetSubsystem->OnCharacterFirearmShoot.Broadcast(OwnerCharacter);
 	}
 	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
 	float RecoilScale = RelevantFirearmData.RecoilScale;

@@ -22,7 +22,7 @@ void UBTS_FindBestNinjaTarget::TickNode(UBehaviorTreeComponent& OwnerComp, uint8
 			{
 				if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
 				{
-					const FTeamData& AgentTeamIdentity = IDGameState->GetTeamData(FDefaultTeams::Agents);
+					const FTeamData& AgentTeamIdentity = IDGameState->GetTeamData(FDefaultTeamNames::Agents);
 
 					AActor* CurrentTargetActor = Cast<AActor>(OwnerBlackboardComponent->GetValueAsObject(BestTargetKey.SelectedKeyName));
 

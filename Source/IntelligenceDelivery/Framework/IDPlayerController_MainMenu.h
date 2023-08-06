@@ -5,6 +5,7 @@
 #include "IntelligenceDelivery.h"
 
 #include "Framework/Types_Teams.h"
+#include "Framework/Types_Delegates.h"
 
 #include "IDPlayerController_MainMenu.generated.h"
 
@@ -63,30 +64,25 @@ public:
 
 	UFUNCTION(Category = "Team", BlueprintCallable)
 	const FTeamIdentity& GetTeamIdentity() const;
-
+	
 	UFUNCTION(Category = "Team", BlueprintCallable)
-	bool TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
+	bool TryJoinTeam_Request(const FTeamIdentity& InNewTeamIdentity);
 	
 protected:
 	
 	UFUNCTION(Server, UnReliable)
 	void Server_TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
+//~ End Team
 
+//~ Begin ClassSelect
 public:
 	
-	UFUNCTION(Category = "Team", BlueprintCallable)
-	bool TrySelectClass(int32 InClassArrayIndex);
+	UFUNCTION(Category = "ClassSelect", BlueprintCallable)
+	bool TrySelectClass_Request(int32 InClassArrayIndex);
 	
 protected:
 	
 	UFUNCTION(Server, UnReliable)
-	void ServerTrySelectClass(int32 InClassArrayIndex);
-//~ End Team
-	
-//~ Begin Cached
-public:
-
-	//UPROPERTY(Category = "Cached", Transient, BlueprintReadOnly)
-	//class UIDGameInstance* IDGameInstance;
-//~ End Cached
+	void Server_TrySelectClass(int32 InClassArrayIndex);
+//~ End ClassSelect
 };

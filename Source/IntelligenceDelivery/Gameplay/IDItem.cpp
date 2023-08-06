@@ -5,6 +5,7 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
+#include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
 #include "Widgets/IDWidget_ItemHint.h"
@@ -71,7 +72,7 @@ void AIDItem::BeginPlay() // AActor
 
 		IDGameMode->K2_OnItemSpawn(this);
 
-		UE_LOG(LogGameplay, Log, TEXT("AIDItem::BeginPlay() item spawned"));
+		UE_LOG(LogGameplay, Verbose, TEXT("%s AIDItem::BeginPlay() item spawned"), *GetName());
 	}
 	UpdateItem();
 }
@@ -85,11 +86,10 @@ void AIDItem::Destroyed() // AActor
 			AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 			check(IDGameMode);
 
-			IDGameMode->K2_OnItemDestroyed(this);
-
-			UE_LOG(LogServer, Log, TEXT("%s AIDItem::Destroyed() item destroyed"), *GetName());
+			IDGameMode->K2_PreItemDestroyed(this);
 		}
 	}
+	UE_LOG(LogGameplay, Verbose, TEXT("%s AIDItem::Destroyed() item destroyed"), *GetName());
 	Super::Destroyed();
 }
 //~ End Initialize
@@ -147,11 +147,37 @@ void AIDItem::OnLostLocalFocus() // IInteractInterface
 }
 //~ End Interact
 
+//~ Begin Filter
+bool AIDItem::CheckPassesFilters(const FItemFilterData& InData) const
+{
+	if (InData.bFilterItemName && InData.ItemName != GetItem().ItemName)
+	{
+		return false;
+	}
+	if (InData.bFilterUnLimitedPickUp && IsUnLimitedPickUp() != InData.bUnLimitedPickUp)
+	{
+		return false;
+	}
+	if (InData.bFilterInAcceptor && IsInAcceptor() == InData.bInAcceptor)
+	{
+		return false;
+	}
+	if (InData.bFilterLocation && (GetActorLocation() - InData.Location).SizeSquared() >= InData.RadiusSquared)
+	{
+		return false;
+	}
+	if (InData.bFilterPawnVisibility && !UGameplayFunctionLibrary::CheckPawnHasLineOfSightTo(InData.VisibilityTestPawn, this))
+	{
+		return false;
+	}
+	return true;
+}
+//~ End Filter
+
 //~ Begin Item
 void AIDItem::SetItem(const FInventoryItem& InItem)
 {
 	Item = InItem;
-
 	UpdateItem();
 }
 
@@ -159,7 +185,7 @@ void AIDItem::OnPickUp()
 {
 	OnPickUpDelegate.Broadcast();
 
-	if (!IsUnlimitedPickUp())
+	if (!IsUnLimitedPickUp())
 	{
 		Destroy();
 	}

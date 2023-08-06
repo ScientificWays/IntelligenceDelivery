@@ -63,6 +63,14 @@ protected:
 //~ End Info
 
 //~ Begin Attributes
+public:
+
+	UFUNCTION(Category = "Attributes", BlueprintCallable)
+	float GetRestorableHealth() const;
+	
+	UFUNCTION(Category = "Attributes", BlueprintCallable)
+	void SetRestorableHealth(float InHealth);
+
 protected:
 	virtual void OnHealthChanged(const FOnAttributeChangeData& InData) override; // UIDASC_Base
 	virtual void OnMaxHealthChanged(const FOnAttributeChangeData& InData) override; // UIDASC_Base
@@ -114,10 +122,19 @@ public:
 	bool IsDelayedInventoryInitialize() const { return bDelayedInventoryInitialize; }
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	void InitializeInventoryData();
+	void InitializeInventoryDataFromItemNameArray(const TArray<FName>& InArray);
+	
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	void InitializeInventoryDataFromItemArray(const TArray<FInventoryItem>& InArray);
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FInventoryData& GetInventoryData() const { return InventoryData; }
+	
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	int32 GetActiveSlotIndex() const { return InventoryData.ActiveSlotIndex; }
+	
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	void GetItemArray(TArray<FInventoryItem>& OutArray) const;
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
 	bool HasItem(const FName& InItemName) const;
@@ -163,6 +180,8 @@ public:
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	void SetInventoryItemBySlotIndex(int32 InSlotIndex, const FInventoryItem& InNewItem);
+
+	void SetInventoryItemBySlotIndex_Direct(int32 InSlotIndex, const FInventoryItem& InNewItem);
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
 	void GetConsumableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges);
@@ -262,13 +281,13 @@ public:
 	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
 	bool TrySwitchToValidItem();
 	
-	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable, meta = (KeyWords = "SetActiveSlotIndex"))
 	bool TrySwitchToItemBySlotIndex(int32 InSlotIndex);
 	
-	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable, meta = (KeyWords = "SetActiveSlotType"))
 	bool TrySwitchToItemBySlotType(ESlotType InSlotType);
 	
-	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable, meta = (KeyWords = "SetActiveItemType"))
 	bool TrySwitchToItemByItemType(EItemType InItemType);
 	
 	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)

@@ -41,7 +41,7 @@ public:
 	UFUNCTION(Category = "Cases", BlueprintCallable)
 	bool ShouldPickOnBeginPlay() const { return bPickOnBeginPlay; }
 	
-	UFUNCTION(Category = "Cases", BlueprintCallable)
+	UFUNCTION(Category = "Cases", BlueprintCallable, meta = (KeyWords = "SpawnItems"))
 	const FName& PickRandom();
 
 	UPROPERTY(Category = "Cases", BlueprintAssignable, meta = (DisplayName = "On Random Case Pick"))

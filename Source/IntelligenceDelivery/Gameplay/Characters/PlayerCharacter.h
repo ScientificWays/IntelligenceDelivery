@@ -126,7 +126,7 @@ public:
 	UCameraComponent* GetCameraComponent() const { return CameraComponent; }
 	
 	UFUNCTION(Category = "View", BlueprintCallable)
-	TSet<class AIDPlayerController*> GetLocalViewingPlayerSet() const { return LocalViewingPlayerSet; }
+	TArray<class AIDPlayerController*> GetLocalViewingPlayerArray() const { return LocalViewingPlayerArray; }
 
 	void UpdateViewingPlayerAimingState(class AIDPlayerController* InIDPlayerController);
 protected:
@@ -161,7 +161,7 @@ protected:
 	TObjectPtr<UCameraComponent> CameraComponent;
 
 	UPROPERTY(Category = "View", BlueprintReadOnly)
-	TSet<class AIDPlayerController*> LocalViewingPlayerSet;
+	TArray<class AIDPlayerController*> LocalViewingPlayerArray;
 
 	FActiveGameplayEffectHandle Server_ThirdPersonActiveEffectHandle;
 //~ End View
@@ -385,8 +385,8 @@ public:
 	UPROPERTY(Category = "GhostMode", BlueprintAssignable)
 	FDefaultEventSignature OnGhostModeChanged;
 	
-	UPROPERTY(Category = "GhostMode", BlueprintAssignable)
-	FDefaultEventSignature OnCanLeaveGhostModeChanged;
+	UPROPERTY(Category = "GhostMode", BlueprintAssignable, meta = (DisplayName = "On Can Leave Ghost Mode Changed"))
+	FDefaultEventSignature OnCanLeaveGhostModeChangedDelegate;
 
 protected:
 	virtual void OnGhostModeTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
@@ -396,6 +396,8 @@ protected:
 	
 	UFUNCTION(Category = "GhostMode", BlueprintNativeEvent, BlueprintCallable)
 	void UpdateCanLeaveGhostMode();
+
+	void OnCanLeaveGhostModeChanged();
 
 	UPROPERTY(Category = "GhostMode", EditAnywhere, BlueprintReadOnly)
 	bool bSpawnInGhostMode;

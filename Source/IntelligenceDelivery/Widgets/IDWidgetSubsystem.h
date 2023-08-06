@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Subsystems/LocalPlayerSubsystem.h"
+#include "Subsystems/WorldSubsystem.h"
 
 #include "Gameplay/Types_Interact.h"
 
@@ -12,14 +12,14 @@
 
 #include "IDWidgetSubsystem.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInventoryChangedSignature, int32, InTargetSlotIndex);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInteractDataChangedSignature, const FInteractData&, InInteractData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FInventoryChangedSignature, class AIDCharacter_Base*, InCharacter, int32, InTargetSlotIndex);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FInteractDataChangedSignature, class AIDCharacter_Base*, InCharacter, const FInteractData&, InInteractData);
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UIDWidgetSubsystem : public ULocalPlayerSubsystem
+class INTELLIGENCEDELIVERY_API UIDWidgetSubsystem : public UWorldSubsystem
 {
 	GENERATED_BODY()
 
@@ -27,102 +27,80 @@ public:
 
 	UIDWidgetSubsystem();
 
-//~ Begin General
+	static UIDWidgetSubsystem* Get(const UObject* InWCO);
+
+//~ Begin Initialize
 protected:
 	virtual void Initialize(FSubsystemCollectionBase& InCollection) override; // USubsystem
 	virtual void Deinitialize() override; // USubsystem
-
-	bool ShouldNotify();
-
-	static TArray<UIDWidgetSubsystem*> RegisteredSubsystemArray;
-//~ End General
+//~ End Initialize
 
 //~ Begin Viewport
-protected:
-	void OnViewportResizedCallback(FViewport* InViewportPtr, uint32 InIndex);
-	
-	UPROPERTY(Category = "Viewport", BlueprintAssignable, meta = (KeyWords = "OnViewportSizeChanged, ViewportResizedEvent"))
+public:
+
+	UPROPERTY(Category = "Viewport", BlueprintAssignable, BlueprintCallable, meta = (KeyWords = "OnViewportSizeChanged, ViewportResizedEvent"))
 	FDefaultEventSignature OnViewportResized;
 
+protected:
+	void OnViewportResizedCallback(FViewport* InViewportPtr, uint32 InIndex);
 	FDelegateHandle ViewportResizedEventHandle;
 //~ End Viewport
 
 //~ Begin Players
 public:
-	static void NotifyPlayerStateArrayChanged();
-	static void NotifyPlayerInfoChanged(class AIDPlayerState* InTargetPlayerState = nullptr);	
-protected:
 
-	UPROPERTY(Category = "Players", BlueprintAssignable)
+	UPROPERTY(Category = "Players", BlueprintAssignable, BlueprintCallable)
 	FDefaultEventSignature OnPlayerStateArrayChanged;
 	
-	UPROPERTY(Category = "Players", BlueprintAssignable)
+	UPROPERTY(Category = "Players", BlueprintAssignable, BlueprintCallable)
 	FPlayerStateSignature OnPlayerInfoChanged;
 //~ End Players
 
 //~ Begin Inventory
 public:
-	static void NotifyLocalInventoryChanged(int32 InTargetSlotIndex = -1);
-	static void NotifyLocalActiveItemInfoChanged();
-	static void NotifyCharacterRelevantItemArrayChanged(class AIDCharacter_Base* InCharacter);	
-protected:
+
+	UPROPERTY(Category = "Inventory", BlueprintAssignable, BlueprintCallable)
+	FInventoryChangedSignature OnCharacterInventoryChanged;
 	
-	UPROPERTY(Category = "Inventory | Local", BlueprintAssignable)
-	FInventoryChangedSignature OnLocalInventoryChanged;
-	
-	UPROPERTY(Category = "Inventory | Local", BlueprintAssignable)
-	FDefaultEventSignature OnLocalActiveItemInfoChanged;
-	
-	UPROPERTY(Category = "Inventory", BlueprintAssignable)
+	UPROPERTY(Category = "Inventory", BlueprintAssignable, BlueprintCallable)
 	FCharacterSignature OnCharacterRelevantItemArrayChanged;
 //~ End Inventory
 
 //~ Begin Interact
 public:
-	static void NotifyLocalInteractDataChanged(const FInteractData& InInteractData);
-protected:
 
-	UPROPERTY(Category = "Interact | Local", BlueprintAssignable)
-	FInteractDataChangedSignature OnLocalInteractDataChanged;
+	UPROPERTY(Category = "Interact", BlueprintAssignable, BlueprintCallable)
+	FInteractDataChangedSignature OnCharacterInteractDataChanged;
 //~ End Interact
 
 //~ Begin Firearm
 public:
-	static void NotifyLocalFirearmShoot();
-protected:
-	
-	UPROPERTY(Category = "Firearm | Local", BlueprintAssignable)
-	FDefaultEventSignature OnLocalFirearmShoot;
+
+	UPROPERTY(Category = "Firearm", BlueprintAssignable, BlueprintCallable)
+	FCharacterSignature OnCharacterFirearmShoot;
 //~ End Firearm
 
 //~ Begin ClassSelect
 public:
-	static void NotifyLocalClassSelectArrayChanged();
-protected:
 
-	UPROPERTY(Category = "ClassSelect | Local", BlueprintAssignable)
-	FDefaultEventSignature OnLocalClassSelectArrayChanged;
+	UPROPERTY(Category = "ClassSelect | Local", BlueprintAssignable, BlueprintCallable)
+	FPlayerControllerSignature OnPlayerClassSelectArrayChanged;
 //~ End ClassSelect
 
 //~ Begin Cooldown
 public:
-	static void NotifyAbilityCooldownInfoChanged(class UIDGA_Base* InAbility);
-protected:
 
-	UPROPERTY(Category = "Cooldown", BlueprintAssignable)
+	UPROPERTY(Category = "Cooldown", BlueprintAssignable, BlueprintCallable)
 	FAbilityBaseSignature OnAbilityCooldownInfoChanged;
 //~ End Cooldown
 
 //~ Begin GhostMode
 public:
-	static void NotifyLocalGhostModeChanged();
-	static void NotifyLocalCanLeaveGhostModeChanged();
-protected:
 
-	UPROPERTY(Category = "GhostMode | Local", BlueprintAssignable)
-	FDefaultEventSignature OnLocalGhostModeChanged;
+	UPROPERTY(Category = "GhostMode", BlueprintAssignable, BlueprintCallable)
+	FCharacterSignature OnCharacterGhostModeChanged;
 	
-	UPROPERTY(Category = "GhostMode | Local", BlueprintAssignable)
-	FDefaultEventSignature OnLocalCanLeaveGhostModeChanged;
+	UPROPERTY(Category = "GhostMode", BlueprintAssignable, BlueprintCallable)
+	FCharacterSignature OnCharacterCanLeaveGhostModeChanged;
 //~ End GhostMode
 };

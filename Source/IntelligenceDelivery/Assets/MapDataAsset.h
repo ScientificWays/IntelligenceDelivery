@@ -23,8 +23,11 @@ public:
 //~ Begin Info
 public:
 	
+	UFUNCTION(Category = "Config", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
+	bool CanSupportGameMode(const FString& InGameModeName) const;
+	
 	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
-	TSet<FString> SupportedGameModes;
+	TSet<FString> SupportedGameModesPrefixSet;
 //~ End Info
 	
 //~ Begin Map

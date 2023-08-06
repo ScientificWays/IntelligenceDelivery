@@ -13,7 +13,6 @@
 
 #include "IDPlayerController.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTryJoinTeamSignature, bool, bSuccess);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FFlashSignature, float, InDuration);
 
 UENUM(BlueprintType)
@@ -63,8 +62,10 @@ protected:
 
 //~ Begin Player
 public:
-	UFUNCTION(Category = Player, BlueprintCallable)
+
+	UFUNCTION(Category = "Player", BlueprintCallable)
 	class UIDLocalPlayer* GetIDLocalPlayer() const { return IDLocalPlayer; }
+
 protected:
 	virtual void ReceivedPlayer() override; // APlayerController
 
@@ -235,30 +236,6 @@ protected:
 public:
 	bool IsAlive() const override; // IControllerInterface
 //~ End Info
-
-//~ Begin Team
-public:
-	const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
-	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
-
-	UFUNCTION(Category = "Team", BlueprintCallable)
-	bool TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
-	
-	UPROPERTY(Category = "Team", BlueprintAssignable)
-	FTryJoinTeamSignature OnTryJoinTeam;
-
-protected:
-	
-	UFUNCTION(Server, UnReliable)
-	void Server_TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
-//~ End Team
-	
-//~ Begin Character
-public:
-
-	//UPROPERTY(Category = "Character", BlueprintAssignable)
-	//FDefaultEventSignature OnCharacterChanged;
-//~ End Character
 	
 //~ Begin AI
 public:
@@ -274,6 +251,23 @@ protected:
 	bool CanRestartPlayer() override;
 //~ End Restart
 
+//~ Begin Team
+public:
+	const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
+	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+	
+	UFUNCTION(Category = "Team", BlueprintCallable)
+	bool TryJoinTeam_Request(const FTeamIdentity& InNewTeamIdentity);
+	
+	UPROPERTY(Category = "Team", BlueprintAssignable)
+	FTrySignature OnTryJoinTeam;
+
+protected:
+	
+	UFUNCTION(Server, UnReliable)
+	void Server_TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
+//~ End Team
+	
 //~ Begin ClassSelect
 public:
 	
@@ -294,9 +288,12 @@ public:
 	
 	UFUNCTION(Exec, Category = "ClassSelect", BlueprintCallable)
 	void TryRespawnAsClass(const FName& InClassName);
-	
+
 	UFUNCTION(Category = "ClassSelect", BlueprintCallable)
-	bool TrySelectClass(int32 InIndex);
+	bool TrySelectClass_Request(int32 InIndex);
+	
+	UPROPERTY(Category = "ClassSelect", BlueprintAssignable)
+	FTrySignature OnTrySelectClass;
 	
 	UPROPERTY(Category = "ClassSelect", BlueprintAssignable)
 	FDefaultEventSignature OnClassSelectArrayChanged;
@@ -304,8 +301,8 @@ public:
 protected:
 	
 	UFUNCTION(Server, UnReliable)
-	void Server_SelectClass(int32 InIndex);
-
+	void Server_TrySelectClass(int32 InClassArrayIndex);
+	
 	UPROPERTY(ReplicatedUsing = "OnRep_ClassSelectArray", Transient)
 	TArray<FName> ClassSelectArray;
 

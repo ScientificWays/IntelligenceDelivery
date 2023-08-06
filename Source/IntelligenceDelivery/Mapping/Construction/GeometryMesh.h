@@ -30,7 +30,7 @@ protected:
 //~ Begin Components
 protected:
 
-	UPROPERTY(Category = Components, BlueprintReadOnly)
+	UPROPERTY(Category = "Components", BlueprintReadOnly)
 	TObjectPtr<class UGeometryMeshComponent> GeometryMeshComponent;
 //~ End Components
 };
