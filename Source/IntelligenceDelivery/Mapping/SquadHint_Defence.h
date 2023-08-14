@@ -90,7 +90,7 @@ public:
 	void ClearDefenderPawnsIfNeed(float InDeltaTime);
 
 	UFUNCTION(BlueprintCallable)
-	const TArray<APawn*>& GetDefenderPawnArray() { return DefenderPawnArray;  }
+	const TArray<APawn*>& GetDefenderPawns() { return DefenderPawnArray;  }
 
 protected:
 

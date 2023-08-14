@@ -31,9 +31,11 @@ void UBTS_GetEnemyPotentialEmergencePoint::TickNode(UBehaviorTreeComponent& InOw
 				{
 					float RelevantLastSeenEnemyLocationAge = NULL;
 
-					OutPoint = IDAIController->CrowdManager->GetRelevantLastSeenEnemyLocation(OwnerPawn, RelevantLastSeenEnemyLocationAge) + (bEyeLocation ? FVector(0.0f, 0.0f, OwnerPawn->BaseEyeHeight) : FVector::ZeroVector);
+					bool bHasRelevantPerceivedEnemyLastLocation = IDAIController->CrowdManager->GetRelevantPerceivedEnemyLastLocation(OwnerPawn, OutPoint, RelevantLastSeenEnemyLocationAge);
 					
-					if (OutPoint == FVector::ZeroVector || RelevantLastSeenEnemyLocationAge > AcceptableLastSeenEnemyLocationAge)
+					OutPoint += (bEyeLocation ? FVector(0.0f, 0.0f, OwnerPawn->BaseEyeHeight) : FVector::ZeroVector);
+
+					if (!bHasRelevantPerceivedEnemyLastLocation || RelevantLastSeenEnemyLocationAge > AcceptableLastSeenEnemyLocationAge)
 					{
 						TArray<FVector> EnemyPotentialEmergenceLocationArray;
 

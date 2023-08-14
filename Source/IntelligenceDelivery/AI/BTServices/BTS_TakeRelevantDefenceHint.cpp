@@ -16,6 +16,8 @@ UBTS_TakeRelevantDefenceHint::UBTS_TakeRelevantDefenceHint()
 	OutDefenceDesiredRadiusKey.AllowNoneAsValue(true);
 	
 	OutDefenceRequiredRadiusKey.AllowNoneAsValue(true);
+
+	OutDefenseTargetDirectionFocalPointKey.AllowNoneAsValue(true);
 }
 
 void UBTS_TakeRelevantDefenceHint::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
@@ -34,14 +36,11 @@ void UBTS_TakeRelevantDefenceHint::TickNode(UBehaviorTreeComponent& InOwnerComp,
 
 					if (RelevantDefenceHint)
 					{
-						if (!OutDefenceDesiredRadiusKey.IsNone())
-						{
-							OwnerBlackboardComponent->SetValueAsFloat(OutDefenceRequiredRadiusKey.SelectedKeyName, RelevantDefenceHint->GetDefenceDesiredRadius());
-						}
-						if (!OutDefenceRequiredRadiusKey.IsNone())
-						{
-							OwnerBlackboardComponent->SetValueAsFloat(OutDefenceRequiredRadiusKey.SelectedKeyName, RelevantDefenceHint->GetDefenceRequiredRadius());
-						}
+						OwnerBlackboardComponent->SetValueAsFloat(OutDefenceDesiredRadiusKey.SelectedKeyName, RelevantDefenceHint->GetDefenceDesiredRadius());
+						
+						OwnerBlackboardComponent->SetValueAsFloat(OutDefenceRequiredRadiusKey.SelectedKeyName, RelevantDefenceHint->GetDefenceRequiredRadius());
+						
+						OwnerBlackboardComponent->SetValueAsVector(OutDefenseTargetDirectionFocalPointKey.SelectedKeyName, RelevantDefenceHint->GetActorRotation().Vector() * 100000.0f + RelevantDefenceHint->GetActorLocation());
 					}
 				}
 			}

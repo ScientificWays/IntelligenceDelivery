@@ -6,19 +6,19 @@
 
 #include "Framework/Types_Teams.h"
 
-#include "BTS_GetRelevantLastSeenEnemyLocation.generated.h"
+#include "BTS_GetRelevantPerceivedEnemyLastLocation.generated.h"
 
 /** Getting relevant (while only nearest and newest) last seen enemy location by any teammate or owner itself
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UBTS_GetRelevantLastSeenEnemyLocation : public UBTService
+class INTELLIGENCEDELIVERY_API UBTS_GetRelevantPerceivedEnemyLastLocation : public UBTService
 {
 	GENERATED_BODY()
 
 public:
 
-	UBTS_GetRelevantLastSeenEnemyLocation();
+	UBTS_GetRelevantPerceivedEnemyLastLocation();
 
 protected:
 
