@@ -1,6 +1,6 @@
 // Scientific Ways
 
-#include "AI/BTServices/BTS_GetRelevantLastSeenEnemyLocation.h"
+#include "AI/BTServices/BTS_GetRelevantPerceivedEnemyLastLocation.h"
 
 #include "AI/IDCrowdManager.h"
 #include "AI/IDAIController.h"
@@ -8,7 +8,7 @@
 
 #include "GAS/IDGameplayTags.h"
 
-UBTS_GetRelevantLastSeenEnemyLocation::UBTS_GetRelevantLastSeenEnemyLocation()
+UBTS_GetRelevantPerceivedEnemyLastLocation::UBTS_GetRelevantPerceivedEnemyLastLocation()
 {
 	NodeName = TEXT("Get relevant last seen enemy location");
 
@@ -19,7 +19,7 @@ UBTS_GetRelevantLastSeenEnemyLocation::UBTS_GetRelevantLastSeenEnemyLocation()
 	OutRelevantEnemyLocationKey.AllowNoneAsValue(true);
 }
 
-void UBTS_GetRelevantLastSeenEnemyLocation::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
+void UBTS_GetRelevantPerceivedEnemyLastLocation::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
 {
 	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
 	{
@@ -33,6 +33,8 @@ void UBTS_GetRelevantLastSeenEnemyLocation::TickNode(UBehaviorTreeComponent& InO
 
 				FVector OutLocation;
 
+				float RelevantLastSeenEnemyLocationAge = NULL;
+
 				if (IDAIController->CrowdManager)
 				{
 					if (TargetEnemyActor)
@@ -41,7 +43,9 @@ void UBTS_GetRelevantLastSeenEnemyLocation::TickNode(UBehaviorTreeComponent& InO
 					}
 					else
 					{
-						OutLocation = IDAIController->CrowdManager->GetRelevantLastSeenEnemyLocation(IDAIController->GetPawn()/*, RelevantLastSeenEnemyLocationAge*/) + (bEyeLocation ? FVector(0.0f, 0.0f, IDAIController->GetPawn()->BaseEyeHeight) : FVector::ZeroVector);
+						IDAIController->CrowdManager->GetRelevantPerceivedEnemyLastLocation(IDAIController->GetPawn(), OutLocation, RelevantLastSeenEnemyLocationAge);
+					
+						OutLocation += (bEyeLocation ? FVector(0.0f, 0.0f, IDAIController->GetPawn()->BaseEyeHeight) : FVector::ZeroVector);
 					}
 				}
 				BlackboardComponent->SetValueAsVector(OutRelevantEnemyLocationKey.SelectedKeyName, OutLocation);

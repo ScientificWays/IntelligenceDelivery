@@ -10,7 +10,7 @@
 
 #include "IDTacticMeta.generated.h"
 
-struct FTacticActionComplex;
+struct FTacticStep;
 
 // 
 UCLASS(DisplayName = "ID Tactic Meta", BlueprintType, Blueprintable)
@@ -25,38 +25,69 @@ public:
 	virtual void BeginPlay() override;
 
 	UFUNCTION(BlueprintCallable)
-	bool IsAllowedUserTeam(FName InTeamName);
+	bool IsAllowedFollowerTeam(FName InTeamName);
+
+	//UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
+	//bool IsCurrentlyAllowedForTeam(const FName InTeamName) const;
 
 	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
-	bool IsTacticGoalAchieved(const FName InTeamName, const int32 InTacticActionComplexIndex = 0);
+	bool IsCurrentlyAllowedForPawn(const APawn* InPawn) const;
+
+	//UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
+	//bool IsTacticGoalAchievedForTeam(const FName InTeamName/*, const int32 InTacticStepIndex = 0*/);
 
 	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
-	float GetTacticRelevancePercentage(const FName InTeamName, const int32 InTacticActionComplexIndex = 0);
+	bool IsTacticGoalAchievedForPawn(const APawn* InPawn/*, const int32 InTacticStepIndex = 0*/);
 
-	// IMPORTANT(!):  Pawns with forced tactic need to be ignored, because they need to be composed by their forced tactic
+	//UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
+	//float GetTacticRelevanceForTeam(const FName InTeamName/*, const int32 InTacticStepIndex = 0*/);
+
+	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
+	float GetTacticRelevanceForPawn(const APawn* InPawn) const;
+
+	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
+	int32 GetMinFollowerPawnsNum();
+
+	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
+	int32 GetMaxFollowerPawnsNum();
+
+	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
+	FName GetRelevantEnemyTeamName(FName InQuerierTeamName/*, AIDTacticMeta* InQuerierTacticMeta = nullptr, int32 InQuerierGroupIndex = -1*/);
+
 	// Doesnt guarantee elements order preservatiion of OutGroupedCrowdPawnArray
 	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
-	TArray<FGroupedCrowdPawn> GetCrowdPawnGroupsComposition(FName InTeamName, const int32 InTacticActionComplexIndex, UPARAM(ref) TArray<FGroupedCrowdPawn>& OutTeamedCrowdPawnGroupCompositionArray);
+	TArray<FGroupedCrowdPawn> GetCrowdPawnGroupsComposition(UPARAM(ref) TArray<FGroupedCrowdPawn>& OutOneTacticCrowdPawnGroupCompositionArray, const int32 InTacticStepIndex/*, const FName InTeamName*/) const;
 
-	const TArray<FTacticActionComplex*>& GetTacticActionComplexArray() { return TacticActionComplexArray; }
+	const TArray<FTacticStep*>& GetTacticStepArray() { return TacticStepArray; }
 
-	const FTacticActionComplex* GetTacticActionComplex(const int32 InTacticActionComplexIndex);
+	const FTacticStep* GetTacticStep(const int32 InTacticStepIndex);
 
-	int32 GetTacticActionComplexesNum() { return TacticActionComplexArray.Num(); }
+	const FGroupTacticAction* GetGroupTacticAction(const int32 InTacticStepIndex, const int32 InGroupIndex);
+
+	int32 GetTacticStepsNum() { return TacticStepArray.Num(); }
 
 protected:
 
 	UPROPERTY(Category = "Tactic", EditDefaultsOnly, BlueprintReadOnly)
-	UDataTable* TacticActionsDataTable;
+	UDataTable* TacticStepsDataTable;
 
 	UPROPERTY(Category = "Relevance", EditDefaultsOnly, BlueprintReadOnly)
-	class UCurveFloat* RelevanceCurve;
+	TArray<class UCurveFloat*> RelevanceCurveArray;
 
-	TArray<FTacticActionComplex*> TacticActionComplexArray;
+	UPROPERTY(Category = "Tactic follower", EditDefaultsOnly, BlueprintReadOnly)
+	TArray<FName> AllowedTacticFollowerTeamNameArray;
 
-	UPROPERTY(Category = "Tactic user", EditDefaultsOnly, BlueprintReadOnly)
-	TArray<FName> AllowedTacticUserTeamNameArray;
+	//UPROPERTY(Category = "Tactic follower", EditDefaultsOnly, BlueprintReadOnly)
+	//int32 MinFollowerPawnsNum;
+
+	//UPROPERTY(Category = "Tactic target", EditDefaultsOnly, BlueprintReadOnly)
+	//FName PriorityEnemyTeamName;
+
+	TArray<FTacticStep*> TacticStepArray;
 
 	UPROPERTY(BlueprintReadOnly)
 	class UIDCrowdManager* CrowdManager;
+
+	UPROPERTY(BlueprintReadOnly)
+	class AAnalyst* Analyst;
 };

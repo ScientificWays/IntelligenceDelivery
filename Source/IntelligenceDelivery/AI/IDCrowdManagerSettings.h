@@ -36,7 +36,7 @@ struct FAIGridParams
 };
 
 UENUM(BlueprintType)
-enum class EAIGridGebugType : uint8
+enum class EAIGridDebugType : uint8
 {
 	DoNotShow,
 	ShowPureGrid,
@@ -57,42 +57,42 @@ struct FAIGridDebugSettings
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "AIGrid Gebug Type", EditDefaultsOnly, BlueprintReadOnly)
-	EAIGridGebugType AIGridGebugType;
+	EAIGridDebugType AIGridDebugType;
 
-	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Draw Debug Life Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5", EditCondition = "AIGridGebugType != EAIGridGebugType::DoNotShow"))
+	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Draw Debug Life Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5", EditCondition = "AIGridDebugType != EAIGridDebugType::DoNotShow"))
 	float DrawDebugLifeTime = 1.0f;
 
-	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Draw Taken AIGridPoint Marks", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType != EAIGridGebugType::DoNotShow"))
+	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Draw Taken AIGridPoint Marks", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType != EAIGridDebugType::DoNotShow"))
 	bool bDrawTakenAIGridPointMarks = false;
 
-	UPROPERTY(Category = "Debug", DisplayName = "Draw Coverage Traces", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType != EAIGridGebugType::DoNotShow"))
+	UPROPERTY(Category = "Debug", DisplayName = "Draw Coverage Traces", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType != EAIGridDebugType::DoNotShow"))
 	bool bDrawCoverageTraces = false;
 
-	UPROPERTY(Category = "AIGrid | Debug", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType != EAIGridGebugType::DoNotShow && bDrawTakenAIGridPointMarks"))
+	UPROPERTY(Category = "AIGrid | Debug", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType != EAIGridDebugType::DoNotShow && bDrawTakenAIGridPointMarks"))
 	FColor TakenAIGridPointsMarkColor = FColor(3, 148, 252);
 
-	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Just Show Grid Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowPureGrid"))
+	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Just Show Grid Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowPureGrid"))
 	FColor ShowPureGridColor = FColor(0, 150, 0);
 
-	UPROPERTY(Category = "AIGrid | Debug | Coverage", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
+	UPROPERTY(Category = "AIGrid | Debug | Coverage", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowCoverage"))
 	ECoverageRelationType CoverageRelationType;
 
-	UPROPERTY(Category = "AIGrid | Debug | Coverage", DisplayName = "Covered AIGridPoint Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
+	UPROPERTY(Category = "AIGrid | Debug | Coverage", DisplayName = "Covered AIGridPoint Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowCoverage"))
 	FColor CoveredAIGridPointColor = FColor::Red;
 
-	UPROPERTY(Category = "AIGrid | Debug | Coverage", DisplayName = "Uncovered AIGridPoint Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowCoverage"))
+	UPROPERTY(Category = "AIGrid | Debug | Coverage", DisplayName = "Uncovered AIGridPoint Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowCoverage"))
 	FColor UncoveredAIGridPointColor = FColor(0, 150, 0);
 
-	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowBattlefieldZones"))
+	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowBattlefieldZones"))
 	FColor TeamZoneColor = FColor::Orange;
 
-	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowBattlefieldZones"))
+	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowBattlefieldZones"))
 	FColor FrontZoneColor = FColor(0, 150, 0);
 
-	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowBattlefieldZones"))
+	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowBattlefieldZones"))
 	FColor RearZoneColor = FColor::Red;
 
-	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridGebugType == EAIGridGebugType::ShowBattlefieldZones"))
+	UPROPERTY(Category = "AIGrid | Debug | Battlefield Zones", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowBattlefieldZones"))
 	FColor FlankZoneColor = FColor::Blue;
 };
 
@@ -145,12 +145,18 @@ public:
 	float TeamZoneRadiusCoefficient = 1.2f;
 
 	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
-	float TryChangeActiveTacticsForCrowdTeamsDeltaTime = 3.0f;
+	float TryChangeActiveTacticsForCrowdPawnsDeltaTime = 3.0f;
 
 	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
 	float GenerateTacticTaskTryDeltaTime = 0.5;
 
 	// Min tactic relevance percentage difference to change current not goal achieved active tactic to new more relevant found
-	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.1", ClampMax = "99.9"))
-	float MinTacticRelevancePercentageDifferenceToChange = 20.0f;
+	//UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.01", ClampMax = "0.99"))
+	//float MinTacticRelevanceDifferenceToChange = 0.2f;
+
+	UPROPERTY(Category = "Tactics | Debug", EditDefaultsOnly, BlueprintReadOnly)
+	bool bDrawDebugTacticLabels = false;
+
+	UPROPERTY(Category = "Tactics | Debug", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "bDrawDebugTacticLabels"))
+	FColor DebugTacticLabelColor = FColor::Cyan;
 };

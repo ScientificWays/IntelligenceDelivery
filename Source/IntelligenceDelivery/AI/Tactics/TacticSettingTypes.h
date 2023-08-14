@@ -21,10 +21,10 @@ struct FPreviousGroupPercentage
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	int32 PreviousGroupIndex;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "100.0"))
 	float FromPreviousGroupPawnPercentage;
 };
 UENUM(BlueprintType)
@@ -58,7 +58,7 @@ enum class EContextType : uint8
 	OtherGroup,
 	CurrentGroupTeam,
 	EnemyTeam,
-	Custom
+	//Custom
 };
 
 UENUM(BlueprintType)
@@ -73,22 +73,22 @@ struct FDistanceFilter
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	EContextType ContextType;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "ContextType == EContextType::OtherGroup"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "ContextType == EContextType::OtherGroup"))
 	int32 OtherGroupIndex;
 
-	//UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "ContextType == EContextType::Custom"))
+	//UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "ContextType == EContextType::Custom"))
 	//Custom contecst subclass
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	EDistanceFilterType DistanceFilterType;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "DistanceFilterType == EDistanceFilterType::Min"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "DistanceFilterType == EDistanceFilterType::Min"))
 	float MinDistance;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "DistanceFilterType == EDistanceFilterType::Max"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "DistanceFilterType == EDistanceFilterType::Max"))
 	float MaxDistance;
 };
 
@@ -97,45 +97,49 @@ struct FGroupTacticAction
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FString GroupDescription;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FString GroupDescription = TEXT("Do something tactical");
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	EActionRequirementLevel ActionRequirementLevel;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	EGroupTacticActionType GroupTacticActionType;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::DefaultBehavior || GroupTacticActionType == EGroupTacticActionType::DefenceRelevantDefenceHints || GroupTacticActionType == EGroupTacticActionType::SuppressiveFire"))
-	float MinExecutionTime;
+	// Execute current group tactic action if tactic plays on round in following range
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FIntPoint ExecuteIfRoundIndexInRange = { 0, MAX_int32 };
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::DefaultBehavior || GroupTacticActionType == EGroupTacticActionType::DefenceRelevantDefenceHints || GroupTacticActionType == EGroupTacticActionType::SuppressiveFire", ClampMin = "0.0"))
+	float MinExecutionTime = 0.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
 	EMoveToTargetType MoveToTargetType;
 
-	// To select zones on which desired point can be located
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	TArray<EBattlefieldZoneType> DesiredEnemyBattlefieldZoneTypeArray;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
+	TArray<EBattlefieldZoneType> UnallowableEnemyBattlefieldZoneTypeArray;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
 	bool bOnlyCoveredAIGridPoint;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
 	bool bOnlyUnoveredAIGridPoint;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo", ClampMin = "0.0"))
-	float GroupMemberDisperseRadius;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo", ClampMin = "0.0"))
+	float GroupMemberDisperseRadius = 1000.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
 	TArray<FDistanceFilter> DistanceFilterArray;
 };
 
-// Each row is complex of actions for separate groups
-// If GroupTacticActionArray contains 3 objects, it's means, that array contains 3 actions (1 per each group of team)
+// Each row (step) is complex of actions for separate groups
+// If GroupTacticActionArray contains 3 objects, it's means, that array contains 3 actions (1 per each group of tactic process)
+// If last step was executed, then tactic continue to play from [0] step 
 USTRUCT(BlueprintType)
-struct FTacticActionComplex : public FTableRowBase
+struct FTacticStep : public FTableRowBase
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TArray<FGroupTacticAction> GroupTacticActionArray;
 };

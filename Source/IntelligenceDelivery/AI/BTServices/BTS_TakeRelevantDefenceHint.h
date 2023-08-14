@@ -26,8 +26,11 @@ protected:
 	FBlackboardKeySelector OutRelevantDefenceHintKey;
 
 	UPROPERTY(EditAnywhere, Category = "Output keys")
-		FBlackboardKeySelector OutDefenceDesiredRadiusKey;
+	FBlackboardKeySelector OutDefenceDesiredRadiusKey;
 
 	UPROPERTY(EditAnywhere, Category = "Output keys")
 	FBlackboardKeySelector OutDefenceRequiredRadiusKey;
+
+	UPROPERTY(EditAnywhere, Category = "Output keys")
+	FBlackboardKeySelector OutDefenseTargetDirectionFocalPointKey;
 };

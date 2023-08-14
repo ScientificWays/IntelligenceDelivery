@@ -182,8 +182,8 @@ ASquadHint_Defence* AAnalyst::TakeRelevantDefenceTarget(APawn* InInquiringPawn)
 
 				SortedRelevantDefenceHintArray.Sort([&InInquiringPawn](ASquadHint_Defence& InFirst, ASquadHint_Defence& InSecond)
 				{
-					return (InFirst.GetDefenderPawnArray().Num() < InSecond.GetDefenderPawnArray().Num()) 
-					   || ((InFirst.GetDefenderPawnArray().Num() == InSecond.GetDefenderPawnArray().Num()) && (InFirst.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared() < (InSecond.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared());
+					return (InFirst.GetDefenderPawns().Num() < InSecond.GetDefenderPawns().Num()) 
+					   || ((InFirst.GetDefenderPawns().Num() == InSecond.GetDefenderPawns().Num()) && (InFirst.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared() < (InSecond.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared());
 				});
 				for (ASquadHint_Defence* DefenseHint : SortedRelevantDefenceHintArray)
 				{
