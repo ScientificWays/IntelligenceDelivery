@@ -15,7 +15,7 @@ EBTNodeResult::Type UBTT_FreeAIGridPoint::ExecuteTask(UBehaviorTreeComponent& Ow
 	{
 		if (UIDCrowdManager* IDCrowdManager = OwnerController->CrowdManager)
 		{
-			IDCrowdManager->TryFreeAIGridPoint(OwnerController->GetPawn());
+			IDCrowdManager->TryFreeAIGridPoints(OwnerController->GetPawn());
 		}
 	}
 	return EBTNodeResult::Succeeded;

@@ -441,12 +441,13 @@ protected:
 // AIGrid // Begin
 public:
 
-	// @param InContextLocation - location for check distance from AIGridPoints to this location
+	// return: True, if AIGridPoint found
 	UFUNCTION(BlueprintCallable)
-	FVector GetNearestAIGridPointOpenedForPoint(FVector InPoint, APawn* InQuerierPawn, bool bUntakenOnly = true) const;
+	bool GetNearestAIGridPointOpenedFromPoint(FVector InPoint, APawn* InQuerierPawn, FVector& OutAIGridPoint, bool bUntakenOnly = true) const;
 
+	// return: True, if AIGridPoint found
 	UFUNCTION(BlueprintCallable)
-	FVector TakeNearestAIGridPointOpenedForPoint(FVector InPoint, APawn* InQuerierPawn) const;
+	bool TakeNearestAIGridPointOpenedFromPoint(FVector InPoint, APawn* InQuerierPawn, FVector& OutAIGridPoint) const;
 
 protected:
 
@@ -521,7 +522,9 @@ public:
 
 	FVector TakeRelevantAIGridPoint(APawn* InPawn, bool bCovered);
 
-	bool TryFreeAIGridPoint(APawn* InPawn) const;
+	void GetAIGridPointsTakenByPawn(APawn* InPawn, TArray<FVector>& OutAIGridPointArray) const;
+
+	bool TryFreeAIGridPoints(APawn* InPawn) const;
 
 	const TArray<FCrowdPawnAndAIGridPointLinkData*>& GetCrowdPawnAndAIGridPointLinks() { return CrowdPawnAndAIGridPointLinkDataArray; }
 

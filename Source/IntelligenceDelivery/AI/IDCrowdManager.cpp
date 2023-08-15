@@ -1183,29 +1183,28 @@ FCrowdPawnData* UIDCrowdManager::GetEditableCrowdPawnData(APawn* InPawn)
 // CrowdPawn // End
 
 // AIGrid // Begin
-FVector UIDCrowdManager::GetNearestAIGridPointOpenedForPoint(FVector InPoint, APawn* InQuerierPawn, bool bUntakenOnly/* = true*/) const
+bool UIDCrowdManager::GetNearestAIGridPointOpenedFromPoint(FVector InPoint, APawn* InQuerierPawn, FVector& OutAIGridPoint, bool bUntakenOnly) const
 {
-	if (FAIGridPointData* OutAIGridPointData = GetNearestAIGridPointDataOpenedForPoint(InPoint, InQuerierPawn))
+	if (FAIGridPointData* OutAIGridPointData = GetNearestAIGridPointDataOpenedForPoint(InPoint, InQuerierPawn, bUntakenOnly))
 	{
-		return OutAIGridPointData->Vertex;
+		OutAIGridPoint = OutAIGridPointData->Vertex;
+
+		return true;
 	}
-	else
-	{
-		return FVector::ZeroVector;
-	}
+	return false;
 }
 
-FVector UIDCrowdManager::TakeNearestAIGridPointOpenedForPoint(FVector InPoint, APawn* InQuerierPawn) const
+bool UIDCrowdManager::TakeNearestAIGridPointOpenedFromPoint(FVector InPoint, APawn* InQuerierPawn, FVector& OutAIGridPoint) const
 {
-	TryFreeAIGridPoint(InQuerierPawn);
+	TryFreeAIGridPoints(InQuerierPawn);
 
 	if (FAIGridPointData* AIGridPointData = GetNearestAIGridPointDataOpenedForPoint(InPoint, InQuerierPawn))
 	{
-		AIGridPointData->HolderPawn = InQuerierPawn;
+		OutAIGridPoint = AIGridPointData->Vertex;
 
-		return AIGridPointData->Vertex;
+		return true;
 	}
-	return FVector::ZeroVector;
+	return false;
 }
 
 void UIDCrowdManager::TryUpdateNewAIGridCenter()
@@ -1384,11 +1383,15 @@ void UIDCrowdManager::TryAddSomeNewAIGridPoints()
 
 	Query.SetAllowPartialPaths(false);
 
+	FNavLocation NavLocation;
+
+	FVector NavExtent(Settings->AIGridParams.SpaceBetween / 4, Settings->AIGridParams.SpaceBetween / 4, 20.0f);
+
 	while (CheckedAIGridPointsNum < Settings->MaxCheckToAddNewAIGridPointsNumPerTick && !NewAIGridPointArray.IsEmpty())
 	{
 		Query.StartLocation = NewAIGridPointArray[0];
 
-		if (NavSystem->TestPathSync(Query, EPathFindingMode::Hierarchical))
+		if (NavSystem->ProjectPointToNavigation(NewAIGridPointArray[0], NavLocation, NavExtent) && NavSystem->TestPathSync(Query/*, EPathFindingMode::Hierarchical*/))
 		{
 			AddNewAIGridPoint(new FAIGridPointData(NewAIGridPointArray[0]));
 		}
@@ -1461,7 +1464,7 @@ FVector UIDCrowdManager::TakeRelevantAIGridPoint(APawn* InQuerierPawn, bool bCov
 {
 	if (!InQuerierPawn) return FVector::ZeroVector;
 
-	TryFreeAIGridPoint(InQuerierPawn);
+	TryFreeAIGridPoints(InQuerierPawn);
 
 	FVector QuerierCrowdPawnLocation = InQuerierPawn->GetActorLocation();
 
@@ -1498,7 +1501,18 @@ FVector UIDCrowdManager::TakeRelevantAIGridPoint(APawn* InQuerierPawn, bool bCov
 	}
 }
 
-bool UIDCrowdManager::TryFreeAIGridPoint(APawn* InQuerierPawn) const
+void UIDCrowdManager::GetAIGridPointsTakenByPawn(APawn* InPawn, TArray<FVector>& OutAIGridPointArray) const
+{
+	for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
+	{
+		if (AIGridPointData->HolderPawn == InPawn)
+		{
+			OutAIGridPointArray.Add(AIGridPointData->Vertex);
+		}
+	}
+}
+
+bool UIDCrowdManager::TryFreeAIGridPoints(APawn* InQuerierPawn) const
 {
 	if (!InQuerierPawn) return false;
 

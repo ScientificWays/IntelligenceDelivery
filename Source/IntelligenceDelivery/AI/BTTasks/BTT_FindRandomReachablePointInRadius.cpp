@@ -25,7 +25,7 @@ EBTNodeResult::Type UBTT_FindRandomReachablePointInRadius::ExecuteTask(UBehavior
 			{
 				if (UNavigationSystemV1* NavSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem()))
 				{
-					FVector CenterLocation = FVector::ZeroVector;;
+					FVector CenterLocation = FVector::ZeroVector;
 
 					FNavLocation OutNavPoint;
 
