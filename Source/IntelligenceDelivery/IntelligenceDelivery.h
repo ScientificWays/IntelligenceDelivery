@@ -103,7 +103,6 @@
 #include "Components/BillboardComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
-#include "ChaosVehicleMovementComponent.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Navigation/CrowdAgentInterface.h"
 #include "Perception/AISenseConfig_Sight.h"

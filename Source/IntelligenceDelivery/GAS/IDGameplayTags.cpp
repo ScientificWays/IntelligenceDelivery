@@ -70,9 +70,7 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	//AddTag(State_Captured, "State.Captured", "TODO: Add description");
 	State_Captured = FGameplayTag::RequestGameplayTag(FName("State.Captured"));
 	AddTag(State_Capturing, "State.Capturing", "TODO: Add description");
-	//AddTag(State_Clinging, "State.Clinging", "TODO: Add description");
 	AddTag(State_Crouching, "State.Crouching", "TODO: Add description");
-	AddTag(State_Driving, "State.Driving", "TODO: Add description");
 	AddTag(State_FlashlightOn, "State.FlashlightOn", "TODO: Add description");
 	//AddTag(State_Ghost, "State.Ghost", "TODO: Add description");
 	State_Ghost = FGameplayTag::RequestGameplayTag(FName("State.Ghost"));
@@ -80,7 +78,6 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	AddTag(State_Invisible, "State.Invisible", "TODO: Add description");
 	AddTag(State_Jumping, "State.Jumping", "TODO: Add description");
 	AddTag(State_Kamikaze_Dash, "State.Kamikaze.Dash", "TODO: Add description");
-	//AddTag(State_OnLadder, "State.OnLadder", "TODO: Add description");
 	AddTag(State_Reloading, "State.Reloading", "TODO: Add description");
 	AddTag(State_Riposting, "State.Riposting", "TODO: Add description");
 	AddTag(State_Sprinting, "State.Sprinting", "TODO: Add description");
@@ -118,6 +115,7 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 
 	AddCustomMovementModeTag(MovementMode_Custom_Ladder, "MovementMode.Custom.Ladder", static_cast<uint8>(EIDCustomMovementMode::Ladder));
 	AddCustomMovementModeTag(MovementMode_Custom_Cling, "MovementMode.Custom.Cling", static_cast<uint8>(EIDCustomMovementMode::Cling));
+	AddCustomMovementModeTag(MovementMode_Custom_InVehicle, "MovementMode.Custom.InVehicle", static_cast<uint8>(EIDCustomMovementMode::InVehicle));
 
 	AddTag(GameplayCue_Firearm_Shoot, "GameplayCue.Firearm.Shoot", "Complex cue which handles animations, tracers, and impacts");
 }

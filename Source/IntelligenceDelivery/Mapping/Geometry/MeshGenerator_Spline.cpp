@@ -1,6 +1,6 @@
 // Scientific Ways
 
-#include "Mapping/Construction/MeshGenerator_Spline.h"
+#include "Mapping/Geometry/MeshGenerator_Spline.h"
 
 #include "Mapping/IDSplineComponent.h"
 
@@ -26,6 +26,8 @@ AMeshGenerator_Spline::AMeshGenerator_Spline()
 
 	MeshScale = FVector::OneVector;
 	MaxMeshes = 200;
+
+	LightmapResolution = 16;
 #endif // WITH_EDITORONLY_DATA
 }
 
@@ -47,6 +49,15 @@ void AMeshGenerator_Spline::PostRegisterAllComponents() // AActor
 #if WITH_EDITOR
 void AMeshGenerator_Spline::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
 {
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& MemberPropertyName = InPropertyChangedEvent.MemberProperty->GetFName();
+
+		if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, LightmapResolution))
+		{
+			LightmapResolution = 1 << (int32)FMath::RoundHalfToEven(FMath::Log2((float)LightmapResolution));
+		}
+	}
 	Super::PostEditChangeProperty(InPropertyChangedEvent);
 	GenerateMeshes();
 }
@@ -93,6 +104,8 @@ void AMeshGenerator_Spline::GenerateMeshes()
 		SampleComponent->bUseDefaultCollision = true;
 		SampleComponent->SetCanEverAffectNavigation(bMeshesCanEverAffectNavigation);
 		SampleComponent->SetStaticMesh(ValidMeshDataArray[SampleIndex]->StaticMesh);
+		SampleComponent->bOverrideLightMapRes = LightmapResolution != 16;
+		SampleComponent->OverriddenLightMapRes = LightmapResolution;
 		SampleComponent->SetupAttachment(RootComponent);
 		SampleComponent->RegisterComponent();
 

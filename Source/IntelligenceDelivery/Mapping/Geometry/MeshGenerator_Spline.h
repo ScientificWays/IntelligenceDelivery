@@ -85,6 +85,9 @@ public:
 	
 	UPROPERTY(Category = "Mesh", EditAnywhere)
 	float RandomYawAdditiveMax;
+	
+	UPROPERTY(Category = "Mesh", EditAnywhere, meta = (ClampMin = "4", ClampMax = "4096", SliderExponent = "2"))
+	int32 LightmapResolution;
 #endif // WITH_EDITORONLY_DATA
 //~ End Mesh
 };

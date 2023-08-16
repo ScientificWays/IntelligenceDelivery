@@ -142,8 +142,20 @@ void UFrameworkFunctionLibrary::GetOrInitMaterialDataFromStaticMesh(FGeometryMat
 		OutData = {
 			{ DefaultDataArray[0], DefaultDataArray[1], DefaultDataArray[2] },
 			{ DefaultDataArray[3], DefaultDataArray[4], DefaultDataArray[5] },
-			{ DefaultDataArray[6] * 360.0f, DefaultDataArray[7] * 360.0f, DefaultDataArray[8] * 360.0f}
+			{ DefaultDataArray[6] * 360.0f, DefaultDataArray[7] * 360.0f, DefaultDataArray[8] * 360.0f }
 		};
+		if (OutData.TileRotation.X > 180.0f)
+		{
+			OutData.TileRotation.X -= 360.0f;
+		}
+		if (OutData.TileRotation.Y > 180.0f)
+		{
+			OutData.TileRotation.Y -= 360.0f;
+		}
+		if (OutData.TileRotation.Z > 180.0f)
+		{
+			OutData.TileRotation.Z -= 360.0f;
+		}
 	}
 	else
 	{
@@ -161,15 +173,15 @@ void UFrameworkFunctionLibrary::ApplyMaterialDataToStaticMesh(const FGeometryMat
 
 	FVector FractionRotation = InData.TileRotation / 360.0f;
 
-	if (InData.TileRotation.X < 0.0f)
+	if (FractionRotation.X < 0.0f)
 	{
 		FractionRotation.X += 1.0;
 	}
-	if (InData.TileRotation.Y < 0.0f)
+	if (FractionRotation.Y < 0.0f)
 	{
 		FractionRotation.Y += 1.0;
 	}
-	if (InData.TileRotation.Z < 0.0f)
+	if (FractionRotation.Z < 0.0f)
 	{
 		FractionRotation.Z += 1.0;
 	}

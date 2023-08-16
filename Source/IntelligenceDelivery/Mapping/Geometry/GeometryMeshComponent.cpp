@@ -1,6 +1,6 @@
 // Scientific Ways
 
-#include "Mapping/Construction/GeometryMeshComponent.h"
+#include "Mapping/Geometry/GeometryMeshComponent.h"
 
 #include "Framework/FrameworkFunctionLibrary.h"
 

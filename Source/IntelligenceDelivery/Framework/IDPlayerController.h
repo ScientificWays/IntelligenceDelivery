@@ -78,6 +78,11 @@ protected:
 //~ Begin Pawn
 public:
 	virtual class UIDASC_Character* TryGetCharacterASC() const override; // IControllerInterface
+	virtual void SetControlRotation(const FRotator& InRotation) override; // AController
+
+	UFUNCTION(Category = "Pawn", BlueprintCallable, Client, UnReliable, WithValidation)
+	void Client_SetControlRotation(const FRotator& InRotation);
+
 protected:
 	virtual void OnPossess(APawn* InPawn) override; // AController
 	virtual void OnUnPossess() override; // AController
@@ -113,7 +118,7 @@ public:
 
 	void TryUpdateHUDWidgetVisibility();
 protected:
-	
+
 	UPROPERTY(ReplicatedUsing = "OnRep_HUDWidgetVisible")
 	bool bHUDWidgetVisible;
 	
@@ -122,6 +127,58 @@ protected:
 
 	UFUNCTION()
 	virtual void OnRep_HUDWidgetVisible();
+
+public:
+
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void ShowScreenMessage(const FText& InMessageText, UTexture2D* InOverrideIcon, USoundBase* InOverrideSound);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void OpenMenuWidget();
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void CloseMenuWidget();
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void OpenGameInfo();
+
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void CloseGameExtraWidget();
+
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
+	void OpenChangeTeam();
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void AddCursorShowWidget(UUserWidget* InWidget);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void RemoveCursorShowWidget(UUserWidget* InWidget);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void AddGameCommonInputBlockWidget(UUserWidget* InWidget);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void RemoveGameCommonInputBlockWidget(UUserWidget* InWidget);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void AddCharacterInputBlockWidget(UUserWidget* InWidget);
+	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	void RemoveCharacterInputBlockWidget(UUserWidget* InWidget);
+
+protected:
+	void OnCursorShowWidgetNumUpdate();
+	void OnGameCommonInputBlockWidgetNumUpdate();
+	void OnCharacterInputBlockWidgetNumUpdate();
+
+	UPROPERTY(Category = "Widgets", Transient, BlueprintReadOnly)
+	TSet<TObjectPtr<UUserWidget>> CursorShowWidgetSet;
+	
+	UPROPERTY(Category = "Widgets", Transient, BlueprintReadOnly)
+	TSet<TObjectPtr<UUserWidget>> GameCommonInputBlockWidgetSet;
+	
+	UPROPERTY(Category = "Widgets", Transient, BlueprintReadOnly)
+	TSet<TObjectPtr<UUserWidget>> CharacterInputBlockWidgetSet;
 //~ End Widgets
 
 //~ Begin Input
@@ -129,39 +186,6 @@ public:
 	virtual void AddPitchInput(float InValue) override; // APlayerController
 protected:
 	void SetupInputComponent() override; // APlayerController
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
-	void OpenMenuWidget();
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
-	void CloseMenuWidget();
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
-	void OpenGameInfo();
-
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
-	void CloseGameExtraWidget();
-
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic)
-	void OpenChangeTeam();
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void AddCursorShowWidget(UUserWidget* InWidget);
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void RemoveCursorShowWidget(UUserWidget* InWidget);
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void AddGameCommonInputBlockWidget(UUserWidget* InWidget);
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void RemoveGameCommonInputBlockWidget(UUserWidget* InWidget);
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void AddCharacterInputBlockWidget(UUserWidget* InWidget);
-	
-	UFUNCTION(Category = "Input", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void RemoveCharacterInputBlockWidget(UUserWidget* InWidget);
 	
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputMappingContext> GameCommonInputContext;
@@ -192,20 +216,6 @@ protected:
 	
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> OpenChatTeamAction;
-	
-protected:
-	void OnCursorShowWidgetNumUpdate();
-	void OnGameCommonInputBlockWidgetNumUpdate();
-	void OnCharacterInputBlockWidgetNumUpdate();
-	
-	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
-	TSet<TObjectPtr<UUserWidget>> CursorShowWidgetSet;
-	
-	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
-	TSet<TObjectPtr<UUserWidget>> GameCommonInputBlockWidgetSet;
-	
-	UPROPERTY(Category = "Input", Transient, BlueprintReadOnly)
-	TSet<TObjectPtr<UUserWidget>> CharacterInputBlockWidgetSet;
 //~ End Input
 
 //~ Begin Camera
@@ -316,10 +326,10 @@ protected:
 //~ Begin Flash
 public:
 	
-	UFUNCTION(Category = Flash, Client, UnReliable, BlueprintCallable)
-	void ClientApplyFlash(float InDuration);
+	UFUNCTION(Category = "Flash", Client, UnReliable, BlueprintCallable)
+	void Client_ApplyFlash(float InDuration);
 	
-	UPROPERTY(Category = Flash, BlueprintAssignable)
+	UPROPERTY(Category = "Flash", BlueprintAssignable)
 	FFlashSignature OnFlash;
 //~ End Flash
 	

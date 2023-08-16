@@ -733,9 +733,11 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* InInputCompone
 
 	check(ControllerPitchYawAction);
 	EnhancedInputComponent->BindAction(ControllerPitchYawAction, ETriggerEvent::Triggered, this, &APlayerCharacter::InputControllerPitchYaw);
+	EnhancedInputComponent->BindAction(ControllerPitchYawAction, ETriggerEvent::Completed, this, &APlayerCharacter::InputControllerPitchYaw);
 	
 	check(HorizontalMovementAction);
 	EnhancedInputComponent->BindAction(HorizontalMovementAction, ETriggerEvent::Triggered, this, &APlayerCharacter::InputHorizontalMovement);
+	EnhancedInputComponent->BindAction(HorizontalMovementAction, ETriggerEvent::Completed, this, &APlayerCharacter::InputHorizontalMovement);
 	
 	if (UsePrimaryAction)
 	{
@@ -822,9 +824,12 @@ void APlayerCharacter::InputHorizontalMovement(const FInputActionInstance& InAct
 	float MoveForwardValue = InputValue.Y;
 	float MoveRightValue = InputValue.X;
 
-	if (ActiveVehicle)
+	if (IsInVehicle())
 	{
-		ActiveVehicle->SetVehicleInput(MoveForwardValue, MoveRightValue);
+		if (ActiveVehicle && ActiveVehicle->IsActorDriver(this))
+		{
+			ActiveVehicle->SetDriverInput_Replicated(MoveForwardValue, MoveRightValue);
+		}
 	}
 	else if (IsOnLadder())
 	{
@@ -883,11 +888,21 @@ void APlayerCharacter::InputUseSecondaryReleased()
 void APlayerCharacter::InputJumpPressed()
 {
 	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Jump));
+
+	if (ActiveVehicle)
+	{
+		ActiveVehicle->SetHandbrakeInput_Replicated(true);
+	}
 }
 
 void APlayerCharacter::InputJumpReleased()
 {
 	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Jump));
+
+	if (ActiveVehicle)
+	{
+		ActiveVehicle->SetHandbrakeInput_Replicated(true);
+	}
 }
 
 void APlayerCharacter::InputCrouchPressed()
@@ -1526,7 +1541,7 @@ void APlayerCharacter::ApplyFlash(float InDuration)
 
 	if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
 	{
-		OwnerPlayerController->ClientApplyFlash(InDuration);
+		OwnerPlayerController->Client_ApplyFlash(InDuration);
 	}
 }
 //~ End Flash
@@ -1558,6 +1573,27 @@ void APlayerCharacter::FlashlightRotateToViewTick(float InDeltaTime)
 	FlashlightComponent->SetWorldRotation(CameraComponent->GetComponentQuat());
 }
 //~ Begin Flashlight
+
+//~ Begin Vehicle
+void APlayerCharacter::HandleLeaveVehicle() // AIDCharacter_Base
+{
+	Super::HandleLeaveVehicle();
+
+	if (ActiveVehicle->ShouldUpdateViewRotationOnLeave())
+	{
+		FTransform LeaveTeleportTransform = ActiveVehicle->GetLeaveTeleportTransform();
+		FRotator TeleportRotation = LeaveTeleportTransform.Rotator();
+
+		TeleportRotation.Pitch = 0.0f;
+		TeleportRotation.Roll = 0.0f;
+
+		if (AIDPlayerController* OwnerPlayerController = Cast<AIDPlayerController>(Controller))
+		{
+			OwnerPlayerController->Client_SetControlRotation(TeleportRotation);
+		}
+	}
+}
+//~ End Vehicle
 
 //~ Begin Collision
 void APlayerCharacter::UpdateCapsuleCollisionProfile()

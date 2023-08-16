@@ -1,6 +1,6 @@
 // Scientific Ways
 
-#include "Mapping/Construction/MeshPath_Spline.h"
+#include "Mapping/Geometry/MeshPath_Spline.h"
 
 #include "Mapping/IDSplineComponent.h"
 
@@ -17,6 +17,7 @@ AMeshPath_Spline::AMeshPath_Spline()
 		SplineComponent->SetupAttachment(RootComponent);
 		SplineComponent->Mobility = EComponentMobility::Static;
 	}
+	LightmapResolution = 16;
 #endif // WITH_EDITORONLY_DATA
 }
 
@@ -45,8 +46,16 @@ void AMeshPath_Spline::BeginPlay() // AActor
 #if WITH_EDITOR
 void AMeshPath_Spline::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
 {
-	Super::PostEditChangeProperty(InPropertyChangedEvent);
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& MemberPropertyName = InPropertyChangedEvent.MemberProperty->GetFName();
 
+		if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, LightmapResolution))
+		{
+			LightmapResolution = 1 << (int32)FMath::RoundHalfToEven(FMath::Log2((float)LightmapResolution));
+		}
+	}
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
 	UpdateSplineMeshComponents();
 }
 
@@ -105,6 +114,8 @@ void AMeshPath_Spline::UpdateSplineMeshComponents()
 		SplineMeshComponent->bUseDefaultCollision = true;
 		SplineMeshComponent->SetStartAndEnd(SampleStartLocation, SampleStartTangent, SampleEndLocation, SampleEndTangent);
 		SplineMeshComponent->SetCollisionProfileName(TEXT("BlockAll"));
+		SplineMeshComponent->bOverrideLightMapRes = LightmapResolution != 16;
+		SplineMeshComponent->OverriddenLightMapRes = LightmapResolution;
 		SplineMeshComponent->SetupAttachment(RootComponent);
 		SplineMeshComponent->RegisterComponent();
 

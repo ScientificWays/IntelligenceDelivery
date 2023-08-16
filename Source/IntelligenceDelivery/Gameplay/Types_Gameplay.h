@@ -27,7 +27,8 @@ enum class EIDCustomMovementMode : uint8
 {
 	None = 0u,
 	Ladder = 1u,
-	Cling = 2u
+	Cling = 2u,
+	InVehicle = 3u
 };
 
 UENUM(BlueprintType)

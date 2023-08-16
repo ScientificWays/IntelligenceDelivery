@@ -537,6 +537,11 @@ protected:
 	TObjectPtr<USpotLightComponent> FlashlightComponent;
 //~ End Flashlight
 	
+//~ Begin Vehicle
+protected:
+	virtual void HandleLeaveVehicle() override; // AIDCharacter_Base
+//~ End Vehicle
+	
 //~ Begin Collision
 public:
 	virtual void UpdateCapsuleCollisionProfile() override; // AIDCharacter_Base

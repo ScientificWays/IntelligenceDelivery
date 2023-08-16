@@ -29,4 +29,11 @@ public:
 	UFUNCTION(Category = "Chat", BlueprintImplementableEvent, BlueprintCallable, BlueprintCosmetic, meta = (DisplayName = "OpenChat"))
 	void K2_OpenChat(const bool bTeamMode);
 //~ End Chat
+
+//~ Begin ScreenMessages
+public:
+
+	UFUNCTION(Category = "ScreenMessages", BlueprintImplementableEvent, BlueprintCallable, BlueprintCosmetic, meta = (DisplayName = "ShowScreenMessage", AutoCreateRefTerm = "InMessageText"))
+	void K2_ShowScreenMessage(const FText& InMessageText, UTexture2D* InOverrideIcon, USoundBase* InOverrideSound);
+//~ End ScreenMessages
 };

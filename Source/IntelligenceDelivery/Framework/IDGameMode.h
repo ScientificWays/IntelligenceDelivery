@@ -308,13 +308,6 @@ public:
 	void UnGhostAllPlayerCharacters(const bool bBotsOnly);
 //~ End GhostMode
 
-//~ Begin Freeze
-public:
-
-	UFUNCTION(Category = "Freeze", BlueprintCallable)
-	void SetAllCharactersFreeze(const bool bFreezed);
-//~ End Freeze
-
 //~ Begin Skin
 public:
 
@@ -355,9 +348,9 @@ public:
 	bool K2_SpawnNPC(const TSubclassOf<class ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation);
 	bool SpawnNPC(const TSubclassOf<class ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation);
 	
-	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPCSquad", AutoCreateRefTerm = "InNPCClass, InSpawnPointFilterTag"))
-	int32 K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10);
-	int32 SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10);
+	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPCSquad", AutoCreateRefTerm = "InNPCClass, InSpawnPointTag", KeyWords = "SpawnSquad"))
+	int32 K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10, const bool bDisableFilters = false);
+	int32 SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10, const bool bDisableFilters = false);
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	bool IsNPCAssaultForced() const { return bNPCAssaultForced; }
@@ -376,8 +369,8 @@ public:
 
 protected:
 	
-	UFUNCTION(Category = "NPCs", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InNPCType", DisplayName = "FilterSquadSpawnPoints"))
-	TArray<class AMappingActor_Base*> K2_FilterSquadSpawnPoints(const FName& InNPCType, const TArray<class AMappingActor_Base*>& InSpawnActorArray) const;
+	UFUNCTION(Category = "NPCs", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InNPCClass", DisplayName = "FilterSquadSpawnPoints"))
+	TArray<class AMappingActor_Base*> K2_FilterSquadSpawnPoints(const FName& InNPCClass, const TArray<class AMappingActor_Base*>& InSpawnActorArray) const;
 
 	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0", UIMax = "999"))
 	int32 MaxNPCs;
@@ -435,10 +428,10 @@ protected:
 public:
 
 	UFUNCTION(Category = "Vehicles", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerEnterVehicle"))
-	bool K2_OnCharacterEnterVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle);
+	bool K2_PostCharacterEnterVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle);
 
 	UFUNCTION(Category = "Vehicles", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerLeaveVehicle"))
-	bool K2_OnCharacterLeaveVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle);
+	bool K2_PostCharacterLeaveVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle);
 //~ End Vehicles
 	
 //~ Begin Analyst

@@ -18,6 +18,9 @@ ALadder_Spline::ALadder_Spline(const FObjectInitializer& InObjectInitializer)
 	bReplicates = true;
 	NetUpdateFrequency = 1.0f;
 
+	//RootComponent = CreateDefaultSubobject<USceneComponent>("RootComponent");
+	RootComponent->Mobility = EComponentMobility::Movable;
+
 	EnterTriggerComponent = CreateDefaultSubobject<UBoxComponent>("EnterTriggerComponent");
 	EnterTriggerComponent->SetCollisionProfileName(TEXT("LadderTrigger"));
 	EnterTriggerComponent->Mobility = EComponentMobility::Movable;
