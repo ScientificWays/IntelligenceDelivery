@@ -1,10 +1,10 @@
 // Scientific Ways
 
-#include "Mapping/Construction/GeometryMeshComponent_Spline.h"
+#include "Mapping/Geometry/GeometryMeshComponent_Spline.h"
 
 #include "Framework/FrameworkFunctionLibrary.h"
 
-#include "Mapping/Construction/GeometryMesh_Spline.h"
+#include "Mapping/Geometry/GeometryMesh_Spline.h"
 
 UGeometryMeshComponent_Spline::UGeometryMeshComponent_Spline()
 {

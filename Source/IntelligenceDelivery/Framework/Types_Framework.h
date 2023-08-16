@@ -119,10 +119,16 @@ struct FGameStateClassData
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> GhostModeEffectClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> MovementModeInVehicleEffectClass;
+	
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> MovementModeNoneEffectClass;
+
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> ThirdPersonViewEffectClass = nullptr;
 	
-	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> RagdollEffectClass = nullptr;
 
 	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)

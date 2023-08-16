@@ -761,7 +761,7 @@ void UIDASC_Character::UpdateInventoryCacheAndItemMeshData()
 
 			if (SampleIndex == InventoryData.ActiveSlotIndex)
 			{
-				if (InventoryData.FirstPersonActiveItemMesh == nullptr)
+				if (InventoryData.FirstPersonActiveItemMesh == nullptr && OwnerCharacter->IsPlayerCharacter())
 				{
 					CreateFirstPersonActiveItemMeshComponent(InventoryData.FirstPersonActiveItemMesh);
 					check(InventoryData.FirstPersonActiveItemMesh);
@@ -889,6 +889,8 @@ void UIDASC_Character::UpdateItemCacheByIndex(int32 InSlotIndex)
 
 void UIDASC_Character::CreateFirstPersonActiveItemMeshComponent(TObjectPtr<UFirstPersonMeshComponent>& InMeshComponent)
 {
+	check(OwnerCharacter && OwnerCharacter->IsPlayerCharacter());
+
 	InMeshComponent = NewObject<UFirstPersonMeshComponent>(this);
 
 	InMeshComponent->CastShadow = false;
@@ -949,7 +951,10 @@ void UIDASC_Character::UpdateFirstThirdPersonActiveItemMesh()
 
 	if (ActiveSlot.Item.ItemName.IsNone())
 	{
-		InventoryData.FirstPersonActiveItemMesh->SetSkeletalMeshAsset(nullptr);
+		if (InventoryData.FirstPersonActiveItemMesh)
+		{
+			InventoryData.FirstPersonActiveItemMesh->SetSkeletalMeshAsset(nullptr);
+		}
 		InventoryData.ThirdPersonActiveItemMesh->SetSkeletalMeshAsset(nullptr);
 	}
 	else
@@ -957,14 +962,16 @@ void UIDASC_Character::UpdateFirstThirdPersonActiveItemMesh()
 		const FItemData* ItemData = ActiveSlot.ItemCache.ItemData;
 		check(ItemData);
 
-		InventoryData.FirstPersonActiveItemMesh->SetSkeletalMeshAsset(ItemData->SkeletalMesh);
 		InventoryData.ThirdPersonActiveItemMesh->SetSkeletalMeshAsset(ItemData->SkeletalMesh);
-
-		InventoryData.FirstPersonActiveItemMesh->AttachToComponent(OwnerCharacter->GetFirstPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
 		InventoryData.ThirdPersonActiveItemMesh->AttachToComponent(OwnerCharacter->GetThirdPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
-
-		InventoryData.FirstPersonActiveItemMesh->SetAnimClass(ItemAnimInstanceClass);
 		InventoryData.ThirdPersonActiveItemMesh->SetAnimClass(ItemAnimInstanceClass);
+
+		if (InventoryData.FirstPersonActiveItemMesh)
+		{
+			InventoryData.FirstPersonActiveItemMesh->SetSkeletalMeshAsset(ItemData->SkeletalMesh);
+			InventoryData.FirstPersonActiveItemMesh->AttachToComponent(OwnerCharacter->GetFirstPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveItemAttachment"));
+			InventoryData.FirstPersonActiveItemMesh->SetAnimClass(ItemAnimInstanceClass);
+		}
 	}
 }
 

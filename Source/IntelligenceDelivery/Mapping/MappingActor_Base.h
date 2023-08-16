@@ -10,7 +10,7 @@
 
 /**
 *	Base class for mapping actors
-*	Allows integration with common mapping actor features such as searching, filtering using UMappingFunctionLibrary
+*	Allows using common mapping actor features such as searching, filtering via UMappingFunctionLibrary
 */
 UCLASS(Abstract)
 class INTELLIGENCEDELIVERY_API AMappingActor_Base : public AActor
@@ -36,10 +36,10 @@ protected:
 //~ Begin Components
 protected:
 #if WITH_EDITORONLY_DATA
-	UPROPERTY(Category = "Components", VisibleDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UBillboardComponent> BillboardComponent;
 
-	UPROPERTY(Category = "Components", VisibleDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(Category = "Components", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UArrowComponent> ArrowComponent;
 #endif // WITH_EDITORONLY_DATA
 //~ End Components
@@ -72,10 +72,10 @@ protected:
 	virtual void OnEnable() { bEnabled = true; }
 	virtual void OnDisable() { bEnabled = false; }
 
-	UPROPERTY(Category = "Common", EditInstanceOnly)
+	UPROPERTY(Category = "Common", EditAnywhere)
 	bool bEnabled;
 
-	//UPROPERTY(Category = "Common", EditInstanceOnly)
+	//UPROPERTY(Category = "Common", EditAnywhere)
 	//TSet<FName> MapTagSet;
 //~ End Common
 };

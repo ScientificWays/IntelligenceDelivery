@@ -1204,8 +1204,11 @@ void AIDGameState::SetCurrentPhase(const FName& InNewPhase)
 		IDGameMode->K2_OnPhaseEnded(OldPhase);
 		IDGameMode->K2_OnPhaseStarted(CurrentPhase);
 
-		IDGameMode->GetIDLevelScriptActor()->K2_OnPhaseEnded(OldPhase);
-		IDGameMode->GetIDLevelScriptActor()->K2_OnPhaseStarted(CurrentPhase);
+		if (AIDLevelScriptActor* IDLevelScriptActor = IDGameMode->GetIDLevelScriptActor())
+		{
+			IDLevelScriptActor->K2_OnPhaseEnded(OldPhase);
+			IDLevelScriptActor->K2_OnPhaseStarted(CurrentPhase);
+		}
 	}
 	OnRep_CurrentPhase(OldPhase);
 }
@@ -1234,6 +1237,27 @@ void AIDGameState::SetGhostModeLocked(bool InValue)
 	bGhostModeLocked = InValue;
 }
 //~ End GhostMode
+
+//~ Begin Freeze
+void AIDGameState::SetAllCharactersFreeze(const bool bFreeze)
+{
+	check(ClassData.MovementModeNoneEffectClass);
+
+	for (TActorIterator<AIDCharacter_Base> SampleCharacter(GetWorld()); SampleCharacter; ++SampleCharacter)
+	{
+		if (bFreeze)
+		{
+			SampleCharacter->GetCharacterASC()->TryApplyGameplayEffectByClass(ClassData.MovementModeNoneEffectClass);
+		}
+		else
+		{
+			FGameplayEffectQuery RemoveQuery = FGameplayEffectQuery();
+			RemoveQuery.EffectDefinition = ClassData.MovementModeNoneEffectClass;
+			SampleCharacter->GetCharacterASC()->RemoveActiveEffects(RemoveQuery, 1);
+		}
+	}
+}
+//~ End Freeze
 
 //~ Begin Mapping
 bool AIDGameState::K2_CanCharacterPressButton_Implementation(AIDCharacter_Base* InCharacter, const AMeshButton* InButton) const

@@ -1,8 +1,8 @@
 // Scientific Ways
 
-#include "Mapping/Construction/GeometryMesh_Spline.h"
+#include "Mapping/Geometry/GeometryMesh_Spline.h"
 
-#include "Mapping/Construction/GeometryMeshComponent_Spline.h"
+#include "Mapping/Geometry/GeometryMeshComponent_Spline.h"
 
 AGeometryMesh_Spline::AGeometryMesh_Spline(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.SetDefaultSubobjectClass<UGeometryMeshComponent_Spline>(TEXT("SplineMeshComponent0")))
@@ -15,7 +15,7 @@ AGeometryMesh_Spline::AGeometryMesh_Spline(const FObjectInitializer& InObjectIni
 	SplineGeometryMeshComponent->Mobility = EComponentMobility::Static;
 	SplineGeometryMeshComponent->SetupAttachment(RootComponent);
 	{
-		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> StaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube_Simple001a.SM_GeometryCube_Simple001a'"));
+		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> StaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_CubeSimple001a.SM_CubeSimple001a'"));
 		SplineGeometryMeshComponent->SetStaticMesh(StaticMeshObject.Get());
 	}
 	bCanBeInCluster = true;

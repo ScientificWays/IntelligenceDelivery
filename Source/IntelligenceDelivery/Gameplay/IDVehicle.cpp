@@ -3,15 +3,21 @@
 #include "Gameplay/IDVehicle.h"
 
 #include "AI/IDAIController.h"
-#include "Gameplay/Characters/IDCharacter_Base.h"
-#include "GAS/IDASC_Character.h"
 
 #include "Framework/IDGameState.h"
 
-AIDVehicle::AIDVehicle()
+#include "Gameplay/IDVMC_Base.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
+
+#include "GAS/IDASC_Character.h"
+
+AIDVehicle::AIDVehicle(const FObjectInitializer& InObjectInitializer)
+	: Super(InObjectInitializer.SetDefaultSubobjectClass<UIDVMC_Base>(AWheeledVehiclePawn::VehicleMovementComponentName))
 {
 	AutoPossessAI = EAutoPossessAI::Disabled;
 	AIControllerClass = AIDAIController::StaticClass();
+
+	BaseVMC = Cast<UIDVMC_Base>(GetVehicleMovement());
 
 	GetMesh()->BodyInstance.bSimulatePhysics = true;
 
@@ -22,6 +28,18 @@ AIDVehicle::AIDVehicle()
 
 	bUpdateViewRotationOnLeave = true;
 }
+
+//~ Begin Replication
+void AIDVehicle::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	//~ Begin Seats
+	DOREPLIFETIME(ThisClass, DriverSeatData);
+	DOREPLIFETIME(ThisClass, PassengerSeatDataArray);
+	//~ End Seats
+}
+//~ End Replication
 
 //~ Begin Initialize
 void AIDVehicle::BeginPlay() // AActor
@@ -49,7 +67,6 @@ bool AIDVehicle::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 				if (CharacterActiveVehicle == this)
 				{
 					OutInteractDuration = LeaveDelay;
-
 					return true;
 				}
 			}
@@ -59,7 +76,6 @@ bool AIDVehicle::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 			if (IDGameState->K2_CanCharacterEnterVehicle(SourceCharacter, this))
 			{
 				OutInteractDuration = EnterDelay;
-
 				return true;
 			}
 		}
@@ -91,32 +107,89 @@ bool AIDVehicle::TryFinishReceiveInteract(const bool bWasCancelled)
 //~ End Interact
 
 //~ Begin Input
-void AIDVehicle::SetVehicleInput(float InForwardValue, float InRightValue)
+void AIDVehicle::SetDriverInput_Replicated(float InForwardValue, float InRightValue)
 {
-	GetVehicleMovement()->SetTargetGear(InForwardValue, true);
+	BaseVMC->SetDriverInput_Replicated(InForwardValue, InRightValue);
+}
 
-	GetVehicleMovement()->SetThrottleInput(FMath::Abs(InForwardValue));
-
-	GetVehicleMovement()->SetSteeringInput(InRightValue);
-
-	GetMesh()->WakeAllRigidBodies();
+void AIDVehicle::SetHandbrakeInput_Replicated(bool bInEnabled)
+{
+	BaseVMC->SetHandbrakeInput_Replicated(bInEnabled);
 }
 //~ End Input
 
 //~ Begin Seats
 FTransform AIDVehicle::GetDriverAttachmentTransform() const
 {
-	return GetMesh()->GetSocketTransform(GetDriverSeatData().AttachmentSocket, RTS_World);
+	return GetVehicleMesh()->GetSocketTransform(DriverSeatData.AttachmentSocket, RTS_World);
 }
 
 FTransform AIDVehicle::GetDriverHandAttachmentTransform() const
 {
-	return GetMesh()->GetSocketTransform(GetDriverSeatData().HandSocket, RTS_World);
+	return GetVehicleMesh()->GetSocketTransform(DriverSeatData.HandSocket, RTS_World);
+}
+
+bool AIDVehicle::TryGetActorSeatData(const AActor* InActor, FVehicleSeatData& OutSeatData)
+{
+	if (FVehicleSeatData* SeatDataPtr = TryGetActorSeatDataPtr(InActor))
+	{
+		OutSeatData = *SeatDataPtr;
+		return true;
+	}
+	return false;
+}
+
+FVehicleSeatData* AIDVehicle::TryGetActorSeatDataPtr(const AActor* InActor)
+{
+	if (DriverSeatData.SittingActor == InActor)
+	{
+		return &DriverSeatData;
+	}
+	for (FVehicleSeatData& SampleSeatData : PassengerSeatDataArray)
+	{
+		if (SampleSeatData.SittingActor == InActor)
+		{
+			return &SampleSeatData;
+		}
+	}
+	return nullptr;
 }
 //~ End Seats
 
 //~ Begin Enter
+void AIDVehicle::HandleCharacterEnter(AIDCharacter_Base* InCharacter, int32 InSeatIndex)
+{
+	if (InSeatIndex == INDEX_NONE)
+	{
+		check(DriverSeatData.SittingActor == nullptr);
+		DriverSeatData.SittingActor = InCharacter;
+		SetOwner(InCharacter);
+	}
+	else
+	{
+		check(PassengerSeatDataArray.IsValidIndex(InSeatIndex));
+		PassengerSeatDataArray[InSeatIndex].SittingActor = InCharacter;
+	}
+}
 //~ End Enter
 
 //~ Begin Leave
+void AIDVehicle::HandleCharacterLeave(AIDCharacter_Base* InCharacter)
+{
+	if (IsActorDriver(InCharacter))
+	{
+		SetDriverInput_Replicated(0.0f, 0.0f);
+		SetHandbrakeInput_Replicated(false);
+		SetOwner(nullptr);
+	}
+	if (FVehicleSeatData* SeatDataPtr = TryGetActorSeatDataPtr(InCharacter))
+	{
+
+	}
+}
+
+FTransform AIDVehicle::GetLeaveTeleportTransform() const
+{
+	return GetVehicleMesh()->GetSocketTransform(DriverSeatData.LeaveTeleportSocket);
+}
 //~ End Leave

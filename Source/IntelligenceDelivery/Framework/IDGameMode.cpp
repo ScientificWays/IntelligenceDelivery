@@ -446,7 +446,7 @@ void AIDGameMode::KillTeamCharacters(const FName& InTeamName, const bool bDestro
 		{
 			continue;
 		}
-		if (bBotsOnly && SampleCharacter->IsBotControlled())
+		if (bBotsOnly && SampleCharacter->IsPlayerControlled())
 		{
 			continue;
 		}
@@ -462,7 +462,7 @@ APlayerCharacter* AIDGameMode::K2_SpawnNewPlayerCharacter(const TSubclassOf<APla
 {
 	if (bDisableBlueprintCharacterSpawn_PlayerCharacters)
 	{
-		UE_LOG(LogGameMode, Log, TEXT("AIDGameMode::K2_SpawnNewPlayerCharacter() suppressed (bDisableBlueprintCharacterSpawn_PlayerCharacters == true)"));
+		UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::K2_SpawnNewPlayerCharacter() suppressed (bDisableBlueprintCharacterSpawn_PlayerCharacters == true)"));
 
 		return nullptr;
 	}
@@ -1110,7 +1110,7 @@ void AIDGameMode::UnGhostAllPlayerCharacters(const bool bBotsOnly)
 {
 	for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
 	{
-		if (bBotsOnly && !SamplePlayerCharacter->IsBotControlled())
+		if (bBotsOnly && SamplePlayerCharacter->IsPlayerControlled())
 		{
 			continue;
 		}
@@ -1122,20 +1122,6 @@ void AIDGameMode::UnGhostAllPlayerCharacters(const bool bBotsOnly)
 	}
 }
 //~ End GhostMode
-
-//~ Begin Freeze
-void AIDGameMode::SetAllCharactersFreeze(const bool bFreezed)
-{
-	for (TActorIterator<ACharacter> SampleCharacter(GetWorld()); SampleCharacter; ++SampleCharacter)
-	{
-		//ACharacter* SampleCharacter = Iterator->Get();
-
-		//check(SampleCharacter);
-
-		SampleCharacter->GetCharacterMovement()->SetMovementMode(bFreezed ? MOVE_None : MOVE_Walking);
-	}
-}
-//~ End Freeze
 
 //~ Begin Skin
 void AIDGameMode::UpdateAllCharactersSkinType()
@@ -1212,7 +1198,7 @@ bool AIDGameMode::K2_SpawnNPC(const TSubclassOf<ANonPlayerCharacter>& InNPCClass
 {
 	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
 	{
-		UE_LOG(LogGameMode, Verbose, TEXT("K2_SpawnNPC() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
+		UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::K2_SpawnNPC() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
 		return nullptr;
 	}
 	return SpawnNPC(InNPCClass, InLocation, InRotation);
@@ -1248,18 +1234,17 @@ bool AIDGameMode::SpawnNPC(const TSubclassOf<ANonPlayerCharacter>& InNPCClass, c
 	}
 }
 
-int32 AIDGameMode::K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints)
+int32 AIDGameMode::K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints, const bool bDisableFilters)
 {
 	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
 	{
-		UE_LOG(LogGameMode, Log, TEXT("K2_SpawnNPCSquad() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
-
+		UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::K2_SpawnNPCSquad() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
 		return 0;
 	}
-	return SpawnNPCSquad(InNPCClass, InSquadSize, InSpawnPointTag, InMaxSpawnPoints);
+	return SpawnNPCSquad(InNPCClass, InSquadSize, InSpawnPointTag, InMaxSpawnPoints, bDisableFilters);
 }
 
-int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints)
+int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints, const bool bDisableFilters)
 {
 	const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable;
 
@@ -1278,7 +1263,6 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 		return 0;
 	}
 	TArray<AMappingActor_Base*> EnabledSpawnActorArray;
-
 	UMappingFunctionLibrary::GetMappingActorsOfClass(this, EnabledSpawnActorArray, AMapPointSpawn::StaticClass(), true);
 
 	if (EnabledSpawnActorArray.Num() <= 0)
@@ -1306,9 +1290,9 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors for NPC type %s found!"), *InNPCClassName.ToString());
 		return 0;
 	}
-	TArray<AMappingActor_Base*> FilteredSquadSpawnPoints = K2_FilterSquadSpawnPoints(InNPCClassName, SquadPointSpawnArray);
+	TArray<AMappingActor_Base*> FilteredSquadSpawnPoints = bDisableFilters ? SquadPointSpawnArray : K2_FilterSquadSpawnPoints(InNPCClassName, SquadPointSpawnArray);
 
-	if (SquadPointSpawnArray.Num() <= 0)
+	if (FilteredSquadSpawnPoints.Num() <= 0)
 	{
 		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors after filtering!"));
 		return 0;
@@ -1317,7 +1301,7 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 
 	for (int32 SampleIndex = 0; SampleIndex < InSquadSize; ++SampleIndex)
 	{
-		AMappingActor_Base* SampleSpawnPoint = SquadPointSpawnArray[SampleIndex % SquadPointSpawnArray.Num()];
+		AMappingActor_Base* SampleSpawnPoint = FilteredSquadSpawnPoints[SampleIndex % FilteredSquadSpawnPoints.Num()];
 
 		if (SpawnNPC(NPCClass, SampleSpawnPoint->GetActorLocation(), SampleSpawnPoint->GetActorRotation()))
 		{
@@ -1364,7 +1348,7 @@ void AIDGameMode::OnNPCDied(ANonPlayerCharacter* InCharacter)
 	}
 }
 
-TArray<AMappingActor_Base*> AIDGameMode::K2_FilterSquadSpawnPoints_Implementation(const FName& InNPCType, const TArray<AMappingActor_Base*>& InSpawnActorArray) const
+TArray<AMappingActor_Base*> AIDGameMode::K2_FilterSquadSpawnPoints_Implementation(const FName& InNPCClass, const TArray<AMappingActor_Base*>& InSpawnActorArray) const
 {
 	return InSpawnActorArray;
 }

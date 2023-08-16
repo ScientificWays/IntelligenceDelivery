@@ -35,7 +35,7 @@ class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitInput : public UAbilityTask
 //~ Begin Initialize
 protected:
 	virtual void Activate() override; // UGameplayTask
-	virtual void OnDestroy(bool bAbilityIsEnding); // UGameplayTask
+	virtual void OnDestroy(bool bAbilityIsEnding) override; // UGameplayTask
 //~ End Initialize
 	
 //~ Begin Task
@@ -66,7 +66,5 @@ protected:
 	FTimerHandle CallbackAddTimerHandle;
 	FTimerHandle CurrentDelayTimerHandle;
 	FTimerHandle ExpireTimerHandle;
-
-	FScriptDelegate OnInputTriggerDelegate;
 //~ End Task
 };

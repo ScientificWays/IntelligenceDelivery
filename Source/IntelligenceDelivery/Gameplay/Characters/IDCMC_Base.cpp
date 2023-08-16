@@ -334,7 +334,7 @@ void UIDCMC_Base::HandleImpact(const FHitResult& InHitResult, float InTimeSlice,
 
 	float ImpactVelocity = LastUpdateVelocity | InHitResult.ImpactNormal;
 
-	UE_LOG(LogServer, Log, TEXT("ImpactVelocity is %f"), ImpactVelocity);
+	UE_LOG(LogGameplay, Verbose, TEXT("UIDCMC_Base::HandleImpact() ImpactVelocity is %f"), ImpactVelocity);
 
 	if (ImpactVelocity > ImpactFXVelocityThreshold)
 	{
@@ -359,6 +359,13 @@ void UIDCMC_Base::ApplyVelocityBraking(float InDeltaTime, float InFriction, floa
 }
 //~ End Velocity
 
+//~ Begin Vehicle
+bool UIDCMC_Base::IsInVehicle() const
+{
+	return CustomMovementMode == static_cast<uint32>(EIDCustomMovementMode::InVehicle);
+}
+//~ End Vehicle
+
 //~ Begin Ladder
 bool UIDCMC_Base::IsOnLadder() const
 {
@@ -374,14 +381,14 @@ void UIDCMC_Base::SetLadderInput_Replicated(float InForwardValue, float InRightV
 
 		if (CharacterOwner->GetLocalRole() == ENetRole::ROLE_AutonomousProxy)
 		{
-			Server_ReplicateLadderInput(InForwardValue, InRightValue);
+			Server_SetLadderInput(InForwardValue, InRightValue);
 		}
 	}
 }
 
-void UIDCMC_Base::Server_ReplicateLadderInput_Implementation(float InForwardValue, float InRightValue)
+void UIDCMC_Base::Server_SetLadderInput_Implementation(float InForwardValue, float InRightValue)
 {
-	UE_LOG(LogServer, Log, TEXT("UIDCMC_Base::Server_ReplicateLadderInput() Received ladder input replication."));
+	UE_LOG(LogServer, Verbose, TEXT("%s UIDCMC_Base::Server_SetLadderInput_Implementation() Received ladder input replication."), *CharacterOwner->GetName());
 	SetLadderInput_Replicated(InForwardValue, InRightValue);
 }
 
@@ -398,8 +405,8 @@ void UIDCMC_Base::ProcessLadder(float InDeltaTime)
 		FVector NewLocation = ActiveLadder->ProcessCharacterLocation(IDCharacterOwner, InDeltaTime, LadderInputForwardValue * LadderMovementVerticalSpeed, LadderInputRightValue * LadderMovementHorizontalSpeed);
 		UpdatedComponent->SetWorldLocation(NewLocation);
 
-		LadderInputForwardValue = 0.0f;
-		LadderInputRightValue = 0.0f;
+		//LadderInputForwardValue = 0.0f;
+		//LadderInputRightValue = 0.0f;
 	}
 }
 //~ End Ladder

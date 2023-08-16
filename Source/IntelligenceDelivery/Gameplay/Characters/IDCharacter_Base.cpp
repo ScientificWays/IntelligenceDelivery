@@ -40,7 +40,7 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 
 	DefaultCapsuleCollisionProfile = TEXT("Pawn");
 	CapturingCapsuleCollisionProfile = TEXT("PawnCapturing");
-	DriverCapsuleCollisionProfile = TEXT("Driver");
+	InVehicleCapsuleCollisionProfile = TEXT("InVehicle");
 
 	ThirdPersonMeshPivot = CreateDefaultSubobject<UThirdPersonMeshPivotComponent>(TEXT("ThirdPersonMeshPivot"));
 	ThirdPersonMeshPivot->SetUsingDelayedRotation(false);
@@ -590,10 +590,15 @@ void AIDCharacter_Base::UpdateCharacterMovementMode()
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_Custom, static_cast<uint8>(EIDCustomMovementMode::Cling));
 	}
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Custom_InVehicle))
+	{
+		BaseCMC->SetMovementMode(EMovementMode::MOVE_Custom, static_cast<uint8>(EIDCustomMovementMode::InVehicle));
+	}
 	else
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_Walking);
 	}
+	UpdateCapsuleCollisionProfile();
 }
 //~ End Movement
 
@@ -675,6 +680,7 @@ void AIDCharacter_Base::SetSkinType(ECharacterSkinType InType)
 {
 	if (const FPrimitiveMaterialData* SkinMaterialData = SkinMaterialDataMap.Find(InType))
 	{
+		SkinType = InType;
 		UGameplayFunctionLibrary::ApplyPrimitiveMaterialData(GetThirdPersonMesh(), *SkinMaterialData);
 	}
 }
@@ -782,61 +788,58 @@ void AIDCharacter_Base::HandleRagdollChanged()
 //~ End Ragdoll
 
 //~ Begin Vehicle
+bool AIDCharacter_Base::IsInVehicle() const
+{
+	return BaseCMC->IsInVehicle();
+}
+
 bool AIDCharacter_Base::TryEnterVehicle(AIDVehicle* InVehicle)
 {
 	check(HasAuthority());
-
 	check(IDGameMode && IDGameState);
 
 	if (ActiveVehicle)
 	{
-		UE_LOG(LogServer, Log, TEXT("TryEnterVehicle() %s can't enter vehicle %s because already in %s"), *GetName(), *InVehicle->GetName(), *ActiveVehicle->GetName());
-
+		UE_LOG(LogServer, Warning, TEXT("TryEnterVehicle() %s can't enter vehicle %s because already in %s"), *GetName(), *InVehicle->GetName(), *ActiveVehicle->GetName());
 		return false;
 	}
 	if (!IDGameState->K2_CanCharacterEnterVehicle(this, InVehicle))
 	{
-		UE_LOG(LogServer, Log, TEXT("TryEnterVehicle() %s can't enter vehicle %s because gamemode prevents"), *GetName(), *InVehicle->GetName());
-
+		UE_LOG(LogServer, Verbose, TEXT("TryEnterVehicle() %s can't enter vehicle %s because gamemode prevents"), *GetName(), *InVehicle->GetName());
 		return false;
 	}
 	ActiveVehicle = InVehicle;
-
 	HandleEnterVehicle();
+	IDGameMode->K2_PostCharacterEnterVehicle(this, ActiveVehicle);
 
-	IDGameMode->K2_OnCharacterEnterVehicle(this, ActiveVehicle);
+	UE_LOG(LogServer, Verbose, TEXT("TryEnterVehicle() %s successfully entered vehicle %s"), *GetName(), *ActiveVehicle->GetName());
 
-	UE_LOG(LogServer, Log, TEXT("TryEnterVehicle() %s successfully entered vehicle %s"), *GetName(), *ActiveVehicle->GetName());
-
+	OnActiveVehicleChangedDelegate.Broadcast();
 	return true;
 }
 
 bool AIDCharacter_Base::TryLeaveVehicle()
 {
 	check(HasAuthority());
-
 	check(IDGameMode && IDGameState);
 
 	if (!ActiveVehicle)
 	{
-		UE_LOG(LogServer, Log, TEXT("TryLeaveVehicle() %s can't leave vehicle because there's no vehicle"), *GetName());
-
+		UE_LOG(LogServer, Warning, TEXT("TryLeaveVehicle() %s can't leave vehicle because there's no vehicle"), *GetName());
 		return false;
 	}
 	if (!IDGameState->K2_CanCharacterLeaveVehicle(this, ActiveVehicle))
 	{
-		UE_LOG(LogServer, Log, TEXT("TryEnterVehicle() %s can't leave vehicle %s because gamemode prevents"), *GetName(), *ActiveVehicle->GetName());
-
+		UE_LOG(LogServer, Verbose, TEXT("TryEnterVehicle() %s can't leave vehicle %s because gamemode prevents"), *GetName(), *ActiveVehicle->GetName());
 		return false;
 	}
 	HandleLeaveVehicle();
+	IDGameMode->K2_PostCharacterLeaveVehicle(this, ActiveVehicle);
 
-	IDGameMode->K2_OnCharacterLeaveVehicle(this, ActiveVehicle);
-
-	UE_LOG(LogServer, Log, TEXT("TryLeaveVehicle() %s successfully left vehicle %s"), *GetName(), *ActiveVehicle->GetName());
-
+	UE_LOG(LogServer, Verbose, TEXT("TryLeaveVehicle() %s successfully left vehicle %s"), *GetName(), *ActiveVehicle->GetName());
 	ActiveVehicle = nullptr;
 
+	OnActiveVehicleChangedDelegate.Broadcast();
 	return true;
 }
 
@@ -847,12 +850,14 @@ void AIDCharacter_Base::HandleEnterVehicle()
 	ThirdPersonMeshPivot->IncrementForceUpdateRotationDeltaYawCounter();
 	ThirdPersonMeshPivot->IncrementForceDisableRotationCounter();
 
-	if (!Server_DrivingActiveEffectHandle.IsValid())
+	if (Server_InVehicleActiveEffectHandle.IsValid())
 	{
-		check(DrivingEffectClass);
-		Server_DrivingActiveEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(DrivingEffectClass);
+		CharacterASC->RemoveActiveGameplayEffect(Server_InVehicleActiveEffectHandle);
 	}
-	UpdateCapsuleCollisionProfile();
+	check(IDGameState->GetClassData().MovementModeInVehicleEffectClass);
+	Server_InVehicleActiveEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(IDGameState->GetClassData().MovementModeInVehicleEffectClass);
+
+	ActiveVehicle->HandleCharacterEnter(this, INDEX_NONE);
 
 	const FName& AttachmentSocket = ActiveVehicle->GetDriverSeatData().AttachmentSocket;
 	AttachToActor(ActiveVehicle, FAttachmentTransformRules::SnapToTargetNotIncludingScale, AttachmentSocket);
@@ -866,20 +871,19 @@ void AIDCharacter_Base::HandleLeaveVehicle()
 	ThirdPersonMeshPivot->DecrementForceUpdateRotationDeltaYawCounter();
 	ThirdPersonMeshPivot->DecrementForceDisableRotationCounter();
 
-	if (Server_DrivingActiveEffectHandle.IsValid())
+	if (Server_InVehicleActiveEffectHandle.IsValid())
 	{
-		CharacterASC->RemoveActiveGameplayEffect(Server_DrivingActiveEffectHandle);
+		CharacterASC->RemoveActiveGameplayEffect(Server_InVehicleActiveEffectHandle);
+		Server_InVehicleActiveEffectHandle.Invalidate();
 	}
-	UpdateCapsuleCollisionProfile();
-
+	ActiveVehicle->HandleCharacterLeave(this);
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 
-	const FName& LeaveTeleportSocket = ActiveVehicle->GetDriverSeatData().LeaveTeleportSocket;
-	const FTransform& LeaveTeleportTransform = ActiveVehicle->GetVehicleMesh()->GetSocketTransform(LeaveTeleportSocket);
-
+	FTransform LeaveTeleportTransform = ActiveVehicle->GetLeaveTeleportTransform();
 	FVector TeleportLocation = LeaveTeleportTransform.GetLocation() + FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 	FRotator TeleportRotation = LeaveTeleportTransform.Rotator();
 
+	TeleportRotation.Pitch = 0.0f;
 	TeleportRotation.Roll = 0.0f;
 
 	if (!TeleportTo(TeleportLocation, TeleportRotation))
@@ -894,7 +898,7 @@ void AIDCharacter_Base::HandleLeaveVehicle()
 
 void AIDCharacter_Base::OnRep_ActiveVehicle()
 {
-
+	OnActiveVehicleChangedDelegate.Broadcast();
 }
 //~ End Vehicle
 
@@ -998,9 +1002,9 @@ void AIDCharacter_Base::UpdateCapsuleCollisionProfile()
 	{
 		GetCapsuleComponent()->SetCollisionProfileName(CapturingCapsuleCollisionProfile);
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Driving))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Custom_InVehicle))
 	{
-		GetCapsuleComponent()->SetCollisionProfileName(DriverCapsuleCollisionProfile);
+		GetCapsuleComponent()->SetCollisionProfileName(InVehicleCapsuleCollisionProfile);
 	}
 	else
 	{

@@ -1,8 +1,8 @@
 // Scientific Ways
 
-#include "Mapping/Construction/GeometryMesh.h"
+#include "Mapping/Geometry/GeometryMesh.h"
 
-#include "Mapping/Construction/GeometryMeshComponent.h"
+#include "Mapping/Geometry/GeometryMeshComponent.h"
 
 #define LOCTEXT_NAMESPACE "StaticMeshActor"
 
@@ -15,7 +15,7 @@ AGeometryMesh::AGeometryMesh(const FObjectInitializer& InObjectInitializer)
 	GeometryMeshComponent = Cast<UGeometryMeshComponent>(GetStaticMeshComponent());
 	GeometryMeshComponent->SetupAttachment(RootComponent);
 	{
-		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> DefaultStaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_GeometryCube_Simple001a.SM_GeometryCube_Simple001a'"));
+		static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> DefaultStaticMeshObject = ConstructorHelpers::FObjectFinderOptional<UStaticMesh>(TEXT("StaticMesh'/Game/Meshes/Geometry/SM_CubeSimple001a.SM_CubeSimple001a'"));
 		GeometryMeshComponent->SetStaticMesh(DefaultStaticMeshObject.Get());
 	}
 	bCanBeInCluster = true;

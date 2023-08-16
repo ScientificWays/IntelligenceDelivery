@@ -37,10 +37,10 @@ protected:
 	
 //~ Begin Static Mesh
 public:
-	bool SetStaticMesh(UStaticMesh* InStaticMesh) override; // UStaticMeshComponent
+	virtual bool SetStaticMesh(UStaticMesh* InStaticMesh) override; // UStaticMeshComponent
 protected:
-	bool GetLightMapResolution(int32& OutWidth, int32& OutHeight) const override; // UPrimitiveComponent
-	void GetEstimatedLightMapResolution(int32& OutWidth, int32& OutHeight) const override; // UStaticMeshComponent
+	virtual bool GetLightMapResolution(int32& OutWidth, int32& OutHeight) const override; // UPrimitiveComponent
+	virtual void GetEstimatedLightMapResolution(int32& OutWidth, int32& OutHeight) const override; // UStaticMeshComponent
 	
 	UPROPERTY(Category = "Static Mesh", EditAnywhere, meta = (ClampMin = "4", ClampMax = "4096", SliderExponent = "2"))
 	int32 LightmapResolution;
@@ -53,7 +53,7 @@ protected:
 	UPROPERTY(Category = "TransformCommon", BlueprintReadOnly, EditAnywhere, Transient, meta = (ClampMin = "-1.0", ClampMax = "1.0"))
 	FVector OriginOffset;
 
-	UPROPERTY(Category = "TransformCommon", BlueprintReadOnly, EditAnywhere, Transient)
+	UPROPERTY(Category = "TransformCommon", BlueprintReadOnly, EditAnywhere)
 	FBox UnscaledBoudingBox;
 #endif // WITH_EDITORONLY_DATA
 //~ End TransformCommon

@@ -276,7 +276,7 @@ protected:
 	virtual void OnMovementModeTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void UpdateCharacterMovementMode();
 
-	UPROPERTY()
+	UPROPERTY(Category = "Movement", BlueprintReadOnly)
 	TObjectPtr<class UIDCMC_Base> BaseCMC;
 //~ End Movement
 
@@ -429,6 +429,9 @@ protected:
 public:
 
 	UFUNCTION(Category = "Vehicle", BlueprintCallable)
+	bool IsInVehicle() const;
+
+	UFUNCTION(Category = "Vehicle", BlueprintCallable)
 	class AIDVehicle* GetActiveVehicle() const { return ActiveVehicle; }
 	
 	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintAuthorityOnly)
@@ -436,18 +439,18 @@ public:
 
 	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintAuthorityOnly)
 	bool TryLeaveVehicle();
+
+	UPROPERTY(Category = "Vehicle", BlueprintAssignable)
+	FDefaultEventSignature OnActiveVehicleChangedDelegate;
 	
 protected:
 	virtual void HandleEnterVehicle();
 	virtual void HandleLeaveVehicle();
 	
-	UPROPERTY(Category = "Vehicle", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> DrivingEffectClass;
-
 	UPROPERTY(ReplicatedUsing = "OnRep_ActiveVehicle")
 	TObjectPtr<class AIDVehicle> ActiveVehicle;
 
-	FActiveGameplayEffectHandle Server_DrivingActiveEffectHandle;
+	FActiveGameplayEffectHandle Server_InVehicleActiveEffectHandle;
 
 	UFUNCTION()
 	virtual void OnRep_ActiveVehicle();
@@ -511,7 +514,7 @@ protected:
 	FName CapturingCapsuleCollisionProfile;
 	
 	UPROPERTY(Category = "Collision", BlueprintReadOnly, EditDefaultsOnly)
-	FName DriverCapsuleCollisionProfile;
+	FName InVehicleCapsuleCollisionProfile;
 //~ End Collision
 
 //~ Begin Combat properties

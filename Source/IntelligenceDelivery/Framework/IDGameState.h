@@ -526,6 +526,17 @@ protected:
 	UPROPERTY(Replicated)
 	bool bGhostModeLocked;
 //~ End GhostMode
+	
+//~ Begin Freeze
+public:
+
+	/**	
+	* Applies MovementModeNoneEffectClass from class data to freeze all characters
+	* When used to unfreeze removes one stack of this effect
+	**/
+	UFUNCTION(Category = "Freeze", BlueprintCallable)
+	void SetAllCharactersFreeze(const bool bFreeze);
+//~ End Freeze
 
 //~ Begin Mapping
 public:

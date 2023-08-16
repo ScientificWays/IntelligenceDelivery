@@ -56,18 +56,18 @@ public:
 	
 //~ Begin Initialize
 protected:
-	void OnRegister() override; // UActorComponent
-	void BeginPlay() override; // UActorComponent
+	virtual void OnRegister() override; // UActorComponent
+	virtual void BeginPlay() override; // UActorComponent
 //~ End Initialize
 	
 //~ Begin Tick
 protected:
-	void TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) override; // UActorComponent
+	virtual void TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) override; // UActorComponent
 //~ End Tick
 
 //~ Begin Character Movement: Physics Interaction
 protected:
-	void ApplyRepulsionForce(float InDeltaTime) override; // UCharacterMovementComponent
+	virtual void ApplyRepulsionForce(float InDeltaTime) override; // UCharacterMovementComponent
 
 	UPROPERTY(Category = "Character Movement: Physics Interaction", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
 	float RepulsionCharacterScale;
@@ -100,7 +100,7 @@ protected:
 	
 //~ Begin Impact
 protected:
-	void HandleImpact(const FHitResult& InHitResult, float InTimeSlice = 0.0f, const FVector& InMoveDelta = FVector::ZeroVector) override; // UMovementComponent
+	virtual void HandleImpact(const FHitResult& InHitResult, float InTimeSlice = 0.0f, const FVector& InMoveDelta = FVector::ZeroVector) override; // UMovementComponent
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Impact)
 	float ImpactFXVelocityThreshold;
@@ -113,6 +113,13 @@ protected:
 	//float CurrentCustomFriction;
 	//float CurrentCustomBrakingDeceleration;
 //~ End Velocity
+
+//~ Begin Vehicle
+public:
+
+	UFUNCTION(Category = "Vehicle", BlueprintCallable)
+	bool IsInVehicle() const;
+//~ End Vehicle
 
 //~ Begin Ladder
 public:
@@ -143,7 +150,7 @@ public:
 protected:
 
 	UFUNCTION(Server, Reliable)
-	void Server_ReplicateLadderInput(float InForwardValue, float InRightValue);
+	void Server_SetLadderInput(float InForwardValue, float InRightValue);
 
 	virtual void ProcessLadder(float InDeltaTime);
 

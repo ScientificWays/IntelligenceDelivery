@@ -157,6 +157,22 @@ UIDASC_Character* AIDPlayerController::TryGetCharacterASC() const // IController
 	return PlayerCharacter ? PlayerCharacter->GetCharacterASC() : nullptr;
 }
 
+void AIDPlayerController::SetControlRotation(const FRotator& InRotation) // AController
+{
+	Super::SetControlRotation(InRotation);
+}
+
+bool AIDPlayerController::Client_SetControlRotation_Validate(const FRotator& InRotation)
+{
+	return !ControlRotation.Equals(InRotation, 1e-3f);
+}
+
+void AIDPlayerController::Client_SetControlRotation_Implementation(const FRotator& InRotation)
+{
+	check(IsLocalController());
+	SetControlRotation(InRotation);
+}
+
 void AIDPlayerController::OnPossess(APawn* InPawn) // AController
 {
 	if (InPawn == GetPawn())
@@ -299,55 +315,12 @@ void AIDPlayerController::OnRep_HUDWidgetVisible()
 {
 	TryUpdateHUDWidgetVisibility();
 }
-//~ End Widgets
 
-//~ Begin Input
-void AIDPlayerController::AddPitchInput(float InValue) // APlayerController
+void AIDPlayerController::ShowScreenMessage(const FText& InMessageText, UTexture2D* InOverrideIcon, USoundBase* InOverrideSound)
 {
-	Super::AddPitchInput(InValue);
-
-	
-}
-
-void AIDPlayerController::SetupInputComponent()
-{
-	Super::SetupInputComponent();
-
-	UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(InputComponent);
-	check(EnhancedInputComponent);
-
-	if (OpenMenuAction)
+	if (UIDWidget_Game* IDWidget_Game = IDLocalPlayer->GetGameWidget())
 	{
-		EnhancedInputComponent->BindAction(OpenMenuAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenMenuWidget);
-	}
-	if (ToggleGameInfoAction)
-	{
-		EnhancedInputComponent->BindAction(ToggleGameInfoAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenGameInfo);
-		EnhancedInputComponent->BindAction(ToggleGameInfoAction, ETriggerEvent::Completed, this, &AIDPlayerController::CloseGameExtraWidget);
-	}
-	if (OpenChangeTeamAction)
-	{
-		EnhancedInputComponent->BindAction(OpenChangeTeamAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenChangeTeam);
-	}
-	if (PopUpAcceptAction)
-	{
-		EnhancedInputComponent->BindAction(PopUpAcceptAction, ETriggerEvent::Started, this, &AIDPlayerController::PopUpAccept);
-	}
-	if (PopUpDenyAction)
-	{
-		EnhancedInputComponent->BindAction(PopUpDenyAction, ETriggerEvent::Started, this, &AIDPlayerController::PopUpDeny);
-	}
-	if (PopUpSkipAction)
-	{
-		EnhancedInputComponent->BindAction(PopUpSkipAction, ETriggerEvent::Started, this, &AIDPlayerController::PopUpSkip);
-	}
-	if (OpenChatAction)
-	{
-		EnhancedInputComponent->BindAction(OpenChatAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenChat);
-	}
-	if (OpenChatTeamAction)
-	{
-		EnhancedInputComponent->BindAction(OpenChatTeamAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenChatTeam);
+		IDWidget_Game->K2_ShowScreenMessage(InMessageText, InOverrideIcon, InOverrideSound);
 	}
 }
 
@@ -512,6 +485,57 @@ void AIDPlayerController::OnCharacterInputBlockWidgetNumUpdate()
 	else
 	{
 		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, CharacterInputContext);
+	}
+}
+//~ End Widgets
+
+//~ Begin Input
+void AIDPlayerController::AddPitchInput(float InValue) // APlayerController
+{
+	Super::AddPitchInput(InValue);
+
+	
+}
+
+void AIDPlayerController::SetupInputComponent()
+{
+	Super::SetupInputComponent();
+
+	UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(InputComponent);
+	check(EnhancedInputComponent);
+
+	if (OpenMenuAction)
+	{
+		EnhancedInputComponent->BindAction(OpenMenuAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenMenuWidget);
+	}
+	if (ToggleGameInfoAction)
+	{
+		EnhancedInputComponent->BindAction(ToggleGameInfoAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenGameInfo);
+		EnhancedInputComponent->BindAction(ToggleGameInfoAction, ETriggerEvent::Completed, this, &AIDPlayerController::CloseGameExtraWidget);
+	}
+	if (OpenChangeTeamAction)
+	{
+		EnhancedInputComponent->BindAction(OpenChangeTeamAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenChangeTeam);
+	}
+	if (PopUpAcceptAction)
+	{
+		EnhancedInputComponent->BindAction(PopUpAcceptAction, ETriggerEvent::Started, this, &AIDPlayerController::PopUpAccept);
+	}
+	if (PopUpDenyAction)
+	{
+		EnhancedInputComponent->BindAction(PopUpDenyAction, ETriggerEvent::Started, this, &AIDPlayerController::PopUpDeny);
+	}
+	if (PopUpSkipAction)
+	{
+		EnhancedInputComponent->BindAction(PopUpSkipAction, ETriggerEvent::Started, this, &AIDPlayerController::PopUpSkip);
+	}
+	if (OpenChatAction)
+	{
+		EnhancedInputComponent->BindAction(OpenChatAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenChat);
+	}
+	if (OpenChatTeamAction)
+	{
+		EnhancedInputComponent->BindAction(OpenChatTeamAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenChatTeam);
 	}
 }
 //~ End Input
@@ -728,7 +752,7 @@ void AIDPlayerController::OnRep_ClassSelectArray()
 //~ End ClassSelect
 
 //~ Begin Flash
-void AIDPlayerController::ClientApplyFlash_Implementation(float InDuration)
+void AIDPlayerController::Client_ApplyFlash_Implementation(float InDuration)
 {
 	OnFlash.Broadcast(InDuration);
 }

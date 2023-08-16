@@ -91,24 +91,21 @@ void UIDAbilityTask_WaitInput::Activate() // UGameplayTask
 
 	if (BaseASC)
 	{
-		if (bCheckOnActivate && (bWaitRelease ? !BaseASC->IsInputPressed(InputID) : BaseASC->IsInputPressed(InputID)))
+		if (bCheckOnActivate && (bWaitRelease != BaseASC->IsInputPressed(InputID)))
 		{
 			OnInputTriggerCallback(InputID);
 		}
-		OnInputTriggerDelegate.BindUFunction(this, TEXT("OnInputTriggerCallback"));
-
 		if (bWaitRelease)
 		{
-			BaseASC->OnInputReleasedDelegate.Add(OnInputTriggerDelegate);
+			BaseASC->OnInputReleasedDelegate.AddDynamic(this, &UIDAbilityTask_WaitInput::OnInputTriggerCallback);
 		}
 		else
 		{
-			BaseASC->OnInputPressedDelegate.Add(OnInputTriggerDelegate);
+			BaseASC->OnInputPressedDelegate.AddDynamic(this, &UIDAbilityTask_WaitInput::OnInputTriggerCallback);
 		}
 		if (ExpireTime > 0.0f)
 		{
 			FTimerManager& WorldTimerManager = GetWorld()->GetTimerManager();
-
 			WorldTimerManager.SetTimer(ExpireTimerHandle, this, &ThisClass::ExpireCallback, ExpireTime, false);
 		}
 		Super::Activate();
@@ -131,11 +128,11 @@ void UIDAbilityTask_WaitInput::OnDestroy(bool bAbilityIsEnding) // UGameplayTask
 	{
 		if (bWaitRelease)
 		{
-			BaseASC->OnInputReleasedDelegate.Remove(OnInputTriggerDelegate);
+			BaseASC->OnInputReleasedDelegate.RemoveDynamic(this, &UIDAbilityTask_WaitInput::OnInputTriggerCallback);
 		}
 		else
 		{
-			BaseASC->OnInputPressedDelegate.Remove(OnInputTriggerDelegate);
+			BaseASC->OnInputPressedDelegate.RemoveDynamic(this, &UIDAbilityTask_WaitInput::OnInputTriggerCallback);
 		}
 	}
 	Super::OnDestroy(bAbilityIsEnding);
@@ -154,24 +151,22 @@ void UIDAbilityTask_WaitInput::OnInputTriggerCallback(int32 InInputID)
 	GetWorld()->GetTimerManager().ClearTimer(CurrentDelayTimerHandle);
 
 	++CurrentPressNum;
-
 	check(CurrentPressNum <= TargetPressNum);
 
+	if (bReplicateInputDirectly && !BaseASC->IsOwnerActorAuthoritative())
+	{
+		if (bWaitRelease)
+		{
+			BaseASC->Server_SetInputReleasedFromWaitInputTask(InInputID);
+		}
+		else
+		{
+			BaseASC->Server_SetInputPressedFromWaitInputTask(InInputID);
+		}
+	}
 	if (CurrentPressNum == TargetPressNum)
 	{
 		OnTrigger.Broadcast();
-
-		if (bReplicateInputDirectly && !BaseASC->IsOwnerActorAuthoritative())
-		{
-			if (bWaitRelease)
-			{
-				BaseASC->Server_SetInputReleasedFromWaitInputTask(InInputID);
-			}
-			else
-			{
-				BaseASC->Server_SetInputPressedFromWaitInputTask(InInputID);
-			}
-		}
 		EndTask();
 	}
 	else
@@ -188,7 +183,6 @@ void UIDAbilityTask_WaitInput::PressReset()
 void UIDAbilityTask_WaitInput::ExpireCallback()
 {
 	OnExpire.Broadcast();
-
 	EndTask();
 }
 //~ End Task
