@@ -181,6 +181,7 @@ void AIDPlayerController::OnPossess(APawn* InPawn) // AController
 		return;
 	}
 	Super::OnPossess(InPawn);
+	ResetClassSelectArray();
 }
 
 void AIDPlayerController::OnUnPossess() // AController
@@ -316,11 +317,11 @@ void AIDPlayerController::OnRep_HUDWidgetVisible()
 	TryUpdateHUDWidgetVisibility();
 }
 
-void AIDPlayerController::ShowScreenMessage(const FText& InMessageText, UTexture2D* InOverrideIcon, USoundBase* InOverrideSound)
+void AIDPlayerController::ShowHint(const FText& InHintText, UTexture2D* InOverrideImage, USoundBase* InOverrideSound)
 {
 	if (UIDWidget_Game* IDWidget_Game = IDLocalPlayer->GetGameWidget())
 	{
-		IDWidget_Game->K2_ShowScreenMessage(InMessageText, InOverrideIcon, InOverrideSound);
+		IDWidget_Game->K2_ShowHint(InHintText, InOverrideImage, InOverrideSound);
 	}
 }
 
@@ -690,6 +691,7 @@ void AIDPlayerController::SetClassSelectArray(const TArray<FName>& InArray)
 
 void AIDPlayerController::ResetClassSelectArray()
 {
+	SetSelectedCharacterClass_RespawnOverride(nullptr);
 	SetClassSelectArray(TArray<FName>());
 }
 
@@ -715,8 +717,6 @@ void AIDPlayerController::TryRespawnAsClass(const FName& InClassName)
 
 			if (IDGameMode->TryRespawnPlayer(this))
 			{
-				SetSelectedCharacterClass_RespawnOverride(nullptr);
-
 				ResetClassSelectArray();
 			}
 		}

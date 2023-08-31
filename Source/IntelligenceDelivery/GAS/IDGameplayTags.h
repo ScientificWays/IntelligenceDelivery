@@ -56,7 +56,7 @@ public:
 	FGameplayTag SetByCaller_MoveSpeedMul;
 
 	FGameplayTag Cheat_Invulnerable;
-	FGameplayTag Cheat_UnlimitedHealth;
+	FGameplayTag Cheat_NoTarget;
 	
 	FGameplayTag State_Aiming;
 	FGameplayTag State_BeingRevived;

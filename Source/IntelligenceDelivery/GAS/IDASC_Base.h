@@ -345,6 +345,9 @@ public:
 	// Duration should be greater than zero to be applied
 	UFUNCTION(Category = "Effects", BlueprintCallable)
 	FActiveGameplayEffectHandle TryApplyGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, float InDuration = -1.0f, float InMagnitude = 0.0f, float InLevel = 1.0f);
+
+	UFUNCTION(Category = "Effects", BlueprintCallable)
+	int32 TryRemoveGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, int32 InStacksToRemove);
 //~ End Effects
 
 //~ Begin GhostMode

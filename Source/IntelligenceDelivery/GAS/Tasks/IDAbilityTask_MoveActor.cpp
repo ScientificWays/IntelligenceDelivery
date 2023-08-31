@@ -56,7 +56,7 @@ void UIDAbilityTask_MoveActor::OnDestroy(bool bAbilityIsEnding) // UGameplayTask
 	Super::OnDestroy(bAbilityIsEnding);
 }
 //~ End Initialize
-
+#pragma optimize("", on)
 //~ Begin Tick
 void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
 {
@@ -72,7 +72,10 @@ void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
 	if (bUsePerAxisSpeed)
 	{
 		FVector MoveDistancePerAxis = MoveSpeedPerAxis * InDeltaTime;
-		NewLocation += MoveDistancePerAxis.ComponentMin(DistanceVector);
+		MoveDistancePerAxis.X = DistanceVector.X < 0.0f ? -FMath::Max(MoveDistancePerAxis.X, DistanceVector.X) : FMath::Min(MoveDistancePerAxis.X, DistanceVector.X);
+		MoveDistancePerAxis.Y = DistanceVector.Y < 0.0f ? -FMath::Max(MoveDistancePerAxis.Y, DistanceVector.Y) : FMath::Min(MoveDistancePerAxis.Y, DistanceVector.Y);
+		MoveDistancePerAxis.Z = DistanceVector.Z < 0.0f ? -FMath::Max(MoveDistancePerAxis.Z, DistanceVector.Z) : FMath::Min(MoveDistancePerAxis.Z, DistanceVector.Z);
+		NewLocation += MoveDistancePerAxis;
 	}
 	else
 	{
@@ -92,7 +95,7 @@ void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
 	}
 }
 //~ End Tick
-
+#pragma optimize("", off)
 //~ Begin TimeOut
 void UIDAbilityTask_MoveActor::OnTimeOut()
 {

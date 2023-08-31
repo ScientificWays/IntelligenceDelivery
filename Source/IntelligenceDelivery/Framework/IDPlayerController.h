@@ -130,8 +130,8 @@ protected:
 
 public:
 
-	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	void ShowScreenMessage(const FText& InMessageText, UTexture2D* InOverrideIcon, USoundBase* InOverrideSound);
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (AutoCreateRefTerm = "InHintText"))
+	void ShowHint(const FText& InHintText, UTexture2D* InOverrideImage, USoundBase* InOverrideSound);
 	
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void OpenMenuWidget();

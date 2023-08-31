@@ -48,6 +48,9 @@ struct FReplicatedSequenceData
 	TObjectPtr<class ULevelSequencePlayer> SequencePlayer;
 
 	UPROPERTY()
+	TArray<FName> TeamFilterArray;
+
+	UPROPERTY()
 	float StartWorldTime;
 };
 
@@ -389,7 +392,8 @@ public:
 
 //~ Begin Sequencer
 public:
-	void SetupAndPlayReplicatedSequence(class ULevelSequencePlayer* InSequencePlayer);
+	void SetupAndPlayReplicatedSequence(class ULevelSequencePlayer* InSequencePlayer, const TArray<FName>& InTeamFilterArray);
+	void UpdateReplicatedSequenceState();
 protected:
 
 	UFUNCTION()

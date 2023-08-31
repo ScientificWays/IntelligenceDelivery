@@ -30,10 +30,10 @@ public:
 	void K2_OpenChat(const bool bTeamMode);
 //~ End Chat
 
-//~ Begin ScreenMessages
+//~ Begin Hints
 public:
 
-	UFUNCTION(Category = "ScreenMessages", BlueprintImplementableEvent, BlueprintCallable, BlueprintCosmetic, meta = (DisplayName = "ShowScreenMessage", AutoCreateRefTerm = "InMessageText"))
-	void K2_ShowScreenMessage(const FText& InMessageText, UTexture2D* InOverrideIcon, USoundBase* InOverrideSound);
-//~ End ScreenMessages
+	UFUNCTION(Category = "Hints", BlueprintImplementableEvent, BlueprintCallable, BlueprintCosmetic, meta = (DisplayName = "ShowHint", AutoCreateRefTerm = "InHintText"))
+	void K2_ShowHint(const FText& InHintText, UTexture2D* InOverrideImage, USoundBase* InOverrideSound);
+//~ End Hints
 };

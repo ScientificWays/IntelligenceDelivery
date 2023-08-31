@@ -800,19 +800,19 @@ bool AIDCharacter_Base::TryEnterVehicle(AIDVehicle* InVehicle)
 
 	if (ActiveVehicle)
 	{
-		UE_LOG(LogServer, Warning, TEXT("TryEnterVehicle() %s can't enter vehicle %s because already in %s"), *GetName(), *InVehicle->GetName(), *ActiveVehicle->GetName());
+		UE_LOG(LogServer, Warning, TEXT("AIDCharacter_Base::TryEnterVehicle() %s can't enter vehicle %s because already in %s"), *GetName(), *InVehicle->GetName(), *ActiveVehicle->GetName());
 		return false;
 	}
 	if (!IDGameState->K2_CanCharacterEnterVehicle(this, InVehicle))
 	{
-		UE_LOG(LogServer, Verbose, TEXT("TryEnterVehicle() %s can't enter vehicle %s because gamemode prevents"), *GetName(), *InVehicle->GetName());
+		UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryEnterVehicle() %s can't enter vehicle %s because gamemode prevents"), *GetName(), *InVehicle->GetName());
 		return false;
 	}
 	ActiveVehicle = InVehicle;
 	HandleEnterVehicle();
 	IDGameMode->K2_PostCharacterEnterVehicle(this, ActiveVehicle);
 
-	UE_LOG(LogServer, Verbose, TEXT("TryEnterVehicle() %s successfully entered vehicle %s"), *GetName(), *ActiveVehicle->GetName());
+	UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryEnterVehicle() %s successfully entered vehicle %s"), *GetName(), *ActiveVehicle->GetName());
 
 	OnActiveVehicleChangedDelegate.Broadcast();
 	return true;
@@ -825,18 +825,18 @@ bool AIDCharacter_Base::TryLeaveVehicle()
 
 	if (!ActiveVehicle)
 	{
-		UE_LOG(LogServer, Warning, TEXT("TryLeaveVehicle() %s can't leave vehicle because there's no vehicle"), *GetName());
+		UE_LOG(LogServer, Warning, TEXT("AIDCharacter_Base::TryLeaveVehicle() %s can't leave vehicle because there's no vehicle"), *GetName());
 		return false;
 	}
 	if (!IDGameState->K2_CanCharacterLeaveVehicle(this, ActiveVehicle))
 	{
-		UE_LOG(LogServer, Verbose, TEXT("TryEnterVehicle() %s can't leave vehicle %s because gamemode prevents"), *GetName(), *ActiveVehicle->GetName());
+		UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryEnterVehicle() %s can't leave vehicle %s because gamemode prevents"), *GetName(), *ActiveVehicle->GetName());
 		return false;
 	}
 	HandleLeaveVehicle();
 	IDGameMode->K2_PostCharacterLeaveVehicle(this, ActiveVehicle);
 
-	UE_LOG(LogServer, Verbose, TEXT("TryLeaveVehicle() %s successfully left vehicle %s"), *GetName(), *ActiveVehicle->GetName());
+	UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryLeaveVehicle() %s successfully left vehicle %s"), *GetName(), *ActiveVehicle->GetName());
 	ActiveVehicle = nullptr;
 
 	OnActiveVehicleChangedDelegate.Broadcast();
@@ -850,12 +850,12 @@ void AIDCharacter_Base::HandleEnterVehicle()
 	ThirdPersonMeshPivot->IncrementForceUpdateRotationDeltaYawCounter();
 	ThirdPersonMeshPivot->IncrementForceDisableRotationCounter();
 
-	if (Server_InVehicleActiveEffectHandle.IsValid())
+	if (Server_VehicleActiveEffectHandle.IsValid())
 	{
-		CharacterASC->RemoveActiveGameplayEffect(Server_InVehicleActiveEffectHandle);
+		CharacterASC->RemoveActiveGameplayEffect(Server_VehicleActiveEffectHandle);
 	}
-	check(IDGameState->GetClassData().MovementModeInVehicleEffectClass);
-	Server_InVehicleActiveEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(IDGameState->GetClassData().MovementModeInVehicleEffectClass);
+	check(IDGameState->GetClassData().VehicleEffectClass);
+	Server_VehicleActiveEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(IDGameState->GetClassData().VehicleEffectClass);
 
 	ActiveVehicle->HandleCharacterEnter(this, INDEX_NONE);
 
@@ -871,10 +871,10 @@ void AIDCharacter_Base::HandleLeaveVehicle()
 	ThirdPersonMeshPivot->DecrementForceUpdateRotationDeltaYawCounter();
 	ThirdPersonMeshPivot->DecrementForceDisableRotationCounter();
 
-	if (Server_InVehicleActiveEffectHandle.IsValid())
+	if (Server_VehicleActiveEffectHandle.IsValid())
 	{
-		CharacterASC->RemoveActiveGameplayEffect(Server_InVehicleActiveEffectHandle);
-		Server_InVehicleActiveEffectHandle.Invalidate();
+		CharacterASC->RemoveActiveGameplayEffect(Server_VehicleActiveEffectHandle);
+		Server_VehicleActiveEffectHandle.Invalidate();
 	}
 	ActiveVehicle->HandleCharacterLeave(this);
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
@@ -920,10 +920,12 @@ bool AIDCharacter_Base::TryEnterLadder(ALadder_Spline* InLadder)
 			return false;
 		}
 	}
-	if (IDGameState->K2_CanCharacterEnterLadder(this, InLadder))
+	if (InLadder->CanCharacterInteractWithLadder(this, true))
 	{
 		ActiveLadder = InLadder;
+
 		HandleEnterLadder(ActiveLadder);
+		OnActiveLadderChangedDelegate.Broadcast();
 	}
 	return false;
 }
@@ -938,6 +940,8 @@ bool AIDCharacter_Base::TryLeaveActiveLadder()
 		{
 			HandleLeaveLadder(ActiveLadder);
 			ActiveLadder = nullptr;
+
+			OnActiveLadderChangedDelegate.Broadcast();
 			return true;
 		}
 	}
@@ -948,7 +952,10 @@ void AIDCharacter_Base::HandleEnterLadder(ALadder_Spline* InLadder)
 {
 	if (InLadder)
 	{
-		CharacterASC->TryActivateLadderAbility();
+		if (GetLocalRole() != ENetRole::ROLE_SimulatedProxy)
+		{
+			CharacterASC->TryActivateLadderAbility();
+		}
 		InLadder->OnEnterDelegate.Broadcast(this);
 	}
 }
@@ -957,18 +964,21 @@ void AIDCharacter_Base::HandleLeaveLadder(ALadder_Spline* InLadder)
 {
 	if (InLadder)
 	{
-		CharacterASC->TryCancelLadderAbility();
+		if (GetLocalRole() != ENetRole::ROLE_SimulatedProxy)
+		{
+			CharacterASC->TryCancelLadderAbility();
+			BaseCMC->SetLadderInput_Replicated(0.0f, 0.0f);
+		}
 		InLadder->OnLeaveDelegate.Broadcast(this);
 	}
 }
 
 void AIDCharacter_Base::OnRep_ActiveLadder(ALadder_Spline* InOldLadder)
 {
-	if (IsLocallyControlled())
-	{
-		HandleLeaveLadder(InOldLadder);
-		HandleEnterLadder(ActiveLadder);
-	}
+	HandleLeaveLadder(InOldLadder);
+	HandleEnterLadder(ActiveLadder);
+	
+	OnActiveLadderChangedDelegate.Broadcast();
 }
 //~ End Ladder
 

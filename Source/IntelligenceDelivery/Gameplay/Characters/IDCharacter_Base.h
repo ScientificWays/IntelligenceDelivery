@@ -450,7 +450,7 @@ protected:
 	UPROPERTY(ReplicatedUsing = "OnRep_ActiveVehicle")
 	TObjectPtr<class AIDVehicle> ActiveVehicle;
 
-	FActiveGameplayEffectHandle Server_InVehicleActiveEffectHandle;
+	FActiveGameplayEffectHandle Server_VehicleActiveEffectHandle;
 
 	UFUNCTION()
 	virtual void OnRep_ActiveVehicle();
@@ -470,6 +470,9 @@ public:
 
 	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "TryLeaveLadder"))
 	bool TryLeaveActiveLadder();
+
+	UPROPERTY(Category = "Vehicle", BlueprintAssignable)
+	FDefaultEventSignature OnActiveLadderChangedDelegate;
 
 	UPROPERTY(Category = "Ladder", BlueprintAssignable)
 	FDefaultEventSignature OnHitLadderEndDelegate;
