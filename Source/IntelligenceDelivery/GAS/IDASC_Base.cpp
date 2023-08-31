@@ -681,6 +681,13 @@ FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclass
 	EffectSpecHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Magnitude, InMagnitude);
 	return ApplyGameplayEffectSpecToSelf(*EffectSpecHandle.Data);
 }
+
+int32 UIDASC_Base::TryRemoveGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, int32 InStacksToRemove)
+{
+	FGameplayEffectQuery RemoveQuery = FGameplayEffectQuery();
+	RemoveQuery.EffectDefinition = InClass;
+	return RemoveActiveEffects(RemoveQuery, 1);
+}
 //~ End Effects
 
 //~ Begin GhostMode

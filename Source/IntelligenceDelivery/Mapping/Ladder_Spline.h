@@ -56,15 +56,16 @@ public:
 	
 	UFUNCTION(Category = "Interact", BlueprintCallable)
 	void SetInteractDuration(float InDuration) { InteractDuration = InDuration; }
-	
+
+	UFUNCTION(Category = "Interact", BlueprintCallable)
+	bool CanCharacterInteractWithLadder(class AIDCharacter_Base* InCharacter, const bool bCheckEnabledState) const;
+
 	UPROPERTY(Category = "Interact", BlueprintAssignable, meta = (DisplayName = "On Use Disabled"))
 	FCharacterSignature OnUseDisabledDelegate;
 	
 protected:
 	virtual bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface // IInteractInterface
 	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
-
-	bool CanCharacterInteractWithLadder(class AIDCharacter_Base* InCharacter, const bool bCheckEnabledState) const;
 
 	UFUNCTION(Category = "Interact", NetMulticast, UnReliable, BlueprintCallable, BlueprintCosmetic)
 	void NetMulticast_OnUseDisabled(class AIDCharacter_Base* InCharacter);
@@ -75,7 +76,7 @@ protected:
 	bool CheckTeamFilter(TScriptInterface<class ITeamInterface> InTeamInterface) const;
 	/**
 	* If not empty, only this teams are allowed/not allowed to use the ladder, depending on filter rule
-	* @see bOnlyForTeams
+	* @see bFilterOnlyForTeams
 	*/
 	UPROPERTY(Category = "Properties | Interact", BlueprintReadWrite, EditAnywhere)
 	TArray<FName> TeamFilterArray;
@@ -86,7 +87,7 @@ protected:
 	* @see TeamFilterArray
 	*/
 	UPROPERTY(Category = "Properties | Interact", BlueprintReadWrite, EditAnywhere)
-	bool bOnlyForTeams;
+	bool bFilterOnlyForTeams;
 
 	FScriptDelegate LadderOverlapDelegate;
 //~ End Interact

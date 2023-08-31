@@ -160,6 +160,19 @@ public:
 protected:
 
 	UPROPERTY()
-	TMap<int, UTexture2D*> UserAvatarCacheMap;
+	TMap<int, UTexture2D*> UserAvatarCacheMap; // Using raw pointer is more convenient with steam API
 //~ End Online
+	
+//~ Begun Effects
+public:
+
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> ThirdPersonViewEffectClass = nullptr;
+
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> InvulnerableClass = nullptr;
+
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> NoTargetClass = nullptr;
+//~ End Effects
 };

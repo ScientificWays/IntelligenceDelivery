@@ -62,7 +62,7 @@ void FIDGameplayTags::AddAllTags(UGameplayTagsManager& Manager)
 	AddTag(SetByCaller_MoveSpeedMul, "SetByCaller.MoveSpeedMul", "SetByCaller tag used by move speed changing gameplay effects.");
 
 	AddTag(Cheat_Invulnerable, "Cheat.Invulnerable", "Invulnerable cheat is active on the owner.");
-	AddTag(Cheat_UnlimitedHealth, "Cheat.UnlimitedHealth", "UnlimitedHealth cheat is active on the owner.");
+	AddTag(Cheat_NoTarget, "Cheat.NoTarget", "NoTarget cheat is active on the owner.");
 
 	AddTag(State_Aiming, "State.Aiming", "Weapon aim state");
 	AddTag(State_BeingRevived, "State.BeingRevived", "TODO: Add description");

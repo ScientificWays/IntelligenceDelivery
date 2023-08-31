@@ -47,7 +47,7 @@ ALadder_Spline::ALadder_Spline(const FObjectInitializer& InObjectInitializer)
 #endif // WITH_EDITORONLY_DATA
 
 	InteractDuration = 0.0f;
-	bOnlyForTeams = true;
+	bFilterOnlyForTeams = true;
 
 	CharacterCapsuleSize = { 30.0f, 90.0f };
 	ClimbVelocityMul = FVector2D::UnitVector;
@@ -117,6 +117,23 @@ void ALadder_Spline::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
+bool ALadder_Spline::CanCharacterInteractWithLadder(AIDCharacter_Base* InCharacter, const bool bCheckEnabledState) const
+{
+	if ((!bCheckEnabledState || bEnabled) && CheckTeamFilter(InCharacter) && CheckOcclusionForCharacter(InCharacter))
+	{
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+		check(IDGameState);
+
+		if (InCharacter->GetActiveLadder() == this
+			? IDGameState->K2_CanCharacterLeaveLadder(InCharacter, this)
+			: IDGameState->K2_CanCharacterEnterLadder(InCharacter, this))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 bool ALadder_Spline::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
 	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
@@ -160,23 +177,6 @@ bool ALadder_Spline::TryFinishReceiveInteract(const bool bWasCancelled)
 	return false;
 }
 
-bool ALadder_Spline::CanCharacterInteractWithLadder(AIDCharacter_Base* InCharacter, const bool bCheckEnabledState) const
-{
-	if ((!bCheckEnabledState || bEnabled) && CheckTeamFilter(InCharacter) && CheckOcclusionForCharacter(InCharacter))
-	{
-		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-		check(IDGameState);
-
-		if (InCharacter->GetActiveLadder() == this
-			? IDGameState->K2_CanCharacterLeaveLadder(InCharacter, this)
-			: IDGameState->K2_CanCharacterEnterLadder(InCharacter, this))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
 void ALadder_Spline::NetMulticast_OnUseDisabled_Implementation(AIDCharacter_Base* InCharacter)
 {
 	OnUseDisabledDelegate.Broadcast(InCharacter);
@@ -185,7 +185,7 @@ void ALadder_Spline::NetMulticast_OnUseDisabled_Implementation(AIDCharacter_Base
 bool ALadder_Spline::CheckTeamFilter(TScriptInterface<ITeamInterface> InTeamInterface) const
 {
 	const FName& TeamName = InTeamInterface->GetTeamIdentity().TeamName;
-	return TeamFilterArray.IsEmpty() || bOnlyForTeams == TeamFilterArray.Contains(TeamName);
+	return TeamFilterArray.IsEmpty() || bFilterOnlyForTeams == TeamFilterArray.Contains(TeamName);
 }
 //~ End Interact
 
@@ -249,10 +249,7 @@ void ALadder_Spline::NotifyActorBeginOverlap(AActor* InOtherActor) // AActor
 	{
 		if (AIDCharacter_Base* OverlappingCharacter = Cast<AIDCharacter_Base>(InOtherActor))
 		{
-			if (CanCharacterInteractWithLadder(OverlappingCharacter, true))
-			{
-				OverlappingCharacter->TryEnterLadder(this);
-			}
+			OverlappingCharacter->TryEnterLadder(this);
 		}
 	}
 }

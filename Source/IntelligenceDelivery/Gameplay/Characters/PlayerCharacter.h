@@ -46,38 +46,50 @@ protected:
 //~ End Initialize
 
 //~ Begin Commands
-public:
-
-	UFUNCTION(Exec)
-	void Give(FName InItemName);
-	
-	UFUNCTION(Exec)
-	void Spawn(FName InClassName, FName InTeam);
-	
-	UFUNCTION(Exec)
-	void SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints);
-	
-	UFUNCTION(Exec)
-	void ThirdPersonView(const bool InEnable);
-	
-	UFUNCTION(Exec)
-	void DebugTeleport(FName InTeleportLabel, FName InOptions);
-
 private:
 	virtual bool ProcessConsoleExec(const TCHAR* Cmd, FOutputDevice& Ar, UObject* Executor) override; // UObject
-	
+
+public:
+
+	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
+	void Give(FName InItemName) { Server_Give(InItemName); }
+
 	UFUNCTION(Server, UnReliable)
 	void Server_Give(FName InItemName);
+
+	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
+	void Spawn(FName InClassName, FName InTeam) { Server_Spawn(InClassName, InTeam); }
 
 	UFUNCTION(Server, UnReliable)
 	void Server_Spawn(FName InClassName, FName InTeam);
 
+	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
+	void SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints) { Server_SpawnSquad(InNPCClass, InSquadSize, InSpawnPointTag, InMaxSpawnPoints); }
+
 	UFUNCTION(Server, UnReliable)
 	void Server_SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints);
-	
+
+	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
+	void ThirdPersonView(const bool bInEnable) { Server_ThirdPersonView(bInEnable); }
+
 	UFUNCTION(Server, UnReliable)
-	void Server_ThirdPersonView(const bool InEnable);
-	
+	void Server_ThirdPersonView(const bool bInEnable);
+
+	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
+	void Invulnerable(const bool bInEnable) { Server_Invulnerable(bInEnable); }
+
+	UFUNCTION(Server, UnReliable)
+	void Server_Invulnerable(const bool bInEnable);
+
+	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
+	void NoTarget(const bool bInEnable) { Server_NoTarget(bInEnable); }
+
+	UFUNCTION(Server, UnReliable)
+	void Server_NoTarget(const bool bInEnable);
+
+	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
+	void DebugTeleport(FName InTeleportLabel, FName InOptions) { Server_DebugTeleport(InTeleportLabel, InOptions); }
+
 	UFUNCTION(Server, UnReliable)
 	void Server_DebugTeleport(FName InTeleportLabel, FName InOptions);
 //~ End Commands
@@ -162,8 +174,6 @@ protected:
 
 	UPROPERTY(Category = "View", BlueprintReadOnly)
 	TArray<class AIDPlayerController*> LocalViewingPlayerArray;
-
-	FActiveGameplayEffectHandle Server_ThirdPersonActiveEffectHandle;
 //~ End View
 	
 //~ Begin Input

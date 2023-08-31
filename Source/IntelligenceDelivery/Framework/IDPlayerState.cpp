@@ -130,6 +130,7 @@ void AIDPlayerState::OnSetTeamIdentity()
 			check(IDGameState);
 
 			IDGameState->UpdateTeamBasedVisibilityActors();
+			IDGameState->UpdateReplicatedSequenceState();
 		}
 	}
 	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))

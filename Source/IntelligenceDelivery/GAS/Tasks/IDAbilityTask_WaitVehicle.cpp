@@ -62,7 +62,7 @@ void UIDAbilityTask_WaitVehicle::OnVehicleChangedCallback()
 		EndTask();
 		return;
 	}
-	if (bWaitEnter == Character->IsInVehicle())
+	if (bWaitEnter == (bool)Character->GetActiveVehicle())
 	{
 		OnTrigger.Broadcast();
 

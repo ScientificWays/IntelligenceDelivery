@@ -802,7 +802,7 @@ void UGameplayFunctionLibrary::CreateFlashImpactOnly(const UObject* InWCO, const
 //~ End Flash
 
 //~ Begin Sequencer
-void UGameplayFunctionLibrary::PlaySequence_Replicated(ULevelSequencePlayer* InSequencePlayer)
+void UGameplayFunctionLibrary::PlaySequence_Replicated(ULevelSequencePlayer* InSequencePlayer, const TArray<FName>& InTeamFilterArray)
 {
 	if (InSequencePlayer == nullptr)
 	{
@@ -812,7 +812,7 @@ void UGameplayFunctionLibrary::PlaySequence_Replicated(ULevelSequencePlayer* InS
 	if (AIDGameState* IDGameState = InSequencePlayer->GetWorld()->GetGameState<AIDGameState>())
 	{
 		check(IDGameState->HasAuthority());
-		IDGameState->SetupAndPlayReplicatedSequence(InSequencePlayer);
+		IDGameState->SetupAndPlayReplicatedSequence(InSequencePlayer, InTeamFilterArray);
 	}
 }
 //~ End Sequencer

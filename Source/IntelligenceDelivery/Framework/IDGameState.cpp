@@ -1056,18 +1056,45 @@ void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float 
 //~ End Flash
 
 //~ Begin Sequencer
-void AIDGameState::SetupAndPlayReplicatedSequence(ULevelSequencePlayer* InSequencePlayer)
+void AIDGameState::SetupAndPlayReplicatedSequence(ULevelSequencePlayer* InSequencePlayer, const TArray<FName>& InTeamFilterArray)
 {
 	check(InSequencePlayer);
 
-	if (HasAuthority())
-	{
-		ReplicatedSequenceData = { InSequencePlayer, GetServerWorldTimeSeconds() };
+	ReplicatedSequenceData = { InSequencePlayer, InTeamFilterArray, GetServerWorldTimeSeconds() };
 
-		InSequencePlayer->OnStop.AddDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
-		InSequencePlayer->OnFinished.AddDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+	InSequencePlayer->OnStop.AddDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+	InSequencePlayer->OnFinished.AddDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+	
+	UpdateReplicatedSequenceState();
+}
+
+void AIDGameState::UpdateReplicatedSequenceState()
+{
+	if (ReplicatedSequenceData.SequencePlayer == nullptr)
+	{
+		return;
 	}
-	InSequencePlayer->Play();
+	if (!ReplicatedSequenceData.TeamFilterArray.IsEmpty())
+	{
+		for (AIDPlayerController* LocalPlayerContoller : LocalPlayerControllerArray)
+		{
+			if (!ReplicatedSequenceData.TeamFilterArray.Contains(LocalPlayerContoller->GetTeamIdentity().TeamName))
+			{
+				ReplicatedSequenceData.SequencePlayer->Stop();
+				return;
+			}
+		}
+	}
+	float StartTime = GetServerWorldTimeSeconds() - ReplicatedSequenceData.StartWorldTime; // Delay of local state update
+	if (StartTime < 0.5f)
+	{
+		StartTime = 0.0f;
+	}
+	StartTime *= ReplicatedSequenceData.SequencePlayer->GetPlayRate(); // Sequence time already passed
+	StartTime += (float)ReplicatedSequenceData.SequencePlayer->GetCurrentTime().AsSeconds(); // Consider start offset
+
+	ReplicatedSequenceData.SequencePlayer->Play();
+	ReplicatedSequenceData.SequencePlayer->SetPlaybackPosition(FMovieSceneSequencePlaybackParams(StartTime, EUpdatePositionMethod::Jump));
 }
 
 void AIDGameState::ClearReplicatedSequenceData()
@@ -1086,16 +1113,7 @@ void AIDGameState::OnRep_ReplicatedSequenceData(const FReplicatedSequenceData& I
 	{
 		InOldReplicatedSequenceData.SequencePlayer->Stop();
 	}
-	if (ReplicatedSequenceData.SequencePlayer)
-	{
-		float StartTime = GetServerWorldTimeSeconds() - ReplicatedSequenceData.StartWorldTime;
-		if (StartTime < 0.5f)
-		{
-			StartTime = 0.0f;
-		}
-		ReplicatedSequenceData.SequencePlayer->Play();
-		ReplicatedSequenceData.SequencePlayer->SetPlaybackPosition(FMovieSceneSequencePlaybackParams(StartTime + (float)ReplicatedSequenceData.SequencePlayer->GetCurrentTime().AsSeconds(), EUpdatePositionMethod::Jump));
-	}
+	UpdateReplicatedSequenceState();
 }
 //~ End Sequencer
 
@@ -1241,19 +1259,17 @@ void AIDGameState::SetGhostModeLocked(bool InValue)
 //~ Begin Freeze
 void AIDGameState::SetAllCharactersFreeze(const bool bFreeze)
 {
-	check(ClassData.MovementModeNoneEffectClass);
+	check(ClassData.FreezeEffectClass);
 
 	for (TActorIterator<AIDCharacter_Base> SampleCharacter(GetWorld()); SampleCharacter; ++SampleCharacter)
 	{
 		if (bFreeze)
 		{
-			SampleCharacter->GetCharacterASC()->TryApplyGameplayEffectByClass(ClassData.MovementModeNoneEffectClass);
+			SampleCharacter->GetCharacterASC()->TryApplyGameplayEffectByClass(ClassData.FreezeEffectClass);
 		}
 		else
 		{
-			FGameplayEffectQuery RemoveQuery = FGameplayEffectQuery();
-			RemoveQuery.EffectDefinition = ClassData.MovementModeNoneEffectClass;
-			SampleCharacter->GetCharacterASC()->RemoveActiveEffects(RemoveQuery, 1);
+			SampleCharacter->GetCharacterASC()->TryRemoveGameplayEffectByClass(ClassData.FreezeEffectClass, 1);
 		}
 	}
 }

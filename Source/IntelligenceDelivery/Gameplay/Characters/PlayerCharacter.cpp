@@ -15,6 +15,7 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
+#include "Framework/IDGameInstance.h"
 #include "Framework/IDPlayerController.h"
 #include "Framework/FrameworkFunctionLibrary.h"
 
@@ -260,31 +261,6 @@ void APlayerCharacter::OnRep_PlayerState()  // APawn
 //~ End Initialize
 
 //~ Begin Commands
-void APlayerCharacter::Give(FName InItemName)
-{
-	Server_Give(InItemName);
-}
-
-void APlayerCharacter::Spawn(FName InClassName, FName InTeam)
-{
-	Server_Spawn(InClassName, InTeam);
-}
-
-void APlayerCharacter::SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints)
-{
-	Server_SpawnSquad(InNPCClass, InSquadSize, InSpawnPointTag, InMaxSpawnPoints);
-}
-
-void APlayerCharacter::ThirdPersonView(const bool bEnable)
-{
-	Server_ThirdPersonView(bEnable);
-}
-
-void APlayerCharacter::DebugTeleport(FName InTeleportLabel, FName InOptions)
-{
-	Server_DebugTeleport(InTeleportLabel, InOptions);
-}
-
 bool APlayerCharacter::ProcessConsoleExec(const TCHAR* InCmd, FOutputDevice& InAr, UObject* InExecutor) // UObject
 {
 	bool bHandled = Super::ProcessConsoleExec(InCmd, InAr, InExecutor);
@@ -377,33 +353,51 @@ void APlayerCharacter::Server_SpawnSquad_Implementation(FName InNPCClass, int32 
 	IDGameMode->SpawnNPCSquad(InNPCClass, InSquadSize, { InSpawnPointTag }, InMaxSpawnPoints);
 }
 
-void APlayerCharacter::Server_ThirdPersonView_Implementation(const bool bEnable)
+void APlayerCharacter::Server_ThirdPersonView_Implementation(const bool bInEnable)
 {
-	if (IDGameMode == nullptr)
+	if (UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>())
 	{
-		return;
-	}
-	if (const TSubclassOf<UGameplayEffect>& ThirdPersonViewEffectClass = IDGameState->GetClassData().ThirdPersonViewEffectClass)
-	{
-		if (bEnable)
+		check(IDGameInstance->ThirdPersonViewEffectClass);
+		if (bInEnable)
 		{
-			if (!Server_ThirdPersonActiveEffectHandle.IsValid())
-			{
-				Server_ThirdPersonActiveEffectHandle = CharacterASC->TryApplyGameplayEffectByClass(ThirdPersonViewEffectClass);
-			}
+			CharacterASC->TryApplyGameplayEffectByClass(IDGameInstance->ThirdPersonViewEffectClass);
 		}
-		else 
+		else
 		{
-			if (Server_ThirdPersonActiveEffectHandle.IsValid())
-			{
-				CharacterASC->RemoveActiveGameplayEffect(Server_ThirdPersonActiveEffectHandle);
-				Server_ThirdPersonActiveEffectHandle.Invalidate();
-			}
+			GetCharacterASC()->TryRemoveGameplayEffectByClass(IDGameInstance->ThirdPersonViewEffectClass, 1);
 		}
 	}
-	else
+}
+
+void APlayerCharacter::Server_Invulnerable_Implementation(const bool bInEnable)
+{
+	if (UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>())
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, TEXT("ThirdPersonView: GameState does not have third person view effect class!"));
+		check(IDGameInstance->InvulnerableClass);
+		if (bInEnable)
+		{
+			CharacterASC->TryApplyGameplayEffectByClass(IDGameInstance->InvulnerableClass);
+		}
+		else
+		{
+			GetCharacterASC()->TryRemoveGameplayEffectByClass(IDGameInstance->InvulnerableClass, 1);
+		}
+	}
+}
+
+void APlayerCharacter::Server_NoTarget_Implementation(const bool bInEnable)
+{
+	if (UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>())
+	{
+		check(IDGameInstance->NoTargetClass);
+		if (bInEnable)
+		{
+			CharacterASC->TryApplyGameplayEffectByClass(IDGameInstance->NoTargetClass);
+		}
+		else
+		{
+			GetCharacterASC()->TryRemoveGameplayEffectByClass(IDGameInstance->NoTargetClass, 1);
+		}
 	}
 }
 

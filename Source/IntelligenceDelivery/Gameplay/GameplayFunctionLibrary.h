@@ -225,8 +225,8 @@ public:
 //~ Begin Sequencer
 public:
 
-	UFUNCTION(Category = "Sequencer", BlueprintCallable, BlueprintAuthorityOnly)
-	static void PlaySequence_Replicated(class ULevelSequencePlayer* InSequencePlayer);
+	UFUNCTION(Category = "Sequencer", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InTeamFilterArray"))
+	static void PlaySequence_Replicated(class ULevelSequencePlayer* InSequencePlayer, const TArray<FName>& InTeamFilterArray);
 //~ End Sequencer
 	
 //~ Begin Damage
