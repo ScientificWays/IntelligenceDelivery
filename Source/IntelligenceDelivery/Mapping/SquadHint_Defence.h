@@ -6,13 +6,17 @@
 
 #include "Mapping/MappingActor_Base.h"
 
+#include "Interfaces/CenterActorInterface.h"
+
+#include "Framework/Analyst.h"
+
 #include "SquadHint_Defence.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API ASquadHint_Defence : public AMappingActor_Base
+class INTELLIGENCEDELIVERY_API ASquadHint_Defence : public AMappingActor_Base, public ICenterActorInterface
 {
 	GENERATED_BODY()
 	
@@ -38,14 +42,24 @@ protected:
 	virtual void Tick(float InDeltaTime) override; // AActor
 //~ End Tick
 
+//~ Begin Cached
+protected:
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	class AAnalyst* Analyst;
+//~ End Cached
+
 //~ Begin Properties
 public:
 
-	UFUNCTION()
-	float GetDefenceDesiredRadius() { return DefenceDesiredRadius; }
+	UFUNCTION(Category = "Properties", BlueprintCallable)
+	int32 GetMaxSurroundingPawnsNum() const override { return MaxDefenderPawnsNum; } // ICenterActorInterface
 
-	UFUNCTION()
-	float GetDefenceRequiredRadius() { return DefenceRequiredRadius; }
+	UFUNCTION(Category = "Properties", BlueprintCallable)
+	float GetDesiredRadius() const override { return DefenceDesiredRadius; } // ICenterActorInterface
+
+	UFUNCTION(Category = "Properties", BlueprintCallable)
+	float GetRequiredRadius() const override { return DefenceRequiredRadius; } // ICenterActorInterface
 
 protected:
 	
@@ -63,14 +77,25 @@ protected:
 
 	// Recommended: (DefenceDesiredRadius / 130.0) or less
 	UPROPERTY(Category = "Properties", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0"))
-	int32 MaxDefenderPawnNum;
+	int32 MaxDefenderPawnsNum;
 //~ End Properties
 
 //~ Start State
 public:
 
-	UFUNCTION(BlueprintCallable)
-	bool IsRelevant(float InPercentageToCheck) { return PercentageMin <= InPercentageToCheck && InPercentageToCheck <= PercentageMax; }
+	UFUNCTION(Category = "State", BlueprintCallable)
+	bool IsValid() const override; // ICenterActorInterface
+
+	UFUNCTION(Category = "State", BlueprintCallable)
+	float GetLocationUpdateDeltaTime() const override { return LocationUpdateDeltaTime; } // ICenterActorInterface
+
+	UFUNCTION(Category = "State", BlueprintCallable)
+	bool IsFull() const override;
+
+protected:
+
+	UPROPERTY(Category = "State", EditAnywhere, BlueprintReadWrite)
+	float LocationUpdateDeltaTime = -1.0f;
 //~ End State
 
 //~ Begin Defenders
@@ -80,25 +105,25 @@ public:
 	bool IsNeedDefenderPawns();
 
 	// @return true, if added
-	UFUNCTION(BlueprintCallable)
-	bool TryAddDefenderPawn(APawn* InPawn);
+	UFUNCTION(Category = "Surrounding pawns", BlueprintCallable)
+	bool TryAddSurroundingPawn(APawn* InPawn) override; // ICenterActorInterface
+
+	UFUNCTION(Category = "Surrounding pawns", BlueprintCallable)
+	void RemoveSurroundingPawn(APawn* InPawn) override; // ICenterActorInterface
 
 	UFUNCTION(BlueprintCallable)
-	void RemoveDefenderPawn(APawn* InPawn);
+	void ClearDefenderPawnsIfNeed();
 
-	UFUNCTION(BlueprintCallable)
-	void ClearDefenderPawnsIfNeed(float InDeltaTime);
-
-	UFUNCTION(BlueprintCallable)
-	const TArray<APawn*>& GetDefenderPawns() { return DefenderPawnArray;  }
+	UFUNCTION(Category = "Surrounding pawns", BlueprintCallable)
+	const TArray<APawn*>& GetSurroundingPawns() const override { return DefenderPawnArray;  } // ICenterActorInterface
 
 protected:
 
 	UPROPERTY(BlueprintReadWrite, Category = "NPCs")
-	float DefendersClearTimer = 1.f;
+	float UpdateDeltaTime = 1.f;
 
 	UPROPERTY(BlueprintReadWrite, Category = "NPCs")
-	float DefendersClearTimeLeft = 0.f;
+	double LastUpdateTime = 0.f;
 
 	UPROPERTY()
 	TArray<APawn*> DefenderPawnArray;

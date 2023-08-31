@@ -38,7 +38,10 @@ protected:
 	float NotPriorityTeamsCheckedRadius = 10e15;
 
 	UPROPERTY(Category = "Output keys", EditAnywhere)
-	FBlackboardKeySelector OutRelevantEnemyLocationKey;
+	FBlackboardKeySelector OutRelevantEnemyLocationKey; // FVector
+
+	UPROPERTY(Category = "Output keys", EditAnywhere)
+	FBlackboardKeySelector OutRelevantEnemyLocationAgeKey; // float
 
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override;
 };

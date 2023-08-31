@@ -17,7 +17,7 @@ bool UBTD_IsInDefenceRequiredRadius::CalculateRawConditionValue(UBehaviorTreeCom
 		{
 			if (OwnerController->StoredDefenceTarget)
 			{
-				return OwnerPawn->GetDistanceTo(OwnerController->StoredDefenceTarget) < OwnerController->StoredDefenceTarget->GetDefenceRequiredRadius();
+				return OwnerPawn->GetDistanceTo(OwnerController->StoredDefenceTarget) < OwnerController->StoredDefenceTarget->GetRequiredRadius();
 			}
 		}
 	}

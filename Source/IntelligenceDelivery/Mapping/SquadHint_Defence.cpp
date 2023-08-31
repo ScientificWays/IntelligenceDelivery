@@ -2,6 +2,8 @@
 
 #include "Mapping/SquadHint_Defence.h"
 
+#include "Framework/IDGameMode.h"
+
 ASquadHint_Defence::ASquadHint_Defence()
 {
 #if WITH_EDITORONLY_DATA
@@ -25,7 +27,7 @@ ASquadHint_Defence::ASquadHint_Defence()
 	DefenceDesiredRadius = 250.0f;
 	DefenceRequiredRadius = 500.0f;
 
-	MaxDefenderPawnNum = 2;
+	MaxDefenderPawnsNum = 2;
 }
 
 //~ Begin Editor
@@ -79,7 +81,7 @@ void ASquadHint_Defence::EditorReplacedActor(AActor* InOldActor) // AActor
 		PercentageMax = OldDefenceSquadHint->PercentageMax;
 		DefenceDesiredRadius = OldDefenceSquadHint->DefenceDesiredRadius;
 		DefenceRequiredRadius = OldDefenceSquadHint->DefenceRequiredRadius;
-		MaxDefenderPawnNum = OldDefenceSquadHint->MaxDefenderPawnNum;
+		MaxDefenderPawnsNum = OldDefenceSquadHint->MaxDefenderPawnsNum;
 	}
 }
 #endif // WITH_EDITOR
@@ -90,7 +92,11 @@ void ASquadHint_Defence::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
-
+	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
+	{
+		Analyst = IDGameMode->GetAnalyst();
+	}
+	check(Analyst);
 }
 //~ End Initialize
 
@@ -99,30 +105,36 @@ void ASquadHint_Defence::Tick(float InDeltaTime)
 {
 	Super::Tick(InDeltaTime);
 
-	//AddCurrentPercentage(-0.3f);
-
-
+	ClearDefenderPawnsIfNeed();
 }
 //~ End Tick
 
 //~ Start State
-//void ASquadHint_Defence::AddCurrentPercentage(float InValue) 
-//{
-//	CurrentPercentage += InValue;  
-//	
-//	CurrentPercentage = FMath::Clamp(CurrentPercentage, 0.f, 100.f);
-//}
+bool ASquadHint_Defence::IsValid() const
+{
+	if (Analyst)
+	{
+		float CurrentPathPercentage = Analyst->GetCurrentPathPercentage();
+
+		return PercentageMin <= CurrentPathPercentage && CurrentPathPercentage <= PercentageMax;
+	}
+	return false;
+}
+bool ASquadHint_Defence::IsFull() const
+{
+	return DefenderPawnArray.Num() == MaxDefenderPawnsNum;
+}
 //~ End State
 
 //~ Begin Defenders
 bool ASquadHint_Defence::IsNeedDefenderPawns()
 {
-	return DefenderPawnArray.Num() < MaxDefenderPawnNum;
+	return DefenderPawnArray.Num() < MaxDefenderPawnsNum;
 }
 
-bool ASquadHint_Defence::TryAddDefenderPawn(APawn* InPawn)
+bool ASquadHint_Defence::TryAddSurroundingPawn(APawn* InPawn)
 {
-	if (IsNeedDefenderPawns())
+	if (!IsFull())
 	{
 		DefenderPawnArray.AddUnique(InPawn);
 
@@ -131,28 +143,25 @@ bool ASquadHint_Defence::TryAddDefenderPawn(APawn* InPawn)
 	return false;
 }
 
-void ASquadHint_Defence::RemoveDefenderPawn(APawn* InPawn)
+void ASquadHint_Defence::RemoveSurroundingPawn(APawn* InPawn)
 {
 	DefenderPawnArray.RemoveSwap(InPawn);
 }
 
-void ASquadHint_Defence::ClearDefenderPawnsIfNeed(float InDeltaTime)
+void ASquadHint_Defence::ClearDefenderPawnsIfNeed()
 {
-	if (DefendersClearTimeLeft < InDeltaTime)
-	{
-		DefendersClearTimeLeft = DefendersClearTimer;
+	double WorldTime = GetWorld()->GetTimeSeconds();
 
-		for (int32 i = 0; i < DefenderPawnArray.Num(); i++)
-		{
-			if (DefenderPawnArray[i]->IsPendingKillPending())
-			{
-				RemoveDefenderPawn(DefenderPawnArray[i]);
-			}
-		}
-	}
-	else
+	if (WorldTime - LastUpdateTime < UpdateDeltaTime) return;
+
+	LastUpdateTime = WorldTime;
+
+	for (int32 i = 0; i < DefenderPawnArray.Num(); i++)
 	{
-		DefendersClearTimeLeft -= InDeltaTime;
+		if (DefenderPawnArray[i]->IsPendingKillPending())
+		{
+			RemoveSurroundingPawn(DefenderPawnArray[i]);
+		}
 	}
 }
 //~ End Defenders

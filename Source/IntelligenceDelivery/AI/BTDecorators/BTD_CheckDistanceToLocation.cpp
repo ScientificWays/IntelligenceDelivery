@@ -23,7 +23,7 @@ bool UBTD_CheckDistanceToLocation::CalculateRawConditionValue(UBehaviorTreeCompo
 
 				if (bUseConditionalDistanceFromKey)
 				{
-					return FMath::Square(OwnerBlackboardComponent->GetValueAsFloat(InConditionalDistanceKey.SelectedKeyName)) < (OwnerPawn->GetActorLocation() - Location).SizeSquared();
+					return FMath::Square(OwnerBlackboardComponent->GetValueAsFloat(InConditionalDistanceKey.SelectedKeyName)) > (OwnerPawn->GetActorLocation() - Location).SizeSquared();
 				}
 				else
 				{

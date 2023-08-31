@@ -159,7 +159,7 @@ void AAnalyst::GetRelevantDefenceHints(TArray<ASquadHint_Defence*>& OutDefenceTa
 	{
 		CurrDefenceHint = Cast<ASquadHint_Defence>(DefenseHintActor);
 
-		if (CurrDefenceHint->IsRelevant(GetCurrentPathPercentage()))
+		if (CurrDefenceHint->IsValid())
 		{
 			OutDefenceTargetArray.Add(CurrDefenceHint);
 		}
@@ -182,8 +182,8 @@ ASquadHint_Defence* AAnalyst::TakeRelevantDefenceTarget(APawn* InInquiringPawn)
 
 				SortedRelevantDefenceHintArray.Sort([&InInquiringPawn](ASquadHint_Defence& InFirst, ASquadHint_Defence& InSecond)
 				{
-					return (InFirst.GetDefenderPawns().Num() < InSecond.GetDefenderPawns().Num()) 
-					   || ((InFirst.GetDefenderPawns().Num() == InSecond.GetDefenderPawns().Num()) && (InFirst.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared() < (InSecond.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared());
+					return (InFirst.GetSurroundingPawns().Num() < InSecond.GetSurroundingPawns().Num()) 
+					   || ((InFirst.GetSurroundingPawns().Num() == InSecond.GetSurroundingPawns().Num()) && (InFirst.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared() < (InSecond.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared());
 				});
 				for (ASquadHint_Defence* DefenseHint : SortedRelevantDefenceHintArray)
 				{
@@ -194,7 +194,7 @@ ASquadHint_Defence* AAnalyst::TakeRelevantDefenceTarget(APawn* InInquiringPawn)
 						break;
 					}
 				}
-				if (OutDefenceTardet) OutDefenceTardet->TryAddDefenderPawn(InInquiringPawn);
+				if (OutDefenceTardet) OutDefenceTardet->TryAddSurroundingPawn(InInquiringPawn);
 
 				InquiringController->StoredDefenceTarget = OutDefenceTardet;
 
@@ -214,7 +214,7 @@ void AAnalyst::FreeDefenceTarget(APawn* InInquiringPawn)
 		{
 			if (InquiringController->StoredDefenceTarget)
 			{
-				InquiringController->StoredDefenceTarget->RemoveDefenderPawn(InInquiringPawn);
+				InquiringController->StoredDefenceTarget->RemoveSurroundingPawn(InInquiringPawn);
 
 				InquiringController->StoredDefenceTarget = nullptr;
 			}

@@ -26,7 +26,7 @@ protected:
 	FVector NavigationExtent = FVector(30.0f, 30.0f, 300.0f);
 
 	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
-	float InDistanceToLocation = 700.0f;
+	float InDistanceToLocation = 500.0f;
 
 	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadWrite)
 	FVector AddContextLocationOffset = FVector(0.0f, 0.0f, -300.0f);

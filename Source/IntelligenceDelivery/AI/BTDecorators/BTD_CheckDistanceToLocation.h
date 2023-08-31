@@ -6,7 +6,7 @@
 
 #include "BTD_CheckDistanceToLocation.generated.h"
 
-/**
+/** Pass if current distance less than conditional distance
  * 
  */
 UCLASS()

@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+#include "IntelligenceDelivery.h"
 
 #include "BTT_PressSprintByCondition.generated.h"
 

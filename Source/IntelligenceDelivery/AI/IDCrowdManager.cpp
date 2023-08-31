@@ -12,6 +12,8 @@
 #include "AI/IDAIPerceptionComponent.h"
 #include "AI/Tactics/IDTacticMeta.h"
 
+#include "Interfaces/CenterActorInterface.h"
+
 #include "Mapping/SquadHint_Defence.h"
 
 //#include "KismetTraceUtils.h"
@@ -41,193 +43,255 @@ void FTacticTask::operator << (const FGroupTacticAction& InGroupTacticAction)
 
 	ActionRequirementLevel = InGroupTacticAction.ActionRequirementLevel;
 
-	switch (InGroupTacticAction.GroupTacticActionType)
+	bSuppressiveFire = InGroupTacticAction.bSuppressiveFire;
+
+	TargetCenterType = InGroupTacticAction.TargetCenterType;
+
+	MinExecutionTime = InGroupTacticAction.MinExecutionTime;
+
+	DesiredRadius = InGroupTacticAction.DesiredRadius;
+
+	RequiredRadius = InGroupTacticAction.RequiredRadius;
+
+	if ((GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation)
+	&& (InGroupTacticAction.TargetCenterType == ETargetCenterType::AIGridPoint || InGroupTacticAction.TargetCenterType == ETargetCenterType::CenterActor))
 	{
-		case EGroupTacticActionType::DefaultBehavior:
+		UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(Executor));
+
+		const FCrowdPawnData* ExecutorPawnData = CrowdManager->GetCrowdPawnData(Executor);
+
+		TArray<FTacticProcessAndCrowdPawnLinkData*> TacticProcessAndCrowdPawnLinkDataArray = CrowdManager->GetTacticProcessAndCrowdPawnLinks();
+
+		AIDTacticMeta* ExecutorTacticMeta = nullptr;
+
+		int32 ExecutorGroupIndex = INDEX_NONE;
+
+		for (const FTacticProcessAndCrowdPawnLinkData* TacticProcessAndCrowdPawnLinkData : TacticProcessAndCrowdPawnLinkDataArray)
 		{
-			MinExecutionTime = InGroupTacticAction.MinExecutionTime;
-		}
-		break;
-
-		case EGroupTacticActionType::DefenceRelevantDefenceHints:
-		{
-			MinExecutionTime = InGroupTacticAction.MinExecutionTime;
-		}
-		break;
-
-		case EGroupTacticActionType::SuppressiveFire:
-		{
-			MinExecutionTime = InGroupTacticAction.MinExecutionTime;
-		}
-		break;
-
-		case EGroupTacticActionType::MoveTo:
-		{
-			MoveToTargetType = InGroupTacticAction.MoveToTargetType;
-
-			MaxAcceptableRadius = InGroupTacticAction.GroupMemberDisperseRadius;
-
-			switch (InGroupTacticAction.MoveToTargetType)
+			if (TacticProcessAndCrowdPawnLinkData->SecondVertex == ExecutorPawnData)
 			{
-				case EMoveToTargetType::AIGridPoint:
-				{
-					FVector TargetAIGridPoint;
+				ExecutorTacticMeta = TacticProcessAndCrowdPawnLinkData->FirstVertex->Vertex;
 
-					UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(Executor));
-
-					const FCrowdPawnData* ExecutorPawnData = CrowdManager->GetCrowdPawnData(Executor);
-
-					TArray<FTacticProcessAndCrowdPawnLinkData*> TacticProcessAndCrowdPawnLinkDataArray = CrowdManager->GetTacticProcessAndCrowdPawnLinks();
-
-					AIDTacticMeta* ExecutorTacticMeta = nullptr;
-
-					int32 ExecutorGroupIndex = INDEX_NONE;
-
-					for (const FTacticProcessAndCrowdPawnLinkData* TacticProcessAndCrowdPawnLinkData : TacticProcessAndCrowdPawnLinkDataArray)
-					{
-						if (TacticProcessAndCrowdPawnLinkData->SecondVertex == ExecutorPawnData)
-						{
-							ExecutorTacticMeta = TacticProcessAndCrowdPawnLinkData->FirstVertex->Vertex;
-
-							ExecutorGroupIndex = TacticProcessAndCrowdPawnLinkData->GroupIndex;
-						}
-					}
-					FVector ExecutorTeamLocation = CrowdManager->GetCrowdPawnMeetingCenter(ExecutorPawnData->TeamName);
-
-					FVector ExecutorGroupLocation = CrowdManager->GetCrowdPawnMeetingCenter(ExecutorPawnData->TeamName, ExecutorTacticMeta, ExecutorGroupIndex);
-
-					const TArray<FCrowdPawnAndAIGridPointLinkData*>& CrowdPawnAndAIGridPointLinkDataArray = CrowdManager->GetCrowdPawnAndAIGridPointLinks();
-
-					float CurrSquaredDestance = NULL;
-
-					float MinSquaredDestance = MAX_FLT;
-
-					float MaxSquaredDestance = MIN_flt;
-
-					bool bPassedDistanceTest;
-
-					const TArray<FCrowdTeamData*>& CrowdTeamDataArray = CrowdManager->GetCrowdTeamDataArray();
-
-					for (const FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
-					{
-						if (CrowdPawnAndAIGridPointLinkData->FirstVertex->Vertex != Executor) continue;
-
-						if (InGroupTacticAction.bOnlyCoveredAIGridPoint && !CrowdPawnAndAIGridPointLinkData->bCoveredFor) continue;
-
-						if (InGroupTacticAction.bOnlyUnoveredAIGridPoint && CrowdPawnAndAIGridPointLinkData->bCoveredFor) continue;
-
-						if (InGroupTacticAction.UnallowableEnemyBattlefieldZoneTypeArray.Contains(CrowdPawnAndAIGridPointLinkData->BattlefieldZoneType)) continue;
-
-						FVector ContextLocation;
-
-						bPassedDistanceTest = true;
-
-						for (const FDistanceFilter& DistanceFilter : InGroupTacticAction.DistanceFilterArray)
-						{
-							switch (DistanceFilter.ContextType)
-							{
-								case EContextType::CurrentGroup:
-								{
-									 ContextLocation = ExecutorGroupLocation;
-								}
-								break;
-
-								case EContextType::OtherGroup:
-								{
-									 ContextLocation = CrowdManager->GetCrowdPawnMeetingCenter(ExecutorPawnData->TeamName, ExecutorTacticMeta, DistanceFilter.OtherGroupIndex);
-								}
-								break;
-
-								case EContextType::CurrentGroupTeam:
-								{
-									ContextLocation = ExecutorTeamLocation;
-								}
-								break;
-	
-								case EContextType::EnemyTeam:
-								{
-									//for (const FCrowdTeamData* CrowdTeamData : CrowdTeamDataArray)
-									//{
-										//if (CrowdTeamData->Vertex == ExecutorPawnData->TeamName)
-										//{
-											 ContextLocation = CrowdManager->GetCrowdPawnMeetingCenter(ExecutorTacticMeta->GetRelevantEnemyTeamName(ExecutorPawnData->TeamName));
-										//}
-									//}
-								}
-								break;
-
-								//case EContextType::Custom:
-								//{
-								//	check(false);
-
-								//	// ToDo if need
-								//}
-								break;
-
-								default: break;
-							}
-							CurrSquaredDestance = (ContextLocation - CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex).SizeSquared();
-
-							switch (DistanceFilter.DistanceFilterType)
-							{
-								case EDistanceFilterType::Min:
-								{
-									if (CurrSquaredDestance > MinSquaredDestance || CurrSquaredDestance < FMath::Square(DistanceFilter.MinDistance))
-									{
-										bPassedDistanceTest = false;
-									}
-								}
-								break;
-
-								case EDistanceFilterType::Max:
-								{
-									if (CurrSquaredDestance < MaxSquaredDestance || CurrSquaredDestance > FMath::Square(DistanceFilter.MaxDistance))
-									{
-										bPassedDistanceTest = false;
-									}
-								}
-								break;
-
-								default: break;
-							}
-							if (bPassedDistanceTest)
-							{
-								TargetAIGridPoint = CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex;
-							}
-						}
-					}
-					UNavigationSystemV1* NavSystem = Cast<UNavigationSystemV1>(Executor->GetWorld()->GetNavigationSystem());
-
-					FNavLocation NavTargetLocation;
-
-					NavSystem->GetRandomReachablePointInRadius(TargetAIGridPoint, MaxAcceptableRadius, NavTargetLocation);
-
-					TargetDestination = NavTargetLocation;
-				}
-				break;
-
-				case EMoveToTargetType::DefenceHint:
-				{
-					AIDGameMode* IDGameMode = Executor->GetWorld()->GetAuthGameMode<AIDGameMode>();
-
-					check(IDGameMode);
-
-					if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
-					{
-						if (ASquadHint_Defence* DefenceHint = Analyst->TakeRelevantDefenceTarget(Executor))
-						{
-							TargetDestination = DefenceHint->GetActorLocation();
-						}
-					}
-				}
-				break;
-
-				default: break;
+				ExecutorGroupIndex = TacticProcessAndCrowdPawnLinkData->GroupIndex;
 			}
 		}
-		break;
+		float CurrSquaredDestance = NULL;
 
-		default: break;
+		FVector ContextLocation(0);
+
+		switch (InGroupTacticAction.DistanceFilter.ContextType)
+		{
+			case EContextType::CurrentFollower:
+			{
+				ContextLocation = Executor->GetActorLocation();
+			}
+			break;
+
+			case EContextType::CurrentGroup:
+			{
+				ContextLocation = CrowdManager->GetCrowdPawnMeetingCenter(ExecutorPawnData->TeamName, ExecutorTacticMeta, ExecutorGroupIndex);
+			}
+			break;
+
+			case EContextType::OtherGroup:
+			{
+				ContextLocation = CrowdManager->GetCrowdPawnMeetingCenter(ExecutorPawnData->TeamName, ExecutorTacticMeta, InGroupTacticAction.DistanceFilter.OtherGroupIndex);
+			}
+			break;
+
+			case EContextType::CurrentGroupTeam:
+			{
+				ContextLocation = CrowdManager->GetCrowdPawnMeetingCenter(ExecutorPawnData->TeamName);
+			}
+			break;
+
+			case EContextType::EnemyTeam:
+			{
+				ContextLocation = CrowdManager->GetCrowdPawnMeetingCenter(ExecutorTacticMeta->GetRelevantEnemyTeamName(ExecutorPawnData->TeamName));
+			}
+			break;
+
+			default: break;
+		}
+
+		float MinSquaredDistance = MAX_FLT;
+
+		float MaxSquaredDistance = 0.0f;
+
+		FVector ExecutorLocation = Executor->GetActorLocation();
+
+		switch (InGroupTacticAction.TargetCenterType)
+		{
+			case ETargetCenterType::AIGridPoint:
+			{
+				const TArray<FCrowdPawnAndAIGridPointLinkData*>& CrowdPawnAndAIGridPointLinkDataArray = CrowdManager->GetCrowdPawnAndAIGridPointLinks();
+
+				for (const FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
+				{
+					if (CrowdPawnAndAIGridPointLinkData->FirstVertex->Vertex != Executor) continue;
+
+					if (InGroupTacticAction.AIGridPointFilter.bOnlyCoveredAIGridPoint && !CrowdPawnAndAIGridPointLinkData->bCoveredFor) continue;
+
+					if (InGroupTacticAction.AIGridPointFilter.bOnlyUnoveredAIGridPoint && CrowdPawnAndAIGridPointLinkData->bCoveredFor) continue;
+
+					if (InGroupTacticAction.AIGridPointFilter.UnallowableEnemyBattlefieldZoneTypeArray.Contains(CrowdPawnAndAIGridPointLinkData->BattlefieldZoneType)) continue;
+
+					CurrSquaredDestance = (ContextLocation - CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex).SizeSquared();
+
+					switch (InGroupTacticAction.DistanceFilter.DistanceFilterType)
+					{
+						case EDistanceFilterType::Min:
+						{
+							if (CurrSquaredDestance < MinSquaredDistance && CurrSquaredDestance > FMath::Square(InGroupTacticAction.DistanceFilter.MinDistance))
+							{
+								MinSquaredDistance = CurrSquaredDestance;
+
+								TargetCenterLocation = CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex;
+							}
+						}
+						break;
+
+						case EDistanceFilterType::Max:
+						{
+							if (CurrSquaredDestance > MaxSquaredDistance && CurrSquaredDestance < FMath::Square(InGroupTacticAction.DistanceFilter.MaxDistance))
+							{
+								MaxSquaredDistance = CurrSquaredDestance;
+
+								TargetCenterLocation = CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex;
+							}
+						}
+						break;
+
+						default: break;
+					}
+				}
+			}
+			break;
+
+			case ETargetCenterType::CenterActor:
+			{
+				TArray<AActor*> CenterActorArray;
+
+				UGameplayStatics::GetAllActorsWithInterface(Executor, UCenterActorInterface::StaticClass(), CenterActorArray);
+
+				FVector CenterActorLocation(0);
+
+				if (InGroupTacticAction.CenterActorFilter.bMinimalFilling)
+				{
+					switch (InGroupTacticAction.DistanceFilter.DistanceFilterType)
+					{
+						case EDistanceFilterType::Min:
+						{
+							Algo::Sort(CenterActorArray, [&ContextLocation](AActor* InFirstActor, AActor* InSecondActor)
+							{
+								ICenterActorInterface* FirstCenterActorInterface = Cast<ICenterActorInterface>(InFirstActor);
+
+								ICenterActorInterface* SecondCenterActorInterface = Cast<ICenterActorInterface>(InSecondActor);
+
+								return (FirstCenterActorInterface->GetSurroundingPawns().Num() < SecondCenterActorInterface->GetSurroundingPawns().Num())
+								|| ((FirstCenterActorInterface->GetSurroundingPawns().Num() == SecondCenterActorInterface->GetSurroundingPawns().Num())
+								&& (InFirstActor->GetActorLocation() - ContextLocation).SizeSquared() < (InSecondActor->GetActorLocation() - ContextLocation).SizeSquared());
+							});
+						}
+						break;
+
+						case EDistanceFilterType::Max:
+						{
+							Algo::Sort(CenterActorArray, [&ContextLocation](AActor* InFirstActor, AActor* InSecondActor)
+							{
+								ICenterActorInterface* FirstCenterActorInterface = Cast<ICenterActorInterface>(InFirstActor);
+
+								ICenterActorInterface* SecondCenterActorInterface = Cast<ICenterActorInterface>(InSecondActor);
+
+								return (FirstCenterActorInterface->GetSurroundingPawns().Num() < SecondCenterActorInterface->GetSurroundingPawns().Num())
+								|| ((FirstCenterActorInterface->GetSurroundingPawns().Num() == SecondCenterActorInterface->GetSurroundingPawns().Num())
+								&& (InFirstActor->GetActorLocation() - ContextLocation).SizeSquared() > (InSecondActor->GetActorLocation() - ContextLocation).SizeSquared());
+							});
+						}
+						break;
+
+						default: break;
+					}
+				}
+				else
+				{
+					switch (InGroupTacticAction.DistanceFilter.DistanceFilterType)
+					{
+						case EDistanceFilterType::Min:
+						{
+							Algo::Sort(CenterActorArray, [&ExecutorLocation](AActor* InFirstActor, AActor* InSecondActor)
+							{
+								return (InFirstActor->GetActorLocation() - ExecutorLocation).SizeSquared() < (InSecondActor->GetActorLocation() - ExecutorLocation).SizeSquared();
+							});
+						}
+						break;
+
+						case EDistanceFilterType::Max:
+						{
+							Algo::Sort(CenterActorArray, [&ExecutorLocation](AActor* InFirstActor, AActor* InSecondActor)
+							{
+								return (InFirstActor->GetActorLocation() - ExecutorLocation).SizeSquared() > (InSecondActor->GetActorLocation() - ExecutorLocation).SizeSquared();
+							});
+						}
+						break;
+
+						default: break;
+					}
+				}
+				ICenterActorInterface* CenterActorInterface = nullptr;
+
+				for (AActor* CurrCenterActor : CenterActorArray)
+				{
+					CenterActorInterface = Cast<ICenterActorInterface>(CurrCenterActor);
+
+					if (!CenterActorInterface->IsFull())
+					{
+						switch (InGroupTacticAction.DistanceFilter.DistanceFilterType)
+						{
+							case EDistanceFilterType::Min:
+							{
+								if ((CurrCenterActor->GetActorLocation() - ContextLocation).SizeSquared() > InGroupTacticAction.DistanceFilter.MinDistance)
+								{
+									CenterActor = CurrCenterActor;
+
+									TargetCenterLocation = CenterActor->GetActorLocation();
+								}
+							}
+							break;
+
+							case EDistanceFilterType::Max:
+							{
+								if ((CurrCenterActor->GetActorLocation() - ContextLocation).SizeSquared() < InGroupTacticAction.DistanceFilter.MaxDistance)
+								{
+									CenterActor = CurrCenterActor;
+
+									TargetCenterLocation = CenterActor->GetActorLocation();
+								}
+							}
+							break;
+
+							default: break;
+						}
+					}
+					if (CenterActor) break;
+				}
+				DesiredRadius = CenterActorInterface->GetDesiredRadius();
+
+				RequiredRadius = CenterActorInterface->GetRequiredRadius();
+			}
+		}
+	}
+	else
+	{
+		//InGroupTacticAction.TargetCenterType == ETargetCenterType::AIGridPoint
+
+		if 
+		((InGroupTacticAction.GroupTacticActionType == EGroupTacticActionType::StayInRadius
+		|| InGroupTacticAction.GroupTacticActionType == EGroupTacticActionType::Relocation)
+		&& InGroupTacticAction.TargetCenterType == ETargetCenterType::FollowerExecutionStartLocation)
+		{
+			TargetCenterLocation = Executor->GetActorLocation();
+		}
 	}
 }
 
@@ -237,11 +301,9 @@ bool FTacticTask::IsInfinite()
 	{
 		case EGroupTacticActionType::DefaultBehavior: return true; break;
 
-		case EGroupTacticActionType::DefenceRelevantDefenceHints: return true; break;
+		case EGroupTacticActionType::StayInRadius: return true; break;
 
-		case EGroupTacticActionType::SuppressiveFire: return true; break;
-
-		case EGroupTacticActionType::MoveTo: return false; break;
+		case EGroupTacticActionType::Relocation: return false; break;
 
 		default: break;
 	}
@@ -258,19 +320,13 @@ bool FTacticTask::CanBeCompletedNow()
 		}
 		break;
 
-		case EGroupTacticActionType::DefenceRelevantDefenceHints:
+		case EGroupTacticActionType::StayInRadius:
 		{
 			return Executor->GetWorld()->GetTimeSeconds() - ExecutionStartTime > MinExecutionTime;
 		}
 		break;
 
-		case EGroupTacticActionType::SuppressiveFire:
-		{
-			return Executor->GetWorld()->GetTimeSeconds() - ExecutionStartTime > MinExecutionTime;
-		}
-		break;
-
-		case EGroupTacticActionType::MoveTo:
+		case EGroupTacticActionType::Relocation:
 		{
 			return IsCompleted();
 		}
@@ -283,41 +339,19 @@ bool FTacticTask::IsCompleted()
 {
 	switch (GroupTacticActionType)
 	{
-		case EGroupTacticActionType::DefaultBehavior:
-		{
-			return false;
-		}
-		break;
+		case EGroupTacticActionType::DefaultBehavior: return false; break;
 
-		case EGroupTacticActionType::DefenceRelevantDefenceHints:
-		{
-			return false;
-		}
-		break;
+		case EGroupTacticActionType::StayInRadius: return false; break;
 
-		case EGroupTacticActionType::SuppressiveFire:
+		case EGroupTacticActionType::Relocation:
 		{
-			return false;
-		}
-		break;
-
-		case EGroupTacticActionType::MoveTo:
-		{
-			switch (MoveToTargetType)
+			if (TargetCenterType == ETargetCenterType::AIGridPoint || TargetCenterType == ETargetCenterType::FollowerExecutionStartLocation)
 			{
-				case EMoveToTargetType::AIGridPoint:
-				{
-					return (Executor->GetActorLocation() - TargetDestination).SizeSquared() < FMath::Square(MaxAcceptableRadius);
-				}
-				break;
-
-				case EMoveToTargetType::DefenceHint:
-				{
-					return (Executor->GetActorLocation() - TargetDestination).SizeSquared() < FMath::Square(MaxAcceptableRadius);
-				}
-				break;
-
-				default: break;
+				return (Executor->GetActorLocation() - TargetCenterLocation).SizeSquared() < FMath::Square(RequiredRadius);
+			}
+			else if (TargetCenterType == ETargetCenterType::CenterActor)
+			{
+				return (Executor->GetActorLocation() - CenterActor->GetActorLocation()).SizeSquared() < FMath::Square(RequiredRadius);
 			}
 		}
 		default: break;
@@ -325,13 +359,13 @@ bool FTacticTask::IsCompleted()
 	return true;
 }
 
-int32 FTacticProcessData::AddTacticStepIndex(int32 InNumber)
+int32 FTacticProcessData::AddTacticStepIndex(int32 InNumber/* = 1*/)
 {
 	int32 TacticStepsNum = Vertex->GetTacticStepsNum();
 
 	if (InNumber > 0)
 	{
-		RoundIndex += InNumber / TacticStepsNum;
+		LoopIndex += InNumber / TacticStepsNum;
 	}
 	int32 NewIndex = TacticStepIndex + InNumber % TacticStepsNum;
 
@@ -481,7 +515,7 @@ void UIDCrowdManager::Tick(float InDeltaTime)
 
 			TryUpdateCrowdPawnAndAIGridPointLinkData();
 
-			TryChangeActiveTacticsForCrowdPawns();
+			TryChangeTacticsForCrowdPawns();
 
 			TryGenerateTacticTasks();
 		}
@@ -999,7 +1033,7 @@ void UIDCrowdManager::TryUpdateCrowdPawnData()
 	}
 }
 
-const FCrowdPawnData* UIDCrowdManager::GetCrowdPawnData(APawn* InPawn)
+const FCrowdPawnData* UIDCrowdManager::GetCrowdPawnData(const APawn* InPawn)
 {
 	return GetEditableCrowdPawnData(InPawn);
 }
@@ -1169,7 +1203,7 @@ bool UIDCrowdManager::RemoveInvalidCrowdPawns()
 	return bRemovedSomething;
 }
 
-FCrowdPawnData* UIDCrowdManager::GetEditableCrowdPawnData(APawn* InPawn)
+FCrowdPawnData* UIDCrowdManager::GetEditableCrowdPawnData(const APawn* InPawn)
 {
 	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 	{
@@ -1199,6 +1233,19 @@ bool UIDCrowdManager::TakeNearestAIGridPointOpenedFromPoint(FVector InPoint, APa
 	TryFreeAIGridPoints(InQuerierPawn);
 
 	if (FAIGridPointData* AIGridPointData = GetNearestAIGridPointDataOpenedForPoint(InPoint, InQuerierPawn))
+	{
+		OutAIGridPoint = AIGridPointData->Vertex;
+
+		return true;
+	}
+	return false;
+}
+
+bool UIDCrowdManager::TakeNearestAIGridPointOpenedFromPointInRadius(FVector InPoint, APawn* InQuerierPawn, FVector InCenterLocation, float InRadius, FVector& OutAIGridPoint) const
+{
+	TryFreeAIGridPoints(InQuerierPawn);
+
+	if (FAIGridPointData* AIGridPointData = GetNearestAIGridPointDataOpenedForPointInRadius(InPoint, InQuerierPawn, InCenterLocation, InRadius))
 	{
 		OutAIGridPoint = AIGridPointData->Vertex;
 
@@ -1436,6 +1483,37 @@ FAIGridPointData* UIDCrowdManager::GetNearestAIGridPointDataOpenedForPoint(FVect
 	for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
 	{
 		if (bUntakenOnly && AIGridPointData->HolderPawn && AIGridPointData->HolderPawn != InContextPawn) continue;
+
+		CurrSquaredDistance = (AIGridPointData->Vertex - ContextPawnLocation).SizeSquared();
+
+		if (CurrSquaredDistance < MinSquaredDistance)
+		{
+			if (World->LineTraceTestByChannel(AIGridPointData->Vertex + FVector(0.0f, 0.0f, 160.0f), InPoint, ECC_Visibility)) continue;
+
+			MinSquaredDistance = CurrSquaredDistance;
+
+			OutAIGridPointData = AIGridPointData;
+		}
+	}
+	return OutAIGridPointData;
+}
+FAIGridPointData* UIDCrowdManager::GetNearestAIGridPointDataOpenedForPointInRadius(FVector InPoint, APawn* InContextPawn, FVector InCenterLocation, float InRadius, bool bUntakenOnly) const
+{
+	UWorld* World = GetWorld();
+
+	float CurrSquaredDistance = NULL;
+
+	float MinSquaredDistance = MAX_FLT;
+
+	FAIGridPointData* OutAIGridPointData = nullptr;
+
+	FVector ContextPawnLocation = InContextPawn->GetActorLocation();
+
+	for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
+	{
+		if (bUntakenOnly && AIGridPointData->HolderPawn && AIGridPointData->HolderPawn != InContextPawn) continue;
+
+		if ((AIGridPointData->Vertex - InCenterLocation).SizeSquared() > InRadius * InRadius) continue;
 
 		CurrSquaredDistance = (AIGridPointData->Vertex - ContextPawnLocation).SizeSquared();
 
@@ -1849,9 +1927,9 @@ void UIDCrowdManager::TryUpdateCrowdTeamContactData(APawn* InQuerierPawn, APawn*
 		{
 			if (CrowdTeamAndCrowdPawnLinkData->SecondVertex->Vertex == InContactCrowdPawn && CrowdTeamAndCrowdPawnLinkData->FirstVertex->Vertex == QuerierTeamName)
 			{
-				CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastSeenLocation = InContactCrowdPawn->GetActorLocation();
+				CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastPerceivedLocation = InContactCrowdPawn->GetActorLocation();
 
-				CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastSeenLocationRecordTime = GetWorld()->GetTimeSeconds();
+				CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastPerceivedLocationRecordTime = GetWorld()->GetTimeSeconds();
 			}
 		}
 	}
@@ -1861,9 +1939,13 @@ bool UIDCrowdManager::GetRelevantPerceivedEnemyLastLocation(APawn* InQuerierPawn
 {
 	bool bFound = false;
 
-	double WorldTime = GetWorld()->GetTimeSeconds();
+	UWorld* World = GetWorld();
+
+	double WorldTime = World->GetTimeSeconds();
 
 	OutLocationAge = MAX_FLT;
+
+	bool bPreviousOpened = false;
 
 	if (TScriptInterface<ITeamInterface> TeamInterface = InQuerierPawn)
 	{
@@ -1879,27 +1961,31 @@ bool UIDCrowdManager::GetRelevantPerceivedEnemyLastLocation(APawn* InQuerierPawn
 
 		for (FCrowdTeamAndCrowdPawnLinkData* CrowdTeamAndCrowdPawnLinkData : CrowdTeamAndCrowdPawnLinkDataArray)
 		{
-			if (CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastSeenLocation == FVector::ZeroVector) continue;
+			if (CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastPerceivedLocation == FVector::ZeroVector) continue;
 
 			if (CrowdTeamAndCrowdPawnLinkData->SecondVertex->TeamName == QuerierTeamName) continue;
 
 			if (CrowdTeamAndCrowdPawnLinkData->FirstVertex->Vertex == QuerierTeamName)
 			{
-				CurrSquaredDistance = (CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastSeenLocation - QuerierPawnLocation).SizeSquared();
+				if (bPreviousOpened && World->LineTraceTestByChannel(QuerierPawnLocation, CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastPerceivedLocation, ECC_OnlyCharacterIgnore)) continue;
+
+				CurrSquaredDistance = (CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastPerceivedLocation - QuerierPawnLocation).SizeSquared();
 
 				if (CurrSquaredDistance < MinSquaredDistance)
 				{
-					CurrAge = WorldTime - CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastSeenLocationRecordTime;
+					CurrAge = WorldTime - CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastPerceivedLocationRecordTime;
 
 					if (CurrAge < OutLocationAge)
 					{
 						bFound = true;
 
-						OutLocation = CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastSeenLocation;
+						OutLocation = CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastPerceivedLocation;
 
 						OutLocationAge = CurrAge;
 
 						MinSquaredDistance = CurrSquaredDistance;
+
+						bPreviousOpened = true;
 					}
 				}
 			}
@@ -1959,6 +2045,8 @@ AIDTacticMeta* UIDCrowdManager::GetRelevantTacticForCrowdPawn(FCrowdPawnData* In
 
 		CurrentTacticRelevance = TacticMeta->GetTacticRelevanceForPawn(InCrowdPawnData->Vertex);
 
+		if (CurrentTacticRelevance < Settings->MinTacticRelevanceForFollow) continue;
+
 		if (CurrentTacticRelevance > MaxTacticRelevance)
 		{
 			RelevantTacticMeta = TacticMeta;
@@ -1969,11 +2057,11 @@ AIDTacticMeta* UIDCrowdManager::GetRelevantTacticForCrowdPawn(FCrowdPawnData* In
 	return RelevantTacticMeta;
 }
 
-void UIDCrowdManager::TryChangeActiveTacticsForCrowdPawns()
+void UIDCrowdManager::TryChangeTacticsForCrowdPawns()
 {
 	float WorldTime = GetWorld()->GetTimeSeconds();
 
-	if (WorldTime - LastChangeActiveTacticsForCrowdPawnsTime < Settings->TryChangeActiveTacticsForCrowdPawnsDeltaTime) return;
+	if (WorldTime - LastChangeActiveTacticsForCrowdPawnsTime < Settings->TryChangeTacticsForCrowdPawnsDeltaTime) return;
 
 	LastChangeActiveTacticsForCrowdPawnsTime = WorldTime;
 
@@ -1989,11 +2077,19 @@ void UIDCrowdManager::TryChangeActiveTacticsForCrowdPawns()
 
 	bool bEnoughFollowerPawns = false;
 
-	bool bTooManyPawns = false;
+	bool bTooManyFollowerPawns = false;
+
+	int32 CurrentTacticMinFollowerPawnsNum = NULL;
+
+	int32 CurrentTacticMaxFollowerPawnsNum = NULL;
 
 	for (AIDTacticMeta* CurrentTacticMeta : TacticMetaArray)
 	{
 		bEnoughFollowerPawns = false;
+
+		CurrentTacticMinFollowerPawnsNum = CurrentTacticMeta->GetMinFollowerPawnsNum();
+
+		CurrentTacticMaxFollowerPawnsNum = CurrentTacticMeta->GetMaxFollowerPawnsNum();
 
 		for (int32 i = 0; i < RelevantTacticMetaForCrowdPawnArray.Num(); i++)
 		{
@@ -2003,17 +2099,17 @@ void UIDCrowdManager::TryChangeActiveTacticsForCrowdPawns()
 			{
 				CurrentTacticNum++;
 			}
-			if (!bEnoughFollowerPawns && CurrentTacticNum < CurrentTacticMeta->GetMinFollowerPawnsNum())
+			if (!bEnoughFollowerPawns && CurrentTacticNum >= CurrentTacticMinFollowerPawnsNum)
 			{
 				bEnoughFollowerPawns = true;
 			}
-			if (!bTooManyPawns && CurrentTacticNum > CurrentTacticMeta->GetMaxFollowerPawnsNum())
+			if (!bTooManyFollowerPawns && CurrentTacticNum > CurrentTacticMaxFollowerPawnsNum)
 			{
 				IgnoringTacticMetaArray.Add(CurrentTacticMeta);
 
-				bTooManyPawns = true;
+				bTooManyFollowerPawns = true;
 			}
-			if (bTooManyPawns)
+			if (bTooManyFollowerPawns)
 			{
 				RelevantTacticMetaForCrowdPawnArray[i] = GetRelevantTacticForCrowdPawn(CrowdPawnDataArray[i], IgnoringTacticMetaArray);
 			}
@@ -2062,6 +2158,8 @@ void UIDCrowdManager::TryChangeActiveTacticsForCrowdPawns()
 			if (CurrentCrowdPawnLinkData)
 			{
 				CurrentCrowdPawnLinkData->FirstVertex = RelevantTacticProcess;
+
+				TryDeleteTacticTaskByExecutorPawn(CurrentCrowdPawnLinkData->SecondVertex->Vertex);
 			}
 			else
 			{
@@ -2069,18 +2167,22 @@ void UIDCrowdManager::TryChangeActiveTacticsForCrowdPawns()
 			}
 		}
 	}
-	int32 CurrentTacticProcessLinkedCrowdPawnsNum = 0;
+	bool bTacticProcessHasLink = false;
 
 	for (int32 i = 0; i < TacticProcessDataArray.Num(); i++)
 	{
+		bTacticProcessHasLink = false;
+
 		for (FTacticProcessAndCrowdPawnLinkData* TacticProcessAndCrowdPawnLinkData : TacticProcessAndCrowdPawnLinkDataArray)
 		{
 			if (TacticProcessDataArray[i] == TacticProcessAndCrowdPawnLinkData->FirstVertex)
 			{
-				CurrentTacticProcessLinkedCrowdPawnsNum++;
+				bTacticProcessHasLink = true;
+
+				break;
 			}
 		}
-		if (CurrentTacticProcessLinkedCrowdPawnsNum < TacticProcessDataArray[i]->Vertex->GetMinFollowerPawnsNum())
+		if (!bTacticProcessHasLink)
 		{
 			delete TacticProcessDataArray[i];
 
@@ -2202,20 +2304,38 @@ void UIDCrowdManager::TryGenerateTacticTasks()
 				{
 					if (const FGroupTacticAction* GroupTacticAction = TacticProcessData->Vertex->GetGroupTacticAction(TacticProcessData->TacticStepIndex, TacticProcessAndCrowdPawnLinkData->GroupIndex))
 					{
-						if (TacticProcessData->RoundIndex < GroupTacticAction->ExecuteIfRoundIndexInRange.X) continue;
+						for (const FIntPoint& ExecutableLoopIndexRange : GroupTacticAction->ExecutableLoopIndexRangeArray)
+						{
+							if (ExecutableLoopIndexRange.X <= TacticProcessData->LoopIndex && TacticProcessData->LoopIndex <= ExecutableLoopIndexRange.Y)
+							{
+								NewTacticTask = new FTacticTask(CrowdPawnData->Vertex);
 
-						if (TacticProcessData->RoundIndex > GroupTacticAction->ExecuteIfRoundIndexInRange.Y) continue;
+								*NewTacticTask << *GroupTacticAction;
 
-						NewTacticTask = new FTacticTask(CrowdPawnData->Vertex);
+								TacticTaskArray.Add(NewTacticTask);
 
-						*NewTacticTask << *GroupTacticAction;
-
-						TacticTaskArray.Add(NewTacticTask);
+								break;
+							}
+						}
 					}
 				}
 			}
 		}
 	}
+}
+
+bool UIDCrowdManager::TryDeleteTacticTaskByExecutorPawn(APawn* InPawn)
+{
+	for (int32 i = 0; i < TacticTaskArray.Num(); i++)
+	{
+		if (TacticTaskArray[i]->Executor == InPawn)
+		{
+			TacticTaskArray.RemoveAtSwap(i);
+
+			return true;
+		}
+	}
+	return false;
 }
 
 bool UIDCrowdManager::IsPawnFollowThisTactic(APawn* InPawn, AIDTacticMeta* InTacticMeta)
@@ -2233,19 +2353,6 @@ bool UIDCrowdManager::IsPawnFollowThisTactic(APawn* InPawn, AIDTacticMeta* InTac
 // Tactics // End
 
 // CrowdPawn + Tactics // Begin
-//void UIDCrowdManager::GetGroupedCrowdPawnArray(FName InTeamName, TArray<FGroupedCrowdPawn>& OutGroupedCrowdPawnArray)
-//{
-//	OutGroupedCrowdPawnArray.Reset();
-//
-//	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
-//	{
-//		if (CrowdPawnData->TeamName == InTeamName)
-//		{
-//			OutGroupedCrowdPawnArray.Add(FGroupedCrowdPawn(CrowdPawnData->Vertex, CrowdPawnData->GroupIndex));
-//		}
-//	}
-//}
-
 float UIDCrowdManager::GetGroupPercentage(int32 InGroupIndex, TArray<FGroupedCrowdPawn>& InGroupedCrowdPawnArray) const
 {
 	int32 RequiredGroupPawsNum = 0;
