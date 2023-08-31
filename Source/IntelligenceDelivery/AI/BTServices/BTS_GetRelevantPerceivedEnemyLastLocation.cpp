@@ -17,6 +17,8 @@ UBTS_GetRelevantPerceivedEnemyLastLocation::UBTS_GetRelevantPerceivedEnemyLastLo
 	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().State_Invisible);
 
 	OutRelevantEnemyLocationKey.AllowNoneAsValue(true);
+
+	OutRelevantEnemyLocationAgeKey.AllowNoneAsValue(true);
 }
 
 void UBTS_GetRelevantPerceivedEnemyLastLocation::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
@@ -33,7 +35,7 @@ void UBTS_GetRelevantPerceivedEnemyLastLocation::TickNode(UBehaviorTreeComponent
 
 				FVector OutLocation;
 
-				float RelevantLastSeenEnemyLocationAge = NULL;
+				float RelevantLastPerceivedEnemyLocationAge = NULL;
 
 				if (IDAIController->CrowdManager)
 				{
@@ -43,12 +45,14 @@ void UBTS_GetRelevantPerceivedEnemyLastLocation::TickNode(UBehaviorTreeComponent
 					}
 					else
 					{
-						IDAIController->CrowdManager->GetRelevantPerceivedEnemyLastLocation(IDAIController->GetPawn(), OutLocation, RelevantLastSeenEnemyLocationAge);
+						IDAIController->CrowdManager->GetRelevantPerceivedEnemyLastLocation(IDAIController->GetPawn(), OutLocation, RelevantLastPerceivedEnemyLocationAge);
 					
 						OutLocation += (bEyeLocation ? FVector(0.0f, 0.0f, IDAIController->GetPawn()->BaseEyeHeight) : FVector::ZeroVector);
 					}
 				}
 				BlackboardComponent->SetValueAsVector(OutRelevantEnemyLocationKey.SelectedKeyName, OutLocation);
+
+				BlackboardComponent->SetValueAsFloat(OutRelevantEnemyLocationAgeKey.SelectedKeyName, RelevantLastPerceivedEnemyLocationAge);
 			}
 		}
 	}

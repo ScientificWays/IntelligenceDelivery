@@ -5,7 +5,8 @@
 #include "Framework/Analyst.h"
 #include "Framework/IDGameMode.h"
 
-//#include "Gameplay/Types_Gameplay.h"
+#include "Gameplay/Types_Gameplay.h"
+
 #include "AI/IDAIController.h"
 #include "GAS/IDASC_Base.h"
 
@@ -14,6 +15,8 @@ UBTS_Shoot::UBTS_Shoot()
 	NodeName = "Shoot";
 
 	TargetActorKey.AllowNoneAsValue(true);
+
+	TargetLocationKey.AllowNoneAsValue(true);
 }
 
 void UBTS_Shoot::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
@@ -22,24 +25,18 @@ void UBTS_Shoot::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemo
 
 	AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerComp.GetAIOwner());
 
-	if (OwnerController == nullptr)
-	{
-		goto TickEnd;
-	}
+	if (OwnerController == nullptr) goto TickEnd;
+
 	UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent();
 
 	APawn* OwnerPawn = OwnerController->GetPawn();
 
-	if (OwnerBlackboardComponent == nullptr || OwnerPawn == nullptr)
-	{
-		goto TickEnd;
-	}
+	if (OwnerBlackboardComponent == nullptr || OwnerPawn == nullptr) goto TickEnd;
+
 	UIDASC_Base* OwnerASC = Cast<UIDASC_Base>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(OwnerPawn));
 
-	if (OwnerASC == nullptr)
-	{
-		goto TickEnd;
-	}
+	if (OwnerASC == nullptr) goto TickEnd;
+
 	OwnerASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
 
 	int32 OutMagazineAmmo, OutMaxMagazineAmmo, OutReserveAmmo, OutMaxReserveAmmo;
@@ -48,53 +45,56 @@ void UBTS_Shoot::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemo
 
 	if (bIgnoreHitsOnTeammates ? true : OwnerController->CanShoot())
 	{
-		AActor* TargetActor = Cast<AActor>(OwnerBlackboardComponent->GetValueAsObject(TargetActorKey.SelectedKeyName));
+		FVector TargetLocation = OwnerBlackboardComponent->GetValueAsVector(TargetLocationKey.SelectedKeyName);
 
-		if (TargetActorKey.IsNone() || (TargetActor && ShootWhenTargetToTraceCloserThan > FMath::PointDistToLine(TargetActor->GetActorLocation(), OwnerController->GetControlRotation().Vector(), OwnerPawn->GetActorLocation())))
+		if (AActor* TargetActor = Cast<AActor>(OwnerBlackboardComponent->GetValueAsObject(TargetActorKey.SelectedKeyName)))
 		{
-			if (OutMagazineAmmo == 0)
+			TargetLocation = TargetActor->GetActorLocation();
+		}
+		if (ShootWhenTargetToTraceCloserThan < FMath::PointDistToLine(TargetLocation, OwnerController->GetControlRotation().Vector(), OwnerPawn->GetActorLocation())) goto TickEnd;
+
+		if (OutMagazineAmmo == 0)
+		{
+			OwnerASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Reload));
+
+			OwnerASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Reload));
+		}
+		else
+		{
+			FVector OwnerViewDirection = OwnerController->GetControlRotation().Vector();
+
+			FVector OwnerViewLocation = OwnerPawn->GetPawnViewLocation();
+
+			OwnerController->K2_SetFocalPoint(FRotator(FMath::RandRange(-RandomDeviationByPitch, RandomDeviationByPitch), FMath::RandRange(-RandomDeviationByYaw, RandomDeviationByYaw), 0.0f).RotateVector(OwnerViewDirection * 500.0f) + OwnerViewLocation);
+
+			OwnerASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
+
+			if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
 			{
-				OwnerASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Reload));
-
-				OwnerASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Reload));
-			}
-			else
-			{
-				FVector OwnerViewDirection = OwnerController->GetControlRotation().Vector();
-
-				FVector OwnerViewLocation = OwnerPawn->GetPawnViewLocation();
-
-				OwnerController->K2_SetFocalPoint(FRotator(FMath::RandRange(-RandomDeviationByPitch, RandomDeviationByPitch), FMath::RandRange(-RandomDeviationByYaw, RandomDeviationByYaw), 0.0f).RotateVector(OwnerViewDirection * 500.0f) + OwnerViewLocation);
-
-				OwnerASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
-
-				if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
+				if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
 				{
-					if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+					TArray<AActor*> AllPawnActorArray;
+
+					UGameplayStatics::GetAllActorsOfClass(GetWorld(), APawn::StaticClass(), AllPawnActorArray);
+
+					FVector PawnActorLocation;
+
+					FVector OwnerToPawnActorDirection;
+
+					for (AActor* PawnActor : AllPawnActorArray)
 					{
-						TArray<AActor*> AllPawnActorArray;
+						PawnActorLocation = PawnActor->GetActorLocation();
 
-						UGameplayStatics::GetAllActorsOfClass(GetWorld(), APawn::StaticClass(), AllPawnActorArray);
+						OwnerToPawnActorDirection = PawnActorLocation - OwnerViewDirection;
 
-						FVector PawnActorLocation;
+						OwnerToPawnActorDirection.Normalize();
 
-						FVector OwnerToPawnActorDirection;
-
-						for (AActor* PawnActor : AllPawnActorArray)
+						if (((OwnerToPawnActorDirection + OwnerViewDirection).Size() > 1.2f) // - Is PawnActor ahead?
+						&& FMath::PointDistToLine(PawnActorLocation, OwnerViewDirection, OwnerViewLocation) < 400.0f)
 						{
-							PawnActorLocation = PawnActor->GetActorLocation();
-
-							OwnerToPawnActorDirection = PawnActorLocation - OwnerViewDirection;
-
-							OwnerToPawnActorDirection.Normalize();
-
-							if (((OwnerToPawnActorDirection + OwnerViewDirection).Size() > 1.2f) // - Is PawnActor ahead?
-							&& FMath::PointDistToLine(PawnActorLocation, OwnerViewDirection, OwnerViewLocation) < 400.0f)
+							if (OwnerController->IsEnemy(PawnActor->GetInstigatorController()))
 							{
-								if (OwnerController->IsEnemy(PawnActor->GetInstigatorController()))
-								{
-									Analyst->AddThreatenedPawn(PawnActor->GetInstigator());
-								}
+								Analyst->AddThreatenedPawn(PawnActor->GetInstigator());
 							}
 						}
 					}
@@ -102,5 +102,5 @@ void UBTS_Shoot::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemo
 			}
 		}
 	}
-TickEnd: Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+	TickEnd: Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
 }

@@ -21,18 +21,20 @@ struct FTacticTask
 {
 	GENERATED_BODY()
 
-	FTacticTask() : Executor(nullptr),
+	FTacticTask() :
+		Executor(nullptr),
 		bExecutionStarted(false),
 		ExecutionStartTime(0.0),
 		MinExecutionTime(0.0f),
 		GroupTacticActionType(EGroupTacticActionType::DefaultBehavior),
-		MoveToTargetType(EMoveToTargetType::AIGridPoint),
-		TargetDestination(FVector::ZeroVector),
-		MaxAcceptableRadius(0.0f)
-	{
-		bExecutionStarted = false;
-		ExecutionStartTime = MAX_dbl;
-	}
+		ActionRequirementLevel(EActionRequirementLevel::Normal),
+		bSuppressiveFire(false),
+		TargetCenterType(ETargetCenterType::AIGridPoint),
+		CenterActor(nullptr),
+		TargetCenterLocation(FVector::ZeroVector),
+		DesiredRadius(0.0f),
+		RequiredRadius(0.0f) 
+	{}
 
 	FTacticTask(APawn* InExecutor) : Executor(InExecutor) { bExecutionStarted = false; ExecutionStartTime = MAX_dbl; }
 
@@ -62,19 +64,31 @@ struct FTacticTask
 	float MinExecutionTime;
 
 	UPROPERTY()
-	EActionRequirementLevel ActionRequirementLevel;
-
-	UPROPERTY()
 	EGroupTacticActionType GroupTacticActionType;
 
 	UPROPERTY()
-	EMoveToTargetType MoveToTargetType;
+	EActionRequirementLevel ActionRequirementLevel;
 
 	UPROPERTY()
-	FVector TargetDestination;
+	bool bSuppressiveFire;
 
 	UPROPERTY()
-	float MaxAcceptableRadius;
+	ETargetCenterType TargetCenterType;
+
+	UPROPERTY()
+	AActor* CenterActor;
+
+	UPROPERTY()
+	FVector TargetCenterLocation;
+
+	UPROPERTY()
+	float DesiredRadius;
+
+	UPROPERTY()
+	float RequiredRadius;
+
+	//UPROPERTY()
+	//FVector TargetDestination;
 };
 
 struct FCrowdTeamData : public FVertexData<FName>
@@ -144,29 +158,17 @@ struct FAIGridPointData : public FVertexData<FVector>
 	APawn* HolderPawn;
 };
 
-//// TacticActionExecutionNumArray wraper. Need only for FTacticProcessData structure
-//struct FTacticActionExecutionNumbers
-//{
-//	FTacticActionExecutionNumbers() {}
-//
-//	FTacticActionExecutionNumbers(int32 InNumbersNum) 
-//	{
-//		TacticActionExecutionNumArray.Init(0, InNumbersNum);
-//	}
-//	TArray<int32> TacticActionExecutionNumArray;
-//}
-
 struct FTacticProcessData : public FVertexData<AIDTacticMeta*>
 {
 	FTacticProcessData() {}
 
-	FTacticProcessData(AIDTacticMeta* InTacticMeta) : FVertexData(InTacticMeta), RoundIndex(0), TacticStepIndex(0) {}
+	FTacticProcessData(AIDTacticMeta* InTacticMeta) : FVertexData(InTacticMeta), LoopIndex(0), TacticStepIndex(0) {}
 
 	int32 AddTacticStepIndex(int32 InNumber = 1);
 
 	int32 GetTacticStepIndex() { return TacticStepIndex; }
 
-	int32 RoundIndex;
+	int32 LoopIndex;
 
 	int32 TacticStepIndex;
 };
@@ -225,17 +227,17 @@ struct FCrowdTeamAndCrowdPawnLinkData : public FLinkData<FCrowdTeamData*, FCrowd
 
 	FCrowdTeamAndCrowdPawnLinkData(FCrowdTeamData* InCrowdTeamData, FCrowdPawnData* InCrowdPawnData) : FLinkData(InCrowdTeamData, InCrowdPawnData) 
 	{
-		CrowdPawnLastSeenLocation = FVector::ZeroVector;
+		CrowdPawnLastPerceivedLocation = FVector::ZeroVector;
 
-		CrowdPawnLastSeenLocationRecordTime = MIN_dbl;
+		CrowdPawnLastPerceivedLocationRecordTime = MIN_dbl;
 	}
 
 	// Link Metadata
 	UPROPERTY()
-	FVector CrowdPawnLastSeenLocation;
+	FVector CrowdPawnLastPerceivedLocation;
 
 	UPROPERTY()
-	float CrowdPawnLastSeenLocationRecordTime;
+	float CrowdPawnLastPerceivedLocationRecordTime;
 };
 
 UENUM()
@@ -399,7 +401,7 @@ public:
 
 	TArray<FCrowdPawnData*>& GetCrowdPawnDataArray() { return CrowdPawnDataArray; }
 
-	const FCrowdPawnData* GetCrowdPawnData(APawn* InPawn);
+	const FCrowdPawnData* GetCrowdPawnData(const APawn* InPawn);
 
 	UFUNCTION(BlueprintCallable)
 	FVector GetPawnsMeetingCenter(TArray<APawn*> InPawnArray);
@@ -424,7 +426,7 @@ protected:
 
 	bool RemoveInvalidCrowdPawns();
 
-	FCrowdPawnData* GetEditableCrowdPawnData(APawn* InPawn);
+	FCrowdPawnData* GetEditableCrowdPawnData(const APawn* InPawn);
 
 	TArray<FCrowdPawnData*> CrowdPawnDataArray;
 
@@ -449,6 +451,10 @@ public:
 	UFUNCTION(BlueprintCallable)
 	bool TakeNearestAIGridPointOpenedFromPoint(FVector InPoint, APawn* InQuerierPawn, FVector& OutAIGridPoint) const;
 
+	// return: True, if AIGridPoint found
+	UFUNCTION(BlueprintCallable)
+	bool TakeNearestAIGridPointOpenedFromPointInRadius(FVector InPoint, APawn* InQuerierPawn, FVector InCenterLocation, float InRadius, FVector& OutAIGridPoint) const;
+
 protected:
 
 	UFUNCTION()
@@ -467,8 +473,9 @@ protected:
 
 	void AddNewAIGridPoint(FAIGridPointData* InAIGridPointData);
 
-	// @param InContextLocation - location for check distance from AIGridPoints to this location
 	FAIGridPointData* GetNearestAIGridPointDataOpenedForPoint(FVector InPoint, APawn* InContextPawn, bool bUntakenOnly = true) const;
+
+	FAIGridPointData* GetNearestAIGridPointDataOpenedForPointInRadius(FVector InPoint, APawn* InContextPawn, FVector InCenterLocation = FVector::ZeroVector, float InRadius = MAX_FLT, bool bUntakenOnly = true) const;
 
 	TArray<FVector> NewAIGridPointArray;
 
@@ -574,7 +581,7 @@ public:
 
 	void TryUpdateCrowdTeamContactData(APawn* InQuerierPawn, APawn* InContactCrowdPawn);
 
-	// @param: Nearest youngest LastSeenEnemyLocation. ZeroVector, if haven't relevant location
+	// @param: Nearest youngest LastPerceivedEnemyLocation. ZeroVector, if haven't relevant location
 	// @return: True, if found
 	UFUNCTION(BlueprintCallable)
 	bool GetRelevantPerceivedEnemyLastLocation(APawn* InInquiringPawn, FVector& OutLocation, float& OutLocationAge);
@@ -596,13 +603,15 @@ protected:
 
 	AIDTacticMeta* GetRelevantTacticForCrowdPawn(FCrowdPawnData* InCrowdPawnData, TArray<AIDTacticMeta*> IgnoringTacticMetaArray);
 
-	void TryChangeActiveTacticsForCrowdPawns();
+	void TryChangeTacticsForCrowdPawns();
 
 	void TryDeleteOldTacticTasks();
 
 	void TryRecomposeTacticGroups();
 
 	void TryGenerateTacticTasks();
+
+	bool TryDeleteTacticTaskByExecutorPawn(APawn* InPawn);
 
 	TArray<AIDTacticMeta*> TacticMetaArray;
 

@@ -23,5 +23,14 @@ protected:
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override;
 
 	UPROPERTY(Category = "Output keys", EditAnywhere)
-	FBlackboardKeySelector OutMoveToDestinationKey;
+	FBlackboardKeySelector OutSuppressiveFireKey; // bool
+
+	UPROPERTY(Category = "Output keys", EditAnywhere)
+	FBlackboardKeySelector OutDesiredRadiusKey; // float
+
+	UPROPERTY(Category = "Output keys", EditAnywhere)
+	FBlackboardKeySelector OutRequiredRadiusKey; // float
+
+	UPROPERTY(Category = "Output keys", EditAnywhere)
+	FBlackboardKeySelector OutTargetCenterLocationKey; // FVector
 };

@@ -145,7 +145,7 @@ public:
 	float TeamZoneRadiusCoefficient = 1.2f;
 
 	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
-	float TryChangeActiveTacticsForCrowdPawnsDeltaTime = 3.0f;
+	float TryChangeTacticsForCrowdPawnsDeltaTime = 3.0f;
 
 	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5"))
 	float GenerateTacticTaskTryDeltaTime = 0.5;
@@ -153,6 +153,9 @@ public:
 	// Min tactic relevance percentage difference to change current not goal achieved active tactic to new more relevant found
 	//UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.01", ClampMax = "0.99"))
 	//float MinTacticRelevanceDifferenceToChange = 0.2f;
+
+	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0", ClampMax = "0.99"))
+	float MinTacticRelevanceForFollow = 0.2f;
 
 	UPROPERTY(Category = "Tactics | Debug", EditDefaultsOnly, BlueprintReadOnly)
 	bool bDrawDebugTacticLabels = false;

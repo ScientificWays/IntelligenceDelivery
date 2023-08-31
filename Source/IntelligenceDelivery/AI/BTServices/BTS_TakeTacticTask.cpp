@@ -5,11 +5,19 @@
 #include "AI/IDAIController.h"
 #include "AI/IDCrowdManager.h"
 
+#include "AI/Tactics/TacticSettingTypes.h"
+
 UBTS_TakeTacticTask::UBTS_TakeTacticTask()
 {
 	NodeName = TEXT("Take tactic task");
 
-	OutMoveToDestinationKey.AllowNoneAsValue(true);
+	OutSuppressiveFireKey.AllowNoneAsValue(true);
+
+	OutDesiredRadiusKey.AllowNoneAsValue(true);
+
+	OutRequiredRadiusKey.AllowNoneAsValue(true);
+
+	OutTargetCenterLocationKey.AllowNoneAsValue(true);
 }
 
 void UBTS_TakeTacticTask::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
@@ -24,13 +32,31 @@ void UBTS_TakeTacticTask::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* I
 				{
 					if (FTacticTask* TacticTask = IDCrowdManager->TryTakeTacticTask(OwnerPawn))
 					{
-						OwnerBlackboard->SetValueAsVector(OutMoveToDestinationKey.SelectedKeyName, TacticTask->TargetDestination);
+						OwnerBlackboard->SetValueAsBool(OutSuppressiveFireKey.SelectedKeyName, TacticTask->bSuppressiveFire);
 
+						OwnerBlackboard->SetValueAsFloat(OutDesiredRadiusKey.SelectedKeyName, TacticTask->DesiredRadius);
+
+						OwnerBlackboard->SetValueAsFloat(OutRequiredRadiusKey.SelectedKeyName, TacticTask->RequiredRadius);
+
+						if (TacticTask->TargetCenterType == ETargetCenterType::CenterActor)
+						{
+							OwnerBlackboard->SetValueAsVector(OutTargetCenterLocationKey.SelectedKeyName, TacticTask->CenterActor->GetActorLocation());
+						}
+						else
+						{
+							OwnerBlackboard->SetValueAsVector(OutTargetCenterLocationKey.SelectedKeyName, TacticTask->TargetCenterLocation);
+						}
 						OwnerController->StoredTacticTask = TacticTask;
 					}
 					else
 					{
-						OwnerBlackboard->SetValueAsVector(OutMoveToDestinationKey.SelectedKeyName, OwnerPawn->GetActorLocation());
+						OwnerBlackboard->SetValueAsBool(OutSuppressiveFireKey.SelectedKeyName, false);
+
+						OwnerBlackboard->SetValueAsFloat(OutDesiredRadiusKey.SelectedKeyName, 404.0f);
+
+						OwnerBlackboard->SetValueAsFloat(OutRequiredRadiusKey.SelectedKeyName, 404.0f);
+
+						OwnerBlackboard->SetValueAsVector(OutTargetCenterLocationKey.SelectedKeyName, OwnerPawn->GetActorLocation());
 
 						OwnerController->StoredTacticTask = nullptr;
 					}

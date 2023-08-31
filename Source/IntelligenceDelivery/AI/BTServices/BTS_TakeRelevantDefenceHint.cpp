@@ -36,9 +36,9 @@ void UBTS_TakeRelevantDefenceHint::TickNode(UBehaviorTreeComponent& InOwnerComp,
 
 					if (RelevantDefenceHint)
 					{
-						OwnerBlackboardComponent->SetValueAsFloat(OutDefenceDesiredRadiusKey.SelectedKeyName, RelevantDefenceHint->GetDefenceDesiredRadius());
+						OwnerBlackboardComponent->SetValueAsFloat(OutDefenceDesiredRadiusKey.SelectedKeyName, RelevantDefenceHint->GetDesiredRadius());
 						
-						OwnerBlackboardComponent->SetValueAsFloat(OutDefenceRequiredRadiusKey.SelectedKeyName, RelevantDefenceHint->GetDefenceRequiredRadius());
+						OwnerBlackboardComponent->SetValueAsFloat(OutDefenceRequiredRadiusKey.SelectedKeyName, RelevantDefenceHint->GetRequiredRadius());
 						
 						OwnerBlackboardComponent->SetValueAsVector(OutDefenseTargetDirectionFocalPointKey.SelectedKeyName, RelevantDefenceHint->GetActorRotation().Vector() * 100000.0f + RelevantDefenceHint->GetActorLocation());
 					}

@@ -1,35 +1,30 @@
 // Scientific Ways
 
-#include "AI/BTServices/BTS_LookAt.h"
 
-UBTS_LookAt::UBTS_LookAt()
+#include "AI/BTServices/BTS_LookAtLocation.h"
+
+UBTS_LookAtLocation::UBTS_LookAtLocation()
 {
-	NodeName = "Look At";
-
-	TargetActorKey.AllowNoneAsValue(true);
+	NodeName = "Look at location";
 
 	TargetLocationKey.AllowNoneAsValue(true);
 }
 
-void UBTS_LookAt::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
+void UBTS_LookAtLocation::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	if (AAIController* OwnerController = OwnerComp.GetAIOwner())
+	if (AAIController* OwnerController = InOwnerComp.GetAIOwner())
 	{
 		if (APawn* OwnerPawn = OwnerController->GetPawn())
 		{
-			if (UBlackboardComponent* OwnerBlackboardComponent = OwnerComp.GetBlackboardComponent())
+			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
 			{
 				FVector OwnerViewLocation = OwnerPawn->GetPawnViewLocation();
 
-				APawn* TargetPawn = Cast<APawn>(OwnerBlackboardComponent->GetValueAsObject(TargetActorKey.SelectedKeyName));
+				FVector TargetLocation = OwnerBlackboardComponent->GetValueAsVector(TargetLocationKey.SelectedKeyName);
 
-				if (!TargetActorKey.IsNone() && !TargetPawn) goto TickEnd;
+				FVector DirectionToTarget = TargetLocation - OwnerViewLocation;
 
-				FVector TargetPoint = OwnerBlackboardComponent->GetValueAsVector(TargetLocationKey.SelectedKeyName);
-
-				if (TargetPawn) TargetPoint = bLookAtViewLocation ? TargetPawn->GetPawnViewLocation() : TargetPawn->GetActorLocation();
-
-				FVector DirectionToTarget = TargetPoint - OwnerViewLocation;
+				float DistanceToTarget = (TargetLocation - OwnerViewLocation).Size();
 
 				DirectionToTarget.Normalize();
 
@@ -55,15 +50,15 @@ void UBTS_LookAt::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory,
 
 						YawRotationDirectionSign = DirectionToTarget.Rotation().Yaw > OwnerController->GetControlRotation().Yaw ? -1 : 1;
 					}
-					double MaxRotationPerTick = RotationSpeed * DeltaSeconds;
+					double MaxRotationPerTick = RotationSpeed * InDeltaSeconds;
 
 					DirectionToTarget = OwnerController->GetControlRotation().Add(RemainingAngleByPitch > MaxRotationPerTick ? MaxRotationPerTick * PitchRotationDirectionSign : RemainingAngleByPitch * PitchRotationDirectionSign, RemainingAngleByYaw > MaxRotationPerTick ? MaxRotationPerTick * YawRotationDirectionSign : RemainingAngleByYaw * YawRotationDirectionSign, 0).Vector(); // :D
 				}
-				if (bDrawDebugLine) DrawDebugLine(GetWorld(), OwnerViewLocation, DirectionToTarget * 10000.0f + OwnerViewLocation, FColor::Red, false, DeltaSeconds, 0, 1.0f);
+				if (bDrawDebugLine) DrawDebugLine(GetWorld(), OwnerViewLocation, DirectionToTarget * DistanceToTarget + OwnerViewLocation, FColor::Red, false, InDeltaSeconds, 0, 1.0f);
 
-				OwnerController->K2_SetFocalPoint(DirectionToTarget * 500.f + OwnerViewLocation);
+				OwnerController->K2_SetFocalPoint(DirectionToTarget * DistanceToTarget + OwnerViewLocation);
 			}
 		}
 	}
-	TickEnd: Super::TickNode(OwnerComp, NodeMemory, DeltaSeconds);
+	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
 }

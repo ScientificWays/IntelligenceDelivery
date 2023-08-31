@@ -22,23 +22,27 @@ protected:
 
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override;
 
-	UPROPERTY(EditAnywhere, Category = "Settings")
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bEnabled = true;
 
-	UPROPERTY(EditAnywhere, Category = "Settings")
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bIgnoreHitsOnTeammates = false;
 
 	// Optional
-	UPROPERTY(EditAnywhere, Category = "Settings")
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	float ShootWhenTargetToTraceCloserThan = 1000000.f;
 
-	UPROPERTY(EditAnywhere, Category = "Settings", meta = (ClampMin = "0.0", ClampMax = "90.0", UIMin = "0.0", UIMax = "90.0"))
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (ClampMin = "0.0", ClampMax = "90.0"))
 	float RandomDeviationByPitch = 0.0f;
 
-	UPROPERTY(EditAnywhere, Category = "Settings")
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	float RandomDeviationByYaw = 0.0f;
 
 	// Optional
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Keys")
-	FBlackboardKeySelector TargetActorKey;
+	UPROPERTY(Category = "Input keys", EditAnywhere)
+	FBlackboardKeySelector TargetActorKey; // AActor
+
+	// Optional
+	UPROPERTY(Category = "Input keys", EditAnywhere)
+	FBlackboardKeySelector TargetLocationKey; // FVector
 };

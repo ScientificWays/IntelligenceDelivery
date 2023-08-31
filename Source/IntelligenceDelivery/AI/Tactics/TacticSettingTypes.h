@@ -30,30 +30,31 @@ struct FPreviousGroupPercentage
 UENUM(BlueprintType)
 enum class EActionRequirementLevel : uint8
 {
-	Immediate = 3u,
+	Strict = 3u,
 	Normal = 1u,
-	IfUnoccupied = 0u
+	Unhurried = 0u
 };
 
 UENUM(BlueprintType)
 enum class EGroupTacticActionType : uint8
 {
 	DefaultBehavior,
-	DefenceRelevantDefenceHints,
-	SuppressiveFire,
-	MoveTo
+	StayInRadius,
+	Relocation
 };
 
 UENUM(BlueprintType)
-enum class EMoveToTargetType : uint8
+enum class ETargetCenterType : uint8
 {
 	AIGridPoint,
-	DefenceHint
+	CenterActor,
+	FollowerExecutionStartLocation
 };
 
 UENUM(BlueprintType)
 enum class EContextType : uint8
 {
+	CurrentFollower,
 	CurrentGroup,
 	OtherGroup,
 	CurrentGroupTeam,
@@ -73,23 +74,45 @@ struct FDistanceFilter
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	EContextType ContextType;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "ContextType == EContextType::OtherGroup"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "ContextType == EContextType::OtherGroup"))
 	int32 OtherGroupIndex;
 
-	//UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "ContextType == EContextType::Custom"))
-	//Custom contecst subclass
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	EDistanceFilterType DistanceFilterType;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "DistanceFilterType == EDistanceFilterType::Min"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "DistanceFilterType == EDistanceFilterType::Min"))
 	float MinDistance;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "DistanceFilterType == EDistanceFilterType::Max"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "DistanceFilterType == EDistanceFilterType::Max"))
 	float MaxDistance;
+};
+
+USTRUCT(BlueprintType)
+struct FAIGridPointFilter
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<EBattlefieldZoneType> UnallowableEnemyBattlefieldZoneTypeArray;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	bool bOnlyCoveredAIGridPoint;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	bool bOnlyUnoveredAIGridPoint;
+};
+
+USTRUCT(BlueprintType)
+struct FCenterActorFilter
+{
+	GENERATED_BODY()
+
+	// Minimal filling by surrounding pawns
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	bool bMinimalFilling = true;
 };
 
 USTRUCT(BlueprintType)
@@ -98,38 +121,40 @@ struct FGroupTacticAction
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	FString GroupDescription = TEXT("Do something tactical");
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	EActionRequirementLevel ActionRequirementLevel;
+	FString GroupActionDescription = TEXT("Do something tactical");
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	EGroupTacticActionType GroupTacticActionType;
 
-	// Execute current group tactic action if tactic plays on round in following range
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	FIntPoint ExecuteIfRoundIndexInRange = { 0, MAX_int32 };
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType != EGroupTacticActionType::DefaultBehavior"))
+	EActionRequirementLevel ActionRequirementLevel;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::DefaultBehavior || GroupTacticActionType == EGroupTacticActionType::DefenceRelevantDefenceHints || GroupTacticActionType == EGroupTacticActionType::SuppressiveFire", ClampMin = "0.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType != EGroupTacticActionType::DefaultBehavior"))
+	TArray<FIntPoint> ExecutableLoopIndexRangeArray = { FIntPoint(0, MAX_int32) };
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	bool bSuppressiveFire = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::DefaultBehavior || GroupTacticActionType == EGroupTacticActionType::StayInRadius", ClampMin = "0.0"))
 	float MinExecutionTime = 0.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	EMoveToTargetType MoveToTargetType;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation"))
+	ETargetCenterType TargetCenterType;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	TArray<EBattlefieldZoneType> UnallowableEnemyBattlefieldZoneTypeArray;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation", ClampMin = "0.0"))
+	float DesiredRadius = 300.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	bool bOnlyCoveredAIGridPoint;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation", ClampMin = "0.0"))
+	float RequiredRadius = 500.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	bool bOnlyUnoveredAIGridPoint;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "TargetCenterType == ETargetCenterType::AIGridPoint && (GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation)"))
+	FAIGridPointFilter AIGridPointFilter;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo", ClampMin = "0.0"))
-	float GroupMemberDisperseRadius = 1000.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "TargetCenterType == ETargetCenterType::CenterActor && (GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation)"))
+	FCenterActorFilter CenterActorFilter;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "MoveToTargetType == EMoveToTargetType::AIGridPoint && GroupTacticActionType == EGroupTacticActionType::MoveTo"))
-	TArray<FDistanceFilter> DistanceFilterArray;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation"))
+	FDistanceFilter DistanceFilter;
 };
 
 // Each row (step) is complex of actions for separate groups

@@ -26,7 +26,7 @@ protected:
 	FBlackboardKeySelector InPointKey;
 
 	UPROPERTY(Category = "Input keys", EditAnywhere)
-	FBlackboardKeySelector InContextActorKey;
+	FBlackboardKeySelector InContextPawnKey;
 
 	//UPROPERTY(Category = "Input keys", EditAnywhere)
 	//FBlackboardKeySelector InContextLocationKey;

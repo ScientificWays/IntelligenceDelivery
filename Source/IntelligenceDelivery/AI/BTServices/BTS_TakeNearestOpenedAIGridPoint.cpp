@@ -10,7 +10,9 @@ UBTS_TakeNearestOpenedAIGridPoint::UBTS_TakeNearestOpenedAIGridPoint()
 
 	InPointKey.AllowNoneAsValue(true);
 
-	InContextActorKey.AllowNoneAsValue(true);
+	InContextPawnKey.AllowNoneAsValue(true);
+
+	InContextPawnKey.SelectedKeyName = TEXT("SelfActor");
 
 	//InContextLocationKey.AllowNoneAsValue(true);
 
@@ -31,7 +33,7 @@ void UBTS_TakeNearestOpenedAIGridPoint::TickNode(UBehaviorTreeComponent& InOwner
 
 					FVector ContextLocation = FVector::ZeroVector;
 
-					APawn* ContextPawn = Cast<APawn>(OwnerBlackboardComponent->GetValueAsObject(InContextActorKey.SelectedKeyName));
+					APawn* ContextPawn = Cast<APawn>(OwnerBlackboardComponent->GetValueAsObject(InContextPawnKey.SelectedKeyName));
 
 					FVector OutAIGridPointLocation = FVector::ZeroVector;
 
