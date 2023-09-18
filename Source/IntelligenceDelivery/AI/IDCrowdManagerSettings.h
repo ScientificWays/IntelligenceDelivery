@@ -14,19 +14,19 @@ struct FAIGridParams
 	FAIGridParams() : GridSize((HalfSize * 2) / SpaceBetween), GridSizeSquared(GridSize * GridSize) {}
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float HalfSize = 3500.f;
+	float HalfSize = 5000.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float SpaceBetween = 200.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float AverageSpaceBetweenLayers = 1500.f;
+	float PenetratingTraceLength = 20000.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float MinSpaceBetweenLayers = 200.f;
+	float MinVerticalSpaceBetween = 200.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1", ClampMax = "100"))
-	int32 MaxLayersNum = 4;
+	int32 MaxPointsNumPerTrace = 15;
 
 	UPROPERTY()
 	int32 GridSize;
@@ -62,6 +62,9 @@ struct FAIGridDebugSettings
 	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Draw Debug Life Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.5", EditCondition = "AIGridDebugType != EAIGridDebugType::DoNotShow"))
 	float DrawDebugLifeTime = 1.0f;
 
+	UPROPERTY(Category = "AIGrid | Debug", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType != EAIGridDebugType::DoNotShow"))
+	bool bDrawPenetratingTracesVolume = false;
+
 	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Draw Taken AIGridPoint Marks", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType != EAIGridDebugType::DoNotShow"))
 	bool bDrawTakenAIGridPointMarks = false;
 
@@ -71,7 +74,7 @@ struct FAIGridDebugSettings
 	UPROPERTY(Category = "AIGrid | Debug", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType != EAIGridDebugType::DoNotShow && bDrawTakenAIGridPointMarks"))
 	FColor TakenAIGridPointsMarkColor = FColor(3, 148, 252);
 
-	UPROPERTY(Category = "AIGrid | Debug", DisplayName = "Just Show Grid Color", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowPureGrid"))
+	UPROPERTY(Category = "AIGrid | Debug", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowPureGrid"))
 	FColor ShowPureGridColor = FColor(0, 150, 0);
 
 	UPROPERTY(Category = "AIGrid | Debug | Coverage", EditDefaultsOnly, BlueprintReadOnly, meta = (EditCondition = "AIGridDebugType == EAIGridDebugType::ShowCoverage"))
@@ -128,18 +131,30 @@ public:
 	UPROPERTY(Category = "AIGrid | Regeneration", DisplayName = "AIGrid Regeneration Min Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "2.0"))
 	int32 MaxCheckToAddNewAIGridPointsNumPerTick = 30;
 
+	/* X(Time) - straight distance from CrowdPawn to AIGridPoint
+	*  Y(Value) - PathFindingResult update delta time */
+	UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "CrowdPawnAndAIGridPointLinkData Update DeltaTime Depending Distance", EditDefaultsOnly, BlueprintReadOnly)
+	UCurveFloat* CrowdPawnAndAIGridPointLinkDataUpdateDeltaTimeDependingDistance;
+
 	UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "CrowdPawn And AIGridPoint LinkData Update Delta Time", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
 	float CrowdPawnAndAIGridPointLinkDataUpdateDeltaTime = 1.0f;
 
 	// For filter AIGridPints by straight distance
-	UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "Find Path If AIGridPoint Closer Than", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
-	float FindPathIfAIGridPointCloserThan = 2000.0f;
+	//UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "Find Path If AIGridPoint Closer Than", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "1.0"))
+	//float FindPathIfAIGridPointCloserThan = 2000.0f;
 
 	UPROPERTY(Category = "CrowdPawns | Validation", DisplayName = "Max Radius For Process Crowd Pawns", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float MaxRadiusForProcessCrowdPawns = 6000.0f;
 
 	UPROPERTY(Category = "CrowdPawns | Validation", DisplayName = "Max Radius For Process Crowd Pawns", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float CrowdPawnsValidationDeltaTime = 5.0f;
+
+	UPROPERTY(Category = "CrowdPawns", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	float TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaTime = 5.0f;
+
+	//// Will be clamped in (Frame delta time...TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaTime) range
+	//UPROPERTY(Category = "CrowdPawns", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
+	//float MaxTimeToUpdateCrowdPawnAndCrowdPawnLinks = 5.0f;
 
 	UPROPERTY(Category = "Tactics", EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float TeamZoneRadiusCoefficient = 1.2f;

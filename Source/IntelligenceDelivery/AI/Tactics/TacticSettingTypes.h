@@ -141,10 +141,10 @@ struct FGroupTacticAction
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation"))
 	ETargetCenterType TargetCenterType;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation", ClampMin = "0.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "TargetCenterType != ETargetCenterType::CenterActor && GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation", ClampMin = "0.0"))
 	float DesiredRadius = 300.0f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation", ClampMin = "0.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "TargetCenterType != ETargetCenterType::CenterActor && GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation", ClampMin = "0.0"))
 	float RequiredRadius = 500.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "TargetCenterType == ETargetCenterType::AIGridPoint && (GroupTacticActionType == EGroupTacticActionType::StayInRadius || GroupTacticActionType == EGroupTacticActionType::Relocation)"))

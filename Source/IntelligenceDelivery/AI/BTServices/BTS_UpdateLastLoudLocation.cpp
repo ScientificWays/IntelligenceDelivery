@@ -10,11 +10,11 @@ UBTS_UpdateLastLoudLocation::UBTS_UpdateLastLoudLocation()
 	NodeName = "Update Last Loud Location";
 }
 
-void UBTS_UpdateLastLoudLocation::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
+void UBTS_UpdateLastLoudLocation::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	AAIController* OwnerController = OwnerComp.GetAIOwner();
+	AAIController* OwnerController = InOwnerComp.GetAIOwner();
 
-	UBlackboardComponent* OwnerBlackboardComponent = OwnerComp.GetBlackboardComponent();
+	UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent();
 
 	if (OwnerController && OwnerBlackboardComponent)
 	{
@@ -28,5 +28,5 @@ void UBTS_UpdateLastLoudLocation::TickNode(UBehaviorTreeComponent& OwnerComp, ui
 		}
 		OwnerBlackboardComponent->SetValueAsVector(LastLoudLocationKey.SelectedKeyName, LastLoudLocation);
 	}
-	Super::TickNode(OwnerComp, NodeMemory, DeltaSeconds);
+	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
 }

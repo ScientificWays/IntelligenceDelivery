@@ -22,7 +22,7 @@ FCrowdPawnData::FCrowdPawnData() : FCrowdPawnData(nullptr, FName()) {}
 
 FCrowdPawnData::FCrowdPawnData(APawn* InPawn, FName InTeamName) : FVertexData(InPawn), TeamName(InTeamName)
 {
-	bValid = true;
+	//bValid = true;
 
 	NavAgentProperties = InPawn ? InPawn->GetNavAgentPropertiesRef() : FNavAgentProperties::DefaultProperties;
 }
@@ -129,6 +129,8 @@ void FTacticTask::operator << (const FGroupTacticAction& InGroupTacticAction)
 				for (const FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 				{
 					if (CrowdPawnAndAIGridPointLinkData->FirstVertex->Vertex != Executor) continue;
+
+					if (!CrowdPawnAndAIGridPointLinkData->bContinuousPathToAIGridPoint) continue;
 
 					if (InGroupTacticAction.AIGridPointFilter.bOnlyCoveredAIGridPoint && !CrowdPawnAndAIGridPointLinkData->bCoveredFor) continue;
 
@@ -398,7 +400,7 @@ UIDCrowdManager::UIDCrowdManager()
 
 	AsyncCrowdTeamDataArray.Reserve(3);
 
-	bNeedRecordCrowdTeamDataArrayEditActions = false;
+	//bNeedRecordCrowdTeamDataArrayEditActions = false;
 	// CrowdTeam // End
 
 	// CrowdPawn // Begin
@@ -406,23 +408,23 @@ UIDCrowdManager::UIDCrowdManager()
 
 	AsyncCrowdPawnDataArray.Reserve(100);
 
-	CrowdPawnDataArrayEditActionArray.Reserve(100);
+	//CrowdPawnDataArrayEditActionArray.Reserve(100);
 
-	bNeedRecordCrowdPawnDataArrayEditActions = false;
+	//bNeedRecordCrowdPawnDataArrayEditActions = false;
 
 	LastCrowdPawnsValidationTime = FMath::RandRange(0.0f, 10.0f);
 	// CrowdPawn // End
 
 	// AIGrid // Begin
-	NewAIGridPointArray.Reserve(Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	NewAIGridPointArray.Reserve(Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxPointsNumPerTrace);
 
-	AIGridPointDataArray.Reserve(Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	AIGridPointDataArray.Reserve(Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxPointsNumPerTrace);
 
-	AsyncAIGridPointDataArray.Reserve(Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	AsyncAIGridPointDataArray.Reserve(Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxPointsNumPerTrace);
 
-	AIGridPointDataArrayEditActionArray.Reserve(Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	//AIGridPointDataArrayEditActionArray.Reserve(Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxPointsNumPerTrace);
 
-	bNeedRecordAIGridPointDataArrayEditActions = false;
+	//bNeedRecordAIGridPointDataArrayEditActions = false;
 
 	LastNewAIGridCenterUpdateTime = FMath::RandRange(0.0f, 10.0f);
 
@@ -441,25 +443,25 @@ UIDCrowdManager::UIDCrowdManager()
 	// AIGrid // End
 
 	// CrowdTeam + AIGrid // Begin
-	CrowdTeamAndAIGridPointLinkDataArray.Reserve(3 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	CrowdTeamAndAIGridPointLinkDataArray.Reserve(3 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxPointsNumPerTrace);
 
 	//CrowdPawnAndAIGridPointLinkDataUpdateCompletion = CrowdPawnAndAIGridPointLinkDataUpdateCallback;
 
-	//AsyncCrowdTeamAndAIGridPointLinkDataArray.Reserve(3 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	//AsyncCrowdTeamAndAIGridPointLinkDataArray.Reserve(3 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxPointsNumPerTrace);
 
-	CrowdTeamAndAIGridPointLinkDataArrayEditActionArray.Reserve(Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	//CrowdTeamAndAIGridPointLinkDataArrayEditActionArray.Reserve(Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxPointsNumPerTrace);
 
-	bNeedRecordCrowdTeamAndAIGridPointLinkDataArrayEditActions = false;
+	//bNeedRecordCrowdTeamAndAIGridPointLinkDataArrayEditActions = false;
 	// CrowdTeam + AIGrid // End
 
 	// CrowdPawn + AIGrid // Begin
-	CrowdPawnAndAIGridPointLinkDataArray.Reserve(100 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	CrowdPawnAndAIGridPointLinkDataArray.Reserve(100 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxPointsNumPerTrace);
 
-	AsyncCrowdPawnAndAIGridPointLinkDataArray.Reserve(100 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	AsyncCrowdPawnAndAIGridPointLinkDataArray.Reserve(100 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxPointsNumPerTrace);
 
-	CrowdPawnAndAIGridPointLinkDataArrayEditActionArray.Reserve(100 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxLayersNum);
+	//CrowdPawnAndAIGridPointLinkDataArrayEditActionArray.Reserve(100 * Settings->AIGridParams.GridSizeSquared * Settings->AIGridParams.MaxPointsNumPerTrace);
 
-	bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions = false;
+	//bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions = false;
 
 	LastCrowdPawnAndAIGridPointLinkDataUpdateTime = FMath::RandRange(0.0f, 10.0f);
 
@@ -467,10 +469,18 @@ UIDCrowdManager::UIDCrowdManager()
 	// CrowdPawn + AIGrid // End
 
 	// Tactics // Begin
-	LastChangeActiveTacticsForCrowdPawnsTime = FMath::RandRange(0.0f, 10.0f);
+	LastChangeTacticsForCrowdPawnsTime = FMath::RandRange(0.0f, 10.0f);
 
 	LastTryGenerateTacticTaskTime = FMath::RandRange(0.0f, 10.0f);
 	// Tactics // End
+
+	// CrowdPawn + CrowdPawn // Begin
+	CrowdPawnAndCrowdPawnLinkDataArray.Reserve(10000);
+
+	//if (GetWorld()) Settings->MaxTimeToUpdateCrowdPawnAndCrowdPawnLinks = FMath::Clamp(Settings->MaxTimeToUpdateCrowdPawnAndCrowdPawnLinks, GetWorld()->GetDeltaSeconds(), Settings->TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaTime);
+
+	LastCrowdPawnAndCrowdPawnLinkDataUpdateTime = 0.0f;
+	// CrowdPawn + CrowdPawn // End
 }
 
 void UIDCrowdManager::OnNavDataRegistered(ANavigationData& InNavData) // UCrowdManagerBase
@@ -518,43 +528,45 @@ void UIDCrowdManager::Tick(float InDeltaTime)
 			TryChangeTacticsForCrowdPawns();
 
 			TryGenerateTacticTasks();
+
+			//TryUpdateCrowdPawnAndCrowdPawnLinkData();
 		}
 	}
 #endif // WITH_RECAST
 }
 
-void UIDCrowdManager::TryRecordArrayEditAction(bool bRecord, TArray<FArrayEditAction>& InArrayEditActionArray, FArrayEditAction InArrayEditAction)
-{
-	if (bRecord)
-	{
-		InArrayEditActionArray.Add(InArrayEditAction);
-	}
-}
+//void UIDCrowdManager::TryRecordArrayEditAction(bool bRecord, TArray<FArrayEditAction>& InArrayEditActionArray, FArrayEditAction InArrayEditAction)
+//{
+//	if (bRecord)
+//	{
+//		InArrayEditActionArray.Add(InArrayEditAction);
+//	}
+//}
 
-template<typename ElementType>
-void UIDCrowdManager::ApplyArrayEditActions(TArray<FArrayEditAction>& InArrayEditActionArray, TArray<ElementType>& InAsyncArray, TArray<ElementType*>& InOriginalArray)
-{
-	for (const FArrayEditAction& ArrayEditAction : InArrayEditActionArray)
-	{
-		switch (ArrayEditAction.ArrayEditActionType)
-		{
-			case EArrayEditActionType::RemoveAtSwap:
-			{
-				InAsyncArray.RemoveAtSwap(ArrayEditAction.ElementIndex);
-			}
-			break;
-
-			case EArrayEditActionType::Add:
-			{
-				InAsyncArray.Add(*InOriginalArray[ArrayEditAction.ElementIndex]);
-			}
-			break;
-
-			default: break;
-		}
-	}
-	check(InAsyncArray.Num() == InOriginalArray.Num())
-}
+//template<typename ElementType>
+//void UIDCrowdManager::ApplyArrayEditActions(TArray<FArrayEditAction>& InArrayEditActionArray, TArray<ElementType>& InAsyncArray, TArray<ElementType*>& InOriginalArray)
+//{
+//	for (const FArrayEditAction& ArrayEditAction : InArrayEditActionArray)
+//	{
+//		switch (ArrayEditAction.ArrayEditActionType)
+//		{
+//			case EArrayEditActionType::RemoveAtSwap:
+//			{
+//				InAsyncArray.RemoveAtSwap(ArrayEditAction.ElementIndex);
+//			}
+//			break;
+//
+//			case EArrayEditActionType::Add:
+//			{
+//				InAsyncArray.Add(*InOriginalArray[ArrayEditAction.ElementIndex]);
+//			}
+//			break;
+//
+//			default: break;
+//		}
+//	}
+//	check(InAsyncArray.Num() == InOriginalArray.Num())
+//}
 // Base // End
 
 // Graph structure common // Begin
@@ -686,6 +698,32 @@ void UIDCrowdManager::TryDrawAIGridDebug()
 	if (World->GetTimeSeconds() - Settings->AIGridDebugSettings.DrawDebugLifeTime < LastDrawAIGridDebugTime) return;
 
 	LastDrawAIGridDebugTime = World->GetTimeSeconds();
+
+	if (Settings->AIGridDebugSettings.bDrawPenetratingTracesVolume)
+	{
+		FVector Start = AIGridCenter + FVector(Settings->AIGridParams.HalfSize, -Settings->AIGridParams.HalfSize, Settings->AIGridParams.PenetratingTraceLength / 2);
+
+		FVector End = Start + FVector(0.f, 0.f, -Settings->AIGridParams.PenetratingTraceLength);
+
+		float Width = Settings->AIGridParams.HalfSize * 2;
+
+		float Height = Settings->AIGridParams.PenetratingTraceLength;
+
+		DrawDebugLine(World, Start, End, FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+		DrawDebugLine(World, Start, Start + FVector(0, Width, 0), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+		DrawDebugLine(World, End, End + FVector(0, Width, 0), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+		DrawDebugLine(World, Start + FVector(0, Width, 0), Start + FVector(0, Width, -Height), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+
+		DrawDebugLine(World, Start, Start + FVector(-Width, 0, 0), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+		DrawDebugLine(World, End, End + FVector(-Width, 0, 0), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+		DrawDebugLine(World, Start + FVector(0, Width, 0), Start + FVector(-Width, Width, 0), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+		DrawDebugLine(World, End + FVector(0, Width, 0), End + FVector(-Width, Width, 0), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+
+		DrawDebugLine(World, Start + FVector(-Width, 0, 0), Start + FVector(-Width, 0, -Height), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+		DrawDebugLine(World, Start + FVector(-Width, 0, 0), Start + FVector(-Width, Width, 0), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+		DrawDebugLine(World, End + FVector(-Width, 0, 0), End + FVector(-Width, Width, 0), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+		DrawDebugLine(World, Start + FVector(-Width, Width, 0), End + FVector(-Width, Width, 0), FColor::Red, false, Settings->AIGridDebugSettings.DrawDebugLifeTime, 0, 50.f);
+	}
 
 	FVector AIGridPointExtent = FVector(30.0f, 30.0f, 5.0f);
 
@@ -885,23 +923,21 @@ void UIDCrowdManager::TryAddCrowdPawn(APawn* InPawn)
 {
 	if (TScriptInterface<ITeamInterface> TeamInterface = InPawn)
 	{
-		const FTeamIdentity& TeamIdentity = TeamInterface->GetTeamIdentity();
+		FName TeamName = TeamInterface->GetTeamIdentity().TeamName;
 
-		if (TeamIdentity.TeamName == FDefaultTeamNames::Spectators) return;
+		if (TeamName == FDefaultTeamNames::Spectators) return;
 
 		for (const FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 		{
 			if (CrowdPawnData->Vertex == InPawn) return;
 		}
-		FCrowdPawnData* NewCrowdPawnData = new FCrowdPawnData(InPawn, TeamIdentity.TeamName);
-
-		TryRecordArrayEditAction(bNeedRecordCrowdPawnDataArrayEditActions, CrowdPawnDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdPawnDataArray.Num() - 1));
+		FCrowdPawnData* NewCrowdPawnData = new FCrowdPawnData(InPawn, TeamName);
 
 		FCrowdTeamData* AccordingCrowdTeamData = nullptr;
 
 		for (FCrowdTeamData* CrowdTeamData : CrowdTeamDataArray)
 		{
-			if (CrowdTeamData->Vertex == TeamIdentity.TeamName)
+			if (CrowdTeamData->Vertex == TeamName)
 			{
 				AccordingCrowdTeamData = CrowdTeamData;
 
@@ -910,18 +946,26 @@ void UIDCrowdManager::TryAddCrowdPawn(APawn* InPawn)
 		}
 		if (!AccordingCrowdTeamData)
 		{                                    
-			AccordingCrowdTeamData = new FCrowdTeamData(TeamIdentity.TeamName);
+			AccordingCrowdTeamData = new FCrowdTeamData(TeamName);
 
 			CrowdTeamDataArray.Add(AccordingCrowdTeamData);
 
-			TryRecordArrayEditAction(bNeedRecordCrowdTeamDataArrayEditActions, CrowdTeamDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdTeamDataArray.Num() - 1));
+			//TryRecordArrayEditAction(bNeedRecordCrowdTeamDataArrayEditActions, CrowdTeamDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdTeamDataArray.Num() - 1));
 		
 			for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 			{
-				CrowdTeamAndCrowdPawnLinkDataArray.Add(MakeLink<FCrowdTeamAndCrowdPawnLinkData, FCrowdTeamData, FCrowdPawnData>(AccordingCrowdTeamData, NewCrowdPawnData));
+				CrowdTeamAndCrowdPawnLinkDataArray.Add(MakeLink<FCrowdTeamAndCrowdPawnLinkData, FCrowdTeamData, FCrowdPawnData>(AccordingCrowdTeamData, CrowdPawnData));
 			}
 		}
+		for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
+		{
+			CrowdPawnAndCrowdPawnLinkDataArray.Add(MakeLink<FCrowdPawnAndCrowdPawnLinkData, FCrowdPawnData, FCrowdPawnData>(CrowdPawnData, NewCrowdPawnData));
+		
+			//TryRecordArrayEditAction(bNeedRecordCrowdPawnAndCrowdPawnLinkDataArrayEditActions, CrowdPawnAndCrowdPawnLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdPawnAndCrowdPawnLinkDataArray.Num() - 1));
+		}
 		CrowdPawnDataArray.Add(NewCrowdPawnData);
+
+		//TryRecordArrayEditAction(bNeedRecordCrowdPawnDataArrayEditActions, CrowdPawnDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdPawnDataArray.Num() - 1));
 
 		NewCrowdPawnData->AdditionTime = GetWorld()->GetTimeSeconds();
 
@@ -929,7 +973,7 @@ void UIDCrowdManager::TryAddCrowdPawn(APawn* InPawn)
 		{
 			CrowdPawnAndAIGridPointLinkDataArray.Add(MakeLink<FCrowdPawnAndAIGridPointLinkData, FCrowdPawnData, FAIGridPointData>(NewCrowdPawnData, AIGridPointData));
 		
-			TryRecordArrayEditAction(bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions, CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdPawnAndAIGridPointLinkDataArray.Num() - 1));
+			//TryRecordArrayEditAction(bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions, CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdPawnAndAIGridPointLinkDataArray.Num() - 1));
 		}
 		for (FCrowdTeamData* CrowdTeamData : CrowdTeamDataArray)
 		{
@@ -955,14 +999,23 @@ bool UIDCrowdManager::RemoveCrowdPawnData(FCrowdPawnData* InCrowdPawnData)
 		{
 			CrowdPawnDataArray.RemoveAtSwap(i);
 
-			TryRecordArrayEditAction(bNeedRecordCrowdPawnDataArrayEditActions, CrowdPawnDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, i));
+			//TryRecordArrayEditAction(bNeedRecordCrowdPawnDataArrayEditActions, CrowdPawnDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, i));
 		}
 	}
-	DeleteLinksByFirstVertex<FCrowdPawnData, FCrowdPawnAndAIGridPointLinkData*>(InCrowdPawnData, CrowdPawnAndAIGridPointLinkDataArray, [&](int32 InCrowdPawnAndAIGridPointLinkDataIndex)
+	DeleteLinksByFirstVertex<FCrowdPawnData, FCrowdPawnAndAIGridPointLinkData*>(InCrowdPawnData, CrowdPawnAndAIGridPointLinkDataArray/*, [&](int32 InCrowdPawnAndAIGridPointLinkDataIndex)
 	{
 		TryRecordArrayEditAction(bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions, CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, InCrowdPawnAndAIGridPointLinkDataIndex));
-	});
+	}*/);
 	DeleteLinksBySecondVertex<FCrowdPawnData, FCrowdTeamAndCrowdPawnLinkData*>(InCrowdPawnData, CrowdTeamAndCrowdPawnLinkDataArray);
+
+	DeleteLinksByFirstVertex<FCrowdPawnData, FCrowdPawnAndCrowdPawnLinkData*>(InCrowdPawnData, CrowdPawnAndCrowdPawnLinkDataArray/*, [&](int32 InCrowdPawnAndCrowdPawnLinkDataIndex)
+	{
+		TryRecordArrayEditAction(bNeedRecordCrowdPawnAndCrowdPawnLinkDataArrayEditActions, CrowdPawnAndCrowdPawnLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, InCrowdPawnAndCrowdPawnLinkDataIndex));
+	}*/);
+	DeleteLinksBySecondVertex<FCrowdPawnData, FCrowdPawnAndCrowdPawnLinkData*>(InCrowdPawnData, CrowdPawnAndCrowdPawnLinkDataArray/*, [&](int32 InCrowdPawnAndCrowdPawnLinkDataIndex)
+	{
+		TryRecordArrayEditAction(bNeedRecordCrowdPawnAndCrowdPawnLinkDataArrayEditActions, CrowdPawnAndCrowdPawnLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, InCrowdPawnAndCrowdPawnLinkDataIndex));
+	}*/);
 
 	bool bNeedDeleteTeamData = true;
 
@@ -987,7 +1040,7 @@ bool UIDCrowdManager::RemoveCrowdPawnData(FCrowdPawnData* InCrowdPawnData)
 
 				CrowdTeamDataArray.RemoveAtSwap(i);
 
-				TryRecordArrayEditAction(bNeedRecordCrowdTeamDataArrayEditActions, CrowdTeamDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, i));
+				//TryRecordArrayEditAction(bNeedRecordCrowdTeamDataArrayEditActions, CrowdTeamDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, i));
 			}
 		}
 	}
@@ -1011,7 +1064,7 @@ bool UIDCrowdManager::RemoveCrowdPawnData(FCrowdPawnData* InCrowdPawnData)
 
 void UIDCrowdManager::TryUpdateCrowdPawnData()
 {
-	TryValidateCrowdPawns();
+	//TryValidateCrowdPawns();
 
 	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 	{
@@ -1065,7 +1118,7 @@ FVector UIDCrowdManager::GetCrowdPawnMeetingCenter(FName InTeamName/* = FName(TE
 	{
 		for (FTacticProcessAndCrowdPawnLinkData* TacticProcessAndCrowdPawnLinkData : TacticProcessAndCrowdPawnLinkDataArray)
 		{
-			if (!TacticProcessAndCrowdPawnLinkData->SecondVertex->bValid) continue;
+			//if (!TacticProcessAndCrowdPawnLinkData->SecondVertex->bValid) continue;
 
 			if (!bAllCrowdTeams && TacticProcessAndCrowdPawnLinkData->SecondVertex->TeamName != InTeamName) continue;
 
@@ -1082,7 +1135,7 @@ FVector UIDCrowdManager::GetCrowdPawnMeetingCenter(FName InTeamName/* = FName(TE
 	{
 		for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 		{
-			if (!CrowdPawnData->bValid) continue;
+			//if (!CrowdPawnData->bValid) continue;
 
 			if (!bAllCrowdTeams && CrowdPawnData->TeamName != InTeamName) continue;
 
@@ -1106,7 +1159,7 @@ void UIDCrowdManager::GetCrowdPawns(TArray<APawn*>& OutCrowdPawnArray, FName InT
 		{
 			if (!TacticProcessAndCrowdPawnLinkData->SecondVertex->Vertex || TacticProcessAndCrowdPawnLinkData->SecondVertex->Vertex->IsPendingKillPending()) continue;
 
-			if (!TacticProcessAndCrowdPawnLinkData->SecondVertex->bValid) continue;
+			//if (!TacticProcessAndCrowdPawnLinkData->SecondVertex->bValid) continue;
 
 			if (!bAllCrowdTeams && TacticProcessAndCrowdPawnLinkData->SecondVertex->TeamName != InTeamName) continue;
 
@@ -1160,48 +1213,48 @@ double UIDCrowdManager::GetCrowdPawnAdditionTime(APawn* InPawn)
 	return MAX_dbl;
 }
 
-void UIDCrowdManager::TryValidateCrowdPawns()
-{
-	float WorldTime = GetWorld()->GetTimeSeconds();
+//void UIDCrowdManager::TryValidateCrowdPawns()
+//{
+//	float WorldTime = GetWorld()->GetTimeSeconds();
+//
+//	if (WorldTime - LastCrowdPawnsValidationTime < Settings->CrowdPawnsValidationDeltaTime) return;
+//
+//	LastCrowdPawnsValidationTime = WorldTime;
+//
+//	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
+//	{
+//		if ((CrowdPawnData->Location - AIGridCenter).SizeSquared() > FMath::Square(Settings->MaxRadiusForProcessCrowdPawns))
+//		{
+//			if (!CrowdPawnData->bValid) continue;
+//
+//			CrowdPawnData->bValid = false;
+//
+//			OnCrowdPawnInvalidity(CrowdPawnData);
+//		}
+//		else if (!CrowdPawnData->bValid)
+//		{
+//			CrowdPawnData->bValid = true;
+//
+//			OnCrowdPawnValidity(CrowdPawnData);
+//		}
+//	}
+//}
 
-	if (WorldTime - LastCrowdPawnsValidationTime < Settings->CrowdPawnsValidationDeltaTime) return;
-
-	LastCrowdPawnsValidationTime = WorldTime;
-
-	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
-	{
-		if ((CrowdPawnData->Location - AIGridCenter).SizeSquared() > FMath::Square(Settings->MaxRadiusForProcessCrowdPawns))
-		{
-			if (!CrowdPawnData->bValid) continue;
-
-			CrowdPawnData->bValid = false;
-
-			OnCrowdPawnInvalidity(CrowdPawnData);
-		}
-		else if (!CrowdPawnData->bValid)
-		{
-			CrowdPawnData->bValid = true;
-
-			OnCrowdPawnValidity(CrowdPawnData);
-		}
-	}
-}
-
-bool UIDCrowdManager::RemoveInvalidCrowdPawns()
-{
-	bool bRemovedSomething = false;
-
-	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
-	{
-		if (!CrowdPawnData->bValid)
-		{
-			RemoveCrowdPawnData(CrowdPawnData);
-
-			bRemovedSomething = true;
-		}
-	}
-	return bRemovedSomething;
-}
+//bool UIDCrowdManager::RemoveInvalidCrowdPawns()
+//{
+//	bool bRemovedSomething = false;
+//
+//	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
+//	{
+//		if (!CrowdPawnData->bValid)
+//		{
+//			RemoveCrowdPawnData(CrowdPawnData);
+//
+//			bRemovedSomething = true;
+//		}
+//	}
+//	return bRemovedSomething;
+//}
 
 FCrowdPawnData* UIDCrowdManager::GetEditableCrowdPawnData(const APawn* InPawn)
 {
@@ -1293,7 +1346,7 @@ void UIDCrowdManager::TryRegenerateAIGrid()
 		{
 			UWorld* World = GetWorld();
 
-			FVector FirstTraceStartLocation = NewAIGridCenter + FVector(Settings->AIGridParams.HalfSize, -Settings->AIGridParams.HalfSize, Settings->AIGridParams.AverageSpaceBetweenLayers * Settings->AIGridParams.MaxLayersNum / 2);
+			FVector FirstTraceStartLocation = NewAIGridCenter + FVector(Settings->AIGridParams.HalfSize, -Settings->AIGridParams.HalfSize, Settings->AIGridParams.PenetratingTraceLength / 2);
 
 			FVector TraceStartLocation = FirstTraceStartLocation;
 
@@ -1313,7 +1366,7 @@ void UIDCrowdManager::TryRegenerateAIGrid()
 
 					TraceStartLocation.Y = FirstTraceStartLocation.Y + y * Settings->AIGridParams.SpaceBetween;
 
-					TraceEndLocation = TraceStartLocation + FVector(0.f, 0.f, -Settings->AIGridParams.AverageSpaceBetweenLayers * Settings->AIGridParams.MaxLayersNum);
+					TraceEndLocation = TraceStartLocation + FVector(0.f, 0.f, -Settings->AIGridParams.PenetratingTraceLength);
 
 					World->LineTraceMultiByChannel(TraceDatum.OutHits, TraceStartLocation, TraceEndLocation, ECC_OverlapAllShapes);
 
@@ -1357,18 +1410,25 @@ void UIDCrowdManager::OnAIGridRegenerationTrace(const FTraceHandle& InTraceHandl
 	{
 		ValidHitLocationArray.Add(InTraceDatum.OutHits[0].ImpactPoint);
 
-		int32 InvalidHitsNum = 0;
+		for (int32 i = 1; i < InTraceDatum.OutHits.Num(); i++)
+		{
+			if (ValidHitLocationArray[ValidHitLocationArray.Num() - 1].Z - InTraceDatum.OutHits[i].ImpactPoint.Z > Settings->AIGridParams.MinVerticalSpaceBetween)
+			{
+				ValidHitLocationArray.Add(InTraceDatum.OutHits[i].ImpactPoint);
+			}
+		}
+		/*int32 InvalidHitsNum = 0;
 
 		for (int32 i = 1; i < InTraceDatum.OutHits.Num(); i++)
 		{
-			if (ValidHitLocationArray[i - InvalidHitsNum - 1].Z - InTraceDatum.OutHits[i].ImpactPoint.Z > Settings->AIGridParams.MinSpaceBetweenLayers)
+			if (ValidHitLocationArray[i - InvalidHitsNum - 1].Z - InTraceDatum.OutHits[i].ImpactPoint.Z > Settings->AIGridParams.MinVerticalSpaceBetween)
 			{
 				ValidHitLocationArray.Add(InTraceDatum.OutHits[i].ImpactPoint);
 			}
 			else InvalidHitsNum++;
-		}
+		}*/
 	}
-	bool bAIGridHasSamePoint = false;;
+	bool bAIGridHasSamePoint = false;
 
 	for (FVector& ValidHitLocation : ValidHitLocationArray)
 	{
@@ -1385,9 +1445,10 @@ void UIDCrowdManager::OnAIGridRegenerationTrace(const FTraceHandle& InTraceHandl
 				break;
 			}
 		}
-		if (bAIGridHasSamePoint) continue;
-
-		NewAIGridPointArray.Add(ValidHitLocation);
+		if (!bAIGridHasSamePoint)
+		{
+			NewAIGridPointArray.Add(ValidHitLocation);
+		}
 	}
 	CurrAIGridTraceIndex++;
 }
@@ -1398,21 +1459,21 @@ void UIDCrowdManager::DeleteInvalidAIGridPoints()
 	{
 		if (AIGridPointDataArray[i]->bValid) continue;
 
-		DeleteLinksBySecondVertex<FAIGridPointData, FCrowdPawnAndAIGridPointLinkData*>(AIGridPointDataArray[i], CrowdPawnAndAIGridPointLinkDataArray, [&](int32 InCrowdPawnAndAIGridPointLinkDataIndex)
+		DeleteLinksBySecondVertex<FAIGridPointData, FCrowdPawnAndAIGridPointLinkData*>(AIGridPointDataArray[i], CrowdPawnAndAIGridPointLinkDataArray/*, [&](int32 InCrowdPawnAndAIGridPointLinkDataIndex)
 		{
 			TryRecordArrayEditAction(bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions, CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, InCrowdPawnAndAIGridPointLinkDataIndex));
-		});
-		DeleteLinksBySecondVertex<FAIGridPointData, FCrowdTeamAndAIGridPointLinkData*>(AIGridPointDataArray[i], CrowdTeamAndAIGridPointLinkDataArray, [&](int32 InCrowdTeamAndAIGridPointLinkDataIndex)
+		}*/);
+		DeleteLinksBySecondVertex<FAIGridPointData, FCrowdTeamAndAIGridPointLinkData*>(AIGridPointDataArray[i], CrowdTeamAndAIGridPointLinkDataArray/*, [&](int32 InCrowdTeamAndAIGridPointLinkDataIndex)
 		{
 			TryRecordArrayEditAction(bNeedRecordCrowdTeamAndAIGridPointLinkDataArrayEditActions, CrowdTeamAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, InCrowdTeamAndAIGridPointLinkDataIndex));
-		});
+		}*/);
 		delete AIGridPointDataArray[i];
 
 		AIGridPointDataArray[i] = nullptr;
 
 		AIGridPointDataArray.RemoveAtSwap(i);
 
-		TryRecordArrayEditAction(bNeedRecordAIGridPointDataArrayEditActions, AIGridPointDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, i));
+		//TryRecordArrayEditAction(bNeedRecordAIGridPointDataArrayEditActions, AIGridPointDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, i));
 
 		i--;
 	}
@@ -1426,19 +1487,13 @@ void UIDCrowdManager::TryAddSomeNewAIGridPoints()
 
 	FVector ReachContextLocation = GetNearestToLocationCrowdPawnLocation(AIGridCenter);
 
-	FPathFindingQuery Query(World, *NavSystem->GetDefaultNavDataInstance(), FVector::ZeroVector, ReachContextLocation);
-
-	Query.SetAllowPartialPaths(false);
-
 	FNavLocation NavLocation;
 
 	FVector NavExtent(Settings->AIGridParams.SpaceBetween / 4, Settings->AIGridParams.SpaceBetween / 4, 20.0f);
 
 	while (CheckedAIGridPointsNum < Settings->MaxCheckToAddNewAIGridPointsNumPerTick && !NewAIGridPointArray.IsEmpty())
 	{
-		Query.StartLocation = NewAIGridPointArray[0];
-
-		if (NavSystem->ProjectPointToNavigation(NewAIGridPointArray[0], NavLocation, NavExtent) && NavSystem->TestPathSync(Query/*, EPathFindingMode::Hierarchical*/))
+		if (NavSystem->ProjectPointToNavigation(NewAIGridPointArray[0], NavLocation, NavExtent))
 		{
 			AddNewAIGridPoint(new FAIGridPointData(NewAIGridPointArray[0]));
 		}
@@ -1452,19 +1507,19 @@ void UIDCrowdManager::AddNewAIGridPoint(FAIGridPointData* InAIGridPointData)
 {
 	AIGridPointDataArray.Add(InAIGridPointData);
 
-	TryRecordArrayEditAction(bNeedRecordAIGridPointDataArrayEditActions, AIGridPointDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, AIGridPointDataArray.Num() - 1));
+	//TryRecordArrayEditAction(bNeedRecordAIGridPointDataArrayEditActions, AIGridPointDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, AIGridPointDataArray.Num() - 1));
 
 	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 	{
 		CrowdPawnAndAIGridPointLinkDataArray.Add(MakeLink<FCrowdPawnAndAIGridPointLinkData, FCrowdPawnData, FAIGridPointData>(CrowdPawnData, InAIGridPointData));
 
-		TryRecordArrayEditAction(bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions, CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdPawnAndAIGridPointLinkDataArray.Num() - 1));
+		//TryRecordArrayEditAction(bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions, CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdPawnAndAIGridPointLinkDataArray.Num() - 1));
 	}
 	for (FCrowdTeamData* CrowdTeamData : CrowdTeamDataArray)
 	{
 		CrowdTeamAndAIGridPointLinkDataArray.Add(MakeLink<FCrowdTeamAndAIGridPointLinkData, FCrowdTeamData, FAIGridPointData>(CrowdTeamData, InAIGridPointData));
 
-		TryRecordArrayEditAction(bNeedRecordCrowdTeamAndAIGridPointLinkDataArrayEditActions, CrowdTeamAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdTeamAndAIGridPointLinkDataArray.Num() - 1));
+		//TryRecordArrayEditAction(bNeedRecordCrowdTeamAndAIGridPointLinkDataArrayEditActions, CrowdTeamAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdTeamAndAIGridPointLinkDataArray.Num() - 1));
 	}
 }
 
@@ -1497,6 +1552,7 @@ FAIGridPointData* UIDCrowdManager::GetNearestAIGridPointDataOpenedForPoint(FVect
 	}
 	return OutAIGridPointData;
 }
+
 FAIGridPointData* UIDCrowdManager::GetNearestAIGridPointDataOpenedForPointInRadius(FVector InPoint, APawn* InContextPawn, FVector InCenterLocation, float InRadius, bool bUntakenOnly) const
 {
 	UWorld* World = GetWorld();
@@ -1554,6 +1610,8 @@ FVector UIDCrowdManager::TakeRelevantAIGridPoint(APawn* InQuerierPawn, bool bCov
 
 	for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 	{
+		if (!CrowdPawnAndAIGridPointLinkData->bContinuousPathToAIGridPoint) continue;
+
 		if (CrowdPawnAndAIGridPointLinkData->bCoveredFor != bCovered) continue;
 
 		if (CrowdPawnAndAIGridPointLinkData->SecondVertex->HolderPawn) continue;
@@ -1637,16 +1695,26 @@ void UIDCrowdManager::GetPointsBorderingWithCoveredAIGridPoints(const APawn* InQ
 
 void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 {
+
+
+
+
+
+
+	return;
+	
 	float WorldTime = GetWorld()->GetTimeSeconds();
 
 	if (WorldTime - LastCrowdPawnAndAIGridPointLinkDataUpdateTime < Settings->CrowdPawnAndAIGridPointLinkDataUpdateDeltaTime) return;
 
 	if (bIsCrowdPawnAndAIGridPointLinkDataUpdateInProcess) return;
 
+	if (bIsCrowdPawnAndCrowdPawnLinkDataUpdateInProcess) return; 
+
 	LastCrowdPawnAndAIGridPointLinkDataUpdateTime = WorldTime;
 
 	AsyncCrowdPawnDataArray.Reset(CrowdPawnDataArray.Num());
-
+																																																																	
 	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
 	{
 		AsyncCrowdPawnDataArray.Add(*CrowdPawnData);
@@ -1663,6 +1731,8 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 	{
 		AsyncCrowdPawnAndAIGridPointLinkDataArray.Add(*CrowdPawnAndAIGridPointLinkData);
 	}
+	AsyncCrowdPawnAndCrowdPawnLinkDataArray.Reset(CrowdPawnAndCrowdPawnLinkDataArray.Num());
+
 	int32 LinksCount = 0;
 
 	for (int32 i = 0; i < CrowdPawnDataArray.Num(); i++)
@@ -1675,13 +1745,20 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 			{
 				CrowdPawnAndAIGridPointLinkData.FirstVertex = &AsyncCrowdPawnDataArray[i];
 
-				check(CrowdPawnAndAIGridPointLinkData.FirstVertex == &AsyncCrowdPawnDataArray[i]);
-
-				check(CrowdPawnAndAIGridPointLinkData.FirstVertex->Vertex == AsyncCrowdPawnDataArray[i].Vertex);
-
 				LinksCount++;
 			}
 			if (LinksCount >= AIGridPointDataArray.Num()) break;
+		}
+		for (FCrowdPawnAndCrowdPawnLinkData& AsyncCrowdPawnAndCrowdPawnLinkData : AsyncCrowdPawnAndCrowdPawnLinkDataArray)
+		{
+			if (AsyncCrowdPawnAndCrowdPawnLinkData.FirstVertex == CrowdPawnDataArray[i])
+			{
+				AsyncCrowdPawnAndCrowdPawnLinkData.FirstVertex = &AsyncCrowdPawnDataArray[i];
+			}
+			else if (AsyncCrowdPawnAndCrowdPawnLinkData.SecondVertex == CrowdPawnDataArray[i])
+			{
+				AsyncCrowdPawnAndCrowdPawnLinkData.SecondVertex = &AsyncCrowdPawnDataArray[i];
+			}
 		}
 	}
 	for (int32 i = 0; i < AIGridPointDataArray.Num(); i++)
@@ -1701,13 +1778,25 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 	}
 	bIsCrowdPawnAndAIGridPointLinkDataUpdateInProcess = true;
 
-	CrowdPawnAndAIGridPointLinkDataArrayEditActionArray.Reset();
+	//CrowdPawnAndAIGridPointLinkDataArrayEditActionArray.Reset();
 
-	bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions = true;
+	//bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions = true;
+
+	//ApplyArrayEditActions<FCrowdPawnAndAIGridPointLinkData>(CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, AsyncCrowdPawnAndAIGridPointLinkDataArray, CrowdPawnAndAIGridPointLinkDataArray);
+
+	//bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions = false;
+
+	bIsCrowdPawnAndAIGridPointLinkDataUpdateInProcess = false;
+
+	return;
+
+
+
+
 
 	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [this]()
 	{
-		//UpdateCrowdPawnAndAIGridPointLinkPathFindingResults();
+		UpdateCrowdPawnAndAIGridPointLinkPathFindingResults();
 
 		UpdateAIGridPointsCoverageFromCrowdPawns();
 
@@ -1717,21 +1806,139 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 
 		AsyncTask(ENamedThreads::GameThread, [this]()
 		{
-			ApplyArrayEditActions<FCrowdPawnAndAIGridPointLinkData>(CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, AsyncCrowdPawnAndAIGridPointLinkDataArray, CrowdPawnAndAIGridPointLinkDataArray);
-
-			for (int32 i = 0; i < CrowdPawnAndAIGridPointLinkDataArray.Num(); i++)
+			for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 			{
-				AsyncCrowdPawnAndAIGridPointLinkDataArray[i].FirstVertex = CrowdPawnAndAIGridPointLinkDataArray[i]->FirstVertex;
+				for (int32 i = 0; i < AsyncCrowdPawnAndAIGridPointLinkDataArray.Num(); i++)
+				{
+					if (AsyncCrowdPawnAndAIGridPointLinkDataArray[i].FirstVertex->Vertex != CrowdPawnAndAIGridPointLinkData->FirstVertex->Vertex) continue;
 
-				AsyncCrowdPawnAndAIGridPointLinkDataArray[i].SecondVertex = CrowdPawnAndAIGridPointLinkDataArray[i]->SecondVertex;
+					if (AsyncCrowdPawnAndAIGridPointLinkDataArray[i].SecondVertex->Vertex != CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex) continue;
 
-				*CrowdPawnAndAIGridPointLinkDataArray[i] = AsyncCrowdPawnAndAIGridPointLinkDataArray[i];
+					AsyncCrowdPawnAndAIGridPointLinkDataArray[i].FirstVertex = CrowdPawnAndAIGridPointLinkData->FirstVertex;
+
+					AsyncCrowdPawnAndAIGridPointLinkDataArray[i].SecondVertex = CrowdPawnAndAIGridPointLinkData->SecondVertex;
+
+					*CrowdPawnAndAIGridPointLinkData = AsyncCrowdPawnAndAIGridPointLinkDataArray[i];
+
+					AsyncCrowdPawnAndAIGridPointLinkDataArray.RemoveAtSwap(i);
+
+					break;
+				}
 			}
-			bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions = false;
+			//ApplyArrayEditActions<FCrowdPawnAndAIGridPointLinkData>(CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, AsyncCrowdPawnAndAIGridPointLinkDataArray, CrowdPawnAndAIGridPointLinkDataArray);
+
+			//bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions = false;
 
 			bIsCrowdPawnAndAIGridPointLinkDataUpdateInProcess = false;
 		});
 	});
+}
+
+void UIDCrowdManager::UpdateCrowdPawnAndAIGridPointLinkPathFindingResults()
+{
+	UWorld* World = GetWorld();
+
+	FPathFindingQuery Query(World, *NavSystem->GetDefaultNavDataInstance(), FVector::ZeroVector, FVector::ZeroVector);
+
+	Query.SetAllowPartialPaths(false);
+
+	TArray<bool> IsCrowdPawnAndAIGridPointLinkDataUpdatedArray;
+
+	IsCrowdPawnAndAIGridPointLinkDataUpdatedArray.Init(false, AsyncCrowdPawnAndAIGridPointLinkDataArray.Num());
+
+	TArray<FCrowdPawnData*> CapableToReachCurrentCrowdPawnDataArray;
+
+	TArray<FCrowdPawnAndAIGridPointLinkData*> CurrentCrowdPawnAndAIGridPointLinkDataArray;
+
+	FCrowdPawnData* PreviousUsedCrowdPawnData = nullptr;
+
+	bool bNeedPathFinding = false;
+
+	for (FCrowdPawnData& AsyncCrowdPawnData : AsyncCrowdPawnDataArray)
+	{
+		bNeedPathFinding = false;
+
+		if (PreviousUsedCrowdPawnData)
+		{
+			for (FCrowdPawnAndCrowdPawnLinkData& AsyncCrowdPawnAndCrowdPawnLinkData : AsyncCrowdPawnAndCrowdPawnLinkDataArray)
+			{
+				if (AsyncCrowdPawnAndCrowdPawnLinkData.FirstVertex == &AsyncCrowdPawnData && AsyncCrowdPawnAndCrowdPawnLinkData.SecondVertex == PreviousUsedCrowdPawnData)
+				{
+					bNeedPathFinding = !AsyncCrowdPawnAndCrowdPawnLinkData.bContinuousPathFromSecondToFirst;
+
+					break;
+				}
+				else if (AsyncCrowdPawnAndCrowdPawnLinkData.SecondVertex == &AsyncCrowdPawnData && AsyncCrowdPawnAndCrowdPawnLinkData.FirstVertex == PreviousUsedCrowdPawnData)
+				{
+					bNeedPathFinding = !AsyncCrowdPawnAndCrowdPawnLinkData.bContinuousPathFromFirstToSecond;
+
+					break;
+				}
+			}
+		}
+		else bNeedPathFinding = true;
+
+		PreviousUsedCrowdPawnData = &AsyncCrowdPawnData;
+
+		CapableToReachCurrentCrowdPawnDataArray.Reset();
+
+		if (bNeedPathFinding)
+		{
+			Query.StartLocation = AsyncCrowdPawnData.Location;
+
+			for (int32 i = 0; i < AsyncCrowdPawnAndAIGridPointLinkDataArray.Num(); i++)
+			{
+				if (IsCrowdPawnAndAIGridPointLinkDataUpdatedArray[i]) continue;
+
+				if (AsyncCrowdPawnAndAIGridPointLinkDataArray[i].FirstVertex == &AsyncCrowdPawnData)
+				{
+					Query.EndLocation = AsyncCrowdPawnAndAIGridPointLinkDataArray[i].SecondVertex->Vertex;
+
+					AsyncCrowdPawnAndAIGridPointLinkDataArray[i].bContinuousPathToAIGridPoint = NavSystem->TestPathSync(Query);
+
+					CurrentCrowdPawnAndAIGridPointLinkDataArray.Add(&AsyncCrowdPawnAndAIGridPointLinkDataArray[i]);
+
+					IsCrowdPawnAndAIGridPointLinkDataUpdatedArray[i] = true;
+				}
+			}
+		}
+		for (FCrowdPawnAndCrowdPawnLinkData& AsyncCrowdPawnAndCrowdPawnLinkData : AsyncCrowdPawnAndCrowdPawnLinkDataArray)
+		{
+			if (AsyncCrowdPawnAndCrowdPawnLinkData.FirstVertex == &AsyncCrowdPawnData)
+			{
+				if (AsyncCrowdPawnAndCrowdPawnLinkData.bContinuousPathFromSecondToFirst)
+				{
+					CapableToReachCurrentCrowdPawnDataArray.Add(AsyncCrowdPawnAndCrowdPawnLinkData.SecondVertex);
+				}
+			}
+			else if (AsyncCrowdPawnAndCrowdPawnLinkData.SecondVertex == &AsyncCrowdPawnData)
+			{
+				if (AsyncCrowdPawnAndCrowdPawnLinkData.bContinuousPathFromFirstToSecond)
+				{
+					CapableToReachCurrentCrowdPawnDataArray.Add(AsyncCrowdPawnAndCrowdPawnLinkData.SecondVertex);
+				}
+			}
+		}
+		if (!CapableToReachCurrentCrowdPawnDataArray.IsEmpty())
+		{
+			for (int32 i = 0; i < AsyncCrowdPawnAndAIGridPointLinkDataArray.Num(); i++)
+			{
+				if (IsCrowdPawnAndAIGridPointLinkDataUpdatedArray[i]) continue;
+
+				if (!CapableToReachCurrentCrowdPawnDataArray.Contains(AsyncCrowdPawnAndAIGridPointLinkDataArray[i].FirstVertex)) continue;
+
+				for (FCrowdPawnAndAIGridPointLinkData* CurrentCrowdPawnAndAIGridPointLinkData : CurrentCrowdPawnAndAIGridPointLinkDataArray)
+				{
+					if (CurrentCrowdPawnAndAIGridPointLinkData->SecondVertex != AsyncCrowdPawnAndAIGridPointLinkDataArray[i].SecondVertex) continue;
+
+					AsyncCrowdPawnAndAIGridPointLinkDataArray[i].bContinuousPathToAIGridPoint = CurrentCrowdPawnAndAIGridPointLinkData->bContinuousPathToAIGridPoint;
+
+					break;
+				}
+				IsCrowdPawnAndAIGridPointLinkDataUpdatedArray[i] = true;
+			}
+		}
+	}
 }
 
 //static TAutoConsoleVariable<float> DebugTraceParams(TEXT("AIGridPoints_CoveredFrom"), 0.0f, TEXT("Description."), ECVF_SetByConsole);
@@ -1781,7 +1988,7 @@ void UIDCrowdManager::UpdateAIGridPointsCoverageForCrowdPawns()
 
 	for (const FCrowdPawnData& CrowdPawnData : AsyncCrowdPawnDataArray)
 	{
-		if (!CrowdPawnData.bValid) continue;
+		//if (!CrowdPawnData.bValid) continue;
 
 		CurrPawnIndex = 0;
 
@@ -1871,27 +2078,27 @@ void UIDCrowdManager::UpdateAIGridPointBattlefieldZoneTypesForCrowdPawns()
 	}
 }
 
-void UIDCrowdManager::OnCrowdPawnInvalidity(FCrowdPawnData* InCrowdPawnData)
-{
-	if (InCrowdPawnData->bValid) return;
+//void UIDCrowdManager::OnCrowdPawnInvalidity(FCrowdPawnData* InCrowdPawnData)
+//{
+//	if (InCrowdPawnData->bValid) return;
+//
+//	DeleteLinksByFirstVertex<FCrowdPawnData, FCrowdPawnAndAIGridPointLinkData*>(InCrowdPawnData, CrowdPawnAndAIGridPointLinkDataArray, [&](int32 InCrowdPawnAndAIGridPointLinkDataIndex)
+//	{
+//		TryRecordArrayEditAction(bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions, CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, InCrowdPawnAndAIGridPointLinkDataIndex));
+//	});
+//}
 
-	DeleteLinksByFirstVertex<FCrowdPawnData, FCrowdPawnAndAIGridPointLinkData*>(InCrowdPawnData, CrowdPawnAndAIGridPointLinkDataArray, [&](int32 InCrowdPawnAndAIGridPointLinkDataIndex)
-	{
-		TryRecordArrayEditAction(bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions, CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::RemoveAtSwap, InCrowdPawnAndAIGridPointLinkDataIndex));
-	});
-}
-
-void UIDCrowdManager::OnCrowdPawnValidity(FCrowdPawnData* InCrowdPawnData)
-{
-	if (!InCrowdPawnData->bValid) return;
-
-	for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
-	{
-		CrowdPawnAndAIGridPointLinkDataArray.Add((MakeLink<FCrowdPawnAndAIGridPointLinkData, FCrowdPawnData, FAIGridPointData>(InCrowdPawnData, AIGridPointData)));
-	
-		TryRecordArrayEditAction(bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions, CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdPawnAndAIGridPointLinkDataArray.Num() - 1));
-	}
-}
+//void UIDCrowdManager::OnCrowdPawnValidity(FCrowdPawnData* InCrowdPawnData)
+//{
+//	if (!InCrowdPawnData->bValid) return;
+//
+//	for (FAIGridPointData* AIGridPointData : AIGridPointDataArray)
+//	{
+//		CrowdPawnAndAIGridPointLinkDataArray.Add((MakeLink<FCrowdPawnAndAIGridPointLinkData, FCrowdPawnData, FAIGridPointData>(InCrowdPawnData, AIGridPointData)));
+//	
+//		TryRecordArrayEditAction(bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions, CrowdPawnAndAIGridPointLinkDataArrayEditActionArray, FArrayEditAction(EArrayEditActionType::Add, CrowdPawnAndAIGridPointLinkDataArray.Num() - 1));
+//	}
+//}
 
 FVector UIDCrowdManager::GetNearestToLocationCrowdPawnLocation(FVector InLocation)
 {
@@ -1925,11 +2132,13 @@ void UIDCrowdManager::TryUpdateCrowdTeamContactData(APawn* InQuerierPawn, APawn*
 
 		for (FCrowdTeamAndCrowdPawnLinkData* CrowdTeamAndCrowdPawnLinkData : CrowdTeamAndCrowdPawnLinkDataArray)
 		{
-			if (CrowdTeamAndCrowdPawnLinkData->SecondVertex->Vertex == InContactCrowdPawn && CrowdTeamAndCrowdPawnLinkData->FirstVertex->Vertex == QuerierTeamName)
+			if (CrowdTeamAndCrowdPawnLinkData->FirstVertex->Vertex == QuerierTeamName && CrowdTeamAndCrowdPawnLinkData->SecondVertex->Vertex == InContactCrowdPawn)
 			{
 				CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastPerceivedLocation = InContactCrowdPawn->GetActorLocation();
 
 				CrowdTeamAndCrowdPawnLinkData->CrowdPawnLastPerceivedLocationRecordTime = GetWorld()->GetTimeSeconds();
+
+				break;
 			}
 		}
 	}
@@ -1937,7 +2146,7 @@ void UIDCrowdManager::TryUpdateCrowdTeamContactData(APawn* InQuerierPawn, APawn*
 
 bool UIDCrowdManager::GetRelevantPerceivedEnemyLastLocation(APawn* InQuerierPawn, FVector& OutLocation, float& OutLocationAge)
 {
-	bool bFound = false;
+ 	bool bFound = false;
 
 	UWorld* World = GetWorld();
 
@@ -2061,9 +2270,9 @@ void UIDCrowdManager::TryChangeTacticsForCrowdPawns()
 {
 	float WorldTime = GetWorld()->GetTimeSeconds();
 
-	if (WorldTime - LastChangeActiveTacticsForCrowdPawnsTime < Settings->TryChangeTacticsForCrowdPawnsDeltaTime) return;
+	if (WorldTime - LastChangeTacticsForCrowdPawnsTime < Settings->TryChangeTacticsForCrowdPawnsDeltaTime) return;
 
-	LastChangeActiveTacticsForCrowdPawnsTime = WorldTime;
+	LastChangeTacticsForCrowdPawnsTime = WorldTime;
 
 	TArray<AIDTacticMeta*> RelevantTacticMetaForCrowdPawnArray;
 
@@ -2349,7 +2558,6 @@ bool UIDCrowdManager::IsPawnFollowThisTactic(APawn* InPawn, AIDTacticMeta* InTac
 	}
 	return false;
 }
-
 // Tactics // End
 
 // CrowdPawn + Tactics // Begin
@@ -2383,3 +2591,101 @@ void UIDCrowdManager::SortCrowdPawnsByDistanceTo(FVector InLocation, TArray<APaw
 	});
 }
 // CrowdPawn + Tactics // End
+
+// CrowdPawn + CrowdPawn // Begin
+//void UIDCrowdManager::TryUpdateCrowdPawnAndCrowdPawnLinkData()
+//{
+//	float WorldTime = GetWorld()->GetTimeSeconds();
+//
+//	if (WorldTime - LastCrowdPawnAndCrowdPawnLinkDataUpdateTime < Settings->TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaTime) return;
+//
+//	if (bIsCrowdPawnAndAIGridPointLinkDataUpdateInProcess) return;
+//
+//	if (bIsCrowdPawnAndCrowdPawnLinkDataUpdateInProcess) return;
+//
+//	LastCrowdPawnAndCrowdPawnLinkDataUpdateTime = WorldTime;
+//
+//	AsyncCrowdPawnDataArray.Reset(CrowdPawnDataArray.Num());
+//
+//	for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
+//	{
+//		AsyncCrowdPawnDataArray.Add(*CrowdPawnData);
+//	}
+//	AsyncCrowdPawnAndCrowdPawnLinkDataArray.Reset(CrowdPawnAndCrowdPawnLinkDataArray.Num());
+//
+//	for (FCrowdPawnAndCrowdPawnLinkData* CrowdPawnAndCrowdPawnLinkData : CrowdPawnAndCrowdPawnLinkDataArray)
+//	{
+//		AsyncCrowdPawnAndCrowdPawnLinkDataArray.Add(*CrowdPawnAndCrowdPawnLinkData);
+//	}
+//	for (int32 i = 0; i < CrowdPawnDataArray.Num(); i++)
+//	{
+//		for (FCrowdPawnAndCrowdPawnLinkData* CrowdPawnAndCrowdPawnLinkData : CrowdPawnAndCrowdPawnLinkDataArray)
+//		{
+//			if (CrowdPawnAndCrowdPawnLinkData->FirstVertex == CrowdPawnDataArray[i])
+//			{
+//				CrowdPawnAndCrowdPawnLinkData->FirstVertex = &AsyncCrowdPawnDataArray[i];
+//			}
+//			else if (CrowdPawnAndCrowdPawnLinkData->SecondVertex == CrowdPawnDataArray[i])
+//			{
+//				CrowdPawnAndCrowdPawnLinkData->SecondVertex = &AsyncCrowdPawnDataArray[i];
+//			}
+//		}
+//	}
+//	bIsCrowdPawnAndCrowdPawnLinkDataUpdateInProcess = true;
+//
+//	//CrowdPawnAndCrowdPawnLinkDataArrayEditActionArray.Reset();
+//
+//	//bNeedRecordCrowdPawnAndCrowdPawnLinkDataArrayEditActions = true;
+//
+//	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [this]()
+//	{
+//		UWorld* World = GetWorld();
+//
+//		FPathFindingQuery Query(World, *NavSystem->GetDefaultNavDataInstance(), FVector::ZeroVector, FVector::ZeroVector);
+//
+//		Query.SetAllowPartialPaths(false);
+//
+//		for (FCrowdPawnAndCrowdPawnLinkData* CrowdPawnAndCrowdPawnLinkData : CrowdPawnAndCrowdPawnLinkDataArray)
+//		{
+//			Query.StartLocation = CrowdPawnAndCrowdPawnLinkData->FirstVertex->Location;
+//
+//			Query.EndLocation = CrowdPawnAndCrowdPawnLinkData->SecondVertex->Location;
+//
+//			CrowdPawnAndCrowdPawnLinkData->bContinuousPathFromFirstToSecond = NavSystem->TestPathSync(Query);
+//
+//			Query.StartLocation = CrowdPawnAndCrowdPawnLinkData->SecondVertex->Location;
+//
+//			Query.EndLocation = CrowdPawnAndCrowdPawnLinkData->FirstVertex->Location;
+//
+//			CrowdPawnAndCrowdPawnLinkData->bContinuousPathFromSecondToFirst = NavSystem->TestPathSync(Query);
+//		}
+//		AsyncTask(ENamedThreads::GameThread, [this]()
+//		{
+//			//ApplyArrayEditActions<FCrowdPawnAndCrowdPawnLinkData>(CrowdPawnAndCrowdPawnLinkDataArrayEditActionArray, AsyncCrowdPawnAndCrowdPawnLinkDataArray, CrowdPawnAndCrowdPawnLinkDataArray);
+//
+//			for (FCrowdPawnAndCrowdPawnLinkData* CrowdPawnAndCrowdPawnLinkData : CrowdPawnAndCrowdPawnLinkDataArray)
+//			{
+//				for (int32 i = 0; i < AsyncCrowdPawnAndCrowdPawnLinkDataArray.Num(); i++)
+//				{
+//					if (AsyncCrowdPawnAndCrowdPawnLinkDataArray[i].FirstVertex->Vertex != CrowdPawnAndCrowdPawnLinkData->FirstVertex->Vertex) continue;
+//
+//					if (AsyncCrowdPawnAndCrowdPawnLinkDataArray[i].SecondVertex->Vertex != CrowdPawnAndCrowdPawnLinkData->SecondVertex->Vertex) continue;
+//
+//					AsyncCrowdPawnAndCrowdPawnLinkDataArray[i].FirstVertex = CrowdPawnAndCrowdPawnLinkData->FirstVertex;
+//
+//					AsyncCrowdPawnAndCrowdPawnLinkDataArray[i].SecondVertex = CrowdPawnAndCrowdPawnLinkData->SecondVertex;
+//
+//					*CrowdPawnAndCrowdPawnLinkData = AsyncCrowdPawnAndCrowdPawnLinkDataArray[i];
+//
+//					AsyncCrowdPawnAndCrowdPawnLinkDataArray.RemoveAtSwap(i);
+//
+//					break;
+//				}
+//			}
+//			//bNeedRecordCrowdPawnAndCrowdPawnLinkDataArrayEditActions = false;
+//
+//			bIsCrowdPawnAndCrowdPawnLinkDataUpdateInProcess = false;
+//		});
+//	});
+//}
+// CrowdPawn + CrowdPawn // End
