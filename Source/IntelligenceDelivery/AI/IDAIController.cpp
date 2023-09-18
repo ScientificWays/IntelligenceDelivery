@@ -39,7 +39,6 @@ AIDAIController::AIDAIController()
 	HearingConfig = CreateDefaultSubobject<UAISenseConfig_Hearing>(TEXT("Hearing Config"));
 
 	HearingConfig->HearingRange = 6000.f;
-	HearingConfig->LoSHearingRange = 6100.f;
 
 	HearingConfig->DetectionByAffiliation.bDetectEnemies = true;
 	HearingConfig->DetectionByAffiliation.bDetectFriendlies = true;

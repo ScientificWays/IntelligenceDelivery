@@ -15,6 +15,7 @@ UBTS_GetRelevantPerceivedEnemyLastLocation::UBTS_GetRelevantPerceivedEnemyLastLo
 	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().State_Dead);
 	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().State_Ghost);
 	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().State_Invisible);
+	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().Cheat_NoTarget);
 
 	OutRelevantEnemyLocationKey.AllowNoneAsValue(true);
 

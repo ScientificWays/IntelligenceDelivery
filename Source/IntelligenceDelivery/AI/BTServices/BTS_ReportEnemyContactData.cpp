@@ -15,6 +15,7 @@ UBTS_ReportEnemyContactData::UBTS_ReportEnemyContactData()
 	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().State_Dead);
 	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().State_Ghost);
 	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().State_Invisible);
+	IgnoreActorsWithTags.Add(FIDGameplayTags::Get().Cheat_NoTarget);
 }
 
 void UBTS_ReportEnemyContactData::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)

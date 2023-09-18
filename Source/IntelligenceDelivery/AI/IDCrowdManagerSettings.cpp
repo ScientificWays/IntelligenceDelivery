@@ -8,7 +8,7 @@ void UIDCrowdManagerSettings::PostEditChangeProperty(FPropertyChangedEvent& InPr
 {
 	Super::PostEditChangeProperty(InPropertyChangedEvent);
 
-	//SaveConfig(CPF_Config, TEXT("C:/Users/stac8/Documents/Settings.ini"));
+	SaveConfig();
 }
 #endif // WITH_EDITOR
 //~ End Editor

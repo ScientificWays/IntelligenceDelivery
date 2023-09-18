@@ -91,6 +91,7 @@ struct FTacticTask
 	//FVector TargetDestination;
 };
 
+// Vertices // Begin
 struct FCrowdTeamData : public FVertexData<FName>
 {
 	FCrowdTeamData() {}
@@ -123,8 +124,8 @@ struct FCrowdPawnData : public FVertexData<APawn*>
 
 	FCrowdPawnData(APawn* InPawn, FName InTeamName);
 
-	UPROPERTY(BlueprintReadOnly)
-	bool bValid;
+	/*UPROPERTY(BlueprintReadOnly)
+	bool bValid;*/
 
 	UPROPERTY(BlueprintReadOnly)
 	FVector Location;
@@ -172,7 +173,9 @@ struct FTacticProcessData : public FVertexData<AIDTacticMeta*>
 
 	int32 TacticStepIndex;
 };
+// Vertices // End
 
+// Links // Begin
 struct FTacticProcessAndCrowdPawnLinkData : public FLinkData<FTacticProcessData*, FCrowdPawnData*>
 {
 	FTacticProcessAndCrowdPawnLinkData() {}
@@ -198,15 +201,19 @@ struct FCrowdPawnAndAIGridPointLinkData : public FLinkData<FCrowdPawnData*, FAIG
 {
 	FCrowdPawnAndAIGridPointLinkData() {}
 
-	FCrowdPawnAndAIGridPointLinkData(FCrowdPawnData* InCrowdPawnData, FAIGridPointData* InAIGridPointData) : FLinkData(InCrowdPawnData, InAIGridPointData) {}
+	FCrowdPawnAndAIGridPointLinkData(FCrowdPawnData* InCrowdPawnData, FAIGridPointData* InAIGridPointData) : FLinkData(InCrowdPawnData, InAIGridPointData), LastUpdateTime(0) {}
 
 	void SetBattlefieldZoneType(UWorld* InWorld, EBattlefieldZoneType InBattlefieldZoneType);
 
-// Vertices: APawn* CrowdPawn, FVector* AIGridPoint;
+	// Path finding result from CrowdPawn to AIGridPoint
+	UPROPERTY()
+	FPathFindingResult PathFindingResult;
 
-// Link Metadata
-	//UPROPERTY(BlueprintReadOnly)
-	//bool bPathExists;
+	UPROPERTY()
+	double LastUpdateTime;
+
+	UPROPERTY()
+	bool bContinuousPathToAIGridPoint;
 
 	UPROPERTY()
 	bool bCoveredFrom; // AIGridPoint Covered From CrowdPawn
@@ -239,6 +246,20 @@ struct FCrowdTeamAndCrowdPawnLinkData : public FLinkData<FCrowdTeamData*, FCrowd
 	UPROPERTY()
 	float CrowdPawnLastPerceivedLocationRecordTime;
 };
+
+struct FCrowdPawnAndCrowdPawnLinkData : public FLinkData<FCrowdPawnData*, FCrowdPawnData*>
+{
+	FCrowdPawnAndCrowdPawnLinkData() {}
+
+	FCrowdPawnAndCrowdPawnLinkData(FCrowdPawnData* InFirstCrowdPawnData, FCrowdPawnData* InSecondCrowdPawnData) : FLinkData(InFirstCrowdPawnData, InSecondCrowdPawnData) {}
+
+	UPROPERTY()
+	bool bContinuousPathFromFirstToSecond = false;
+
+	UPROPERTY()
+	bool bContinuousPathFromSecondToFirst = false;
+};
+// Links // End
 
 UENUM()
 enum class EArrayEditActionType : uint8
@@ -281,6 +302,22 @@ struct FGroupedCrowdPawn
 	int32 GroupIndex;
 };
 
+template<typename VertexType>
+struct FVertexDataArrayAsyncCopyContainer
+{
+	TArray<VertexType> Array;
+
+	bool bProcessed;
+};
+
+template<typename LinkType>
+struct FLinkDataArrayAsyncCopyContainer
+{
+	TArray<LinkType> Array;
+
+	bool bProcessed;
+};
+
 //
 UCLASS()
 class INTELLIGENCEDELIVERY_API UIDCrowdManager : public UCrowdManager
@@ -296,10 +333,10 @@ protected:
 	virtual void OnNavDataRegistered(ANavigationData& NavData) override; // UCrowdManagerBase
 	virtual void Tick(float InDeltaTime) override;
 
-	void TryRecordArrayEditAction(bool bRecord, TArray<FArrayEditAction>& InArrayEditActionArray, FArrayEditAction InArrayEditAction);
+	//void TryRecordArrayEditAction(bool bRecord, TArray<FArrayEditAction>& InArrayEditActionArray, FArrayEditAction InArrayEditAction);
 
-	template<typename ElementType>
-	void ApplyArrayEditActions(TArray<FArrayEditAction>& InArrayEditActionArray, TArray<ElementType>& InAsyncArray, TArray<ElementType*>& InOriginalArray);
+	//template<typename ElementType>
+	//void ApplyArrayEditActions(TArray<FArrayEditAction>& InArrayEditActionArray, TArray<ElementType>& InAsyncArray, TArray<ElementType*>& InOriginalArray);
 
 	UPROPERTY()
 	class UIDCrowdManagerSettings* Settings;
@@ -377,9 +414,9 @@ protected:
 
 	TArray<FCrowdTeamData> AsyncCrowdTeamDataArray;
 
-	TArray<FArrayEditAction> CrowdTeamDataArrayEditActionArray;
+	/*TArray<FArrayEditAction> CrowdTeamDataArrayEditActionArray;
 
-	bool bNeedRecordCrowdTeamDataArrayEditActions;
+	bool bNeedRecordCrowdTeamDataArrayEditActions;*/
 
 	//UPROPERTY()
 	//bool bCanEditCrowdTeamData;
@@ -420,11 +457,11 @@ public:
 
 protected:
 
-	void TryValidateCrowdPawns();
+	//void TryValidateCrowdPawns();
 
 	//bool RemoveDeadCrowdPawns();
 
-	bool RemoveInvalidCrowdPawns();
+	//bool RemoveInvalidCrowdPawns();
 
 	FCrowdPawnData* GetEditableCrowdPawnData(const APawn* InPawn);
 
@@ -432,9 +469,9 @@ protected:
 
 	TArray<FCrowdPawnData> AsyncCrowdPawnDataArray;
 
-	TArray<FArrayEditAction> CrowdPawnDataArrayEditActionArray;
+	//TArray<FArrayEditAction> CrowdPawnDataArrayEditActionArray;
 
-	bool bNeedRecordCrowdPawnDataArrayEditActions;
+	//bool bNeedRecordCrowdPawnDataArrayEditActions;
 
 	float LastCrowdPawnsValidationTime;
 
@@ -483,9 +520,9 @@ protected:
 
 	TArray<FAIGridPointData> AsyncAIGridPointDataArray;
 
-	TArray<FArrayEditAction> AIGridPointDataArrayEditActionArray;
+	//TArray<FArrayEditAction> AIGridPointDataArrayEditActionArray;
 
-	bool bNeedRecordAIGridPointDataArrayEditActions;
+	//bool bNeedRecordAIGridPointDataArrayEditActions;
 
 	UPROPERTY()
 	bool bAIGridRegenerationInProcess;
@@ -519,9 +556,9 @@ protected:
 
 	TArray<FCrowdTeamAndAIGridPointLinkData*> CrowdTeamAndAIGridPointLinkDataArray;
 
-	TArray<FArrayEditAction> CrowdTeamAndAIGridPointLinkDataArrayEditActionArray;
+	//TArray<FArrayEditAction> CrowdTeamAndAIGridPointLinkDataArrayEditActionArray;
 
-	bool bNeedRecordCrowdTeamAndAIGridPointLinkDataArrayEditActions;
+	//bool bNeedRecordCrowdTeamAndAIGridPointLinkDataArrayEditActions;
 // CrowdTeam + AIGrid // End
 
 // CrowdPawn + AIGrid // Begin
@@ -543,8 +580,8 @@ protected:
 	UFUNCTION()
 	void TryUpdateCrowdPawnAndAIGridPointLinkData();
 
-	//UFUNCTION()
-	//void UpdateCrowdPawnAndAIGridPointLinkPathFindingResults();
+	UFUNCTION()
+	void UpdateCrowdPawnAndAIGridPointLinkPathFindingResults();
 
 	//void OnCrowdPawnToAIGridPointNavPathQuery(int32 InUniqueQueryID, ENavigationQueryResult::Type InNavigationQueryResult, FNavPathSharedPtr InNavPathSharedPtr);
 
@@ -557,9 +594,9 @@ protected:
 	UFUNCTION()
 	void UpdateAIGridPointBattlefieldZoneTypesForCrowdPawns();
 
-	void OnCrowdPawnInvalidity(FCrowdPawnData* InCrowdPawnData);
+	//void OnCrowdPawnInvalidity(FCrowdPawnData* InCrowdPawnData);
 
-	void OnCrowdPawnValidity(FCrowdPawnData* InCrowdPawnData);
+	//void OnCrowdPawnValidity(FCrowdPawnData* InCrowdPawnData);
 
 	FVector GetNearestToLocationCrowdPawnLocation(FVector InLocation);
 
@@ -567,9 +604,9 @@ protected:
 
 	TArray<FCrowdPawnAndAIGridPointLinkData> AsyncCrowdPawnAndAIGridPointLinkDataArray;
 
-	TArray<FArrayEditAction> CrowdPawnAndAIGridPointLinkDataArrayEditActionArray;
+	//TArray<FArrayEditAction> CrowdPawnAndAIGridPointLinkDataArrayEditActionArray;
 
-	bool bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions;
+	//bool bNeedRecordCrowdPawnAndAIGridPointLinkDataArrayEditActions;
 
 	float LastCrowdPawnAndAIGridPointLinkDataUpdateTime;
 
@@ -619,7 +656,7 @@ protected:
 
 	TArray<FTacticTask*> TacticTaskArray;
 
-	float LastChangeActiveTacticsForCrowdPawnsTime;
+	float LastChangeTacticsForCrowdPawnsTime;
 
 	float LastTryGenerateTacticTaskTime;
 // Tactics // End
@@ -648,4 +685,23 @@ protected:
 
 	TArray<FTacticProcessAndCrowdPawnLinkData*> TacticProcessAndCrowdPawnLinkDataArray;
 // Tactics + CrowdPawn // End
+
+// CrowdPawn + CrowdPawn // Begin
+protected:
+
+	//void TryUpdateCrowdPawnAndCrowdPawnLinkData();
+
+	TArray<FCrowdPawnAndCrowdPawnLinkData*> CrowdPawnAndCrowdPawnLinkDataArray;
+
+	TArray<FCrowdPawnAndCrowdPawnLinkData> AsyncCrowdPawnAndCrowdPawnLinkDataArray;
+
+	//TArray<FArrayEditAction> CrowdPawnAndCrowdPawnLinkDataArrayEditActionArray;
+
+	//bool bNeedRecordCrowdPawnAndCrowdPawnLinkDataArrayEditActions;
+
+	float LastCrowdPawnAndCrowdPawnLinkDataUpdateTime;
+
+	bool bIsCrowdPawnAndCrowdPawnLinkDataUpdateInProcess;
+
+// CrowdPawn + CrowdPawn // End
 };
