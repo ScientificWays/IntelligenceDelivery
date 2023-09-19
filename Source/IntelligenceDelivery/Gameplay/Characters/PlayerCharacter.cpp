@@ -364,7 +364,7 @@ void APlayerCharacter::Server_ThirdPersonView_Implementation(const bool bInEnabl
 		}
 		else
 		{
-			GetCharacterASC()->TryRemoveGameplayEffectByClass(IDGameInstance->ThirdPersonViewEffectClass, 1);
+			CharacterASC->TryRemoveGameplayEffectByClass(IDGameInstance->ThirdPersonViewEffectClass, 1);
 		}
 	}
 }
@@ -380,7 +380,7 @@ void APlayerCharacter::Server_Invulnerable_Implementation(const bool bInEnable)
 		}
 		else
 		{
-			GetCharacterASC()->TryRemoveGameplayEffectByClass(IDGameInstance->InvulnerableClass, 1);
+			CharacterASC->TryRemoveGameplayEffectByClass(IDGameInstance->InvulnerableClass, 1);
 		}
 	}
 }
@@ -396,7 +396,7 @@ void APlayerCharacter::Server_NoTarget_Implementation(const bool bInEnable)
 		}
 		else
 		{
-			GetCharacterASC()->TryRemoveGameplayEffectByClass(IDGameInstance->NoTargetClass, 1);
+			CharacterASC->TryRemoveGameplayEffectByClass(IDGameInstance->NoTargetClass, 1);
 		}
 	}
 }

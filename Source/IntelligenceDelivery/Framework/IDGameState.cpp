@@ -161,18 +161,18 @@ void AIDGameState::OnRep_ReplicatedHasBegunPlay() // AGameStateBase
 	}
 }
 
-void AIDGameState::OnRep_ReplicatedWorldTimeSeconds() // AGameStateBase
+void AIDGameState::OnRep_ReplicatedWorldTimeSecondsDouble() // AGameStateBase
 {
 	if (ServerWorldTimeSecondsUpdateFrequency > 1.0f)
 	{
 		if (UWorld* World = GetWorld())
 		{
-			ServerWorldTimeSecondsDelta = ReplicatedWorldTimeSeconds - World->GetTimeSeconds();
+			ServerWorldTimeSecondsDelta = ReplicatedWorldTimeSecondsDouble - World->GetTimeSeconds();
 		}
 	}
 	else
 	{
-		Super::OnRep_ReplicatedWorldTimeSeconds();
+		Super::OnRep_ReplicatedWorldTimeSecondsDouble();
 	}
 }
 

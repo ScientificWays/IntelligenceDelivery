@@ -12,6 +12,7 @@
 #include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "MoviePlayer.h"
+#include "Online/OnlineSessionNames.h"
 
 UIDGameInstance::UIDGameInstance()
 {

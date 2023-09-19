@@ -124,9 +124,14 @@ protected:
 	
 //~ Begin Input
 public:
-	
+	class UIDInputUserSettings* GetInputSettings() { return InputSettings; }
+	const TSet<UInputMappingContext*>& GetMappableInputContextSet() const { return MappableInputContextSet; }
+
 	UFUNCTION(Category = "Input", BlueprintCallable)
-	const TMap<FName, FKey> GetPlayerMappedKeys() { return PlayerMappedKeys; }
+	void GetMappableInputMappings(TArray<FEnhancedActionKeyMapping>& OutMappings) const;
+	
+	UFUNCTION(Category = "Input", BlueprintCallable, meta = (AutoCreateRefTerm = "InName"))
+	FKey GetPlayerMappedInputKey(const FName& InName, int32 InIndex) const;
 	
 	UFUNCTION(Category = "Input", BlueprintCallable, meta = (AutoCreateRefTerm = "InName, InKey"))
 	void AddPlayerMappedInput(const FName& InName, const FKey& InKey);
@@ -135,24 +140,24 @@ public:
 	void RemovePlayerMappedInput(const FName& InName);
 	
 	UFUNCTION(Category = "Input", BlueprintCallable)
-	void RemoveAllPlayerMappedKeys();
+	void RemoveAllInputSettings();
 	
 	UFUNCTION(Category = "Input", BlueprintCallable)
-	bool LoadPlayerMappedKeys();
+	void LoadInputSettings();
 	
 	UFUNCTION(Category = "Input", BlueprintCallable)
-	bool SavePlayerMappedKeys();
+	void SaveInputSettings();
 	
 	UFUNCTION(Category = "Input", BlueprintCallable)
-	bool ApplyPlayerMappedKeys();
+	void ApplyInputSettings();
 
 protected:
 	
-	UPROPERTY()
-	TMap<FName, FKey> PlayerMappedKeys;
-	
+	UPROPERTY(Category = "Input", BlueprintReadOnly)
+	TObjectPtr<class UIDInputUserSettings> InputSettings;
+
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	FString PlayerMappedKeysSaveSlotName;
+	TSet<UInputMappingContext*> MappableInputContextSet;
 //~ End Input
 
 //~ Begin Cached

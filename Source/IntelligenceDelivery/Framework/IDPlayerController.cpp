@@ -139,8 +139,8 @@ void AIDPlayerController::ReceivedPlayer() // APlayerController
 		IDLocalPlayer = Cast<UIDLocalPlayer>(LocalPlayer);
 		check(IDLocalPlayer);
 
-		IDLocalPlayer->LoadPlayerMappedKeys();
-		IDLocalPlayer->ApplyPlayerMappedKeys();
+		IDLocalPlayer->LoadInputSettings();
+		//IDLocalPlayer->ApplyInputSettings();
 	}
 }
 

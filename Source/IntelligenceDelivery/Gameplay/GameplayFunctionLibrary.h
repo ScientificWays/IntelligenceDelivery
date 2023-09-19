@@ -352,7 +352,7 @@ public:
 	static void GetNavMeshPathLengthArray(const UObject* InWCO, const TArray<FVector>& InLocationArray, const FVector& InPathEnd, TArray<float>& OutPathLengthArray);
 
 	UFUNCTION(Category = "Path", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
-	static float GetNavMeshPathLength(const UObject* InWCO, const FVector& InPathStart, const FVector& InPathEnd, FVector& OutProjectedPathStart, FVector& OutProjectedPathEnd);
+	static double GetNavMeshPathLength(const UObject* InWCO, const FVector& InPathStart, const FVector& InPathEnd, FVector& OutProjectedPathStart, FVector& OutProjectedPathEnd);
 	
 	UFUNCTION(Category = "Path", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
 	static float GetPathNodeWeightedFraction(const UObject* InWCO, const FVector& InCheckLocation, const TArray<class APathNode*>& InSortedPathNodeArray);

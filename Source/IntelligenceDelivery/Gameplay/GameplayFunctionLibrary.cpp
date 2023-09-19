@@ -1414,18 +1414,15 @@ void UGameplayFunctionLibrary::GetNavMeshPathLengthArray(const UObject* InWCO, c
 	}
 }
 
-float UGameplayFunctionLibrary::GetNavMeshPathLength(const UObject* InWCO, const FVector& InPathStart, const FVector& InPathEnd, FVector& OutProjectedPathStart, FVector& OutProjectedPathEnd)
+double UGameplayFunctionLibrary::GetNavMeshPathLength(const UObject* InWCO, const FVector& InPathStart, const FVector& InPathEnd, FVector& OutProjectedPathStart, FVector& OutProjectedPathEnd)
 {
 	UWorld* World = InWCO->GetWorld();
-
 	check(World);
 
 	UNavigationSystemV1* NavigationSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
-
 	check(NavigationSystem);
 
 	FNavLocation LocationStart, LocationEnd;
-
 	if (!NavigationSystem->ProjectPointToNavigation(InPathStart, LocationStart))
 	{
 		return -1.0f;
@@ -1435,13 +1432,10 @@ float UGameplayFunctionLibrary::GetNavMeshPathLength(const UObject* InWCO, const
 		return -1.0f;
 	}
 	OutProjectedPathStart = LocationStart.Location;
-
 	OutProjectedPathEnd = LocationEnd.Location;
 
-	float OutPathLength;
-
+	FVector::FReal OutPathLength;
 	NavigationSystem->GetPathLength(OutProjectedPathStart, OutProjectedPathEnd, OutPathLength);
-
 	return OutPathLength;
 }
 

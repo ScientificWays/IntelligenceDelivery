@@ -83,8 +83,8 @@ void AIDPlayerController_MainMenu::ReceivedPlayer() // APlayerController
 	{
 		IDLocalPlayer->UpdateWidgetSet(false);
 
-		IDLocalPlayer->LoadPlayerMappedKeys();
-		IDLocalPlayer->ApplyPlayerMappedKeys();
+		IDLocalPlayer->LoadInputSettings();
+		//IDLocalPlayer->ApplyInputSettings();
 	}
 }
 
