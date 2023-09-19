@@ -51,7 +51,7 @@ struct FReplicatedSequenceData
 	TArray<FName> TeamFilterArray;
 
 	UPROPERTY()
-	float StartWorldTime;
+	double StartWorldTime;
 };
 
 /**
@@ -103,7 +103,7 @@ public:
 	
 protected:
 	virtual void OnRep_ReplicatedHasBegunPlay() override; // AGameStateBase
-	virtual void OnRep_ReplicatedWorldTimeSeconds(); // AGameStateBase
+	virtual void OnRep_ReplicatedWorldTimeSecondsDouble(); // AGameStateBase
 	
 	UPROPERTY(Transient, ReplicatedUsing = "OnRep_GameEnded")
 	bool bGameEnded;

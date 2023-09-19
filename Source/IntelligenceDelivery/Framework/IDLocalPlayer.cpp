@@ -13,12 +13,12 @@
 #include "Widgets/IDWidget_Lobby.h"
 #include "Widgets/IDWidget_Travel.h"
 
-#include "Input/IDSave_PlayerMappedKeys.h"
+#include "Input/IDInputUserSettings.h"
 
 UIDLocalPlayer::UIDLocalPlayer()
 {
 //~ Begin Input
-	PlayerMappedKeysSaveSlotName = TEXT("PlayerMappedKeys");
+	//InputSettingsSaveSlotName = TEXT("InputSettings");
 //~ End Input
 }
 
@@ -198,55 +198,75 @@ T* UIDLocalPlayer::CreateWidgetObject(const TSubclassOf<T>& InClass)
 //~ End Widgets
 
 //~ Begin Input
+void UIDLocalPlayer::GetMappableInputMappings(TArray<FEnhancedActionKeyMapping>& OutMappings) const
+{
+	OutMappings.Empty();
+
+	for (UInputMappingContext* SampleContext : MappableInputContextSet)
+	{
+		OutMappings.Append(SampleContext->GetMappings());
+	}
+}
+
+FKey UIDLocalPlayer::GetPlayerMappedInputKey(const FName& InName, int32 InIndex) const
+{
+	check(InputSettings);
+
+	if (const UEnhancedPlayerMappableKeyProfile* CurrentProfile = InputSettings->GetCurrentKeyProfile())
+	{
+		TArray<FKey> Keys;
+		CurrentProfile->GetMappedKeysInRow(InName, Keys);
+
+		return Keys[InIndex];
+	}
+	return FKey();
+}
+
 void UIDLocalPlayer::AddPlayerMappedInput(const FName& InName, const FKey& InKey)
 {
-	PlayerMappedKeys.Add(InName, InKey);
+	check(InputSettings);
+
+	FMapPlayerKeyArgs Args;
+	Args.MappingName = InName;
+	Args.NewKey = InKey;
+
+	FGameplayTagContainer FailureReason;
+	InputSettings->MapPlayerKey(Args, FailureReason);
 }
 
 void UIDLocalPlayer::RemovePlayerMappedInput(const FName& InName)
 {
-	PlayerMappedKeys.Remove(InName);
+	check(InputSettings);
+
+	FMapPlayerKeyArgs Args;
+	Args.MappingName = InName;
+
+	FGameplayTagContainer FailureReason;
+	InputSettings->UnMapPlayerKey(Args, FailureReason);
 }
 
-void UIDLocalPlayer::RemoveAllPlayerMappedKeys()
+void UIDLocalPlayer::RemoveAllInputSettings()
 {
-	PlayerMappedKeys.Empty();
+	check(InputSettings);
+
+	FGameplayTagContainer FailureReason;
+	InputSettings->ResetKeyProfileToDefault(InputSettings->GetCurrentKeyProfileIdentifier(), FailureReason);
 }
 
-bool UIDLocalPlayer::LoadPlayerMappedKeys()
+void UIDLocalPlayer::LoadInputSettings()
 {
-	USaveGame* SaveGameObject = UGameplayStatics::LoadGameFromSlot(PlayerMappedKeysSaveSlotName, 0);
-
-	if (UIDSave_PlayerMappedKeys* PlayerMappedKeysSaveObject = Cast<UIDSave_PlayerMappedKeys>(SaveGameObject))
-	{
-		PlayerMappedKeys = PlayerMappedKeysSaveObject->PlayerMappedKeys;
-		return true;
-	}
-	return false;
+	InputSettings = Cast<UIDInputUserSettings>(UIDInputUserSettings::LoadOrCreateSettings(this));
 }
 
-bool UIDLocalPlayer::SavePlayerMappedKeys()
+void UIDLocalPlayer::SaveInputSettings()
 {
-	if (UIDSave_PlayerMappedKeys* PlayerMappedKeysSaveObject = NewObject<UIDSave_PlayerMappedKeys>(GetTransientPackage(), UIDSave_PlayerMappedKeys::StaticClass()))
-	{
-		PlayerMappedKeysSaveObject->PlayerMappedKeys = PlayerMappedKeys;
-		return UGameplayStatics::SaveGameToSlot(PlayerMappedKeysSaveObject, PlayerMappedKeysSaveSlotName, 0);
-	}
-	return false;
+	check(InputSettings);
+
+	InputSettings->SaveSettings();
 }
 
-bool UIDLocalPlayer::ApplyPlayerMappedKeys()
+void UIDLocalPlayer::ApplyInputSettings()
 {
-	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
-	{
-		Subsystem->RemoveAllPlayerMappedKeys();
-
-		for (const TPair<FName, FKey> SampleMappedInput : PlayerMappedKeys)
-		{
-			Subsystem->AddPlayerMappedKey(SampleMappedInput.Key, SampleMappedInput.Value);
-		}
-		return true;
-	}
-	return false;
+	InputSettings->ApplySettings();
 }
 //~ End Input

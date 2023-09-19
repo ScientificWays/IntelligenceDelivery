@@ -231,7 +231,7 @@ public:
 	FAddonsLoadFinishSignature OnAddonsLoadFinishDelegate;
 
 protected:
-	void OnPrimaryAssetTypeLoadFinish(const FPrimaryAssetType& InPrimaryAssetType);
+	void OnPrimaryAssetTypeLoadFinish(FPrimaryAssetType InPrimaryAssetType);
 //~ End Addons
 
 //~ Begin Cached

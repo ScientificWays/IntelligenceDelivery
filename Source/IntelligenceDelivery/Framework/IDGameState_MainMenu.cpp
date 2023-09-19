@@ -672,7 +672,7 @@ void AIDGameState_MainMenu::ReloadAddonsFinish(const bool bSuccess)
 
 void AIDGameState_MainMenu::StartPrimaryAssetTypeLoad(const FPrimaryAssetType& InPrimaryAssetType)
 {
-	FStreamableDelegate LoadCallback = FStreamableDelegate::CreateUObject<ThisClass, const FPrimaryAssetType&>(this, &ThisClass::OnPrimaryAssetTypeLoadFinish, InPrimaryAssetType);
+	FStreamableDelegate LoadCallback = FStreamableDelegate::CreateUObject(this, &ThisClass::OnPrimaryAssetTypeLoadFinish, InPrimaryAssetType);
 
 	UIDAssetManager::Get().LoadPrimaryAssetsWithType(InPrimaryAssetType, TArray<FName>(), LoadCallback, FStreamableManager::AsyncLoadHighPriority);
 
@@ -680,7 +680,7 @@ void AIDGameState_MainMenu::StartPrimaryAssetTypeLoad(const FPrimaryAssetType& I
 	OnAssetTypeLoadStartDelegate.Broadcast(InPrimaryAssetType);
 }
 
-void AIDGameState_MainMenu::OnPrimaryAssetTypeLoadFinish(const FPrimaryAssetType& InPrimaryAssetType)
+void AIDGameState_MainMenu::OnPrimaryAssetTypeLoadFinish(FPrimaryAssetType InPrimaryAssetType)
 {
 	K2_OnAssetTypeLoadFinish(InPrimaryAssetType);
 	OnAssetTypeLoadFinishDelegate.Broadcast(InPrimaryAssetType);

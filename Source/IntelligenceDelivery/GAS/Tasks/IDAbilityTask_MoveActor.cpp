@@ -56,7 +56,7 @@ void UIDAbilityTask_MoveActor::OnDestroy(bool bAbilityIsEnding) // UGameplayTask
 	Super::OnDestroy(bAbilityIsEnding);
 }
 //~ End Initialize
-#pragma optimize("", on)
+//#pragma optimize("", off)
 //~ Begin Tick
 void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
 {
@@ -95,7 +95,7 @@ void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
 	}
 }
 //~ End Tick
-#pragma optimize("", off)
+//#pragma optimize("", on)
 //~ Begin TimeOut
 void UIDAbilityTask_MoveActor::OnTimeOut()
 {

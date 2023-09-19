@@ -4,6 +4,8 @@
 
 #include "Mapping/Geometry/GeometryMeshComponent.h"
 
+#include "StaticMeshComponentLODInfo.h"
+
 #define LOCTEXT_NAMESPACE "StaticMeshActor"
 
 AGeometryMesh::AGeometryMesh(const FObjectInitializer& InObjectInitializer)
