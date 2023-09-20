@@ -390,7 +390,7 @@ TArray<ACharacter*> UGameplayFunctionLibrary::GetAllCharactersInRadius(const UOb
 
 	TArray<ACharacter*> OutCharacterArray;
 
-	for (TActorIterator<ACharacter> SampleCharacter(InWCO->GetWorld(), InFilterCharacterClass ? InFilterCharacterClass : AIDCharacter_Base::StaticClass()); SampleCharacter; ++SampleCharacter)
+	for (TActorIterator<ACharacter> SampleCharacter(InWCO->GetWorld(), InFilterCharacterClass ? *InFilterCharacterClass : AIDCharacter_Base::StaticClass()); SampleCharacter; ++SampleCharacter)
 	{
 		float DistanceSquared = (InSearchLocation - SampleCharacter->GetActorLocation()).SizeSquared();
 
@@ -537,7 +537,7 @@ AIDItem* UGameplayFunctionLibrary::GetItemFiltered(const UObject* InWCO, TSubcla
 	}
 	float NearestDistanceSquared = FLT_MAX;
 	AIDItem* FilteredItem = nullptr;
-	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
+	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? *InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
 	{
 		float SampleDistanceSquared = bFindNearest ? (SampleItem->GetActorLocation() - InFilterData.Location).SizeSquared() : 0.0f;
 		InFilterData.RadiusSquared = FMath::Min(InFilterData.RadiusSquared, NearestDistanceSquared);
@@ -671,7 +671,7 @@ int32 UGameplayFunctionLibrary::GetCharacterItemCount(const FName& InItemName, T
 void UGameplayFunctionLibrary::GetCharactersWithItem(const UObject* InWCO, const FName& InItemName, TSubclassOf<AIDCharacter_Base> InFilterCharacterClass, TArray<AIDCharacter_Base*>& OutCharacterArray)
 {
 	OutCharacterArray.Empty();
-	for (TActorIterator<AIDCharacter_Base> SampleCharacter(InWCO->GetWorld(), InFilterCharacterClass ? InFilterCharacterClass : AIDCharacter_Base::StaticClass()); SampleCharacter; ++SampleCharacter)
+	for (TActorIterator<AIDCharacter_Base> SampleCharacter(InWCO->GetWorld(), InFilterCharacterClass ? *InFilterCharacterClass : AIDCharacter_Base::StaticClass()); SampleCharacter; ++SampleCharacter)
 	{
 		UIDASC_Character* CharacterASC = SampleCharacter->GetCharacterASC();
 		if (CharacterASC->HasItem(InItemName))
@@ -684,7 +684,7 @@ void UGameplayFunctionLibrary::GetCharactersWithItem(const UObject* InWCO, const
 
 void UGameplayFunctionLibrary::GetItemActorArray(const UObject* InWCO, const FName& InItemName, TSubclassOf<AIDItem> InFilterItemClass, TArray<AIDItem*>& OutItemArray, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors)
 {
-	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
+	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? *InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
 	{
 		if (!InItemName.IsNone() && SampleItem->GetItem().ItemName != InItemName)
 		{
@@ -705,7 +705,7 @@ void UGameplayFunctionLibrary::GetItemActorArray(const UObject* InWCO, const FNa
 int32 UGameplayFunctionLibrary::RemoveItemsFromCharacters(const UObject* InWCO, const FName& InItemName, int32 InCount, const bool bDrop, TSubclassOf<AIDCharacter_Base> InFilterChClass, const FName& InFilterTeam)
 {
 	int32 OutRemovedCount = 0;
-	for (TActorIterator<AIDCharacter_Base> SampleCh(InWCO->GetWorld(), InFilterChClass ? InFilterChClass : AIDCharacter_Base::StaticClass()); SampleCh; ++SampleCh)
+	for (TActorIterator<AIDCharacter_Base> SampleCh(InWCO->GetWorld(), InFilterChClass ? *InFilterChClass : AIDCharacter_Base::StaticClass()); SampleCh; ++SampleCh)
 	{
 		if (InCount == 0)
 		{
@@ -726,7 +726,7 @@ int32 UGameplayFunctionLibrary::RemoveItemsFromCharacters(const UObject* InWCO, 
 int32 UGameplayFunctionLibrary::RemoveItemsInWorld(const UObject* InWCO, const FName& InItemName, int32 InCount, TSubclassOf<class AIDItem> InFilterItemClass, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors)
 {
 	int32 OutRemovedCount = 0;
-	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
+	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? *InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
 	{
 		if (!InItemName.IsNone() && SampleItem->GetItem().ItemName != InItemName)
 		{

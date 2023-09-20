@@ -12,13 +12,13 @@
 
 #include "Interfaces/ControllerInterface.h"
 
-//AIDAIController::AIDAIController() {}
-
-//AIDAIController::AIDAIController(const FObjectInitializer& ObjectInitializer)
-//	: Super(ObjectInitializer.SetDefaultSubobjectClass<UCrowdFollowingComponent>(TEXT("PathFollowingComponent")))
-AIDAIController::AIDAIController()
+AIDAIController::AIDAIController(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UCrowdFollowingComponent>(TEXT("PathFollowingComponent")))
 {
 	bWantsPlayerState = true;
+
+	CrowdFollowingComponent = Cast<UCrowdFollowingComponent>(GetPathFollowingComponent());
+	CrowdFollowingComponent->SetCrowdAvoidanceQuality(ECrowdAvoidanceQuality::Good);
 
 	IDAIPerceptionComponent = CreateDefaultSubobject<UIDAIPerceptionComponent>("IDAIPerceptionComponent");
 	SetPerceptionComponent(*IDAIPerceptionComponent);
@@ -50,10 +50,6 @@ AIDAIController::AIDAIController()
 	IDAIPerceptionComponent->ConfigureSense(*DamageConfig);
 
 	ControlRotation -= FRotator(0, 180, 0);
-
-	CrowdFollowingComponent = CreateDefaultSubobject<UCrowdFollowingComponent>("CrowdFollowingComponent");
-	SetPathFollowingComponent(CrowdFollowingComponent);
-	CrowdFollowingComponent->SetCrowdAvoidanceQuality(ECrowdAvoidanceQuality::Good);
 }
 
 //~ Begin Initialize
@@ -63,6 +59,7 @@ void AIDAIController::PostInitializeComponents() // AActor
 
 	UpdateAIDisabled();
 }
+
 void AIDAIController::BeginPlay() // AActor
 {
 	Super::BeginPlay();

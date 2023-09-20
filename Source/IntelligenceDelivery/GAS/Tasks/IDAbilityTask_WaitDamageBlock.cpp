@@ -17,23 +17,23 @@ UIDAbilityTask_WaitDamageBlock* UIDAbilityTask_WaitDamageBlock::WaitDamageBlock(
 
 void UIDAbilityTask_WaitDamageBlock::Activate()
 {
-	OnDamageBlockedScriptDelegate.BindUFunction(this, TEXT("OnDamageBlockedCallback"));
-
-	TargetASC->OnDamageBlocked.Add(OnDamageBlockedScriptDelegate);
+	TargetASC->OnDamageBlocked.AddDynamic(this, &UIDAbilityTask_WaitDamageBlock::OnDamageBlockedCallback);
 
 	Super::Activate();
 }
 
 void UIDAbilityTask_WaitDamageBlock::OnDestroy(bool bAbilityIsEnding)
 {
-	TargetASC->OnDamageBlocked.Remove(OnDamageBlockedScriptDelegate);
+	TargetASC->OnDamageBlocked.RemoveDynamic(this, &UIDAbilityTask_WaitDamageBlock::OnDamageBlockedCallback);
 
 	Super::OnDestroy(bAbilityIsEnding);
 }
 
-void UIDAbilityTask_WaitDamageBlock::OnDamageBlockedCallback(float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource)
+void UIDAbilityTask_WaitDamageBlock::OnDamageBlockedCallback(float InDamage, const FReceiveDamageData& InData)
 {
-	if (InDamageTypeClass->IsChildOf(DamageTypeClass))
+	check(InData.DamageTypeClass);
+
+	if (InData.DamageTypeClass->IsChildOf(DamageTypeClass))
 	{
 		OnDamageBlocked.Broadcast();
 
