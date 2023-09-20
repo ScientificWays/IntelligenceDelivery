@@ -27,7 +27,7 @@ protected:
 //~ End Common
 
 	UFUNCTION()
-	void OnDamageBlockedCallback(float InDamage, TSubclassOf<UDamageType> InDamageTypeClass, AController* InInstigator, AActor* InSource);
+	void OnDamageBlockedCallback(float InDamage, const struct FReceiveDamageData& InData);
 
 	FScriptDelegate OnDamageBlockedScriptDelegate;
 

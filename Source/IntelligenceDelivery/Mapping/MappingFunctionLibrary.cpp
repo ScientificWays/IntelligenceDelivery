@@ -157,7 +157,7 @@ AItemSpawner* UMappingFunctionLibrary::GetItemSpawnerFiltered(const UObject* InW
 	}
 	float NearestDistanceSquared = FLT_MAX;
 	AItemSpawner* FilteredItemSpawner = nullptr;
-	for (TActorIterator<AItemSpawner> SampleItemSpawner(InWCO->GetWorld(), InFilterItemSpawnerClass ? InFilterItemSpawnerClass : AItemSpawner::StaticClass()); SampleItemSpawner; ++SampleItemSpawner)
+	for (TActorIterator<AItemSpawner> SampleItemSpawner(InWCO->GetWorld(), InFilterItemSpawnerClass ? *InFilterItemSpawnerClass : AItemSpawner::StaticClass()); SampleItemSpawner; ++SampleItemSpawner)
 	{
 		if (!SampleItemSpawner->IsEnabled())
 		{

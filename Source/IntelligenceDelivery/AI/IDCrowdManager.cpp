@@ -639,7 +639,7 @@ bool UIDCrowdManager::FindLinksByFirstVertex(const FirstVertexType* InVertex, co
 
 	bool bFoundSomething = false;
 
-	for (LinkDataType* LinkData : InLinkDataArray)
+	for (LinkDataArrayType* LinkData : InLinkDataArray)
 	{
 		if (LinkData->FirstVertex == InVertex)
 		{
@@ -658,7 +658,7 @@ bool UIDCrowdManager::FindLinksBySecondVertex(const SecondVertexType* InVertex, 
 
 	bool bFoundSomething = false;
 
-	for (LinkDataType* LinkData : InLinkDataArray)
+	for (LinkDataArrayType* LinkData : InLinkDataArray)
 	{
 		if (LinkData->SecondVertex == InVertex)
 		{
@@ -674,15 +674,13 @@ template<typename FirstVertexType, typename SecondVertexType, typename LinkDataA
 bool UIDCrowdManager::FindLinks(const FirstVertexType* InFirstVertex, const SecondVertexType* InSecondVertex, const TArray<LinkDataArrayType>& InLinkDataArray, TArray<LinkDataArrayType>& OutFoundLinkDataArray)
 {
 	OutFoundLinkDataArray.Reset();
-
 	bool bFoundSomething = false;
 
-	for (LinkDataType* LinkData : InLinkDataArray)
+	for (LinkDataArrayType* LinkData : InLinkDataArray)
 	{
-		if (LinkData->FirstVertex == InVertex && LinkData->SecondVertex == InVertex)
+		if (LinkData->FirstVertex == InFirstVertex && LinkData->SecondVertex == InSecondVertex)
 		{
 			OutFoundLinkDataArray.Add(LinkData);
-
 			bFoundSomething = true;
 		}
 	}

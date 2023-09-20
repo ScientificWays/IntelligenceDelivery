@@ -23,7 +23,7 @@ class INTELLIGENCEDELIVERY_API AIDAIController : public AAIController, public IC
 
 public:
 
-	AIDAIController();
+	AIDAIController(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
 //~ Begin Initialize
 protected:

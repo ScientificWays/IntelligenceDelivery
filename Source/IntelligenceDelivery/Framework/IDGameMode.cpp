@@ -454,7 +454,14 @@ void AIDGameMode::KillTeamCharacters(const FName& InTeamName, const bool bDestro
 		{
 			continue;
 		}
-		bDestroyImmediately ? SampleCharacter->Destroy() : SampleCharacter->KillCharacter();
+		if (bDestroyImmediately)
+		{
+			SampleCharacter->Destroy();
+		}
+		else
+		{
+			SampleCharacter->KillCharacter();
+		}
 	}
 }
 
@@ -1199,7 +1206,7 @@ bool AIDGameMode::K2_SpawnNPC(const TSubclassOf<ANonPlayerCharacter>& InNPCClass
 	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
 	{
 		UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::K2_SpawnNPC() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
-		return nullptr;
+		return false;
 	}
 	return SpawnNPC(InNPCClass, InLocation, InRotation);
 }
