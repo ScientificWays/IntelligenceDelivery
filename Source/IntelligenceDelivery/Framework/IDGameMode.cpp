@@ -152,8 +152,6 @@ void AIDGameMode::PreInitializeComponents() // AActor
 	}
 	Analyst = SpawnAnalyst();
 	Architect = SpawnArchitect();
-
-	RegisterTeams();
 }
 
 void AIDGameMode::InitGame(const FString& InMapName, const FString& InOptions, FString& InOutErrorMessage) // AGameModeBase
@@ -575,7 +573,7 @@ void AIDGameMode::HandleStartingNewPlayer_Implementation(APlayerController* InPl
 	
 	const FTeamIdentity& JoinTeamIdentity = IDPlayerController->GetTeamIdentity();
 
-	if (JoinTeamIdentity != FDefaultTeamIdentity::None)
+	if (JoinTeamIdentity != FTeamIdentity::None)
 	{
 		if (IDGameState->CanPlayerJoinTeam(IDPlayerController, JoinTeamIdentity))
 		{
@@ -588,7 +586,7 @@ void AIDGameMode::HandleStartingNewPlayer_Implementation(APlayerController* InPl
 	}
 	else
 	{
-		FTeamIdentity NewTeamIdentity = FDefaultTeamIdentity::None;
+		FTeamIdentity NewTeamIdentity = FTeamIdentity::None;
 		check(NewTeamIdentity.UniqueSlotIndex == INDEX_NONE);
 
 		if (K2_TryGetNewTeamForNewPlayer(IDPlayerController, NewTeamIdentity.TeamName))
@@ -613,9 +611,8 @@ void AIDGameMode::HandleStartingNewPlayer_Implementation(APlayerController* InPl
 
 bool AIDGameMode::MustSpectate_Implementation(APlayerController* InPlayerController) const // AGameModeBase
 {
-	AIDPlayerState* IDPlayerState = Cast<AIDPlayerState>(InPlayerController->PlayerState);
-	FTeamIdentity TeamIdentity = IDPlayerState->GetTeamIdentity();
-	return TeamIdentity.TeamName == FDefaultTeamNames::Spectators;
+	TScriptInterface<ITeamInterface> PlayerTeamInterface = InPlayerController;
+	return PlayerTeamInterface->IsSpectator();
 }
 
 bool AIDGameMode::PlayerCanRestart_Implementation(APlayerController* InPlayerController) // AGameModeBase
@@ -758,7 +755,7 @@ APawn* AIDGameMode::SpawnDefaultPawnFor_Implementation(AController* InController
 		FRotator StartRotation = InStartSpot->GetActorRotation();
 		StartRotation.Roll = 0.0f;
 
-		const FTeamIdentity& TeamIdentity = PlayerController ? PlayerController->GetTeamIdentity() : FDefaultTeamIdentity::None;
+		const FTeamIdentity& TeamIdentity = PlayerController ? PlayerController->GetTeamIdentity() : FTeamIdentity::None;
 		return SpawnNewPlayerCharacter(PlayerCharacterClass, TeamIdentity, FString(), true, StartLocation, StartRotation);
 	}
 	// Spawn non player character pawn of class GetDefaultPawnClassForController() at start spot actor
@@ -890,47 +887,6 @@ void AIDGameMode::DisableBlueprintCharacterSpawn(bool bPlayerCharacters, bool bN
 //~ End Respawn
 
 //~ Begin Teams
-const FLobbyTeamUniqueSlotClassData& AIDGameMode::GetTeamUniqueSlotClassData(const FName& InTeamName) const
-{
-	for (const FLobbyTeamUniqueSlotClassData& SampleClassData : TeamUniqueSlotClassDataArray)
-	{
-		if (SampleClassData.TeamName == InTeamName)
-		{
-			return SampleClassData;
-		}
-	}
-	checkf(false, TEXT("AIDGameMode::GetTeamUniqueSlotClassData() TeamUniqueSlotClassDataArray does not have team \"%s\"!"), *InTeamName.ToString());
-	return FDefaultLobbyTeamUniqueSlotClassData::None;
-}
-
-FTeamData& AIDGameMode::AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNum, const TArray<TSubclassOf<class APlayerCharacter>>& InUniqueSlotAllowedClassArray, int32 InMaxHumanPlayers)
-{
-	TArray<FTeamData>& TeamDataArray = IDGameState->TeamDataArray;
-
-	// Try override
-	for (FTeamData& SampleTeamData : TeamDataArray)
-	{
-		if (SampleTeamData.TeamName == InTeamName)
-		{
-			SampleTeamData = FTeamData(InTeamName, InMaxHumanPlayers, InUniqueSlotNum);
-			return SampleTeamData;
-		}
-	}
-	FTeamData& OutTeamData = TeamDataArray.Add_GetRef(FTeamData(InTeamName, InUniqueSlotNum, InMaxHumanPlayers));
-
-	if (OutTeamData.UniqueSlotArray.Num() > 0)
-	{
-		const FLobbyTeamUniqueSlotClassData& RelevantClassData = GetTeamUniqueSlotClassData(InTeamName);
-
-		for (int32 SampleIndex = 0; SampleIndex < OutTeamData.UniqueSlotArray.Num(); ++SampleIndex)
-		{
-			OutTeamData.UniqueSlotArray[SampleIndex].PlayerCharacterClass = RelevantClassData.PlayerCharacterClassArray[SampleIndex % RelevantClassData.PlayerCharacterClassArray.Num()];
-		}
-		IDGameState->OnRep_TeamDataArray();
-	}
-	return OutTeamData;
-}
-
 void AIDGameMode::AddTeamScore(const FName& InTeamName, int32 InScore)
 {
 	FTeamData& TeamData = IDGameState->GetTeamDataEditable(InTeamName);
@@ -1021,7 +977,7 @@ void AIDGameMode::OnPlayerJoinTeam(AIDPlayerController* InPlayerController, cons
 	IDPlayerState->SetTeamIdentity(AdjustedTeamIdentity);
 	InPlayerController->ResetClassSelectArray();
 
-	if (AdjustedTeamIdentity.TeamName == FDefaultTeamNames::Spectators)
+	if (AdjustedTeamIdentity.TeamName == FTeamIdentity::Spectators)
 	{
 		InPlayerController->ChangeState(NAME_Spectating);
 	}
@@ -1050,35 +1006,9 @@ void AIDGameMode::OnPlayerLeaveTeam(AIDPlayerController* InPlayerController, con
 		InPlayerController->UnPossess();
 	}
 	InPlayerController->ChangeState(NAME_Spectating);
-	IDPlayerState->SetTeamIdentity(FDefaultTeamIdentity::None);
+	IDPlayerState->SetTeamIdentity(FTeamIdentity::None);
 
 	IDGameState->OnTeamDataChanged.Broadcast();
-}
-
-void AIDGameMode::RegisterTeams()
-{
-	UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
-	check(IDGameInstance);
-
-	if (IDGameInstance->TravelTeamUniqueSlotClassDataArray.Num() > 0)
-	{
-		TeamUniqueSlotClassDataArray = IDGameInstance->TravelTeamUniqueSlotClassDataArray;
-		IDGameInstance->TravelTeamUniqueSlotClassDataArray.Empty();
-	}
-	if (IDGameState->GameModeDataAsset)
-	{
-		for (const FLobbyTeamData& SampleTeamData : IDGameState->GameModeDataAsset->TeamDataArray)
-		{
-			int32 UniqueSlotNum = SampleTeamData.UniqueSlotNum;
-			int32 MaxHumanPlayers = SampleTeamData.MaxHumanPlayers;
-
-			if (IDGameState->ConfigDataAsset)
-			{
-				IDGameState->ConfigDataAsset->OverrideTeamData(SampleTeamData.TeamName, UniqueSlotNum, MaxHumanPlayers);
-			}
-			AddNewTeam(SampleTeamData.TeamName, UniqueSlotNum, SampleTeamData.UniqueSlotAllowedClassArray, MaxHumanPlayers);
-		}
-	}
 }
 
 bool AIDGameMode::K2_TryGetNewTeamForNewPlayer_Implementation(AIDPlayerController* InPlayerController, FName& OutNewTeamName) const
@@ -1095,9 +1025,9 @@ bool AIDGameMode::K2_TryGetNewTeamForNewPlayer_Implementation(AIDPlayerControlle
 			return true;
 		}
 	}
-	if (IDGameState->CanPlayerJoinTeam(InPlayerController, FDefaultTeamIdentity::Spectators))
+	if (IDGameState->CanPlayerJoinTeam(InPlayerController, FTeamIdentity::Spectators))
 	{
-		OutNewTeamName = FDefaultTeamNames::Spectators;
+		OutNewTeamName = FTeamIdentity::Spectators;
 		return true;
 	}
 	return false;

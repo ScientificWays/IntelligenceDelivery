@@ -16,7 +16,7 @@
 
 AIDPlayerState::AIDPlayerState()
 {
-	TeamIdentity = FDefaultTeamIdentity::None;
+	TeamIdentity = FTeamIdentity::None;
 }
 
 //~ Begin Replication
@@ -90,7 +90,7 @@ void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNew
 	{
 		if (IsABot())
 		{
-			if (TeamIdentity == FDefaultTeamNames::None)
+			if (TeamIdentity == FTeamIdentity::None)
 			{
 				SetTeamIdentity(NewCharacter->GetDefaultTeamIdentity());
 			}

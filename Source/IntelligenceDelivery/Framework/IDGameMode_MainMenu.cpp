@@ -114,7 +114,7 @@ void AIDGameMode_MainMenu::HandlePlayerJoinLobby(AIDPlayerController_MainMenu* I
 
 void AIDGameMode_MainMenu::OnPlayerJoinTeam(AIDPlayerState* InIDPlayerState, const FTeamIdentity& InTeamIdentity)
 {
-	check(InIDPlayerState && InIDPlayerState->GetTeamIdentity() == FDefaultTeamIdentity::None && IDGameState_MainMenu->IsTeamJoinable(InTeamIdentity));
+	check(InIDPlayerState && InIDPlayerState->GetTeamIdentity() == FTeamIdentity::None && IDGameState_MainMenu->IsTeamJoinable(InTeamIdentity));
 
 	FLobbyTeamSlotData& TeamSlotData = IDGameState_MainMenu->GetLobbyTeamSlotDataEditable(InTeamIdentity.TeamName);
 	FLobbySlot& LobbySlotRef = InTeamIdentity.UniqueSlotIndex == INDEX_NONE ? IDGameState_MainMenu->GetLobbyTeamFreeCommonSlotEditable(InTeamIdentity.TeamName) : TeamSlotData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
@@ -130,7 +130,7 @@ void AIDGameMode_MainMenu::OnPlayerLeaveTeam(AIDPlayerState* InIDPlayerState, co
 {
 	check(InIDPlayerState && InIDPlayerState->GetTeamIdentity() == InTeamIdentity);
 
-	if (InTeamIdentity == FDefaultTeamIdentity::None)
+	if (InTeamIdentity == FTeamIdentity::None)
 	{
 		return;
 	}
@@ -142,7 +142,7 @@ void AIDGameMode_MainMenu::OnPlayerLeaveTeam(AIDPlayerState* InIDPlayerState, co
 		check(InIDPlayerState == LobbySlotRef.IDPlayerState);
 		LobbySlotRef.IDPlayerState = nullptr;
 	}
-	InIDPlayerState->SetTeamIdentity(FDefaultTeamIdentity::None);
+	InIDPlayerState->SetTeamIdentity(FTeamIdentity::None);
 	IDGameState_MainMenu->OnLobbyTeamSlotDataArrayChanged.Broadcast();
 }
 //~ End Lobby

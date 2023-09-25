@@ -52,22 +52,22 @@ private:
 public:
 
 	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
-	void Give(FName InItemName) { Server_Give(InItemName); }
+	void Give(const FName& InItemName) { Server_Give(InItemName); }
 
 	UFUNCTION(Server, UnReliable)
-	void Server_Give(FName InItemName);
+	void Server_Give(const FName& InItemName);
 
 	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
-	void Spawn(FName InClassName, FName InTeam) { Server_Spawn(InClassName, InTeam); }
+	void Spawn(const FName& InClassName, FName InTeamName) { Server_Spawn(InClassName, InTeamName); }
 
 	UFUNCTION(Server, UnReliable)
-	void Server_Spawn(FName InClassName, FName InTeam);
+	void Server_Spawn(const FName& InClassName, const FName& InTeamName);
 
 	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
-	void SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints) { Server_SpawnSquad(InNPCClass, InSquadSize, InSpawnPointTag, InMaxSpawnPoints); }
+	void SpawnSquad(const FName& InNPCClass, int32 InSquadSize, const FName& InSpawnPointTag, int32 InMaxSpawnPoints) { Server_SpawnSquad(InNPCClass, InSquadSize, InSpawnPointTag, InMaxSpawnPoints); }
 
 	UFUNCTION(Server, UnReliable)
-	void Server_SpawnSquad(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints);
+	void Server_SpawnSquad(const FName& InNPCClass, int32 InSquadSize, const FName& InSpawnPointTag, int32 InMaxSpawnPoints);
 
 	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
 	void ThirdPersonView(const bool bInEnable) { Server_ThirdPersonView(bInEnable); }
@@ -88,10 +88,10 @@ public:
 	void Server_NoTarget(const bool bInEnable);
 
 	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
-	void DebugTeleport(FName InTeleportLabel, FName InOptions) { Server_DebugTeleport(InTeleportLabel, InOptions); }
+	void DebugTeleport(const FName& InTeleportLabel, const FName& InOptions) { Server_DebugTeleport(InTeleportLabel, InOptions); }
 
 	UFUNCTION(Server, UnReliable)
-	void Server_DebugTeleport(FName InTeleportLabel, FName InOptions);
+	void Server_DebugTeleport(const FName& InTeleportLabel, const FName& InOptions);
 //~ End Commands
 	
 //~ Begin Interact
@@ -511,6 +511,30 @@ protected:
 	int32 OcclusionOutlineID;
 //~ End Outline
 	
+//~ Begin Exposure
+public:
+
+	UFUNCTION(Category = "Exposure", BlueprintCallable)
+	float GetCurrentExposure() const { return CurrentExposure; }
+
+	UFUNCTION(Category = "Exposure", BlueprintCallable)
+	void SetCurrentExposure(float InValue) { CurrentExposure = InValue; }
+
+	//UFUNCTION(Category = "Exposure", BlueprintCallable)
+	//void GetExposureEnabled(bool bEnabled) const { return bExposureEnabled; }
+
+	//UFUNCTION(Category = "Exposure", BlueprintCallable)
+	//void SetExposureEnabled(bool bEnabled) { bExposureEnabled = bEnabled; }
+
+protected:
+
+	//UPROPERTY(Category = "Exposure", EditAnywhere)
+	//bool bExposureEnabled;
+
+	UPROPERTY()
+	float CurrentExposure;
+//~ End Exposure
+
 //~ Begin Animation
 public:
 

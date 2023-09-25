@@ -49,6 +49,7 @@ public:
 public:
 	virtual const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
 	virtual const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) override; // ITeamInderface
 //~ End Team
 
 //~ Begin AI

@@ -4,10 +4,14 @@
 
 #include "AI/IDAIController.h"
 #include "AI/IDAIPerceptionComponent.h"
+
 #include "Gameplay/Characters/PlayerCharacter.h"
+
 #include "GAS/IDASC_Character.h"
 
 #include "Framework/IDPlayerController.h"
+
+#include "Perception/AIPerceptionListenerInterface.h"
 
 AActor* UIDAIFunctionLibrary::GetNearestHumanPlayer(AActor* InOwnerActor, const TArray<FUniqueSlot>& InPlayerSlotArray)
 {
@@ -33,55 +37,23 @@ AActor* UIDAIFunctionLibrary::GetNearestHumanPlayer(AActor* InOwnerActor, const 
 	return NearestTeammate;
 }
 
-/** Get number of sight sense owners from InWatchersSlotArray, which perceived InActor*/
-uint32 UIDAIFunctionLibrary::GetNumberOfWatchers(AActor* InActor, const TArray<FUniqueSlot>& InWatchersSlotArray)
+int32 UIDAIFunctionLibrary::GetActorObserversNumFromActorArray(const AActor* InActor, const TArray<AActor*>& InActorArray)
 {
-	int32 OutWatchers = 0;
+	int32 OutObserversNum = 0;
+	const FAISenseID SenseId = UAISense::GetSenseID(UAISense_Sight::StaticClass());
 
-	for (int32 i = 0; i < InWatchersSlotArray.Num(); i++)
+	for (const AActor* SampleActor : InActorArray)
 	{
-		if (InWatchersSlotArray[i].PlayerCharacter)
+		if (const IAIPerceptionListenerInterface* SampleListener = Cast<IAIPerceptionListenerInterface>(SampleActor))
 		{
-			if (TScriptInterface<IControllerInterface> ControllerInterface = InWatchersSlotArray[i].PlayerCharacter->GetController())
-			{
-				UIDAIPerceptionComponent* IDPerceptionComponent = ControllerInterface->GetIDPerceptionComponent();
+			UAIPerceptionComponent* PerceptionComponent = const_cast<IAIPerceptionListenerInterface*>(SampleListener)->GetPerceptionComponent();
+			check(PerceptionComponent);
 
-				if (IDPerceptionComponent->IsInSight(InActor))
-				{
-					++OutWatchers;
-				}
+			if (PerceptionComponent->HasActiveStimulus(*InActor, SenseId))
+			{
+				++OutObserversNum;
 			}
 		}
 	}
-	return OutWatchers;
-}
-
-AActor* UIDAIFunctionLibrary::GetLeastVisibleActorFrom(const TArray<FUniqueSlot>& InPlayerSlotArray, TArray<FGameplayTag>& InIgnoreActorsWithTagsArray)
-{
-	uint32 MinWatchers = MAX_int32;
-
-	AActor* LeastVisibleActor = nullptr;
-
-	for (int32 i = 0; i < InPlayerSlotArray.Num(); i++)
-	{
-		if (!InPlayerSlotArray[i].PlayerCharacter) continue;
-
-		UIDASC_Character* CharacterASC = InPlayerSlotArray[i].PlayerCharacter->GetCharacterASC();
-
-		bool HasExeptingTag = false;
-
-		for (FGameplayTag Tag : InIgnoreActorsWithTagsArray) if (CharacterASC->HasMatchingGameplayTag(Tag)) HasExeptingTag = true;
-
-		if (HasExeptingTag) continue;
-
-		uint32 NumberOfWatchers = GetNumberOfWatchers(InPlayerSlotArray[i].PlayerCharacter, InPlayerSlotArray);
-
-		if (MinWatchers > NumberOfWatchers)
-		{
-			MinWatchers = NumberOfWatchers;
-
-			LeastVisibleActor = Cast<AActor>(InPlayerSlotArray[i].PlayerCharacter);
-		}
-	}
-	return LeastVisibleActor;
+	return OutObserversNum;
 }

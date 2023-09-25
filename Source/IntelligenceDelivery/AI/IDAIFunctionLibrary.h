@@ -20,10 +20,6 @@ public:
 
 	static AActor* GetNearestHumanPlayer(AActor* InOwnerActor, const TArray<FUniqueSlot>& InPlayerSlotArray);
 
-	/** Get number of sight sense owners from InWatchersSlotArray, which perceived InActor*/
-	static uint32 GetNumberOfWatchers(AActor* InActor, const TArray<FUniqueSlot>& InWatchersSlotArray);
-	
-
-	static AActor* GetLeastVisibleActorFrom(const TArray<FUniqueSlot>& InPlayerSlotArray, TArray<FGameplayTag>& InIgnoreActorsWithTagsArray);
-
+	UFUNCTION(Category = "Sight", BlueprintCallable)
+	static int32 GetActorObserversNumFromActorArray(const AActor* InActor, const TArray<AActor*>& InActorArray);
 };

@@ -247,10 +247,9 @@ void AIDPlayerController::PawnLeavingGame() // APlayerController
 
 	check(PlayerCharacter);
 
-	if (GetTeamIdentity().TeamName == FDefaultTeamNames::Spectators)
+	if (GetTeamIdentity() == FTeamIdentity::Spectators)
 	{
 		UE_LOG(LogServer, Log, TEXT("%s PawnLeavingGame() Spectator %s leaves the game"), *GetName(), *PlayerState->GetPlayerName());
-
 		Super::PawnLeavingGame();
 	}
 	else
@@ -621,6 +620,13 @@ bool AIDPlayerController::IsAlive() const // IControllerInterface
 }
 //~ End Info
 
+//~ Begin AI
+UAIPerceptionComponent* AIDPlayerController::GetPerceptionComponent() // IAIPerceptionListenerInterface
+{
+	return IDAIPerceptionComponent;
+}
+//~ End AI
+
 //~ Begin Restart
 bool AIDPlayerController::CanRestartPlayer()
 {
@@ -632,7 +638,15 @@ bool AIDPlayerController::CanRestartPlayer()
 const FTeamIdentity& AIDPlayerController::GetTeamIdentity() const // ITeamInterface
 {
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
+	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FTeamIdentity::None;
+}
+
+void AIDPlayerController::SetTeamIdentity(const FTeamIdentity& InTeamIdentity) // ITeamInderface
+{
+	if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
+	{
+		IDPlayerState->SetTeamIdentity(InTeamIdentity);
+	}
 }
 
 bool AIDPlayerController::TryJoinTeam_Request(const FTeamIdentity& InNewTeamIdentity)

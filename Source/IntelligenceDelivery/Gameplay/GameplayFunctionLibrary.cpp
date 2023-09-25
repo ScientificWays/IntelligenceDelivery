@@ -68,7 +68,7 @@ const FTeamIdentity& UGameplayFunctionLibrary::TryGetActorTeamIdentity(AActor* I
 	{
 		return OwnerTeamInterface->GetTeamIdentity();
 	}
-	return FDefaultTeamIdentity::None;
+	return FTeamIdentity::None;
 }
 
 const FTeamIdentity& UGameplayFunctionLibrary::TryGetActorTeamIdentityFromClass(TSubclassOf<AActor> InActorClass)
@@ -89,7 +89,7 @@ const FLobbyTeamData& UGameplayFunctionLibrary::TryGetLobbyTeamDataForTeam(const
 	{
 		return IDGameState_MainMenu->GetLobbyTeamData(InTeamName);
 	}
-	return FDefaultLobbyTeamData::None;
+	return FLobbyTeamData::None;
 }
 
 #define LOCTEXT_NAMESPACE "GameplayEvents"

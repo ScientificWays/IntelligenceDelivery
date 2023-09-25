@@ -38,7 +38,7 @@ public:
 	UFUNCTION(Category = "Team", BlueprintCallable)
 	const TSet<FName>& GetTeamSet() const { return TeamSet; }
 	
-	UFUNCTION(BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(BlueprintCallable)
 	bool HasTeam(const FName& InTeamName) const { return TeamSet.Contains(InTeamName); }
 
 protected:

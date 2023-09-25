@@ -96,7 +96,8 @@ void AIDGameState::PostInitializeComponents() // AActor
 	const FIDGameSettings& GameSettings = IDGameInstance->TravelGameSettings;
 	if (GameSettings.GameModeDataAsset && GameSettings.ConfigDataAsset)
 	{
-		GameModeDataAsset = GameSettings.GameModeDataAsset;
+		ensure(GameModeDataAsset == GameSettings.GameModeDataAsset);
+		//GameModeDataAsset = GameSettings.GameModeDataAsset;
 		ConfigDataAsset = GameSettings.ConfigDataAsset;
 		bMarathon = GameSettings.bMarathon;
 	}
@@ -104,6 +105,7 @@ void AIDGameState::PostInitializeComponents() // AActor
 	{
 		IDPhysicsCollisionHandler->SetIDGameState(this);
 	}
+	RegisterTeams();
 }
 //~ End Initialize
 
@@ -211,9 +213,88 @@ void AIDGameState::RemovePlayerState(APlayerState* InPlayerState) // AGameStateB
 //~ End Players
 
 //~ Begin Teams
+FTeamData& AIDGameState::AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNum, const TArray<TSubclassOf<APlayerCharacter>>& InUniqueSlotAllowedClassArray, int32 InMaxHumanPlayers)
+{
+	// Try override
+	for (int32 SampleIndex = 0; SampleIndex < TeamDataArray.Num(); ++SampleIndex)
+	{
+		FTeamData& SampleTeamData = TeamDataArray[SampleIndex];
+
+		if (SampleTeamData.TeamName == InTeamName)
+		{
+			SampleTeamData = FTeamData(InTeamName, InMaxHumanPlayers, InUniqueSlotNum);
+			ITeamInterface::RegisterTeamNameToID(InTeamName, SampleIndex);
+			return SampleTeamData;
+		}
+	}
+	FTeamData& OutTeamData = TeamDataArray.Add_GetRef(FTeamData(InTeamName, InUniqueSlotNum, InMaxHumanPlayers));
+	ITeamInterface::RegisterTeamNameToID(InTeamName, TeamDataArray.Num() - 1);
+
+	if (OutTeamData.UniqueSlotArray.Num() > 0)
+	{
+		const FLobbyTeamUniqueSlotClassData& RelevantClassData = GetTeamUniqueSlotClassData(InTeamName);
+
+		for (int32 SampleIndex = 0; SampleIndex < OutTeamData.UniqueSlotArray.Num(); ++SampleIndex)
+		{
+			OutTeamData.UniqueSlotArray[SampleIndex].PlayerCharacterClass = RelevantClassData.PlayerCharacterClassArray[SampleIndex % RelevantClassData.PlayerCharacterClassArray.Num()];
+		}
+		OnRep_TeamDataArray();
+	}
+	return OutTeamData;
+}
+
+void AIDGameState::RegisterTeams()
+{
+	UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
+	check(IDGameInstance);
+
+	if (IDGameInstance->TravelTeamUniqueSlotClassDataArray.Num() > 0)
+	{
+		TeamUniqueSlotClassDataArray = IDGameInstance->TravelTeamUniqueSlotClassDataArray;
+		IDGameInstance->TravelTeamUniqueSlotClassDataArray.Empty();
+	}
+	if (GameModeDataAsset)
+	{
+		for (const FLobbyTeamData& SampleTeamData : GameModeDataAsset->TeamDataArray)
+		{
+			int32 UniqueSlotNum = SampleTeamData.UniqueSlotNum;
+			int32 MaxHumanPlayers = SampleTeamData.MaxHumanPlayers;
+
+			if (ConfigDataAsset)
+			{
+				ConfigDataAsset->OverrideTeamData(SampleTeamData.TeamName, UniqueSlotNum, MaxHumanPlayers);
+			}
+			AddNewTeam(SampleTeamData.TeamName, UniqueSlotNum, SampleTeamData.UniqueSlotAllowedClassArray, MaxHumanPlayers);
+		}
+	}
+}
+
+void AIDGameState::OnRep_TeamDataArray()
+{
+	OnTeamDataChanged.Broadcast();
+
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(nullptr);
+	}
+}
+
+const FLobbyTeamUniqueSlotClassData& AIDGameState::GetTeamUniqueSlotClassData(const FName& InTeamName) const
+{
+	for (const FLobbyTeamUniqueSlotClassData& SampleClassData : TeamUniqueSlotClassDataArray)
+	{
+		if (SampleClassData.TeamName == InTeamName)
+		{
+			return SampleClassData;
+		}
+	}
+	checkf(false, TEXT("AIDGameMode::GetTeamUniqueSlotClassData() TeamUniqueSlotClassDataArray does not have team \"%s\"!"), *InTeamName.ToString());
+	return FLobbyTeamUniqueSlotClassData::None;
+}
+
 const FLobbyTeamData& AIDGameState::GetLobbyTeamData(const FName& InTeamName) const
 {
-	return GameModeDataAsset ? GameModeDataAsset->GetLobbyTeamData(InTeamName) : FDefaultLobbyTeamData::None;
+	return GameModeDataAsset ? GameModeDataAsset->GetLobbyTeamData(InTeamName) : FLobbyTeamData::None;
 }
 
 const FTeamData& AIDGameState::GetTeamData(const FName& InTeamName) const
@@ -225,8 +306,8 @@ const FTeamData& AIDGameState::GetTeamData(const FName& InTeamName) const
 			return SampleTeamData;
 		}
 	}
-	checkf(false, TEXT("AIDGameState::GetTeamData() called for unknown TeamName (%s)"), *InTeamName.ToString());
-	return FDefaultTeamData::None;
+	checkf(false, TEXT("AIDGameState::GetTeamData() called for unknown TeamName \"%s\"!"), *InTeamName.ToString());
+	return FTeamData::None;
 }
 
 FTeamData& AIDGameState::GetTeamDataEditable(const FName& InTeamName)
@@ -238,9 +319,9 @@ FTeamData& AIDGameState::GetTeamDataEditable(const FName& InTeamName)
 			return SampleTeamData;
 		}
 	}
-	checkf(false, TEXT("AIDGameState::GetTeamDataEditable() called for unknown TeamName (%s)"), *InTeamName.ToString());
+	checkf(false, TEXT("AIDGameState::GetTeamDataEditable() called for unknown TeamName \"%s\"!"), *InTeamName.ToString());
 
-	return FDefaultTeamData::NoneEditable;
+	return FTeamData::NoneEditable;
 }
 
 const TArray<FUniqueSlot>& AIDGameState::GetTeamUniqueSlotArray(const FName& InTeamName) const
@@ -357,7 +438,7 @@ void AIDGameState::GetTeamFreeUniqueSlotIndexArray(const FName& InTeamName, TArr
 
 void AIDGameState::GetTeamPlayerControllerArray(const FName& InTeamName, TArray<AIDPlayerController*>& OutPlayerControllerArray) const
 {
-	UE_LOG(LogServer, Verbose, TEXT("AIDGameState::GetTeamPlayerControllerArray() %s"), *InTeamName.ToString());
+	UE_LOG(LogServer, Verbose, TEXT("AIDGameState::GetTeamPlayerControllerArray() %i"), InTeamName);
 	OutPlayerControllerArray.Empty();
 
 	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
@@ -373,7 +454,7 @@ void AIDGameState::GetTeamPlayerControllerArray(const FName& InTeamName, TArray<
 
 void AIDGameState::GetTeamPlayerStateArray(const FName& InTeamName, TArray<AIDPlayerState*>& OutArray, const bool bSkipBotsWithoutPawn, const bool bSkipUniqueSlots) const
 {
-	UE_LOG(LogServer, Verbose, TEXT("AIDGameState::GetTeamPlayerStateArray() %s"), *InTeamName.ToString());
+	UE_LOG(LogServer, Verbose, TEXT("AIDGameState::GetTeamPlayerStateArray() %i"), InTeamName);
 	OutArray.Empty();
 
 	for (APlayerState* SamplePlayerState : PlayerArray)
@@ -437,8 +518,6 @@ int32 AIDGameState::GetTeamHumanPlayerNum(const FName& InTeamName) const
 
 void AIDGameState::GetTeamWithLeastHumanPlayers(FName& OutTeamName, const bool bNoSpectatorTeam)
 {
-	OutTeamName = NAME_None;
-
 	int32 LeastNum = INT_MAX;
 
 	for (const FTeamData& TeamData : TeamDataArray)
@@ -452,7 +531,6 @@ void AIDGameState::GetTeamWithLeastHumanPlayers(FName& OutTeamName, const bool b
 		if (SampleTeamHumanPlayerNum < LeastNum)
 		{
 			OutTeamName = TeamData.TeamName;
-
 			LeastNum = SampleTeamHumanPlayerNum;
 		}
 	}
@@ -471,15 +549,13 @@ void AIDGameState::FilterTeamsHumanPlayers(TArray<FName>& OutTeamNameArray, cons
 
 	for (const FTeamData& SampleTeamData : TeamDataArray)
 	{
-		const FName& SampleTeamName = SampleTeamData.TeamName;
-
-		if (bNoSpectatorTeam && SampleTeamName == FDefaultTeamNames::Spectators)
+		if (bNoSpectatorTeam && SampleTeamData.TeamName == FDefaultTeamNames::Spectators)
 		{
 			continue;
 		}
-		int32 SampleTeamHumanPlayerNum = GetTeamHumanPlayerNum(SampleTeamName);
+		int32 SampleTeamHumanPlayerNum = GetTeamHumanPlayerNum(SampleTeamData.TeamName);
 
-		SortArray.Add({ SampleTeamName, SampleTeamHumanPlayerNum });
+		SortArray.Add({ SampleTeamData.TeamName, SampleTeamHumanPlayerNum });
 	}
 	SortArray.Sort([](const FTeamHumanPlayers& InFirst, const FTeamHumanPlayers& InSecond)
 	{
@@ -506,15 +582,13 @@ void AIDGameState::FilterTeamsFillPercentage(TArray<FName>& OutTeamNameArray, co
 
 	for (const FTeamData& SampleTeamData : TeamDataArray)
 	{
-		const FName& SampleTeamName = SampleTeamData.TeamName;
-
-		if (bNoSpectatorTeam && SampleTeamName == FDefaultTeamNames::Spectators)
+		if (bNoSpectatorTeam && SampleTeamData.TeamName == FDefaultTeamNames::Spectators)
 		{
 			continue;
 		}
-		int32 SampleTeamHumanPlayerNum = GetTeamHumanPlayerNum(SampleTeamName);
+		int32 SampleTeamHumanPlayerNum = GetTeamHumanPlayerNum(SampleTeamData.TeamName);
 
-		SortArray.Add({ SampleTeamName, (float)SampleTeamHumanPlayerNum / (float)SampleTeamData.MaxHumanPlayers });
+		SortArray.Add({ SampleTeamData.TeamName, (float)SampleTeamHumanPlayerNum / (float)SampleTeamData.MaxHumanPlayers });
 	}
 	SortArray.Sort([](const FTeamFillPercentage& InFirst, const FTeamFillPercentage& InSecond)
 	{
@@ -594,30 +668,17 @@ bool AIDGameState::K2_GetTeamBasedOcclusionOutline_Implementation(const FTeamIde
 	if (InObserverTeamIdentity.TeamName == InTargetTeamIdentity.TeamName)
 	{
 		OutOutlineID = 1;
-
 		return true;
 	}
 	else if (InObserverTeamIdentity.TeamName == FDefaultTeamNames::Spectators)
 	{
 		OutOutlineID = 1;
-
 		return true;
 	}
 	else
 	{
 		OutOutlineID = 2;
-
 		return false;
-	}
-}
-
-void AIDGameState::OnRep_TeamDataArray()
-{
-	OnTeamDataChanged.Broadcast();
-
-	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
-	{
-		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(nullptr);
 	}
 }
 //~ End Teams
@@ -680,7 +741,7 @@ void AIDGameState::UpdateTeamBasedVisibilityActor(const FTeamBasedVisibilityActo
 	{
 		return;
 	}
-	const FName& LocalTeamName = LocalPlayerControllerArray[0]->GetTeamIdentity().TeamName;
+	FName LocalTeamName = LocalPlayerControllerArray[0]->GetTeamIdentity().TeamName;
 	const bool bHideActor = InData.bOnlyVisibleFor != InData.FilterTeams.Contains(LocalTeamName);
 
 	UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(InData.Actor, TEXT("TeamBasedVisibility"), bHideActor);
@@ -1128,7 +1189,6 @@ void AIDGameState::OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& 
 		UCharacterMovementComponent* CharacterMovementComponent = InCharacter->GetCharacterMovement();
 		TryPlayDefaultCharacterStepSound(InCharacter, InSocketName, FMath::Min(CharacterMovementComponent->Velocity.Size() / 800.0f, 1.0f));
 	}
-
 }
 
 void AIDGameState::K2_OnCharacterStep_Implementation(AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound)
@@ -1168,6 +1228,8 @@ void AIDGameState::TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharact
 				TArray<FAudioParameter> ParameterArray = { {"Strength", InStepStrength} };
 				AudioDevice->PlaySoundAtLocation(StepSound, World, 1.0f, 1.0f, 0.0f, StepLocation, StepRotation, nullptr, nullptr, &ParameterArray, nullptr);
 			}
+			float AIMaxHearingRange = 1000.0f;
+			UAISense_Hearing::ReportNoiseEvent(this, StepLocation, InStepStrength, InCharacter, AIMaxHearingRange);
 		}
 	}
 }

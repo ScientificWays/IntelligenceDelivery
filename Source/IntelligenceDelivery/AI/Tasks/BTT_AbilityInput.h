@@ -1,0 +1,53 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "Gameplay/Types_Gameplay.h"
+
+#include "BTT_AbilityInput.generated.h"
+
+/**
+ * 
+ */
+UCLASS()
+class INTELLIGENCEDELIVERY_API UBTT_AbilityInput : public UBTTaskNode
+{
+	GENERATED_BODY()
+	
+public:
+
+	UBTT_AbilityInput();
+
+	struct FThisTaskMemory
+	{
+		float ReleaseInputDelayTimeLeft;
+		class UIDASC_Base* OwnerASC;
+	};
+
+//~ Begin Task
+protected:
+	virtual uint16 GetInstanceMemorySize() const override; // UBTNode
+	virtual FString GetStaticDescription() const; // UBTNode
+	virtual void DescribeRuntimeValues(const UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTDescriptionVerbosity::Type InVerbosity, TArray<FString>& OutValues) const override; // UBTNode
+	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTaskNode
+	virtual void TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTTaskNode
+//~ End Task
+
+//~ Begin Settings
+protected:
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	EIDAbilityInputID InputID;
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bPressInput;
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bReleaseInput;
+
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCOndition = "bReleaseInput", ClampMin = "0.0"))
+	float ReleaseInputDelay;
+//~ End Settings
+};

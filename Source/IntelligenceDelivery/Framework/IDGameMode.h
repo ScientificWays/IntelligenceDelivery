@@ -264,12 +264,6 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	const FLobbyTeamUniqueSlotClassData& GetTeamUniqueSlotClassData(const FName& InTeamName) const;
-
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", KeyWords = "Create, Initialize"))
-	FTeamData& AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNum, const TArray<TSubclassOf<class APlayerCharacter>>& InUniqueSlotAllowedClassArray, int32 InMaxHumanPlayers);
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	void AddTeamScore(const FName& InTeamName, int32 InScore);
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InFirstTeamName, InSecondTeamName"))
@@ -285,17 +279,12 @@ public:
 	void OnPlayerLeaveTeam(class AIDPlayerController* InPlayerController, const FTeamIdentity& InOldTeamIdentity);
 	
 protected:
-	void RegisterTeams();
 	
 	UFUNCTION(Category = "Teams", BlueprintPure, BlueprintNativeEvent, meta = (DisplayName = "TryGetNewTeamForNewPlayer"))
 	bool K2_TryGetNewTeamForNewPlayer(class AIDPlayerController* InPlayerController, FName& OutNewTeamName) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintPure, BlueprintNativeEvent, meta = (DisplayName = "TrySelectUniqueSlotForPlayerJoiningNewTeam", AutoCreateRefTerm = "InNewTeamName"))
 	bool K2_TrySelectUniqueSlotForPlayerJoiningNewTeam(class AIDPlayerController* InPlayerController, const FName& InNewTeamName, const TArray<int32>& InFreeUniqueSlotArray, int32& OutNewUniqueSlotIndex) const;
-	
-	// Default value used in PIE
-	UPROPERTY(Category = "Teams", BlueprintReadOnly, EditDefaultsOnly)
-	TArray<FLobbyTeamUniqueSlotClassData> TeamUniqueSlotClassDataArray;
 //~ End Teams
 	
 //~ Begin GhostMode

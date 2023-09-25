@@ -2,33 +2,72 @@
 
 #include "Interfaces/TeamInterface.h"
 
-const bool ITeamInterface::IsEnemy(AActor* InActor) const
-{
-	if (TScriptInterface<ITeamInterface> OtherTeamInterface = InActor)
-	{
-		const FTeamIdentity& OtherTeamIdentity = OtherTeamInterface->GetTeamIdentity();
+#include "Framework/IDGameState.h"
 
-		if (OtherTeamIdentity.TeamName != FDefaultTeamNames::Spectators && OtherTeamIdentity.TeamName != FDefaultTeamNames::None)
-		{
-			if (GetTeamIdentity().TeamName != OtherTeamIdentity.TeamName)
-			{
-				return true;
-			}
-		}
-	}
-	return false;
+UTeamInterface::UTeamInterface()
+{
+	FGenericTeamId::SetAttitudeSolver(&UTeamInterface::TeamIntefaceAttiduteSolver);
 }
 
-const bool ITeamInterface::IsEqualTeam(AActor* InActor) const
+ETeamAttitude::Type UTeamInterface::TeamIntefaceAttiduteSolver(FGenericTeamId InA, FGenericTeamId InB)
 {
-	if (TScriptInterface<ITeamInterface> OtherTeamInterface = InActor)
-	{
-		const FTeamIdentity& OtherTeamIdentity = OtherTeamInterface->GetTeamIdentity();
+	const FGenericTeamId SpectatorsTeamID = ITeamInterface::GetTeamID(FDefaultTeamNames::Spectators);
 
-		if (GetTeamIdentity().TeamName == OtherTeamIdentity.TeamName)
-		{
-			return true;
-		}
+	if (InA == SpectatorsTeamID || InB == SpectatorsTeamID)
+	{
+		return ETeamAttitude::Neutral;
 	}
-	return false;
+	else if (InA == FGenericTeamId::NoTeam || InB == FGenericTeamId::NoTeam)
+	{
+		return ETeamAttitude::Neutral;
+	}
+	else if (InA == InB)
+	{
+		return ETeamAttitude::Friendly;
+	}
+	else
+	{
+		return ETeamAttitude::Hostile;
+	}
+}
+
+TMap<FName, FGenericTeamId> ITeamInterface::TeamNameToIDMap = TMap<FName, FGenericTeamId>();
+
+void ITeamInterface::RegisterTeamNameToID(const FName& InTeamName, FGenericTeamId InTeamID)
+{
+	TeamNameToIDMap.Add(InTeamName, InTeamID);
+}
+
+FGenericTeamId ITeamInterface::GetTeamID(const FName& FromTeamName)
+{
+	if (const FGenericTeamId* SampleTeamIDPtr = TeamNameToIDMap.Find(FromTeamName))
+	{
+		return *SampleTeamIDPtr;
+	}
+	return FGenericTeamId::NoTeam;
+}
+
+const FName& ITeamInterface::GetTeamName(FGenericTeamId FromTeamID)
+{
+	if (const FName* SampleTeamNamePtr = TeamNameToIDMap.FindKey(FromTeamID))
+	{
+		return *SampleTeamNamePtr;
+	}
+	return FDefaultTeamNames::None;
+}
+
+FGenericTeamId ITeamInterface::GetGenericTeamId() const // IGenericTeamAgentInterface
+{
+	return GetTeamID(GetTeamIdentity().TeamName);
+}
+
+ETeamAttitude::Type ITeamInterface::K2_GetTeamAttitudeTowards(const AActor* InOtherActor) const
+{
+	return InOtherActor ? GetTeamAttitudeTowards(*InOtherActor) : ETeamAttitude::Neutral;
+}
+
+bool ITeamInterface::IsEqualTeam(const AActor* InOtherActor) const
+{
+	const IGenericTeamAgentInterface* OtherTeamAgent = Cast<const IGenericTeamAgentInterface>(InOtherActor);
+	return OtherTeamAgent ? GetGenericTeamId() == OtherTeamAgent->GetGenericTeamId() : false;
 }

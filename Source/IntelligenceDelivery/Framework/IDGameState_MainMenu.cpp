@@ -122,12 +122,12 @@ const TArray<FLobbyTeamData>& AIDGameState_MainMenu::GetLobbyTeamDataArray() con
 	{
 		return GameSettings.GameModeDataAsset->TeamDataArray;
 	}
-	return FDefaultLobbyTeamData::EmptyArray;
+	return FLobbyTeamData::EmptyArray;
 }
 
 const FLobbyTeamData& AIDGameState_MainMenu::GetLobbyTeamData(const FName& InTeamName) const
 {
-	return GameSettings.GameModeDataAsset ? GameSettings.GameModeDataAsset->GetLobbyTeamData(InTeamName) : FDefaultLobbyTeamData::None;
+	return GameSettings.GameModeDataAsset ? GameSettings.GameModeDataAsset->GetLobbyTeamData(InTeamName) : FLobbyTeamData::None;
 }
 
 const FLobbyTeamSlotData& AIDGameState_MainMenu::GetLobbyTeamSlotData(const FName& InTeamName) const
@@ -140,7 +140,7 @@ const FLobbyTeamSlotData& AIDGameState_MainMenu::GetLobbyTeamSlotData(const FNam
 		}
 	}
 	checkNoEntry();
-	return FDefaultLobbyTeamSlotData::None;
+	return FLobbyTeamSlotData::None;
 }
 
 FLobbyTeamSlotData& AIDGameState_MainMenu::GetLobbyTeamSlotDataEditable(const FName& InTeamName)
@@ -153,7 +153,7 @@ FLobbyTeamSlotData& AIDGameState_MainMenu::GetLobbyTeamSlotDataEditable(const FN
 		}
 	}
 	checkNoEntry();
-	return FDefaultLobbyTeamSlotData::NoneEditable;
+	return FLobbyTeamSlotData::NoneEditable;
 }
 
 int32 AIDGameState_MainMenu::GetLobbyTeamFreeUniqueSlotIndex(const FName& InTeamName) const
@@ -310,7 +310,7 @@ void AIDGameState_MainMenu::AssignPlayersToTeamSlotsByTeamIdentity()
 		{
 			const FTeamIdentity& SampleTeamIdentity = IDPlayerState->GetTeamIdentity();
 
-			if (SampleTeamIdentity != FDefaultTeamNames::None && HasLobbyTeamSlotData(SampleTeamIdentity.TeamName))
+			if (SampleTeamIdentity.TeamName != FDefaultTeamNames::None && HasLobbyTeamSlotData(SampleTeamIdentity.TeamName))
 			{
 				FLobbyTeamSlotData& TeamSlotDataEditable = GetLobbyTeamSlotDataEditable(SampleTeamIdentity.TeamName);
 
@@ -460,13 +460,13 @@ int32 AIDGameState_MainMenu::GetConnectionsNumForCurrentSettings() const
 		return INDEX_NONE;
 	}
 	int32 MaxPlayers = GameSettings.GameModeDataAsset->MaxPlayers;
-	int32 MaxSpectators = 0;
+	//int32 MaxSpectators = GameSettings.GameModeDataAsset->MaxSpectators;
 
-	if (GameSettings.GameModeDataAsset->bAllowSpectators)
+	/*if (GameSettings.GameModeDataAsset->bAllowSpectators)
 	{
 		MaxSpectators = 10;
-	}
-	if (GameSettings.ConfigDataAsset)
+	}*/
+	/*if (GameSettings.ConfigDataAsset)
 	{
 		int32 ConfigMaxPlayers = GameSettings.ConfigDataAsset->GetIntValue(FName("MaxPlayers"));
 
@@ -497,8 +497,8 @@ int32 AIDGameState_MainMenu::GetConnectionsNumForCurrentSettings() const
 				MaxSpectators = 0;
 			}
 		}
-	}
-	return MaxPlayers + MaxSpectators;
+	}*/
+	return MaxPlayers /*+ MaxSpectators*/;
 }
 
 void AIDGameState_MainMenu::ResetGameSettings()

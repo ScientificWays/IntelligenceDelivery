@@ -11,6 +11,8 @@
 #include "Interfaces/TeamInterface.h"
 #include "Interfaces/ControllerInterface.h"
 
+#include "Perception/AIPerceptionListenerInterface.h"
+
 #include "IDPlayerController.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FFlashSignature, float, InDuration);
@@ -32,7 +34,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDirectionEventSignature, EDirect
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AIDPlayerController : public APlayerController, public IControllerInterface, public ITeamInterface
+class INTELLIGENCEDELIVERY_API AIDPlayerController : public APlayerController, public IAIPerceptionListenerInterface, public IControllerInterface, public ITeamInterface
 {
 	GENERATED_BODY()
 
@@ -249,6 +251,7 @@ public:
 	
 //~ Begin AI
 public:
+	virtual UAIPerceptionComponent* GetPerceptionComponent() override; // IAIPerceptionListenerInterface
 	UIDAIPerceptionComponent* GetIDPerceptionComponent() const override { return IDAIPerceptionComponent; } // IControllerInterface
 protected:
 
@@ -263,8 +266,9 @@ protected:
 
 //~ Begin Team
 public:
-	const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
-	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+	virtual const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
+	virtual const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) override; // ITeamInderface
 	
 	UFUNCTION(Category = "Team", BlueprintCallable)
 	bool TryJoinTeam_Request(const FTeamIdentity& InNewTeamIdentity);

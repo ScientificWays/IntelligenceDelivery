@@ -124,7 +124,19 @@ const FTeamIdentity& AIDAIController::GetTeamIdentity() const // IControllerInte
 	}
 	else
 	{
-		return FDefaultTeamIdentity::None;
+		return FTeamIdentity::None;
+	}
+}
+
+void AIDAIController::SetTeamIdentity(const FTeamIdentity& InTeamIdentity) // ITeamInderface
+{
+	if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
+	{
+		IDPlayerState->SetTeamIdentity(InTeamIdentity);
+	}
+	else if (TScriptInterface<ITeamInterface> PawnTeamInterface = GetPawn())
+	{
+		return PawnTeamInterface->SetTeamIdentity(InTeamIdentity);
 	}
 }
 //~ End Team
@@ -160,36 +172,28 @@ void AIDAIController::UpdateAIDisabled()
 bool AIDAIController::CanShoot()
 {
 	UWorld* World = GetWorld();
-
 	APawn* OwnerPawn = GetPawn();
 
 	FVector Start = OwnerPawn->GetPawnViewLocation();
-
 	FRotator ViewDirection = GetControlRotation();
-
 	ViewDirection.Yaw -= 10.f;
-
 	FVector End;
 
-	const TArray<AActor*> ActorsToIgnore;
-
+	TArray<AActor*> ActorsToIgnore;
+	ActorsToIgnore.Add(OwnerPawn);
 	FHitResult HitResult;
-
-	TArray<AActor*> ActorsToIgnoere;
-
-	ActorsToIgnoere.Add(OwnerPawn);
 
 	for (int32 i = 0; i <= 10; i++)
 	{
 		End = Start + ViewDirection.Vector() * 10000.f;
 
-		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, UEngineTypes::ConvertToTraceType(ECC_Visibility), false, ActorsToIgnoere, EDrawDebugTrace::Type::None, HitResult, true))
+		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, UEngineTypes::ConvertToTraceType(ECC_Visibility), false, ActorsToIgnore, EDrawDebugTrace::Type::None, HitResult, true))
 		{
 			if (APawn* HitPawn = Cast<APawn>(HitResult.GetActor()))
 			{
 				//DrawDebugBox(GetWorld(), HitResult.ImpactPoint, FVector(3, 3, 3), FColor::Green, false, 1.f, 1, 2);
 
-				if (HitPawn != OwnerPawn && !IsEnemy(HitPawn->GetController())) return false;
+				if (HitPawn != OwnerPawn && IsFriendly(HitPawn)) return false;
 			}
 		}
 		ViewDirection.Yaw += 2.f;
@@ -200,11 +204,11 @@ bool AIDAIController::CanShoot()
 	{
 		End = Start + FRotator(0.f, i * 45.f, 0.f).RotateVector(ViewDirection.Vector() * FalseRadius);
 
-		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, UEngineTypes::ConvertToTraceType(ECC_Visibility), false, ActorsToIgnoere, EDrawDebugTrace::Type::None, HitResult, true))
+		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, UEngineTypes::ConvertToTraceType(ECC_Visibility), false, ActorsToIgnore, EDrawDebugTrace::Type::None, HitResult, true))
 		{
 			if (APawn* HitPawn = Cast<APawn>(HitResult.GetActor()))
 			{
-				if (HitPawn != OwnerPawn && !IsEnemy(HitPawn->GetController())) return false;
+				if (HitPawn != OwnerPawn && IsFriendly(HitPawn)) return false;
 			}
 		}
 	}
