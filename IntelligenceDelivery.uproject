@@ -17,7 +17,8 @@
 				"ChaosVehicles",
 				"DeveloperSettings",
 				"EnhancedInput",
-				"CommonUI"
+				"CommonUI",
+				"CoreUObject"
 			]
 		},
 		{

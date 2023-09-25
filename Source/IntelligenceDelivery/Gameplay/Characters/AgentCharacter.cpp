@@ -14,7 +14,7 @@ AAgentCharacter::AAgentCharacter()
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 
 	CharacterType = TEXT("Agent");
-	DefaultTeamIdentity = FTeamIdentity(FDefaultTeamNames::Agents);
+	DefaultTeamIdentity = FDefaultTeamNames::Agents;
 
 	CharacterASC->bInventoryBased = true;
 	CharacterASC->bDelayedInventoryInitialize = false;

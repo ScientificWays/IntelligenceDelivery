@@ -6,8 +6,8 @@
 
 #include "Mapping/MappingActor_Base.h"
 
-#include "Framework/Types_Blueprint.h"
 #include "Framework/Types_Delegates.h"
+#include "Framework/Types_Blueprints.h"
 
 #include "Interfaces/InteractInterface.h"
 

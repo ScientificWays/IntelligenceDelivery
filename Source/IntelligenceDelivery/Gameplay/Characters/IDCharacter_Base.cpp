@@ -58,7 +58,7 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 
 	CharacterType = TEXT("Generic");
 	CharacterDisplayName = FText::GetEmpty();
-	DefaultTeamIdentity = FDefaultTeamIdentity::None;
+	DefaultTeamIdentity = FTeamIdentity::None;
 
 	CharacterASC = CreateDefaultSubobject<UIDASC_Character>(TEXT("CharacterASC"));
 	CharacterASC->SetIsReplicated(true);
@@ -304,7 +304,19 @@ void AIDCharacter_Base::OnRep_ReplicatedInteractData(const FInteractData& InOldI
 const FTeamIdentity& AIDCharacter_Base::GetTeamIdentity() const // ITeamInterface
 {
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : GetDefaultTeamIdentity();
+	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : DefaultTeamIdentity;
+}
+
+void AIDCharacter_Base::SetTeamIdentity(const FTeamIdentity& InTeamIdentity) // ITeamInderface
+{
+	if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
+	{
+		IDPlayerState->SetTeamIdentity(InTeamIdentity);
+	}
+	else
+	{
+		DefaultTeamIdentity = InTeamIdentity;
+	}
 }
 //~ End Team
 

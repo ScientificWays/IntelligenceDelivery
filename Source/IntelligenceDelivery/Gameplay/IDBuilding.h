@@ -58,11 +58,13 @@ protected:
 
 //~ Begin Team
 public:
-	const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
-	const FTeamIdentity& GetDefaultTeamIdentity() const { return DefaultTeamIdentity; }
+	virtual const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
+	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) override; // ITeamInderface
+
+	const FName& GetDefaultTeamIdentity() const { return DefaultTeamIdentity; }
 protected:
-	
-	UPROPERTY(Category = "Team", EditAnywhere, BlueprintReadOnly)
+
+	UPROPERTY(Category = "Team", EditAnywhere, BlueprintReadWrite)
 	FTeamIdentity DefaultTeamIdentity;
 //~ End Team
 

@@ -14,7 +14,7 @@ ANonPlayerCharacter::ANonPlayerCharacter(const FObjectInitializer& InObjectIniti
 	AIControllerClass = AIDAIController_NPC::StaticClass();
 
 	CharacterType = TEXT("GenericNPC");
-	DefaultTeamIdentity = FTeamIdentity(FDefaultTeamNames::Neutrals);
+	DefaultTeamIdentity = FDefaultTeamNames::Neutrals;
 
 	NavigationInvokerComponent->SetGenerationRadii(3000.0f, 5000.0f);
 }
@@ -41,12 +41,7 @@ void ANonPlayerCharacter::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 	
-	IDGameState = GetWorld()->GetGameState<AIDGameState>();
-
-	if (HasAuthority())
-	{
-		IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
-	}
+	check(IDGameState && IDGameMode);
 }
 
 void ANonPlayerCharacter::Tick(float InDeltaTime) // AActor
@@ -70,6 +65,12 @@ void ANonPlayerCharacter::SetupPlayerInputComponent(UInputComponent* InInputComp
 //~ End Info
 
 //~ Begin Team
+void ANonPlayerCharacter::SetTeamIdentity(const FTeamIdentity& InTeamIdentity) // ITeamInderface
+{
+	Super::SetTeamIdentity(InTeamIdentity);
+
+
+}
 //~ End Team
 
 //~ Begin Death

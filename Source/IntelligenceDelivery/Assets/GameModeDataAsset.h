@@ -21,21 +21,25 @@ class INTELLIGENCEDELIVERY_API UGameModeDataAsset : public UIDDataAsset_Base
 public:
 
 	UGameModeDataAsset();
-	
+
+//~ Begin Editor
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& InContext) const override; // UObject
+#endif
+//~ End Editor
+
 //~ Begin Lobby
 public:
 
 	UPROPERTY(Category = "Lobby", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1", ClampMax = "128"))
-	int32 MaxPlayers = 10;
-	
-	UPROPERTY(Category = "Lobby", BlueprintReadOnly, EditDefaultsOnly)
-	bool bAllowSpectators = true;
+	int32 MaxPlayers = 10; // Including spectators
 //~ End Lobby
 	
 //~ Begin Teams
 public:
 
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Teams", BlueprintCallable)
 	const FLobbyTeamData& GetLobbyTeamData(const FName& InTeamName) const;
 	
 	UPROPERTY(Category = "Teams", BlueprintReadOnly, EditDefaultsOnly)

@@ -36,9 +36,8 @@ public:
 	
 //~ Begin Team
 public:
-
 	virtual const FTeamIdentity& GetTeamIdentity() const override { return DefaultTeamIdentity; } // ITeamInterface
-protected:
+	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) override; // ITeamInderface
 //~ End Team
 	
 //~ Begin Death

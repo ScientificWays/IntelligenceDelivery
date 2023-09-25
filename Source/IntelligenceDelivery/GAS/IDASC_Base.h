@@ -86,7 +86,7 @@ protected:
 	
 //~ Begin Team
 public:
-	virtual const FTeamIdentity& GetTeamIdentity() const { return FDefaultTeamIdentity::None; }
+	virtual const FTeamIdentity& GetTeamIdentity() const { return FTeamIdentity::None; }
 //~ End Team
 	
 //~ Begin Info

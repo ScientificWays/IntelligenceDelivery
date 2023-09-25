@@ -134,11 +134,39 @@ protected:
 
 //~ Begin Teams
 public:
-	
+
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (KeyWords = "Create, Initialize"))
+	FTeamData& AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNum, const TArray<TSubclassOf<class APlayerCharacter>>& InUniqueSlotAllowedClassArray, int32 InMaxHumanPlayers);
+
 	UFUNCTION(Category = "Teams", BlueprintCallable)
 	const TArray<FTeamData>& GetTeamDataArray() const { return TeamDataArray; }
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable)
+
+	UPROPERTY(Category = "Teams", BlueprintAssignable)
+	FDefaultEventSignature OnTeamDataChanged;
+
+protected:
+	void RegisterTeams();
+
+	UPROPERTY(ReplicatedUsing = "OnRep_TeamDataArray")
+	TArray<FTeamData> TeamDataArray;
+
+	UFUNCTION()
+	virtual void OnRep_TeamDataArray();
+
+public:
+
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	const FLobbyTeamUniqueSlotClassData& GetTeamUniqueSlotClassData(const FName& InTeamName) const;
+
+protected:
+
+	// Default value used in PIE
+	UPROPERTY(Category = "Teams", BlueprintReadOnly, EditDefaultsOnly)
+	TArray<FLobbyTeamUniqueSlotClassData> TeamUniqueSlotClassDataArray;
+
+public:
+
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	const struct FLobbyTeamData& GetLobbyTeamData(const FName& InTeamName) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
@@ -162,13 +190,13 @@ public:
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	int32 GetTeamScore(const FName& InTeamName) const;
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable)
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (KeyWords = "Get, All, Members"))
 	void GetTeamCharacterArray(const TSet<FName>& InTeamSet, TArray<AIDCharacter_Base*>& OutCharacterArray) const;
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", KeyWords = "Get, All, Members"))
 	void GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false, const bool bSkipIncapped = false) const;
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", KeyWords = "Get, All, Members"))
 	void GetTeamUniqueSlotPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
@@ -195,7 +223,7 @@ public:
 	UFUNCTION(Category = "Teams", BlueprintCallable)
 	void FilterTeamsFillPercentage(TArray<FName>& OutTeamNameArray, const bool bNoSpectatorTeam = true);
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Teams", BlueprintCallable)
 	bool CanPlayerJoinTeam(class AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const;
 
 	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InTeamIdentity", DisplayName = "CanPlayerJoinTeam"))
@@ -206,17 +234,6 @@ public:
 	
 	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InObserverTeamIdentity, InTargetTeamIdentity", DisplayName = "GetTeamBasedOcclusionOutline"))
 	bool K2_GetTeamBasedOcclusionOutline(const FTeamIdentity& InObserverTeamIdentity, const FTeamIdentity& InTargetTeamIdentity, int32& OutOutlineID) const;
-	
-	UPROPERTY(Category = "Teams", BlueprintAssignable)
-	FDefaultEventSignature OnTeamDataChanged;
-	
-protected:
-
-	UPROPERTY(ReplicatedUsing = "OnRep_TeamDataArray")
-	TArray<FTeamData> TeamDataArray;
-
-	UFUNCTION()
-	virtual void OnRep_TeamDataArray();
 //~ End Teams
 
 //~ Begin Teams | Visibility
@@ -589,7 +606,6 @@ public:
 	UFUNCTION(Category = "Config", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
 	bool GetConfigBoolValue(const FName& InKey) const;
 
-	// Default value used in PIE
 	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<class UGameModeDataAsset> GameModeDataAsset;
 

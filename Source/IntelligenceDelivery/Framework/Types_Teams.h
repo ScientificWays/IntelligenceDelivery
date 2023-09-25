@@ -4,6 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "GenericTeamAgentInterface.h"
+
 #include "Types_Teams.generated.h"
 
 namespace FDefaultTeamNames
@@ -20,25 +22,24 @@ struct FTeamIdentity
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Team", EditAnywhere, BlueprintReadWrite)
 	FName TeamName = NAME_None;
 
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(Category = "UniqueSlot", EditAnywhere, BlueprintReadWrite)
 	int32 UniqueSlotIndex = INDEX_NONE;
 
-	FTeamIdentity(const FName& InTeamName = FName(), int32 InUniqueSlotIndex = INDEX_NONE) : TeamName(InTeamName), UniqueSlotIndex(InUniqueSlotIndex) {}
-	
+	FTeamIdentity(const FName& InTeamName = NAME_None, int32 InUniqueSlotIndex = INDEX_NONE) : TeamName(InTeamName), UniqueSlotIndex(InUniqueSlotIndex) {}
+
 	FString ToString() const { return FString::Printf(TEXT("[%s, %i]"), *TeamName.ToString(), UniqueSlotIndex); }
 
 	bool operator==(const FTeamIdentity& InTeamIdentity) const { return TeamName == InTeamIdentity.TeamName && UniqueSlotIndex == InTeamIdentity.UniqueSlotIndex; }
 	bool operator!=(const FTeamIdentity& InTeamIdentity) const { return !operator==(InTeamIdentity); }
-};
 
-namespace FDefaultTeamIdentity
-{
-	const FTeamIdentity None = FTeamIdentity(FDefaultTeamNames::None, INDEX_NONE);
-	const FTeamIdentity Spectators = FTeamIdentity(FDefaultTeamNames::Spectators, INDEX_NONE);
-}
+	operator const FName&() const { return TeamName; }
+
+	static const FTeamIdentity None;
+	static const FTeamIdentity Spectators;
+};
 
 USTRUCT(BlueprintType)
 struct FUniqueSlot
@@ -59,12 +60,9 @@ struct FUniqueSlot
 
 	UPROPERTY(Category = "UniqueSlot", BlueprintReadOnly)
 	TObjectPtr<class AIDPlayerState> BotPlayerState = nullptr;
-};
 
-namespace FDefaultUniqueSlot
-{
-	const FUniqueSlot Invalid = FUniqueSlot();
-}
+	static const FUniqueSlot Invalid;
+};
 
 USTRUCT(BlueprintType)
 struct FTeamData
@@ -83,14 +81,12 @@ struct FTeamData
 	UPROPERTY(Category = "Score", BlueprintReadOnly)
 	int32 TeamScore = 0;
 
-	FTeamData(const FName& InTeamName = FName(), int32 InUniqueSlotNum = 0, int32 InMaxHumanPlayers = INDEX_NONE, int32 InTeamScore = 0) : TeamName(InTeamName), MaxHumanPlayers(InMaxHumanPlayers), TeamScore(InTeamScore)
+	FTeamData(const FName& InTeamName = NAME_None, int32 InUniqueSlotNum = 0, int32 InMaxHumanPlayers = INDEX_NONE, int32 InTeamScore = 0)
+		: TeamName(InTeamName), MaxHumanPlayers(InMaxHumanPlayers), TeamScore(InTeamScore)
 	{
 		UniqueSlotArray.Init(FUniqueSlot(), InUniqueSlotNum);
 	}
-};
 
-namespace FDefaultTeamData
-{
-	static const FTeamData None = FTeamData();
-	static FTeamData NoneEditable = FTeamData();
-}
+	static const FTeamData None;
+	static FTeamData NoneEditable;
+};

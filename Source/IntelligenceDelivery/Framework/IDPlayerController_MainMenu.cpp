@@ -107,7 +107,7 @@ void AIDPlayerController_MainMenu::UpdateWidgetSetAsMenuSet()
 const FTeamIdentity& AIDPlayerController_MainMenu::GetTeamIdentity() const
 {
 	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FDefaultTeamIdentity::None;
+	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FTeamIdentity::None;
 }
 
 bool AIDPlayerController_MainMenu::TryJoinTeam_Request(const FTeamIdentity& InNewTeamIdentity)

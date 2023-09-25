@@ -48,7 +48,7 @@ AIDBuilding::AIDBuilding()
 	BuildingASC->SetIsReplicated(true);
 	BuildingASC->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
 
-	DefaultTeamIdentity = FTeamIdentity(FDefaultTeamNames::Neutrals);
+	DefaultTeamIdentity = FDefaultTeamNames::Neutrals;
 
 	BuildingDisplayName = FText::GetEmpty();
 }
@@ -187,7 +187,6 @@ void AIDBuilding::HandleDeath()
 		IDGameState->HandlePawnDied(this);
 	}
 	BuildingASC->OnDiedDelegate.Broadcast();
-
 	Destroy(true);
 }
 //~ End Death
@@ -209,6 +208,21 @@ const FTeamIdentity& AIDBuilding::GetTeamIdentity() const // ITeamInterface
 			return InstigatorTeamInterface->GetTeamIdentity();
 		}
 	}
-	return GetDefaultTeamIdentity();
+	return DefaultTeamIdentity;
+}
+
+void AIDBuilding::SetTeamIdentity(const FTeamIdentity& InTeamIdentity) // ITeamInderface
+{
+	if (this != GetInstigator())
+	{
+		if (TScriptInterface<ITeamInterface> InstigatorTeamInterface = GetInstigator())
+		{
+			InstigatorTeamInterface->SetTeamIdentity(InTeamIdentity);
+		}
+	}
+	else
+	{
+		DefaultTeamIdentity = InTeamIdentity;
+	}
 }
 //~ End Team

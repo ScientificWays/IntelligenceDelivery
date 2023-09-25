@@ -1,0 +1,66 @@
+// Scientific Ways
+
+#pragma once
+
+#include "IntelligenceDelivery.h"
+
+#include "Framework/Types_Teams.h"
+
+#include "BTS_GetRelevantTarget.generated.h"
+
+UENUM(BlueprintType)
+enum class ERelevantEnemy_FilterRule : uint8
+{
+	Nearest,
+	Random,
+};
+
+/**
+ * 
+ */
+UCLASS()
+class INTELLIGENCEDELIVERY_API UBTS_GetRelevantTarget : public UBTService
+{
+	GENERATED_BODY()
+
+public:
+
+	UBTS_GetRelevantTarget();
+	
+//~ Begin Editor
+#if WITH_EDITOR
+protected:
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+#endif // WITH_EDITOR	
+//~ End Editor
+
+//~ Begin Service
+protected:
+	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UBTNode
+	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTAuxiliaryNode
+//~ End Service
+
+//~ Begin Settings
+protected:
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bUseSightSense;
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bUseHearingSense;
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bUseDamageSense;
+
+	// Filters to apply (from the first to the last) to sensed actors. Array gets sorted in optimal order after adding a new element.
+	UPROPERTY(Category = "Settings", EditAnywhere, Instanced)
+	TArray<TObjectPtr<class UAITargetFilter_Base>> TargetFilterArray;
+//~ End Settings
+
+//~ Begin Output
+protected:
+
+	UPROPERTY(Category = "Output", EditAnywhere)
+	FBlackboardKeySelector OutRelevantTargetKey;
+//~ End Output
+};

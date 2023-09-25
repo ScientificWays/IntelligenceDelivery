@@ -105,14 +105,11 @@ struct FLobbyTeamUniqueSlotClassData
 	UPROPERTY(Category = "Player", BlueprintReadOnly, EditDefaultsOnly)
 	TArray<TSubclassOf<class APlayerCharacter>> PlayerCharacterClassArray = TArray<TSubclassOf<class APlayerCharacter>>();
 
-	FLobbyTeamUniqueSlotClassData(const FName& InTeamName = FName()) : TeamName(InTeamName) {}
-};
+	FLobbyTeamUniqueSlotClassData(const FName& InTeamName = NAME_None) : TeamName(InTeamName) {}
 
-namespace FDefaultLobbyTeamUniqueSlotClassData
-{
-	static const FLobbyTeamUniqueSlotClassData None = FLobbyTeamUniqueSlotClassData();
-	static FLobbyTeamUniqueSlotClassData NoneEditable = FLobbyTeamUniqueSlotClassData();
-}
+	static const FLobbyTeamUniqueSlotClassData None;
+	static FLobbyTeamUniqueSlotClassData NoneEditable;
+};
 
 USTRUCT(BlueprintType)
 struct FLobbyTeamSlotData
@@ -128,7 +125,7 @@ struct FLobbyTeamSlotData
 	UPROPERTY(Category = "Team", BlueprintReadOnly)
 	TArray<FLobbySlot> CommonSlotArray = TArray<FLobbySlot>();
 
-	FLobbyTeamSlotData(const FName& InTeamName = FName(), const TArray<FLobbySlot_Unique>& InUniqueSlotArray = TArray<FLobbySlot_Unique>(), const TArray<FLobbySlot>& InCommonSlotArray = TArray<FLobbySlot>()) : TeamName(InTeamName), UniqueSlotArray(InUniqueSlotArray), CommonSlotArray(InCommonSlotArray) {}
+	FLobbyTeamSlotData(const FName& InTeamName = NAME_None, const TArray<FLobbySlot_Unique>& InUniqueSlotArray = TArray<FLobbySlot_Unique>(), const TArray<FLobbySlot>& InCommonSlotArray = TArray<FLobbySlot>()) : TeamName(InTeamName), UniqueSlotArray(InUniqueSlotArray), CommonSlotArray(InCommonSlotArray) {}
 
 	FLobbyTeamSlotData(const FName& InTeamName, int32 InUniqueSlotNum, int32 InCommonSlotNum) : TeamName(InTeamName)
 	{
@@ -138,19 +135,16 @@ struct FLobbyTeamSlotData
 		check(InCommonSlotNum >= 0);
 		CommonSlotArray.Init(FLobbySlot(), InCommonSlotNum);
 	}
-};
 
-namespace FDefaultLobbyTeamSlotData
-{
-	static const FLobbyTeamSlotData None = FLobbyTeamSlotData();
-	static FLobbyTeamSlotData NoneEditable = FLobbyTeamSlotData();
-}
+	static const FLobbyTeamSlotData None;
+	static FLobbyTeamSlotData NoneEditable;
+};
 
 USTRUCT(BlueprintType)
 struct FLobbyTeamData
 {
 	GENERATED_BODY()
-		
+
 	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
 	FName TeamName = NAME_None;
 
@@ -180,10 +174,7 @@ struct FLobbyTeamData
 
 	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
 	int32 MaxHumanPlayers = 4;
-};
 
-namespace FDefaultLobbyTeamData
-{
-	static const FLobbyTeamData None = FLobbyTeamData();
-	static const TArray<FLobbyTeamData> EmptyArray = TArray<FLobbyTeamData>();
-}
+	static const FLobbyTeamData None;
+	static const TArray<FLobbyTeamData> EmptyArray;
+};

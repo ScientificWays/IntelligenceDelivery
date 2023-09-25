@@ -271,7 +271,7 @@ bool APlayerCharacter::ProcessConsoleExec(const TCHAR* InCmd, FOutputDevice& InA
 	return bHandled;
 }
 
-void APlayerCharacter::Server_Give_Implementation(FName InItemName)
+void APlayerCharacter::Server_Give_Implementation(const FName& InItemName)
 {
 	bool bSuccess = TryGiveItem({ InItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, InItemName) });
 	if (!bSuccess)
@@ -280,7 +280,7 @@ void APlayerCharacter::Server_Give_Implementation(FName InItemName)
 	}
 }
 
-void APlayerCharacter::Server_Spawn_Implementation(FName InClassName, FName InTeam)
+void APlayerCharacter::Server_Spawn_Implementation(const FName& InClassName, const FName& InTeamName)
 {
 	if (IDGameMode == nullptr)
 	{
@@ -312,7 +312,7 @@ void APlayerCharacter::Server_Spawn_Implementation(FName InClassName, FName InTe
 		{
 			if (TSubclassOf<APlayerCharacter> PlayerCharacterClass = *ClassData->CharacterClass)
 			{
-				APlayerCharacter* SpawnedCharacter = IDGameMode->SpawnNewPlayerCharacter(PlayerCharacterClass, InTeam, FString(), true, SpawnLocation, FRotator::ZeroRotator);
+				APlayerCharacter* SpawnedCharacter = IDGameMode->SpawnNewPlayerCharacter(PlayerCharacterClass, InTeamName, FString(), true, SpawnLocation, FRotator::ZeroRotator);
 
 				if (SpawnedCharacter->IsInGhostMode())
 				{
@@ -344,7 +344,7 @@ void APlayerCharacter::Server_Spawn_Implementation(FName InClassName, FName InTe
 	}
 }
 
-void APlayerCharacter::Server_SpawnSquad_Implementation(FName InNPCClass, int32 InSquadSize, FName InSpawnPointTag, int32 InMaxSpawnPoints)
+void APlayerCharacter::Server_SpawnSquad_Implementation(const FName& InNPCClass, int32 InSquadSize, const FName& InSpawnPointTag, int32 InMaxSpawnPoints)
 {
 	if (IDGameMode == nullptr)
 	{
@@ -401,7 +401,7 @@ void APlayerCharacter::Server_NoTarget_Implementation(const bool bInEnable)
 	}
 }
 
-void APlayerCharacter::Server_DebugTeleport_Implementation(FName InTeleportLabel, FName InOptions)
+void APlayerCharacter::Server_DebugTeleport_Implementation(const FName& InTeleportLabel, const FName& InOptions)
 {
 	TArray<APawn*> TargetPawnArray;
 
@@ -1038,9 +1038,9 @@ void APlayerCharacter::UpdateThreatenedPawnArray()
 			OwnerToPawnActorDirection.Normalize();
 
 			if (((OwnerToPawnActorDirection + OwnerViewDirection).Size() > 1.2f) // - Is PawnActor ahead?
-			&&	FMath::PointDistToLine(PawnActorLocation, OwnerViewDirection, OwnerViewLocation) < 400.0f)
+				&& FMath::PointDistToLine(PawnActorLocation, OwnerViewDirection, OwnerViewLocation) < 400.0f)
 			{
-				if (IsEnemy(PawnActor->GetInstigatorController()))
+				if (IsHostile(PawnActor))
 				{
 					Analyst->AddThreatenedPawn(PawnActor->GetInstigator());
 				}
