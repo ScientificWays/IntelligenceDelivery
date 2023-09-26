@@ -93,7 +93,7 @@ public:
 	UFUNCTION(Category = "Trace", BlueprintCallable, meta = (WorldContext = "InWCO"))
 	static bool SphereTraceAdvanced(const UObject* InWCO, bool bMulti, bool bHitActorOnce, FVector InTraceStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray);
 	
-	UFUNCTION(Category = "Trace", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
+	UFUNCTION(Category = "Trace", BlueprintCallable, BlueprintPure)
 	static void GetTraceEndFromTraceStartAndRotation(const FVector& InStart, const FRotator& InRotation, float InDistance, FVector& OutEnd);
 //~ End Trace
 

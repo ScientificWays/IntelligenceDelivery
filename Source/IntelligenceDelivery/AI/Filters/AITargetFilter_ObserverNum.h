@@ -22,7 +22,7 @@ public:
 	
 //~ Begin Filter
 public:
-	virtual void FilterActors(TArray<AActor*>& InOutActorArray) override; // UAITargetFilter_Base
+	virtual void FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const override; // UAITargetFilter_Base
 //~ End Filter
 
 //~ Begin Settings

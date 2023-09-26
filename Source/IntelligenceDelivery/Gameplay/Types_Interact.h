@@ -22,9 +22,6 @@ struct FInteractData
 
 	UPROPERTY(Category = "Interact", Transient, BlueprintReadOnly)
 	float FinishTime = 0.0f;
-};
 
-namespace FDefaultInteractData
-{
-	const FInteractData Invalid = FInteractData();
-}
+	static const FInteractData Invalid;
+};

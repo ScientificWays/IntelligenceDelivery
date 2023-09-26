@@ -12,24 +12,29 @@ UAITargetFilter_GameplayTags::UAITargetFilter_GameplayTags()
 	IgnoreActorsWithTags.AddTag(FIDGameplayTags::Get().State_Ghost);
 	IgnoreActorsWithTags.AddTag(FIDGameplayTags::Get().State_Invisible);
 	IgnoreActorsWithTags.AddTag(FIDGameplayTags::Get().Cheat_NoTarget);
+
+	IgnoreTagsMatchType = EGameplayContainerMatchType::Any;
+	RequiredTagsMatchType = EGameplayContainerMatchType::Any;
 }
 
 //~ Begin Filter
-void UAITargetFilter_GameplayTags::FilterActors(TArray<AActor*>& InOutActorArray) // UAITargetFilter_Base
+void UAITargetFilter_GameplayTags::FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const // UAITargetFilter_Base
 {
 	InOutActorArray.RemoveAll([this](AActor* InActor)
 	{
-		if (UAbilitySystemComponent* SampleASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(InActor))
+		if (IGameplayTagAssetInterface* SampleTagActor = Cast<IGameplayTagAssetInterface>(InActor))
 		{
-			if (bIgnoreRuleAnyOrAll ? SampleASC->HasAllMatchingGameplayTags(IgnoreActorsWithTags) : SampleASC->HasAnyMatchingGameplayTags(IgnoreActorsWithTags))
+			if (IgnoreTagsMatchType == EGameplayContainerMatchType::All
+				? SampleTagActor->HasAllMatchingGameplayTags(IgnoreActorsWithTags)
+				: SampleTagActor->HasAnyMatchingGameplayTags(IgnoreActorsWithTags))
 			{
 				return true;
 			}
 			if (RequiredActorTags.IsValid())
 			{
-				if (bRequiredRuleAnyOrAll
-					? !SampleASC->HasAllMatchingGameplayTags(RequiredActorTags)
-					: !SampleASC->HasAnyMatchingGameplayTags(RequiredActorTags))
+				if (RequiredTagsMatchType == EGameplayContainerMatchType::All
+					? !SampleTagActor->HasAllMatchingGameplayTags(RequiredActorTags)
+					: !SampleTagActor->HasAnyMatchingGameplayTags(RequiredActorTags))
 				{
 					return true;
 				}

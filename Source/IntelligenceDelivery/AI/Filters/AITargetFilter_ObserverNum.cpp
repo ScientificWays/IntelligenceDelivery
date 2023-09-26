@@ -14,7 +14,7 @@ UAITargetFilter_ObserverNum::UAITargetFilter_ObserverNum()
 }
 
 //~ Begin Filter
-void UAITargetFilter_ObserverNum::FilterActors(TArray<AActor*>& InOutActorArray) // UAITargetFilter_Base
+void UAITargetFilter_ObserverNum::FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const // UAITargetFilter_Base
 {
 	struct FObserverData
 	{

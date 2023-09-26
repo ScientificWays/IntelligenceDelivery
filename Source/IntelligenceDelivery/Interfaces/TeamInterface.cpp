@@ -9,6 +9,8 @@ UTeamInterface::UTeamInterface()
 	FGenericTeamId::SetAttitudeSolver(&UTeamInterface::TeamIntefaceAttiduteSolver);
 }
 
+//UE_DISABLE_OPTIMIZATION
+
 ETeamAttitude::Type UTeamInterface::TeamIntefaceAttiduteSolver(FGenericTeamId InA, FGenericTeamId InB)
 {
 	const FGenericTeamId SpectatorsTeamID = ITeamInterface::GetTeamID(FDefaultTeamNames::Spectators);
@@ -30,6 +32,8 @@ ETeamAttitude::Type UTeamInterface::TeamIntefaceAttiduteSolver(FGenericTeamId In
 		return ETeamAttitude::Hostile;
 	}
 }
+
+//UE_ENABLE_OPTIMIZATION
 
 TMap<FName, FGenericTeamId> ITeamInterface::TeamNameToIDMap = TMap<FName, FGenericTeamId>();
 

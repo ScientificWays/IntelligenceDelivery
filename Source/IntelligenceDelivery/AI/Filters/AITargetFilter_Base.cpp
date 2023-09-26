@@ -20,7 +20,12 @@ EDataValidationResult UAITargetFilter_Base::IsDataValid(FDataValidationContext& 
 //~ End Editor
 
 //~ Begin Filter
-void UAITargetFilter_Base::FilterActors(TArray<AActor*>& InOutActorArray)
+void UAITargetFilter_Base::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
+{
+	
+}
+
+void UAITargetFilter_Base::FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const
 {
 
 }

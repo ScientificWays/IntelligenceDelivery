@@ -2,22 +2,44 @@
 
 #include "AI/Tasks/BTT_FindRandomReachablePointInRadius.h"
 
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Vector.h"
+
 UBTT_FindRandomReachablePointInRadius::UBTT_FindRandomReachablePointInRadius()
 {
 	NodeName = TEXT("Find random reachable point in radius");
 
-	CenterKey.AllowNoneAsValue(true);
-	CenterKey.AddObjectFilter(this, TEXT("CenterActor"), AActor::StaticClass());
-	CenterKey.AddVectorFilter(this, TEXT("CenterLocation"));
+	CenterKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, CenterKey), AActor::StaticClass());
+	CenterKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, CenterKey));
 
 	Radius = 500.0f;
 
-	OutLocationKey.AllowNoneAsValue(true);
+	OutLocationKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, OutLocationKey));
 }
 
 //~ Begin Task
+void UBTT_FindRandomReachablePointInRadius::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
+{
+	Super::InitializeFromAsset(InTreeAsset);
+
+	if (UBlackboardData* BlackboardData = GetBlackboardAsset())
+	{
+		CenterKey.ResolveSelectedKey(*BlackboardData);
+		OutLocationKey.ResolveSelectedKey(*BlackboardData);
+	}
+}
+
 EBTNodeResult::Type UBTT_FindRandomReachablePointInRadius::ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) // UBTTask
 {
+	if (!CenterKey.IsSet())
+	{
+		UE_LOG(LogBehaviorTree, Warning, TEXT("%s CenterKey was not set! Task failed."), *GetName());
+		return EBTNodeResult::Failed;
+	}
+	if (!OutLocationKey.IsSet())
+	{
+		UE_LOG(LogBehaviorTree, Warning, TEXT("%s OutLocationKey was not set! Task failed."), *GetName());
+		return EBTNodeResult::Failed;
+	}
 	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
 		if (UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent())
@@ -28,16 +50,13 @@ EBTNodeResult::Type UBTT_FindRandomReachablePointInRadius::ExecuteTask(UBehavior
 				{
 					FVector CenterLocation = FVector::ZeroVector;
 
-					if (bCenterKeyType)
+					if (CenterKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
 					{
 						CenterLocation = BlackboardComponent->GetValueAsVector(CenterKey.SelectedKeyName);
 					}
-					else
+					else if (AActor* CenterActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(CenterKey.SelectedKeyName)))
 					{
-						if (AActor* CenterActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(CenterKey.SelectedKeyName)))
-						{
-							CenterLocation = CenterActor->GetActorLocation();
-						}
+						CenterLocation = CenterActor->GetActorLocation();
 					}
 					FNavLocation NavPoint;
 					NavSystem->GetRandomReachablePointInRadius(CenterLocation, Radius, NavPoint);

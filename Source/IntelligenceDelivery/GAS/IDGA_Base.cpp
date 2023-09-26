@@ -149,9 +149,9 @@ void UIDGA_Base::SetCurrentCooldownInfo(float InCurrentCooldownInfo)
 
 bool UIDGA_Base::CheckCooldown(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, FGameplayTagContainer* InOutOptionalRelevantTags) const // UGameplayAbility
 {
-	if (UIDASC_Base* CurrentOwnerASC = Cast<UIDASC_Base>(InActorInfo->AbilitySystemComponent))
+	if (UIDASC_Base* ActorInfoASC = Cast<UIDASC_Base>(InActorInfo->AbilitySystemComponent))
 	{
-		if (CurrentOwnerASC->GetAbilityPostEndCooldownTimeLeft(this) > 0.0f)
+		if (ActorInfoASC->GetAbilityPostEndCooldownTimeLeft(this) > 0.0f)
 		{
 			return false;
 		}

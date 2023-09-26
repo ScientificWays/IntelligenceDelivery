@@ -144,12 +144,9 @@ struct INTELLIGENCEDELIVERY_API FFirearmData : public FTableRowBase
 	float ScopeFOV = 60.0f;
 
 	FFirearmData();
-};
 
-namespace FDefaultFirearmData
-{
-	const FFirearmData None = FFirearmData();
-}
+	static const FFirearmData None;
+};
 
 USTRUCT(BlueprintType)
 struct FMeleeTraceData
@@ -246,19 +243,16 @@ struct INTELLIGENCEDELIVERY_API FMeleeData : public FTableRowBase
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> SwingTargetEffectClass = nullptr;
 	
-	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
 	bool bApplySwingTargetEffectOnRiposte = true;
 
 	UPROPERTY(Category = "Block", BlueprintReadOnly, EditDefaultsOnly)
 	FMeleeBlockData BlockData = FMeleeBlockData();
 
 	FMeleeData();
-};
 
-namespace FDefaultMeleeData
-{
-	const FMeleeData None = FMeleeData();
-}
+	static const FMeleeData None;
+};
 
 USTRUCT(BlueprintType)
 struct FThrowableData : public FTableRowBase
@@ -476,12 +470,9 @@ struct FItemData : public FTableRowBase
 
 	UPROPERTY(Category = "Shove", BlueprintReadOnly, EditDefaultsOnly)
 	FShoveData ShoveData = FShoveData();
-};
 
-namespace FDefaultItemData
-{
-	static const FItemData None = FItemData();
-}
+	static const FItemData None;
+};
 
 USTRUCT(BlueprintType)
 struct FInventoryItem
@@ -496,12 +487,9 @@ struct FInventoryItem
 	TArray<int32> ExtraData = TArray<int32>();
 
 	FInventoryItem(FName InItemName = FName(), TArray<int32> InExtraData = TArray<int32>()) : ItemName(InItemName), ExtraData(InExtraData) {}
-};
 
-namespace FDefaultInventoryItem
-{
-	static const FInventoryItem None = FInventoryItem();
-}
+	static const FInventoryItem None;
+};
 
 USTRUCT(BlueprintType)
 struct FItemCache
@@ -532,12 +520,9 @@ struct FInventorySlot
 
 	UPROPERTY(Category = "Mesh", BlueprintReadOnly, NotReplicated)
 	TObjectPtr<UStaticMeshComponent> InactiveItemMesh = nullptr;
-};
 
-namespace FDefaultInventorySlot
-{
-	static const FInventorySlot& Empty = FInventorySlot();
-}
+	static const FInventorySlot Empty;
+};
 
 USTRUCT(BlueprintType)
 struct FInventoryData

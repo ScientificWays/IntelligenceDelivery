@@ -6,7 +6,7 @@
 
 #include "Framework/Types_Teams.h"
 
-#include "BTS_GetRelevantTarget.generated.h"
+#include "BTS_GetPerceptionTarget.generated.h"
 
 UENUM(BlueprintType)
 enum class ERelevantEnemy_FilterRule : uint8
@@ -19,13 +19,13 @@ enum class ERelevantEnemy_FilterRule : uint8
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UBTS_GetRelevantTarget : public UBTService
+class INTELLIGENCEDELIVERY_API UBTS_GetPerceptionTarget : public UBTService
 {
 	GENERATED_BODY()
 
 public:
 
-	UBTS_GetRelevantTarget();
+	UBTS_GetPerceptionTarget();
 	
 //~ Begin Editor
 #if WITH_EDITOR
@@ -52,7 +52,7 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bUseDamageSense;
 
-	// Filters to apply (from the first to the last) to sensed actors. Array gets sorted in optimal order after adding a new element.
+	// Filters to apply (from the first to the last) to sensed actors. Array gets sorted in optimal order after setting an element.
 	UPROPERTY(Category = "Settings", EditAnywhere, Instanced)
 	TArray<TObjectPtr<class UAITargetFilter_Base>> TargetFilterArray;
 //~ End Settings

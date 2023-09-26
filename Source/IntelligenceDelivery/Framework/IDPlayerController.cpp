@@ -12,8 +12,8 @@
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 
-#include "AI/IDAIController.h"
-#include "AI/IDAIPerceptionComponent.h"
+//#include "AI/IDAIController.h"
+//#include "AI/IDAIPerceptionComponent.h"
 
 #include "Camera/IDPlayerCameraManager.h"
 
@@ -32,9 +32,9 @@ AIDPlayerController::AIDPlayerController()
 
 	PlayerCameraManagerClass = AIDPlayerCameraManager::StaticClass();
 
-	IDAIPerceptionComponent = CreateDefaultSubobject<UIDAIPerceptionComponent>(TEXT("Perception Component"));
+	//IDAIPerceptionComponent = CreateDefaultSubobject<UIDAIPerceptionComponent>(TEXT("Perception Component"));
 	
-	SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("Sight Config"));
+	/*SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("Sight Config"));
 
 	SightConfig->SightRadius = 6000.0f;
 	SightConfig->LoseSightRadius = 6100.0f;
@@ -45,7 +45,7 @@ AIDPlayerController::AIDPlayerController()
 	SightConfig->DetectionByAffiliation.bDetectNeutrals = true;
 
 	IDAIPerceptionComponent->SetDominantSense(*SightConfig->GetSenseImplementation());
-	IDAIPerceptionComponent->ConfigureSense(*SightConfig);
+	IDAIPerceptionComponent->ConfigureSense(*SightConfig);*/
 
 	bHUDWidgetVisible = true;
 }
@@ -213,7 +213,7 @@ void AIDPlayerController::SetPawn(APawn* InPawn) // AController
 		IDWidgetSubsystem->OnCharacterGhostModeChanged.Broadcast(PlayerCharacter);
 		IDWidgetSubsystem->OnCharacterInventoryChanged.Broadcast(PlayerCharacter, INDEX_NONE);
 
-		IDWidgetSubsystem->OnCharacterInteractDataChanged.Broadcast(PlayerCharacter, PlayerCharacter ? PlayerCharacter->GetInteractData() : FDefaultInteractData::Invalid);
+		IDWidgetSubsystem->OnCharacterInteractDataChanged.Broadcast(PlayerCharacter, PlayerCharacter ? PlayerCharacter->GetInteractData() : FInteractData::Invalid);
 	}
 }
 
@@ -616,15 +616,16 @@ void AIDPlayerController::InteractFocusUpdate()
 //~ Begin Info
 bool AIDPlayerController::IsAlive() const // IControllerInterface
 {
-	return GetPawn() != nullptr;
+	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
+	return IDPlayerState ? IDPlayerState->IsAlive() : GetPawn() != nullptr;
 }
 //~ End Info
 
 //~ Begin AI
-UAIPerceptionComponent* AIDPlayerController::GetPerceptionComponent() // IAIPerceptionListenerInterface
+/*UAIPerceptionComponent* AIDPlayerController::GetPerceptionComponent() // IAIPerceptionListenerInterface
 {
 	return IDAIPerceptionComponent;
-}
+}*/
 //~ End AI
 
 //~ Begin Restart

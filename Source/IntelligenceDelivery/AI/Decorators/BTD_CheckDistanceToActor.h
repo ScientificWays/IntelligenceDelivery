@@ -4,13 +4,15 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "AI/Decorators/BTD_Tickable_Base.h"
+
 #include "BTD_CheckDistanceToActor.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UBTD_CheckDistanceToActor : public UBTDecorator
+class INTELLIGENCEDELIVERY_API UBTD_CheckDistanceToActor : public UBTD_Tickable_Base
 {
 	GENERATED_BODY()
 	
@@ -20,24 +22,19 @@ public:
 
 //~ Begin Decorator
 protected:
-	virtual void OnInstanceCreated(UBehaviorTreeComponent& InOwnerTree) override; // UBTNode
-	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTAuxiliaryNode
 	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const override; // UBTDecorator
 //~ End Decorator
 
 //~ Begin Settings
 protected:
 
-	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "!bDistanceFromKey"))
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "!MinDistanceKey.IsSet()"))
 	float MinDistance;
 
-	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "bDistanceFromKey"))
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	FBlackboardKeySelector MinDistanceKey;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	FBlackboardKeySelector TargetActorKey;
-
-	UPROPERTY(Category = "Settings", EditAnywhere)
-	float CheckRate;
 //~ End Settings
 };

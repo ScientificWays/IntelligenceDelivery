@@ -137,7 +137,7 @@ bool AItemAcceptor::TryFinishReceiveInteract(const bool bWasCancelled)
 
 			if (TryAcceptItem(ActiveItem) == ETryResult::Success)
 			{
-				GivingCharacterASC->SetInventoryItemBySlotType(ESlotType::Active, FDefaultInventoryItem::None);
+				GivingCharacterASC->SetInventoryItemBySlotType(ESlotType::Active, FInventoryItem::None);
 			}
 			else if (TryOpen() == ETryResult::Failure)
 			{
@@ -262,7 +262,7 @@ bool AItemAcceptor::K2_CanAcceptItem_Implementation(const FInventoryItem& InItem
 
 const FInventoryItem& AItemAcceptor::GetItemData() const
 {
-	return ItemActor ? ItemActor->GetItem() : FDefaultInventoryItem::None;
+	return ItemActor ? ItemActor->GetItem() : FInventoryItem::None;
 }
 
 ETryResult AItemAcceptor::TryAcceptItem(const FInventoryItem& InItem)

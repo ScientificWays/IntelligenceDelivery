@@ -22,7 +22,7 @@ public:
 
 protected:
 
-	void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override;
+	void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTAuxiliaryNode
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	ELocationContextType FirstKeyType;

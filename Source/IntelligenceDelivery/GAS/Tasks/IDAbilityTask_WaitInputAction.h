@@ -4,23 +4,23 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "IDAbilityTask_WaitAction.generated.h"
+#include "IDAbilityTask_WaitInputAction.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FIDWaitActionSignature, AActor*, InHitActor);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FIDWaitInputActionSignature, AActor*, InHitActor);
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitAction : public UAbilityTask
+class INTELLIGENCEDELIVERY_API UIDAbilityTask_WaitInputAction : public UAbilityTask
 {
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintAssignable)
-	FIDWaitActionSignature OnHit;
+	FIDWaitInputActionSignature OnHit;
 
 	UFUNCTION(BlueprintCallable, Category = "Ability | Tasks", meta = (HidePin = "InOwningAbility", DefaultToSelf = "InOwningAbility", BlueprintInternalUseOnly = "true"))
-	static UIDAbilityTask_WaitAction* IDWaitAction(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InCharacter, UInputAction* InAction);
+	static UIDAbilityTask_WaitInputAction* IDWaitInputAction(UGameplayAbility* InOwningAbility, class AIDCharacter_Base* InCharacter, UInputAction* InAction);
 
 protected:
 

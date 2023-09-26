@@ -15,16 +15,16 @@ UCLASS()
 class INTELLIGENCEDELIVERY_API UBTT_AbilityInput : public UBTTaskNode
 {
 	GENERATED_BODY()
-	
-public:
-
-	UBTT_AbilityInput();
 
 	struct FThisTaskMemory
 	{
 		float ReleaseInputDelayTimeLeft;
 		class UIDASC_Base* OwnerASC;
 	};
+
+public:
+
+	UBTT_AbilityInput();
 
 //~ Begin Task
 protected:

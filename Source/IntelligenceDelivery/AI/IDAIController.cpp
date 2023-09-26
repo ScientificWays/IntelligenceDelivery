@@ -2,18 +2,19 @@
 
 #include "AI/IDAIController.h"
 
+#include "AI/IDAIFunctionLibrary.h"
+#include "AI/IDAIPerceptionComponent.h"
+
 #include "Framework/IDGameMode.h"
 #include "Framework/IDPlayerState.h"
 
 //#include "Gameplay/Types_Gameplay.h"
-#include "AI/IDAIFunctionLibrary.h"
-#include "AI/IDAIPerceptionComponent.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
 #include "Interfaces/ControllerInterface.h"
 
-AIDAIController::AIDAIController(const FObjectInitializer& ObjectInitializer)
-	: Super(ObjectInitializer.SetDefaultSubobjectClass<UCrowdFollowingComponent>(TEXT("PathFollowingComponent")))
+AIDAIController::AIDAIController(const FObjectInitializer& InObjectInitializer)
+	: Super(InObjectInitializer.SetDefaultSubobjectClass<UCrowdFollowingComponent>(TEXT("PathFollowingComponent")))
 {
 	bWantsPlayerState = true;
 
@@ -22,32 +23,6 @@ AIDAIController::AIDAIController(const FObjectInitializer& ObjectInitializer)
 
 	IDAIPerceptionComponent = CreateDefaultSubobject<UIDAIPerceptionComponent>("IDAIPerceptionComponent");
 	SetPerceptionComponent(*IDAIPerceptionComponent);
-
-	SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("Sight Config"));
-
-	SightConfig->SightRadius = 6000.0f;
-	SightConfig->LoseSightRadius = 6100.0f;
-	SightConfig->PeripheralVisionAngleDegrees = 70.0f; 
-
-	SightConfig->DetectionByAffiliation.bDetectEnemies = true;
-	SightConfig->DetectionByAffiliation.bDetectFriendlies = true;
-	SightConfig->DetectionByAffiliation.bDetectNeutrals = true;
-
-	IDAIPerceptionComponent->SetDominantSense(*SightConfig->GetSenseImplementation());
-	IDAIPerceptionComponent->ConfigureSense(*SightConfig);
-
-	HearingConfig = CreateDefaultSubobject<UAISenseConfig_Hearing>(TEXT("Hearing Config"));
-
-	HearingConfig->HearingRange = 6000.f;
-
-	HearingConfig->DetectionByAffiliation.bDetectEnemies = true;
-	HearingConfig->DetectionByAffiliation.bDetectFriendlies = true;
-	HearingConfig->DetectionByAffiliation.bDetectNeutrals = true;
-
-	IDAIPerceptionComponent->ConfigureSense(*HearingConfig);
-
-	DamageConfig = CreateDefaultSubobject<UAISenseConfig_Damage>(TEXT("Damage Config"));
-	IDAIPerceptionComponent->ConfigureSense(*DamageConfig);
 
 	ControlRotation -= FRotator(0, 180, 0);
 }
@@ -94,6 +69,8 @@ void AIDAIController::OnPossess(APawn* InPawn) // AController
 		return;
 	}
 	Super::OnPossess(InPawn);
+
+	IDAIPerceptionComponent->RequestStimuliListenerUpdate();
 }
 
 void AIDAIController::OnUnPossess() // AController

@@ -43,7 +43,7 @@ public:
 //~ Begin AI
 public:
 
-	UFUNCTION(Category = "AI", BlueprintCallable)
-	virtual class UIDAIPerceptionComponent* GetIDPerceptionComponent() const = 0;
+	//UFUNCTION(Category = "AI", BlueprintCallable)
+	//virtual class UIDAIPerceptionComponent* GetIDPerceptionComponent() const = 0;
 //~ End AI
 };
