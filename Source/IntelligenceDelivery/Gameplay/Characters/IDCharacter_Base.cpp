@@ -418,6 +418,14 @@ void AIDCharacter_Base::OnCapturingTagChanged(const FGameplayTag InCallbackTag, 
 }
 //~ End AbilitySystem
 
+//~ Begin GameplayTags
+void AIDCharacter_Base::GetOwnedGameplayTags(FGameplayTagContainer& OutTagContainer) const // IGameplayTagAssetInterface
+{
+	check(CharacterASC);
+	return CharacterASC->GetOwnedGameplayTags(OutTagContainer);
+}
+//~ End GameplayTags
+
 //~ Begin GameplayCue
 void AIDCharacter_Base::HandleGameplayCue(UObject* InSelf, FGameplayTag InGameplayCueTag, EGameplayCueEvent::Type InEventType, const FGameplayCueParameters& InParameters) // IGameplayCueInterface
 {

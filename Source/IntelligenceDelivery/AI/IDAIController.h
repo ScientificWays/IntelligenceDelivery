@@ -23,7 +23,7 @@ class INTELLIGENCEDELIVERY_API AIDAIController : public AAIController, public IC
 
 public:
 
-	AIDAIController(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+	AIDAIController(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 
 //~ Begin Initialize
 protected:
@@ -54,7 +54,7 @@ public:
 
 //~ Begin AI
 public:
-	UIDAIPerceptionComponent* GetIDPerceptionComponent() const { return IDAIPerceptionComponent; }
+	class UIDAIPerceptionComponent* GetIDPerceptionComponent() const { return IDAIPerceptionComponent; }
 protected:
 
 	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
@@ -79,15 +79,6 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Components")
 	TObjectPtr<class UCrowdFollowingComponent> CrowdFollowingComponent;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
-	TObjectPtr<class UAISenseConfig_Sight> SightConfig;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
-	TObjectPtr<class UAISenseConfig_Hearing> HearingConfig;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
-	TObjectPtr<class UAISenseConfig_Damage> DamageConfig;
 
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<class ASquadHint_Defence> StoredDefenceTarget;

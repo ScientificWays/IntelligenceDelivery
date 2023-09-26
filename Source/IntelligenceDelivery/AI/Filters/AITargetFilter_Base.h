@@ -33,7 +33,8 @@ public:
 //~ Begin Filter
 public:
 	uint8 GetCostValue() const { return static_cast<uint8>(Cost); }
-	virtual void FilterActors(TArray<AActor*>& InOutActorArray);
+	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset);
+	virtual void FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const;
 protected:
 
 	enum EFilterCost : uint8

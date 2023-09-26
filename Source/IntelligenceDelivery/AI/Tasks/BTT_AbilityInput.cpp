@@ -38,7 +38,7 @@ FString UBTT_AbilityInput::GetStaticDescription() const // UBTNode
 		InputType = TEXT("Release");
 	}
 	static const UEnum* AbilityInputEnum = StaticEnum<EIDAbilityInputID>();
-	FString InputName = AbilityInputEnum->GetNameStringByValue(static_cast<int32>(InputID));
+	FString InputName = AbilityInputEnum->GetNameStringByValue(static_cast<int64>(InputID));
 
 	FString InputReleaseDelay = FString();
 	if (ReleaseInputDelay > 0.0f)

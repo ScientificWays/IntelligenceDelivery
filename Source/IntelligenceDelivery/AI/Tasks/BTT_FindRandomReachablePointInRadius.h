@@ -22,14 +22,12 @@ public:
 
 //~ Begin Task
 protected:
+	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UBTNode
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTask
 //~ End Task
 
 //~ Begin Settings
 protected:
-
-	UPROPERTY(Category = "Settings", EditAnywhere, meta = (DisplayName = "CenterKeyType (Actor / Location)"))
-	bool bCenterKeyType;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	FBlackboardKeySelector CenterKey;

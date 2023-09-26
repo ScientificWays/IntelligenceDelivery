@@ -1,0 +1,77 @@
+// Scientific Ways
+
+#include "AI/Filters/AITargetFilter_Team.h"
+
+#include "Interfaces/TeamInterface.h"
+
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Name.h"
+
+UAITargetFilter_Team::UAITargetFilter_Team()
+{
+	Cost = EFilterCost::Low;
+
+	ReferenceTeamName = NAME_None;
+
+	ReferenceTeamKey.AddNameFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, ReferenceTeamKey));
+	ReferenceTeamKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, ReferenceTeamKey), UObject::StaticClass());
+}
+
+//~ Begin Filter
+void UAITargetFilter_Team::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
+{
+	Super::InitializeFromAsset(InTreeAsset);
+
+	if (UBlackboardData* BlackboardData = InTreeAsset.BlackboardAsset)
+	{
+		ReferenceTeamKey.ResolveSelectedKey(*BlackboardData);
+	}
+}
+
+void UAITargetFilter_Team::FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const // UAITargetFilter_Base
+{
+	FGenericTeamId ReferenceTeamID = GetReferenceTeamID(InOwnerTree.GetBlackboardComponent());
+
+	InOutActorArray.RemoveAll([this, ReferenceTeamID](AActor* InActor)
+	{
+		if (IGenericTeamAgentInterface* SampleInterface = Cast<IGenericTeamAgentInterface>(InActor))
+		{
+			switch (FGenericTeamId::GetAttitude(ReferenceTeamID, SampleInterface->GetGenericTeamId()))
+			{
+				case ETeamAttitude::Friendly:
+				{
+					return bFilterFriendlies;
+				}
+				case ETeamAttitude::Neutral:
+				{
+					return bFilterNeutrals;
+				}
+				case ETeamAttitude::Hostile:
+				{
+					return bFilterEnemies;
+				}
+			}
+		}
+		return true;
+	});
+}
+
+FGenericTeamId UAITargetFilter_Team::GetReferenceTeamID(UBlackboardComponent* InBlackboardComponent) const
+{
+	if (!ReferenceTeamName.IsNone())
+	{
+		return ITeamInterface::GetTeamID(ReferenceTeamName);
+	}
+	if (ReferenceTeamKey.SelectedKeyType == UBlackboardKeyType_Name::StaticClass())
+	{
+		return ITeamInterface::GetTeamID(InBlackboardComponent->GetValueAsName(ReferenceTeamKey.SelectedKeyName));
+	}
+	else if (IGenericTeamAgentInterface* ReferenceInterface = Cast<IGenericTeamAgentInterface>(InBlackboardComponent->GetValueAsObject(ReferenceTeamKey.SelectedKeyName)))
+	{
+		return ReferenceInterface->GetGenericTeamId();
+	}
+	else
+	{
+		return FGenericTeamId::NoTeam;
+	}
+}
+//~ End Filter

@@ -16,7 +16,7 @@
  *
  */
 UCLASS(Abstract)
-class INTELLIGENCEDELIVERY_API AIDBuilding : public APawn, public IPawnInterface, public ITeamInterface, public IAbilitySystemInterface
+class INTELLIGENCEDELIVERY_API AIDBuilding : public APawn, public IPawnInterface, public ITeamInterface, public IAbilitySystemInterface, public IGameplayTagAssetInterface
 {
 	GENERATED_BODY()
 	
@@ -102,6 +102,11 @@ protected:
 	TSubclassOf<class UIDAttributeSet_Base> AttributeSetClass;
 //~ End AbilitySystem
 	
+//~ Begin GameplayTags
+public:
+	virtual void GetOwnedGameplayTags(FGameplayTagContainer& OutTagContainer) const override; // IGameplayTagAssetInterface
+//~ End GameplayTags
+
 //~ Begin Health
 protected:
 	virtual float TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) override; // AActor

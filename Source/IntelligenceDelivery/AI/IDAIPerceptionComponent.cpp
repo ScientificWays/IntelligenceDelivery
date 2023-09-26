@@ -2,12 +2,46 @@
 
 #include "AI/IDAIPerceptionComponent.h"
 
-#include "Gameplay/Characters/InterceptorCharacter.h"
+//#include "Gameplay/Characters/InterceptorCharacter.h"
 
-#include "GAS/IDASC_Character.h"
-#include "GAS/IDGameplayTags.h"
+//#include "GAS/IDASC_Character.h"
+//#include "GAS/IDGameplayTags.h"
 
-void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutActorArray, FIDAIPerceptionParams& InIDAIPerceptionParams)
+UIDAIPerceptionComponent::UIDAIPerceptionComponent()
+{
+	UAISenseConfig_Sight* SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("Sight Config"));
+	SensesConfig.Add(SightConfig);
+
+	SightConfig->SetMaxAge(5.0f);
+
+	SightConfig->SightRadius = 6000.0f;
+	SightConfig->LoseSightRadius = 6100.0f;
+	SightConfig->PeripheralVisionAngleDegrees = 90.0f;
+
+	SightConfig->DetectionByAffiliation.bDetectEnemies = true;
+	SightConfig->DetectionByAffiliation.bDetectNeutrals = false;
+	SightConfig->DetectionByAffiliation.bDetectFriendlies = false;
+
+	DominantSense = *SightConfig->GetSenseImplementation();
+
+	UAISenseConfig_Hearing* HearingConfig = CreateDefaultSubobject<UAISenseConfig_Hearing>(TEXT("Hearing Config"));
+	SensesConfig.Add(HearingConfig);
+
+	HearingConfig->SetMaxAge(5.0f);
+
+	HearingConfig->HearingRange = 10000.f;
+
+	HearingConfig->DetectionByAffiliation.bDetectEnemies = true;
+	HearingConfig->DetectionByAffiliation.bDetectNeutrals = false;
+	HearingConfig->DetectionByAffiliation.bDetectFriendlies = false;
+
+	UAISenseConfig_Damage* DamageConfig = CreateDefaultSubobject<UAISenseConfig_Damage>(TEXT("Damage Config"));
+	SensesConfig.Add(DamageConfig);
+
+	DamageConfig->SetMaxAge(5.0f);
+}
+
+/*void UIDAIPerceptionComponent::GetDesiredPerceivedActors(TArray<AActor*>& OutActorArray, FIDAIPerceptionParams& InIDAIPerceptionParams)
 {
 	TArray<AActor*> AllPerceivedActorArray;
 	TArray<AActor*> HeardActorArray;
@@ -79,4 +113,4 @@ AActor* UIDAIPerceptionComponent::GetNearestDesiredPerceivedActor(FIDAIPerceptio
 		}
 	}
 	return NearestActor;
-}
+}*/

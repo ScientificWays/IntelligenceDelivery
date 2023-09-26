@@ -24,7 +24,7 @@ UIDASC_Base::UIDASC_Base()
 	AttributeSetClass = UIDAttributeSet_Base::StaticClass();
 	ExplosionStumbleMinDuration = 0.4f;
 
-	StaticFirearmData = FDefaultFirearmData::None;
+	StaticFirearmData = FFirearmData::None;
 }
 
 //~ Begin Replication
@@ -177,7 +177,7 @@ void UIDASC_Base::AddHealth(float InHealth)
 	}
 	else
 	{
-		UE_LOG(LogServer, Warning, TEXT("UIDASC_Base::AddHealth() AddHealthEffectClass == nullptr! Can't add health."));
+		UE_LOG(LogAbilitySystemComponent, Warning, TEXT("UIDASC_Base::AddHealth() AddHealthEffectClass == nullptr! Can't add health."));
 	}
 }
 
@@ -193,7 +193,7 @@ void UIDASC_Base::SetHealth(float InHealth)
 	}
 	else
 	{
-		UE_LOG(LogServer, Warning, TEXT("UIDASC_Base::SetHealth() SetHealthEffectClass == nullptr! Can't set health."));
+		UE_LOG(LogAbilitySystemComponent, Warning, TEXT("UIDASC_Base::SetHealth() SetHealthEffectClass == nullptr! Can't set health."));
 	}
 }
 
@@ -314,7 +314,7 @@ bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData
 	}
 	else
 	{
-		UE_LOG(LogServer, Log, TEXT("UIDASC_Base::TryTakeDamage() DamageEffectClass == nullptr! Can't apply damage."));
+		UE_LOG(LogAbilitySystemComponent, Log, TEXT("UIDASC_Base::TryTakeDamage() DamageEffectClass == nullptr! Can't apply damage."));
 		return false;
 	}
 }
@@ -490,30 +490,6 @@ void UIDASC_Base::MulticastTracerShootFX_Implementation(const TArray<FVector>& I
 //~ End Tracers
 
 //~ Begin Abilities
-template<class T>
-void UIDASC_Base::AppendAbilityInstancesOrCDO(const FGameplayAbilitySpec& InSpec, TArray<T*>& OutArray) const
-{
-	TArray<UGameplayAbility*> SampleInstanceArray = InSpec.GetAbilityInstances();
-
-	if (SampleInstanceArray.Num())
-	{
-		for (UGameplayAbility* SampleInstance : SampleInstanceArray)
-		{
-			if (T* SampleAbility = Cast<T>(SampleInstance))
-			{
-				OutArray.Add(SampleAbility);
-			}
-		}
-	}
-	else
-	{
-		if (T* SampleAbilityCDO = Cast<T>(InSpec.Ability))
-		{
-			OutArray.Add(SampleAbilityCDO);
-		}
-	}
-}
-
 UIDGA_Base* UIDASC_Base::GetStaticAbilityByInput(EIDAbilityInputID InInputID) const
 {
 	TSubclassOf<UIDGA_Base> SampleAbilityClass = nullptr;
@@ -627,6 +603,30 @@ void UIDASC_Base::SetAbilityPostEndCooldownTime(const UIDGA_Base* InAbility, flo
 	UpdateShouldTick();
 }
 
+template<class T>
+void UIDASC_Base::AppendAbilityInstancesOrCDO(const FGameplayAbilitySpec& InSpec, TArray<T*>& OutArray) const
+{
+	TArray<UGameplayAbility*> SampleInstanceArray = InSpec.GetAbilityInstances();
+
+	if (SampleInstanceArray.Num())
+	{
+		for (UGameplayAbility* SampleInstance : SampleInstanceArray)
+		{
+			if (T* SampleAbility = Cast<T>(SampleInstance))
+			{
+				OutArray.Add(SampleAbility);
+			}
+		}
+	}
+	else
+	{
+		if (T* SampleAbilityCDO = Cast<T>(InSpec.Ability))
+		{
+			OutArray.Add(SampleAbilityCDO);
+		}
+	}
+}
+
 void UIDASC_Base::AbilityPostEndCooldownTick(float InDeltaTime)
 {
 	if (AbilityPostEndCooldownTimeLeftMap.Num() == 0)
@@ -670,6 +670,7 @@ FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclass
 {
 	if (InClass == nullptr)
 	{
+		UE_LOG(LogAbilitySystemComponent, Log, TEXT("UIDASC_Base::TryApplyGameplayEffectByClass() InClass == nullptr! Can't apply GameplayEffect."));
 		return FActiveGameplayEffectHandle();
 	}
 	FGameplayEffectSpecHandle EffectSpecHandle = MakeOutgoingSpec(InClass, InLevel, MakeEffectContext());

@@ -8,7 +8,7 @@
 
 #include "IDAIPerceptionComponent.generated.h"
 
-USTRUCT()
+/*USTRUCT()
 struct FIDAIPerceptionParams
 {
 	GENERATED_BODY()
@@ -63,7 +63,7 @@ struct FIDAIPerceptionParams
 		bool bInOnlyEnemy = true,
 		bool bInAlsoInvisible = false
 	) : IgnoreActorsWithTags(InIgnoreActorsWithTags), PriorityTeamName(InPriorityTeamName), NotPriorityTeamsCheckedRadius(InNotPriorityTeamsCheckedRadius), bUseSightSense(bInUseSightSense), bUseHearingSense(bInUseHearingSense), bUseDamageSense(bInUseDamageSense), bAlsoInGhostMode(bInAlsoInGhostMode), bOnlyEnemy(bInOnlyEnemy), bAlsoInvisible(bInAlsoInvisible) {}
-};
+};*/
 
 /**
  * 
@@ -74,8 +74,10 @@ class INTELLIGENCEDELIVERY_API UIDAIPerceptionComponent : public UAIPerceptionCo
 	GENERATED_BODY()
 	
 public:
-	
-	void GetDesiredPerceivedActors(TArray<AActor*>& OutActorArray, FIDAIPerceptionParams& InIDAIPerceptionParams);
 
-	AActor* GetNearestDesiredPerceivedActor(FIDAIPerceptionParams& InIDAIPerceptionParams);
+	UIDAIPerceptionComponent();
+	
+	//void GetDesiredPerceivedActors(TArray<AActor*>& OutActorArray, FIDAIPerceptionParams& InIDAIPerceptionParams);
+
+	//AActor* GetNearestDesiredPerceivedActor(FIDAIPerceptionParams& InIDAIPerceptionParams);
 };

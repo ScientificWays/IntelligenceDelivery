@@ -34,7 +34,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDirectionEventSignature, EDirect
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AIDPlayerController : public APlayerController, public IAIPerceptionListenerInterface, public IControllerInterface, public ITeamInterface
+class INTELLIGENCEDELIVERY_API AIDPlayerController : public APlayerController/*, public IAIPerceptionListenerInterface*/, public IControllerInterface, public ITeamInterface
 {
 	GENERATED_BODY()
 
@@ -251,12 +251,12 @@ public:
 	
 //~ Begin AI
 public:
-	virtual UAIPerceptionComponent* GetPerceptionComponent() override; // IAIPerceptionListenerInterface
-	UIDAIPerceptionComponent* GetIDPerceptionComponent() const override { return IDAIPerceptionComponent; } // IControllerInterface
+	//virtual UAIPerceptionComponent* GetPerceptionComponent() override; // IAIPerceptionListenerInterface
+	//UIDAIPerceptionComponent* GetIDPerceptionComponent() const override { return IDAIPerceptionComponent; } // IControllerInterface
 protected:
 
-	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<class UIDAIPerceptionComponent> IDAIPerceptionComponent;
+	//UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
+	//TObjectPtr<class UIDAIPerceptionComponent> IDAIPerceptionComponent;
 //~ End AI
 
 //~ Begin Restart

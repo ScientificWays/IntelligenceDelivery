@@ -23,7 +23,7 @@
 *
 */
 UCLASS(Abstract, NotBlueprintable)
-class AIDCharacter_Base : public ACharacter, public IPawnInterface, public ITeamInterface, public IInteractInterface, public IAbilitySystemInterface, public IGameplayCueInterface
+class AIDCharacter_Base : public ACharacter, public IPawnInterface, public ITeamInterface, public IInteractInterface, public IAbilitySystemInterface, public IGameplayTagAssetInterface, public IGameplayCueInterface
 {
 	GENERATED_BODY()
 
@@ -195,6 +195,11 @@ protected:
 	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UIDASC_Character> CharacterASC;
 //~ End AbilitySystem
+
+//~ Begin GameplayTags
+public:
+	virtual void GetOwnedGameplayTags(FGameplayTagContainer& OutTagContainer) const override; // IGameplayTagAssetInterface
+//~ End GameplayTags
 
 //~ Begin GameplayCue
 public:

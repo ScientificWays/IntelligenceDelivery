@@ -448,7 +448,7 @@ int32 UIDASC_Character::GetItemCount(const FName& InItemName) const
 
 const FInventorySlot& UIDASC_Character::GetSlotDataBySlotIndex(int32 InIndex) const
 {
-	return InventoryData.SlotArray.IsValidIndex(InIndex) ? InventoryData.SlotArray[InIndex] : FDefaultInventorySlot::Empty;
+	return InventoryData.SlotArray.IsValidIndex(InIndex) ? InventoryData.SlotArray[InIndex] : FInventorySlot::Empty;
 }
 
 const FInventorySlot& UIDASC_Character::GetSlotDataBySlotType(ESlotType InType) const
@@ -691,7 +691,7 @@ bool UIDASC_Character::TryDropItemBySlotIndex(int32 InSlotIndex, float InInstiga
 	FTransform ItemTransform = ActiveItemMesh->GetSocketTransform(FName(TEXT("ItemTransform")));
 	OnDropItemDelegate.Broadcast(ItemToDrop, ItemTransform, InInstigatorDropImpulseMul);
 
-	SetInventoryItemBySlotIndex(InSlotIndex, FDefaultInventoryItem::None);
+	SetInventoryItemBySlotIndex(InSlotIndex, FInventoryItem::None);
 	return true;
 }
 
@@ -717,7 +717,7 @@ int32 UIDASC_Character::RemoveItems(const FName& InItemName, int32 InCount, cons
 			}
 			else
 			{
-				SetInventoryItemBySlotIndex(SampleIndex, FDefaultInventoryItem::None);
+				SetInventoryItemBySlotIndex(SampleIndex, FInventoryItem::None);
 			}
 			if (InCount > 0)
 			{

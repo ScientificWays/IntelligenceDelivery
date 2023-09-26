@@ -32,5 +32,5 @@ public:
 	UPROPERTY(Category = "Debug", EditAnywhere)
 	bool bDrawDebug = false;
 
-	virtual void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override;
+	virtual void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTAuxiliaryNode
 };

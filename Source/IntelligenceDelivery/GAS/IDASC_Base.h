@@ -291,8 +291,6 @@ protected:
 
 //~ Begin Abilities
 public:
-	template<class T>
-	void AppendAbilityInstancesOrCDO(const FGameplayAbilitySpec& InSpec, TArray<T*>& OutArray) const;
 	
 	UFUNCTION(Category = "Abilities", BlueprintCallable)
 	class UIDGA_Base* GetStaticAbilityByInput(EIDAbilityInputID InInputID) const;
@@ -315,6 +313,9 @@ public:
 	float GetAbilityPostEndCooldownTimeLeft(const class UIDGA_Base* InAbility) const;
 	void SetAbilityPostEndCooldownTime(const class UIDGA_Base* InAbility, float InCooldown);
 protected:
+	template<class T>
+	void AppendAbilityInstancesOrCDO(const FGameplayAbilitySpec& InSpec, TArray<T*>& OutArray) const;
+
 	void AbilityPostEndCooldownTick(float InDeltaTime);
 	void InitializeStaticAbilities();
 	

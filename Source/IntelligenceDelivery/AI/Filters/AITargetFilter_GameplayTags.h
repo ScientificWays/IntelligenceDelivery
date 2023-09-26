@@ -9,7 +9,7 @@
 #include "AITargetFilter_GameplayTags.generated.h"
 
 /**
- * 
+ *	Filter actors by Gameplay Tags. Target Actors without IGameplayTagAssetInterface implemented will be filtered!
  */
 UCLASS()
 class INTELLIGENCEDELIVERY_API UAITargetFilter_GameplayTags : public UAITargetFilter_Base
@@ -22,7 +22,7 @@ public:
 	
 //~ Begin Filter
 public:
-	virtual void FilterActors(TArray<AActor*>& InOutActorArray) override; // UAITargetFilter_Base
+	virtual void FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const override; // UAITargetFilter_Base
 //~ End Filter
 
 //~ Begin Settings
@@ -31,13 +31,13 @@ protected:
 	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere)
 	FGameplayTagContainer IgnoreActorsWithTags;
 
-	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere, meta = (DisplayName = "Ignore Rule (any/all)"))
-	bool bIgnoreRuleAnyOrAll;
+	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere)
+	EGameplayContainerMatchType IgnoreTagsMatchType;
 
 	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere)
 	FGameplayTagContainer RequiredActorTags;
 
-	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere, meta = (DisplayName = "Required Rule (any/all)"))
-	bool bRequiredRuleAnyOrAll;
+	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere)
+	EGameplayContainerMatchType RequiredTagsMatchType;
 //~ End Settings
 };

@@ -138,6 +138,14 @@ UAbilitySystemComponent* AIDBuilding::GetAbilitySystemComponent() const // IAbil
 }
 //~ End AbilitySystem
 
+//~ Begin GameplayTags
+void AIDBuilding::GetOwnedGameplayTags(FGameplayTagContainer& OutTagContainer) const // IGameplayTagAssetInterface
+{
+	check(BuildingASC);
+	return BuildingASC->GetOwnedGameplayTags(OutTagContainer);
+}
+//~ End GameplayTags
+
 //~ Begin Health
 float AIDBuilding::TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) // AActor
 {
