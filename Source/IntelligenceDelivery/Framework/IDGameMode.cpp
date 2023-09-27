@@ -230,6 +230,14 @@ bool AIDGameMode::TryStartGame()
 
 	class UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
 
+	TArray<AActor*> IDCrowdManagerSettingsActorArray;
+
+	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AIDCrowdManagerSettings::StaticClass(), IDCrowdManagerSettingsActorArray);
+
+	if (!IDCrowdManagerSettingsActorArray.IsEmpty())
+	{
+		CrowdManager->SetSettings(Cast<AIDCrowdManagerSettings>(IDCrowdManagerSettingsActorArray[0]));
+	}
 	for (TSubclassOf<class AIDTacticMeta>& TacticMetaSubclass : TacticMetaSubclassArray)
 	{
 		CrowdManager->AddTactic(TacticMetaSubclass);

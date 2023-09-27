@@ -201,7 +201,7 @@ struct FCrowdPawnAndAIGridPointLinkData : public FLinkData<FCrowdPawnData*, FAIG
 {
 	FCrowdPawnAndAIGridPointLinkData() {}
 
-	FCrowdPawnAndAIGridPointLinkData(FCrowdPawnData* InCrowdPawnData, FAIGridPointData* InAIGridPointData) : FLinkData(InCrowdPawnData, InAIGridPointData), LastUpdateTime(0) {}
+	FCrowdPawnAndAIGridPointLinkData(FCrowdPawnData* InCrowdPawnData, FAIGridPointData* InAIGridPointData) : FLinkData(InCrowdPawnData, InAIGridPointData), LastUpdateTime(0), LastUpdateDeltaTime(0) {}
 
 	void SetBattlefieldZoneType(UWorld* InWorld, EBattlefieldZoneType InBattlefieldZoneType);
 
@@ -213,7 +213,7 @@ struct FCrowdPawnAndAIGridPointLinkData : public FLinkData<FCrowdPawnData*, FAIG
 	double LastUpdateTime;
 
 	UPROPERTY()
-	bool bContinuousPathToAIGridPoint;
+	float LastUpdateDeltaTime;
 
 	UPROPERTY()
 	bool bCoveredFrom; // AIGridPoint Covered From CrowdPawn
@@ -302,20 +302,14 @@ struct FGroupedCrowdPawn
 	int32 GroupIndex;
 };
 
-template<typename VertexType>
-struct FVertexDataArrayAsyncCopyContainer
-{
-	TArray<VertexType> Array;
-
-	bool bProcessed;
-};
-
-template<typename LinkType>
+template<typename LinkType, typename FirstVertexType, typename SecondVertexType>
 struct FLinkDataArrayAsyncCopyContainer
 {
-	TArray<LinkType> Array;
+	TArray<LinkType> LinkArray;
 
-	bool bProcessed;
+	TArray<FirstVertexType> FirstVertexArray;
+
+	TArray<SecondVertexType> SecondVertexArray;
 };
 
 //
@@ -324,10 +318,14 @@ class INTELLIGENCEDELIVERY_API UIDCrowdManager : public UCrowdManager
 {
 	GENERATED_BODY()
 
+	friend AIDCrowdManagerSettings;
+
 // Base // Begin
 public:
 
 	UIDCrowdManager();
+
+	void SetSettings(AIDCrowdManagerSettings* InSettings);
 
 protected:
 	virtual void OnNavDataRegistered(ANavigationData& NavData) override; // UCrowdManagerBase
@@ -339,7 +337,7 @@ protected:
 	//void ApplyArrayEditActions(TArray<FArrayEditAction>& InArrayEditActionArray, TArray<ElementType>& InAsyncArray, TArray<ElementType*>& InOriginalArray);
 
 	UPROPERTY()
-	class UIDCrowdManagerSettings* Settings;
+	class AIDCrowdManagerSettings* Settings;
 
 	UPROPERTY()
 	UNavigationSystemV1* NavSystem;
@@ -580,19 +578,15 @@ protected:
 	UFUNCTION()
 	void TryUpdateCrowdPawnAndAIGridPointLinkData();
 
-	UFUNCTION()
-	void UpdateCrowdPawnAndAIGridPointLinkPathFindingResults();
+	void UpdateCrowdPawnAndAIGridPointLinkPathFindingResults(FLinkDataArrayAsyncCopyContainer<FCrowdPawnAndAIGridPointLinkData, FCrowdPawnData, FAIGridPointData>* InLinkDataArrayAsyncCopyContainer);
 
 	//void OnCrowdPawnToAIGridPointNavPathQuery(int32 InUniqueQueryID, ENavigationQueryResult::Type InNavigationQueryResult, FNavPathSharedPtr InNavPathSharedPtr);
 
-	UFUNCTION()
-	void UpdateAIGridPointsCoverageFromCrowdPawns();
+	void UpdateAIGridPointsCoverageFromCrowdPawns(FLinkDataArrayAsyncCopyContainer<FCrowdPawnAndAIGridPointLinkData, FCrowdPawnData, FAIGridPointData>* InLinkDataArrayAsyncCopyContainer);
 
-	UFUNCTION()
-	void UpdateAIGridPointsCoverageForCrowdPawns();
+	void UpdateAIGridPointsCoverageForCrowdPawns(FLinkDataArrayAsyncCopyContainer<FCrowdPawnAndAIGridPointLinkData, FCrowdPawnData, FAIGridPointData>* InLinkDataArrayAsyncCopyContainer);
 
-	UFUNCTION()
-	void UpdateAIGridPointBattlefieldZoneTypesForCrowdPawns();
+	void UpdateAIGridPointBattlefieldZoneTypesForCrowdPawns(FLinkDataArrayAsyncCopyContainer<FCrowdPawnAndAIGridPointLinkData, FCrowdPawnData, FAIGridPointData>* InLinkDataArrayAsyncCopyContainer);
 
 	//void OnCrowdPawnInvalidity(FCrowdPawnData* InCrowdPawnData);
 
