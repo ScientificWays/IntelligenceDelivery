@@ -24,7 +24,9 @@ AIDAIController::AIDAIController(const FObjectInitializer& InObjectInitializer)
 	IDAIPerceptionComponent = CreateDefaultSubobject<UIDAIPerceptionComponent>("IDAIPerceptionComponent");
 	SetPerceptionComponent(*IDAIPerceptionComponent);
 
-	ControlRotation -= FRotator(0, 180, 0);
+	FocusInterpSpeed = 0.1f;
+
+	//ControlRotation -= FRotator(0, 180, 0);
 }
 
 //~ Begin Initialize
@@ -87,6 +89,55 @@ bool AIDAIController::IsAlive() const // IControllerInterface
 	return GetPawn() != nullptr;
 }
 //~ End Info
+
+//~ Begin View
+void AIDAIController::ClearAllFocuses()
+{
+	for (FFocusKnowledge::FFocusItem& SamplePriority : FocusInformation.Priorities)
+	{
+		SamplePriority.Actor = nullptr;
+		SamplePriority.Position = FAISystem::InvalidLocation;
+	}
+}
+
+void AIDAIController::UpdateControlRotation(float InDeltaTime, bool bInUpdatePawn) // AAIController
+{
+	APawn* OwnerPawn = GetPawn();
+
+	if (OwnerPawn)
+	{
+		FRotator NewControlRotation = GetControlRotation();
+
+		const FVector FocalPoint = GetFocalPoint();
+
+		if (FAISystem::IsValidLocation(FocalPoint))
+		{
+			FRotator CurrentRotation = GetControlRotation();
+			FRotator TargetRotation = (FocalPoint - OwnerPawn->GetPawnViewLocation()).Rotation();
+
+			if (!CurrentRotation.Equals(TargetRotation, 1e-3f))
+			{
+				NewControlRotation = FQuat::Slerp(FQuat(CurrentRotation), FQuat(TargetRotation), FocusInterpSpeed * InDeltaTime).Rotator();
+				SetControlRotation(NewControlRotation);
+			}
+		}
+		else if (bSetControlRotationFromPawnOrientation)
+		{
+			NewControlRotation = OwnerPawn->GetActorRotation();
+			SetControlRotation(NewControlRotation);
+		}
+		if (bInUpdatePawn)
+		{
+			const FRotator CurrentPawnRotation = OwnerPawn->GetActorRotation();
+
+			if (!CurrentPawnRotation.Equals(NewControlRotation, 1e-3f))
+			{
+				OwnerPawn->FaceRotation(NewControlRotation, InDeltaTime);
+			}
+		}
+	}
+}
+//~ End View
 
 //~ Begin Team
 const FTeamIdentity& AIDAIController::GetTeamIdentity() const // IControllerInterface
@@ -190,36 +241,4 @@ bool AIDAIController::CanShoot()
 		}
 	}
 	return true;
-}
-
-void AIDAIController::UpdateControlRotation(float DeltaTime, bool bUpdatePawn)
-{
-	APawn* const OwnerPawn = GetPawn();
-
-	if (OwnerPawn)
-	{
-		FRotator NewControlRotation = GetControlRotation();
-
-		const FVector FocalPoint = GetFocalPoint();
-
-		if (FAISystem::IsValidLocation(FocalPoint))
-		{
-			NewControlRotation = (FocalPoint - OwnerPawn->GetPawnViewLocation()).Rotation();
-		}
-		else if (bSetControlRotationFromPawnOrientation)
-		{
-			NewControlRotation = OwnerPawn->GetActorRotation();
-		}
-		SetControlRotation(NewControlRotation);
-
-		if (bUpdatePawn)
-		{
-			const FRotator CurrentPawnRotation = OwnerPawn->GetActorRotation();
-
-			if (CurrentPawnRotation.Equals(NewControlRotation, 1e-3f) == false)
-			{
-				OwnerPawn->FaceRotation(NewControlRotation, DeltaTime);
-			}
-		}
-	}
 }

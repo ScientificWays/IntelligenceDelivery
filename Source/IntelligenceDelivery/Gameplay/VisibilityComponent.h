@@ -7,7 +7,7 @@
 #include "VisibilityComponent.generated.h"
 
 /**
- *
+ *	Handles multiple sources of "Hidden in Game" state to activate it if any source is present
  */
 UCLASS()
 class INTELLIGENCEDELIVERY_API UVisibilityComponent : public UActorComponent

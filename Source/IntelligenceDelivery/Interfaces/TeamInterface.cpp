@@ -65,6 +65,11 @@ FGenericTeamId ITeamInterface::GetGenericTeamId() const // IGenericTeamAgentInte
 	return GetTeamID(GetTeamIdentity().TeamName);
 }
 
+void ITeamInterface::SetGenericTeamId(const FGenericTeamId& InTeamID) // IGenericTeamAgentInterface
+{
+	SetTeamIdentity(GetTeamName(InTeamID));
+}
+
 ETeamAttitude::Type ITeamInterface::K2_GetTeamAttitudeTowards(const AActor* InOtherActor) const
 {
 	return InOtherActor ? GetTeamAttitudeTowards(*InOtherActor) : ETeamAttitude::Neutral;

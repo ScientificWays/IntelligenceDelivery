@@ -41,8 +41,8 @@ public:
 private:
 	static TMap<FName, FGenericTeamId> TeamNameToIDMap;
 public:
-	virtual void SetGenericTeamId(const FGenericTeamId& TeamID) override {} // IGenericTeamAgentInterface
 	virtual FGenericTeamId GetGenericTeamId() const override; // IGenericTeamAgentInterface
+	virtual void SetGenericTeamId(const FGenericTeamId& TeamID) override; // IGenericTeamAgentInterface
 public:
 
 	UFUNCTION(Category = "Team", BlueprintCallable)
