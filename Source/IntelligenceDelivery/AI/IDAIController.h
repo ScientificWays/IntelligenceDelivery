@@ -44,6 +44,19 @@ protected:
 public:
 	virtual bool IsAlive() const override; // IControllerInterface
 //~ End Info
+	
+//~ Begin View
+public:
+
+	UFUNCTION(Category = "View", BlueprintCallable)
+	void ClearAllFocuses();
+
+	UPROPERTY(Category = "View", EditAnywhere)
+	float FocusInterpSpeed;
+
+protected:
+	virtual void UpdateControlRotation(float InDeltaTime, bool bInUpdatePawn) override; // AAIController
+//~ End View
 
 //~ Begin Team
 public:
@@ -52,14 +65,14 @@ public:
 	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) override; // ITeamInderface
 //~ End Team
 
-//~ Begin AI
+//~ Begin Perception
 public:
 	class UIDAIPerceptionComponent* GetIDPerceptionComponent() const { return IDAIPerceptionComponent; }
 protected:
 
-	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Perception", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UIDAIPerceptionComponent> IDAIPerceptionComponent;
-//~ End AI
+//~ End Perception
 
 public:
 
@@ -71,8 +84,6 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	bool CanShoot();
-
-	virtual void UpdateControlRotation(float DeltaTime, bool bUpdatePawn) override;
 
 	UPROPERTY(BlueprintReadWrite)
 	TObjectPtr<class UIDCrowdManager> CrowdManager;

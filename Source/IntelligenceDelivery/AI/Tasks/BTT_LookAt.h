@@ -4,36 +4,49 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "AI/Types_AI.h"
+
+#include "BehaviorTree/Tasks/BTTask_BlackboardBase.h"
+
 #include "BTT_LookAt.generated.h"
 
 /**
  * 
  */
-UCLASS()
-class INTELLIGENCEDELIVERY_API UBTT_LookAt : public UBTTaskNode
+UCLASS(meta = (DisplayName = "Look At (Focus)"))
+class INTELLIGENCEDELIVERY_API UBTT_LookAt : public UBTTask_BlackboardBase
 {
 	GENERATED_BODY()
-	
+
 public:
 
 	UBTT_LookAt();
+	
+//~ Begin Task
+protected:
+	virtual FString GetStaticDescription() const; // UBTNode
+	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTaskNode
+	EBTNodeResult::Type SetFocalPoint(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory);
+//~ End Task
 
+//~ Begin Settings
 protected:
 
-	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	EIDAIFocusPriority FocusPriority;
 
-	UPROPERTY(EditAnywhere, Category = "Settings")
-	bool bLookAtViewLocation = true;
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bClearAllFocuses;
 
-	UPROPERTY(EditAnywhere, Category = "Debug")
-	bool bDrawDebugLine = false;
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	FRotator Offset;
 
-	UPROPERTY(EditAnywhere, Category = "Keys")
-	FBlackboardKeySelector TargetActorKey;
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bLookAtPawnViewLocation;
 
-	UPROPERTY(EditAnywhere, Category = "Keys")
-	FBlackboardKeySelector TargetLocationKey;
-
-	UPROPERTY(EditAnywhere, Category = "Settings")
-	FRotator AddRotationAfter = FRotator(0.f, 0.f, 0.f);
+#if WITH_EDITORONLY_DATA
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bDrawDebug;
+#endif // WITH_EDITORONLY_DATA
+//~ End Settings
 };
