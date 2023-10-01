@@ -5,13 +5,17 @@
 #include "Gameplay/GameplayFunctionLibrary.h"
 
 #include "Mapping/ItemSpawner.h"
-#include "Mapping/MapPointSpawn.h"
-#include "Mapping/MappingActor_Base.h"
 #include "Mapping/DebugPointTeleport.h"
+
+#include "Interfaces/PercentageInterface.h"
 
 //~ Begin Filter
 void UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWCO, TArray<AMappingActor_Base*>& OutMappingActorArray, TSubclassOf<AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly)
 {
+	if (!InWCO || !InWCO->GetWorld())
+	{
+		return;
+	}
 	for (TActorIterator<AMappingActor_Base> SampleMappingActor(InWCO->GetWorld(), InMappingActorClass); SampleMappingActor; ++SampleMappingActor)
 	{
 		if (bEnabledOnly && !SampleMappingActor->IsEnabled())
@@ -22,58 +26,107 @@ void UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWCO, TArr
 	}
 }
 
-TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByTag(const UObject* InWCO, const TArray<AMappingActor_Base*>& InMappingActorArray, const FName& InTag, const bool bReturnAllInsteadOfNothing)
+TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByEnabledState(const UObject* InWCO, const TArray<AMappingActor_Base*>& InMappingActorArray, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
 {
+	/*if (!InWCO || !InWCO->GetWorld())
+	{
+		return TArray<AActor*>();
+	}*/
 	TArray<AMappingActor_Base*> OutMappingActorArray;
 
 	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
 	{
-		if (SampleMappingActor->ActorHasTag(InTag))
+		if (SampleMappingActor->IsEnabled())
 		{
 			OutMappingActorArray.Add(SampleMappingActor);
+
+			if (bInReturnFirstValidActor)
+			{
+				return OutMappingActorArray;
+			}
 		}
 	}
-	if (bReturnAllInsteadOfNothing && OutMappingActorArray.Num() <= 0)
+	if (bInReturnAllInsteadOfNothing && OutMappingActorArray.Num() <= 0)
 	{
 		return InMappingActorArray;
 	}
 	return OutMappingActorArray;
 }
 
-TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByDistance(const UObject* InWCO, const TArray<AMappingActor_Base*>& InMappingActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bReturnAllInsteadOfNothing)
+TArray<AActor*> UMappingFunctionLibrary::FilterActorsByTag(const UObject* InWCO, const TArray<AActor*>& InActorArray, const FName& InTag, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
 {
-	TArray<AMappingActor_Base*> OutMappingActorArray;
+	/*if (!InWCO || !InWCO->GetWorld())
+	{
+		return TArray<AActor*>();
+	}*/
+	TArray<AActor*> OutActorArray;
+
+	for (AActor* SampleActor : InActorArray)
+	{
+		if (SampleActor->ActorHasTag(InTag))
+		{
+			OutActorArray.Add(SampleActor);
+
+			if (bInReturnFirstValidActor)
+			{
+				return OutActorArray;
+			}
+		}
+	}
+	if (bInReturnAllInsteadOfNothing && OutActorArray.Num() <= 0)
+	{
+		return InActorArray;
+	}
+	return OutActorArray;
+}
+
+TArray<AActor*> UMappingFunctionLibrary::FilterActorsByDistance(const UObject* InWCO, const TArray<AActor*>& InActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+{
+	/*if (!InWCO || !InWCO->GetWorld())
+	{
+		return TArray<AActor*>();
+	}*/
+	TArray<AActor*> OutActorArray;
 
 	const float RadiusMinSquared = InRadiusMin * InRadiusMin;
 	const float RadiusMaxSquared = InRadiusMax * InRadiusMax;
 
-	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
+	for (AActor* SampleActor : InActorArray)
 	{
-		float SampleDistanceSquared = (InRadiusCenterLocation - SampleMappingActor->GetActorLocation()).SizeSquared();
+		float SampleDistanceSquared = (InRadiusCenterLocation - SampleActor->GetActorLocation()).SizeSquared();
 
 		if (RadiusMinSquared <= SampleDistanceSquared && SampleDistanceSquared <= RadiusMaxSquared)
 		{
-			OutMappingActorArray.Add(SampleMappingActor);
+			OutActorArray.Add(SampleActor);
+
+			if (bInReturnFirstValidActor)
+			{
+				return OutActorArray;
+			}
 		}
 	}
-	if (bReturnAllInsteadOfNothing && OutMappingActorArray.Num() <= 0)
+	if (bInReturnAllInsteadOfNothing && OutActorArray.Num() <= 0)
 	{
-		return InMappingActorArray;
+		return InActorArray;
 	}
-	return OutMappingActorArray;
+	return OutActorArray;
 }
 
-TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByVisibility(const UObject* InWCO, const TArray<AMappingActor_Base*>& InMappingActorArray, const TArray<APawn*>& InVisibilityFilterPawnArray, const bool bReturnAllInsteadOfNothing)
+TArray<AActor*> UMappingFunctionLibrary::FilterActorsByVisibility(const UObject* InWCO, const TArray<AActor*>& InActorArray, const TArray<APawn*>& InVisibilityFilterPawnArray, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
 {
-	TArray<AMappingActor_Base*> OutMappingActorArray;
+	/*if (!InWCO || !InWCO->GetWorld())
+	{
+		return TArray<AActor*>();
+	}*/
+	TArray<AActor*> OutActorArray;
 
-	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
+	for (AActor* SampleActor : InActorArray)
 	{
 		bool bVisible = false;
 
 		for (APawn* SampleFilterPawn : InVisibilityFilterPawnArray)
 		{
-			if (UGameplayFunctionLibrary::CheckPawnHasLineOfSightTo(SampleFilterPawn, SampleMappingActor))
+			if (UGameplayFunctionLibrary::CheckPawnHasLineOfSightTo(SampleFilterPawn, SampleActor))
 			{
 				bVisible = true;
 				break;
@@ -81,14 +134,138 @@ TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByVisibi
 		}
 		if (!bVisible)
 		{
-			OutMappingActorArray.Add(SampleMappingActor);
+			OutActorArray.Add(SampleActor);
+
+			if (bInReturnFirstValidActor)
+			{
+				return OutActorArray;
+			}
 		}
 	}
-	if (bReturnAllInsteadOfNothing && OutMappingActorArray.Num() <= 0)
+	if (bInReturnAllInsteadOfNothing && OutActorArray.Num() <= 0)
 	{
-		return InMappingActorArray;
+		return InActorArray;
 	}
-	return OutMappingActorArray;
+	return OutActorArray;
+}
+
+TArray<AActor*> UMappingFunctionLibrary::FilterActorsByPercentage(const UObject* InWCO, const TArray<AActor*>& InActorArray, const float InPercetageMin, const float InPercetageMax, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+{
+	/*if (!InWCO || !InWCO->GetWorld())
+	{
+		return TArray<AActor*>();
+	}*/
+	TArray<AActor*> OutActorArray;
+
+	for (AActor* SampleActor : InActorArray)
+	{
+		if (SampleActor->Implements<UPercentageInterface>())
+		{
+			float SamplePercentageMin = IPercentageInterface::Execute_K2_GetPercentageMin(SampleActor);
+			float SamplePercentageMax = IPercentageInterface::Execute_K2_GetPercentageMax(SampleActor);
+
+			if (SamplePercentageMin > InPercetageMin)
+			{
+				continue;
+			}
+			if (SamplePercentageMax < InPercetageMax)
+			{
+				continue;
+			}
+			OutActorArray.Add(SampleActor);
+
+			if (bInReturnFirstValidActor)
+			{
+				return OutActorArray;
+			}
+		}
+	}
+	if (bInReturnAllInsteadOfNothing && OutActorArray.Num() <= 0)
+	{
+		return InActorArray;
+	}
+	return OutActorArray;
+}
+
+TArray<AActor*> UMappingFunctionLibrary::FilterActorsByBoxOcclusion(const UObject* InWCO, const TArray<AActor*>& InActorArray, const FVector& InBoxHalfSize, const FVector& InRelativeOffset, const float InHeight, ETraceTypeQuery InTraceChannel, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor, EDrawDebugTrace::Type InDrawDebugType, float InDrawDebugTime)
+{
+	if (!InWCO/* || !InWCO->GetWorld()*/)
+	{
+		return TArray<AActor*>();
+	}
+	TArray<AActor*> OutActorArray;
+
+	for (AActor* SampleActor : InActorArray)
+	{
+		FVector TraceStart = SampleActor->GetActorLocation() + SampleActor->GetActorRotation().RotateVector(InRelativeOffset);
+
+		FHitResult HitResult;
+		const bool bHit = UKismetSystemLibrary::BoxTraceSingle(InWCO, TraceStart + FVector(0.0f, 0.0f, 0.01f), TraceStart + FVector(0.0f, 0.0f, InHeight), InBoxHalfSize, SampleActor->GetActorRotation(), InTraceChannel, false, {SampleActor}, InDrawDebugType, HitResult, true, FLinearColor::Red, FLinearColor::Green, InDrawDebugTime);
+
+		if (!bHit)
+		{
+			OutActorArray.Add(SampleActor);
+
+			if (bInReturnFirstValidActor)
+			{
+				return OutActorArray;
+			}
+		}
+	}
+	if (bInReturnAllInsteadOfNothing && OutActorArray.Num() <= 0)
+	{
+		return InActorArray;
+	}
+	return OutActorArray;
+}
+
+TArray<AActor*> UMappingFunctionLibrary::FilterActorsByPathExistance(const UObject* InWCO, const TArray<AActor*>& InActorArray, const AAIController* ForController, const FVector& FromLocation, TEnumAsByte<EPathExistanceQueryType::Type> InPathQueryType, TSubclassOf<UNavigationQueryFilter> InFilterClass, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+{
+	if (!InWCO || !ForController || !InWCO->GetWorld())
+	{
+		return TArray<AActor*>();
+	}
+	TArray<AActor*> OutActorArray;
+
+	if (UNavigationSystemV1* NavigationSystem = Cast<UNavigationSystemV1>(InWCO->GetWorld()->GetNavigationSystem()))
+	{
+		if (const ANavigationData* NavigationData = NavigationSystem->GetNavDataForProps(ForController->GetNavAgentPropertiesRef(), ForController->GetNavAgentLocation()))
+		{
+			FSharedConstNavQueryFilter QueryFilter = UNavigationQueryFilter::GetQueryFilter(*NavigationData, ForController, InFilterClass);
+
+			for (AActor* SampleActor : InActorArray)
+			{
+				FVector ToLocation = SampleActor->GetActorLocation();
+				bool bHasPath = false;
+#if WITH_RECAST
+				if (InPathQueryType == EPathExistanceQueryType::NavmeshRaycast2D)
+				{
+					const ARecastNavMesh* RecastNavMesh = Cast<const ARecastNavMesh>(NavigationData);
+					bHasPath = RecastNavMesh && RecastNavMesh->IsSegmentOnNavmesh(FromLocation, ToLocation, QueryFilter);
+				}
+				else
+#endif
+				{
+					EPathFindingMode::Type TestMode = (InPathQueryType == EPathExistanceQueryType::HierarchicalQuery) ? EPathFindingMode::Hierarchical : EPathFindingMode::Regular;
+					bHasPath = NavigationSystem->TestPathSync(FPathFindingQuery(ForController, *NavigationData, FromLocation, ToLocation, QueryFilter), TestMode);
+				}
+				if (bHasPath)
+				{
+					OutActorArray.Add(SampleActor);
+
+					if (bInReturnFirstValidActor)
+					{
+						return OutActorArray;
+					}
+				}
+			}
+		}
+	}
+	if (bInReturnAllInsteadOfNothing && OutActorArray.Num() <= 0)
+	{
+		return InActorArray;
+	}
+	return OutActorArray;
 }
 //~ End Filter
 
@@ -115,13 +292,13 @@ void UMappingFunctionLibrary::TeleportPawnsToDebugPointTeleportByLabel(const UOb
 	}
 }
 
-void UMappingFunctionLibrary::TeleportPawnToPointActor(const UObject* InWCO, APawn* InPawn, AMappingActor_Base* InMappingActor)
+void UMappingFunctionLibrary::TeleportPawnToPointActor(const UObject* InWCO, APawn* InPawn, AActor* InActor)
 {
-	if (InMappingActor == nullptr)
+	if (InActor == nullptr)
 	{
 		return;
 	}
-	const FTransform& SpawnTransform = InMappingActor->GetActorTransform();
+	const FTransform& SpawnTransform = InActor->GetActorTransform();
 	InPawn->TeleportTo(SpawnTransform.GetLocation(), SpawnTransform.Rotator(), false, true);
 
 	InPawn->GetController()->SetControlRotation(SpawnTransform.Rotator());

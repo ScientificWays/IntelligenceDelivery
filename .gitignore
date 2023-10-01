@@ -1,5 +1,9 @@
-# Visual Studio 2015 user specific files
+# Visual Studio user specific files
 .vs/
+
+# Debug files
+*.pdb
+*-DebugGame.*
 
 # Compiled Object files
 *.slo
@@ -15,6 +19,7 @@
 *.so
 *.dylib
 *.dll
+*.exp
 
 # Fortran module files
 *.mod
@@ -46,8 +51,8 @@ SourceArt/**/*.png
 SourceArt/**/*.tga
 
 # Binary Files
-Binaries/*
-Plugins/*/Binaries/*
+#Binaries/*
+#Plugins/*/Binaries/*
 
 # Builds
 Build/*
@@ -73,6 +78,11 @@ Plugins/*/Intermediate/*
 
 # Cache files for the editor to use
 DerivedDataCache/*
+
+# Editor launch required files
+!/Binaries/Win64/IntelligenceDeliveryEditor.target
+!/Binaries/Win64/UnrealEditor-IntelligenceDelivery.dll
+!/Binaries/Win64/UnrealEditor-Redaktor.dll
 
 # Unmanaged content
 Content/Megascans/*

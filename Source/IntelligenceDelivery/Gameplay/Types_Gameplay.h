@@ -64,13 +64,6 @@ struct FLinkData
 };
 
 UENUM(BlueprintType)
-enum class ELocationContextType : uint8
-{
-	Actor,
-	Location
-};
-
-UENUM(BlueprintType)
 enum class EDangerLevel : uint8
 {
 	VeryDangerous		= 4u,

@@ -28,15 +28,15 @@ protected:
 //~ Begin Checks
 protected:
 
-	UFUNCTION(Category = Checks, BlueprintCallable)
+	UFUNCTION(Category = "Checks", BlueprintCallable)
 	bool CheckCanActivateAbility() const;
 	
 	bool CheckCost(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, FGameplayTagContainer* OutOptionalRelevantTags = nullptr) const override; // UGameplayAbility
 	
-	UFUNCTION(Category = Checks, BlueprintNativeEvent, meta = (DisplayName = "CheckCost"))
+	UFUNCTION(Category = "Checks", BlueprintNativeEvent, meta = (DisplayName = "CheckCost"))
 	bool K2_CheckCost(const FGameplayAbilityActorInfo& InActorInfo) const;
 	
-	UFUNCTION(Category = Checks, BlueprintImplementableEvent, meta = (DisplayName = "OnCheckCostFailed"))
+	UFUNCTION(Category = "Checks", BlueprintImplementableEvent, meta = (DisplayName = "OnCheckCostFailed"))
 	void K2_OnCheckCostFailed() const;
 //~ End Checks
 
@@ -65,25 +65,25 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Cooldown", BlueprintCallable)
-	float GetCurrentCooldownInfo() const { return CurrentCooldownInfo; }
+	float GetCurrentVisualCooldown() const { return CurrentVisualCooldown; }
 
 protected:
 	virtual bool CheckCooldown(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, FGameplayTagContainer* OptionalRelevantTags = nullptr) const; // UGameplayAbility
 
 	UFUNCTION(Category = "Cooldown", BlueprintCallable)
-	void SetCurrentCooldownInfo(float InCurrentCooldownInfo);
+	void SetCurrentVisualCooldown(float InCurrentVisualCooldown);
 	
-	UFUNCTION(Category = Checks, BlueprintImplementableEvent, meta = (DisplayName = "OnAbilityEndWithCooldown"))
+	UFUNCTION(Category = "Cooldown", BlueprintImplementableEvent, meta = (DisplayName = "OnAbilityEndWithCooldown"))
 	void K2_OnAbilityEndWithCooldown(float InCooldown);
 
-	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly, Category = Extentions)
+	UPROPERTY(Category = "Cooldown", BlueprintReadOnly, EditDefaultsOnly)
 	bool bNoCooldownIfCancelled;
 
-	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly, Category = Extentions)
+	UPROPERTY(Category = "Cooldown", BlueprintReadOnly, EditDefaultsOnly)
 	float PostEndCooldown;
 	
 	UPROPERTY()
-	float CurrentCooldownInfo;
+	float CurrentVisualCooldown;
 //~ End Cooldown
 
 //~ Begin Cached

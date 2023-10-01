@@ -20,8 +20,4 @@ public:
 
 	AIDAIController_NPC();
 	
-//~ Begin Info
-public:
-	const FTeamIdentity& GetTeamIdentity() const override; // IControllerInterface
-//~ End Info
 };

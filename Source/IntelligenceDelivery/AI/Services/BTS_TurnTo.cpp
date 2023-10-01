@@ -1,0 +1,84 @@
+// Scientific Ways
+
+#include "AI/Services/BTS_TurnTo.h"
+
+#include "AI/IDAIController.h"
+#include "AI/Tasks/BTT_TurnTo.h"
+
+UBTS_TurnTo::UBTS_TurnTo()
+{
+	NodeName = "Turn To";
+
+	Interval = 0.001f;
+	RandomDeviation = 0.0f;
+
+	BlackboardKey.AllowNoneAsValue(true);
+	BlackboardKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey));
+	BlackboardKey.AddRotatorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey));
+	BlackboardKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey), AActor::StaticClass());
+
+	Offset = FRotator::ZeroRotator;
+	ConstantSpeed = -1.0f;
+	GoalTolerance = 1.0f;
+	bGetRotationFromTarget = false;
+	bTurnToPawnViewLocation = true;
+	TargetRotationUpdateRate = 0.5f;
+
+#if WITH_EDITORONLY_DATA
+	bDrawDebug = false;
+#endif // WITH_EDITORONLY_DATA
+}
+
+//~ Begin Service
+uint16 UBTS_TurnTo::GetInstanceMemorySize() const // UBTNode
+{
+	return sizeof(FThisTaskMemory);
+}
+
+void UBTS_TurnTo::OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) // UBTAuxiliaryNode
+{
+	AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner());
+	UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
+
+	if (OwnerController && BlackboardComponent)
+	{
+		if (APawn* OwnerPawn = OwnerController->GetPawn())
+		{
+			if (bClearAllFocusesOnBecomeRelevant)
+			{
+				OwnerController->ClearAllFocuses();
+			}
+			FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
+			ThisNodeMemory->UpdateTimeLeft = TargetRotationUpdateRate;
+
+			UBTT_TurnTo::Common_UpdateTargetRotation(*this, InOwnerTree, InNodeMemory, BlackboardKey, Offset, bGetRotationFromTarget, bTurnToPawnViewLocation);
+		}
+	}
+}
+
+void UBTS_TurnTo::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
+{
+	if (TargetRotationUpdateRate > 0.0f)
+	{
+		FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
+
+		if (ThisNodeMemory->UpdateTimeLeft > InDeltaTime)
+		{
+			ThisNodeMemory->UpdateTimeLeft -= InDeltaTime;
+		}
+		else
+		{
+			if (UBTT_TurnTo::Common_UpdateTargetRotation(*this, InOwnerTree, InNodeMemory, BlackboardKey, Offset, bGetRotationFromTarget, bTurnToPawnViewLocation))
+			{
+				ThisNodeMemory->UpdateTimeLeft = TargetRotationUpdateRate;
+			}
+		}
+	}
+#if WITH_EDITORONLY_DATA
+	UBTT_TurnTo::Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaTime, ConstantSpeed, GoalTolerance, false, bDrawDebug);
+#else
+	UBTT_TurnTo::Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaTime, ConstantSpeed, GoalTolerance, false);
+#endif // WITH_EDITORONLY_DATA
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
+}
+//~ End Service

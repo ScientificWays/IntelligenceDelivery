@@ -54,12 +54,35 @@ protected:
 	TObjectPtr<UBoxComponent> BoundsComponent;
 //~ End Components
 
+//~ Begin Transform
+public:
+
+	UFUNCTION(Category = "Transform", BlueprintCallable)
+	bool IsInFrontPlacement() const { return bInFrontPlacement; }
+
+	UFUNCTION(Category = "Transform", BlueprintCallable)
+	void SetInFrontPlacement(const bool bNewInFrontPlacement) { bInFrontPlacement = bNewInFrontPlacement; }
+
+	UFUNCTION(Category = "Transform", BlueprintCallable)
+	void UpdatePreviewTransform();
+	 
+protected:
+
+	UPROPERTY(Category = "Transform", EditDefaultsOnly)
+	uint32 bInFrontPlacement:1;
+
+	float InFrontTraceDownDistance;
+//~ End Transform
+
 //~ Begin Offset
 public:
 
 	UFUNCTION(Category = "Offset", BlueprintCallable)
 	bool IsUsingControllerYaw() const { return bUsingControllerYaw; }
-	
+
+	UFUNCTION(Category = "Offset", BlueprintCallable)
+	void SetUsingControllerYaw(const bool bInUsingControllerYaw) { bUsingControllerYaw = bInUsingControllerYaw; }
+
 	UFUNCTION(Category = "Offset", BlueprintCallable)
 	FRotator GetPreviewRotationOffset() const { return PreviewRotationOffset; }
 	
@@ -115,7 +138,6 @@ public:
 	void UpdatePreviewState();
 
 protected:
-	
 	void UpdateCanBePlacedState();
 
 	UPROPERTY(Category = "State", BlueprintReadOnly, EditDefaultsOnly)

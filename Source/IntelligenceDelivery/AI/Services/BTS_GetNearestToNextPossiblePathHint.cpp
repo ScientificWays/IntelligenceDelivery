@@ -8,7 +8,7 @@
 
 #include "Gameplay/Characters/PlayerCharacter.h"
 
-#include "Mapping/NavHint.h"
+#include "Mapping/AIHint.h"
 
 UBTS_GetNearestToNextPossiblePathHint::UBTS_GetNearestToNextPossiblePathHint()
 {
@@ -43,13 +43,13 @@ void UBTS_GetNearestToNextPossiblePathHint::TickNode(UBehaviorTreeComponent& Own
 
 			TArray<AActor*> AllHintActorArray;
 
-			UGameplayStatics::GetAllActorsOfClass(World, ANavHint::StaticClass(), AllHintActorArray);
+			UGameplayStatics::GetAllActorsOfClass(World, AAIHint::StaticClass(), AllHintActorArray);
 
 			TArray<AActor*> AllRequiredHintActorArray;
 
 			for (AActor* HintActor : AllHintActorArray)
 			{
-				if (Cast<ANavHint>(HintActor)->ActorHasTag(NavHintName))
+				if (Cast<AAIHint>(HintActor)->ActorHasTag(AIHintName))
 				{
 					AllRequiredHintActorArray.Add(HintActor);
 				}

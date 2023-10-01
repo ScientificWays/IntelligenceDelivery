@@ -34,7 +34,7 @@ AInterceptorCharacter::AInterceptorCharacter()
 	NightvisionComponent->LightFalloffExponent = 2.0f;
 	NightvisionComponent->SetupAttachment(CameraComponent);
 
-	bSpawnInGhostMode = true;
+	SpawnInGhostMode = ESpawnInGhostMode::Spawned;
 }
 
 //~ Begin Initialize
@@ -66,20 +66,7 @@ void AInterceptorCharacter::Tick(float InDeltaTime) // AActor
 {
 	Super::Tick(InDeltaTime);
 
-	if (IsInGhostMode())
-	{
-		UWorld* World = GetWorld();
-		check(World);
-
-		float TimeSeconds = World->GetTimeSeconds();
-
-		if (LastCanLeaveGhostModeCheckTime + 1.0f < TimeSeconds)
-		{
-			UpdateCanLeaveGhostMode();
-
-			LastCanLeaveGhostModeCheckTime = TimeSeconds;
-		}
-	}
+	
 }
 //~ End Initialize
 

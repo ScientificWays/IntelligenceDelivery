@@ -25,14 +25,14 @@ void APathNode::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedE
 	{
 		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
 
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(APathNode, PathPercentage))
+		/*if (PropertyName == GET_MEMBER_NAME_CHECKED(APathNode, PathPercentage))
 		{
 			PathFraction = PathPercentage * 0.01f;
 		}
 		else if (PropertyName == GET_MEMBER_NAME_CHECKED(APathNode, PathFraction))
 		{
 			PathPercentage = PathFraction * 100.0f;
-		}
+		}*/
 	}
 }
 
@@ -43,7 +43,7 @@ void APathNode::EditorReplacedActor(AActor* InOldActor) // AActor
 	if (APathNode* OldPathNode = Cast<APathNode>(InOldActor))
 	{
 		PathPercentage = OldPathNode->PathPercentage;
-		PathFraction = OldPathNode->PathFraction;
+		//PathFraction = OldPathNode->PathFraction;
 	}
 }
 #endif // WITH_EDITOR

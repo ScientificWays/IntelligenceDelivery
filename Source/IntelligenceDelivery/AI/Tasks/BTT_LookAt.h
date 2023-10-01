@@ -13,7 +13,7 @@
 /**
  * 
  */
-UCLASS(meta = (DisplayName = "Look At (Focus)"))
+UCLASS(meta = (DisplayName = "LookAt (Focus)"))
 class INTELLIGENCEDELIVERY_API UBTT_LookAt : public UBTTask_BlackboardBase
 {
 	GENERATED_BODY()
@@ -26,7 +26,8 @@ public:
 protected:
 	virtual FString GetStaticDescription() const; // UBTNode
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTaskNode
-	EBTNodeResult::Type SetFocalPoint(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory);
+public:
+	static EBTNodeResult::Type Common_SetFocalPoint(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, const FBlackboardKeySelector& InBlackboardKey, const EIDAIFocusPriority InFocusPriority, const bool bInClearAllFocuses, const FRotator& InOffset, const bool bInLookAtPawnViewLocation, const bool bInDrawDebug = false);
 //~ End Task
 
 //~ Begin Settings

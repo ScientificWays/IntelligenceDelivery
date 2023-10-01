@@ -20,15 +20,9 @@ public:
 
 	AIDAIController_Building();
 	
-//~ Begin Info
-public:
-	const FTeamIdentity& GetTeamIdentity() const override; // IControllerInterface
-//~ End Info
-	
 //~ Begin Pawn
 protected:
 	virtual void OnPossess(APawn* InPawn) override; // AController
 	virtual void OnUnPossess() override; // AController
 //~ End Pawn
-
 };

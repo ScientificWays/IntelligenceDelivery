@@ -9,7 +9,6 @@
 #include "Framework/Types_Delegates.h"
 
 #include "Interfaces/TeamInterface.h"
-#include "Interfaces/ControllerInterface.h"
 
 #include "Perception/AIPerceptionListenerInterface.h"
 
@@ -34,7 +33,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDirectionEventSignature, EDirect
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AIDPlayerController : public APlayerController/*, public IAIPerceptionListenerInterface*/, public IControllerInterface, public ITeamInterface
+class INTELLIGENCEDELIVERY_API AIDPlayerController : public APlayerController, public ITeamInterface
 {
 	GENERATED_BODY()
 
@@ -79,7 +78,6 @@ protected:
 
 //~ Begin Pawn
 public:
-	virtual class UIDASC_Character* TryGetCharacterASC() const override; // IControllerInterface
 	virtual void SetControlRotation(const FRotator& InRotation) override; // AController
 
 	UFUNCTION(Category = "Pawn", BlueprintCallable, Client, UnReliable, WithValidation)
@@ -244,21 +242,6 @@ protected:
 	FTimerHandle InteractFocusUpdateHandle;
 //~ End Interact
 
-//~ Begin Info
-public:
-	bool IsAlive() const override; // IControllerInterface
-//~ End Info
-	
-//~ Begin AI
-public:
-	//virtual UAIPerceptionComponent* GetPerceptionComponent() override; // IAIPerceptionListenerInterface
-	//UIDAIPerceptionComponent* GetIDPerceptionComponent() const override { return IDAIPerceptionComponent; } // IControllerInterface
-protected:
-
-	//UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
-	//TObjectPtr<class UIDAIPerceptionComponent> IDAIPerceptionComponent;
-//~ End AI
-
 //~ Begin Restart
 protected:
 	bool CanRestartPlayer() override;
@@ -266,7 +249,6 @@ protected:
 
 //~ Begin Team
 public:
-	virtual const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
 	virtual const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
 	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) override; // ITeamInderface
 	

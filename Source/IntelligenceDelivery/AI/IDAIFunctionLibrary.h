@@ -22,4 +22,11 @@ public:
 
 	UFUNCTION(Category = "Sight", BlueprintCallable)
 	static int32 GetActorObserversNumFromActorArray(const AActor* InActor, const TArray<AActor*>& InActorArray);
+
+//~ Begin Blackboard
+public:
+
+	UFUNCTION(Category = "Blackboard", BlueprintCallable)
+	static float GetDistanceBetweenTwoBlackboardKeys(const UBlackboardComponent* InBlackboard, const FBlackboardKeySelector& InA, const FBlackboardKeySelector& InB, const bool bInSquared = true, const bool bInHorizontal = false);
+//~ End Blackboard
 };

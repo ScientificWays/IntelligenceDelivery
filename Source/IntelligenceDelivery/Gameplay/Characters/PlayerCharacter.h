@@ -8,6 +8,20 @@
 
 #include "PlayerCharacter.generated.h"
 
+/** Specifies if Player Character will automatically activate Ghost Mode on spawn */
+UENUM()
+enum class ESpawnInGhostMode : uint8
+{
+	/** Do not automatically activate Ghost Mode. */
+	Disabled,
+	/** Only activate Ghost Mode if Character is placed in the world. */
+	PlacedInWorld,
+	/** Only activate Ghost Mode if Character is spawned after the world has loaded. */
+	Spawned,
+	/** Ghost Mode is automatically activated whenever Character is created. */
+	PlacedInWorldOrSpawned
+};
+
 /**
 * 
 */
@@ -410,7 +424,7 @@ protected:
 	void OnCanLeaveGhostModeChanged();
 
 	UPROPERTY(Category = "GhostMode", EditAnywhere, BlueprintReadOnly)
-	bool bSpawnInGhostMode;
+	ESpawnInGhostMode SpawnInGhostMode;
 	
 	UPROPERTY(Category = "GhostMode", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UMaterialInterface> GhostModeMeshMaterial;
@@ -425,6 +439,7 @@ protected:
 	bool bCanLeaveGhostMode;
 
 	float LastCanLeaveGhostModeCheckTime;
+	bool bApplyGhostModeEffectOnBeginPlay;
 
 	FActiveGameplayEffectHandle Server_GhostModeActiveEffectHandle;
 

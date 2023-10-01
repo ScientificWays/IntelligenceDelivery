@@ -170,12 +170,12 @@ public:
 	static void GetItemActorArray(const UObject* InWCO, const FName& InItemName, TSubclassOf<class AIDItem> InFilterItemClass, TArray<class AIDItem*>& OutItemArray, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors);
 
 	/**
-	 * Removes items iterating over all characters in the world
-	 * @param	InItemName			target item's name, none means any item
-	 * @param	InCount				how many items to remove, value less than 0 means no limit
-	 * @param	InFilterChClass		character's class filter
-	 * @param	InFilterTeam		character's team filter
-	 * @return	How many items were removed
+	 *	Removes items iterating over all characters in the world
+	 *	@param	InItemName			target item's name, none means any item
+	 *	@param	InCount				how many items to remove, value less than 0 means no limit
+	 *	@param	InFilterChClass		character's class filter
+	 *	@param	InFilterTeam		character's team filter
+	 *	@return	How many items were removed
 	 */
 	UFUNCTION(Category = "Items", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName, InFilterTeam", InCount = "-1"))
 	static int32 RemoveItemsFromCharacters(const UObject* InWCO, const FName& InItemName, int32 InCount, const bool bDrop, TSubclassOf<class AIDCharacter_Base> InFilterChClass, const FName& InFilterTeam);
@@ -208,8 +208,8 @@ public:
 //~ Begin Explosion
 public:
 
-	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InActorsToIgnoreSet"))
-	static void CreateExplosion_Replicated(const UObject* InWCO, float InBaseDamage, float InMinDamage, const FVector& InOrigin, float InInnerRadius, float InOuterRadius, float InDamageFalloff, TSubclassOf<class UIDDamageType_Explosion> InDamageTypeClass, const TArray<AActor*>& InActorsToIgnoreArray, AActor* InDamageCauser = nullptr, AController* InInstigator = nullptr, ECollisionChannel InDamagePreventionChannel = ECC_Visibility, UNiagaraSystem* InExplosionFX = nullptr);
+	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InActorsToIgnoreArray", AdvancedDisplay = "InDamageTypeClass, InActorsToIgnoreArray, InDamageCauser, InInstigator, InDamagePreventionChannel"))
+	static void CreateExplosion_Replicated(const UObject* InWCO, float InBaseDamage, float InMinDamage, const FVector& InOrigin, float InInnerRadius, float InOuterRadius, float InDamageFalloff, TSubclassOf<UIDDamageType_Explosion> InDamageTypeClass, const TArray<AActor*>& InActorsToIgnoreArray, AActor* InDamageCauser = nullptr, AController* InInstigator = nullptr, ECollisionChannel InDamagePreventionChannel = ECC_Visibility, UNiagaraSystem* InExplosionFX = nullptr);
 //~ End Explosion
 	
 //~ Begin Flash
@@ -316,13 +316,6 @@ public:
 	static void TryApplyHitImpulse(const FHitResult& InHitResult, float InImpulseScale);
 //~ End Physics
 	
-//~ Begin Preview
-public:
-
-	UFUNCTION(Category = "Preview", BlueprintCallable)
-	static void GetPreviewActorTransform(class AIDPreview* InPreviewActor, APawn* InOwnerPawn, float InMaxEmplaceDistance, float InValidFloorZ, ETraceTypeQuery InTraceTypeQuery, FTransform& OutTransform, bool& OutCanBePlaced);
-//~ End Preview
-
 //~ Begin Utility
 public:
 

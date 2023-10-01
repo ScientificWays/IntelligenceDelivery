@@ -2,16 +2,10 @@
 
 #include "AI/IDAIController.h"
 
-#include "AI/IDAIFunctionLibrary.h"
 #include "AI/IDAIPerceptionComponent.h"
 
 #include "Framework/IDGameMode.h"
 #include "Framework/IDPlayerState.h"
-
-//#include "Gameplay/Types_Gameplay.h"
-#include "Gameplay/Characters/IDCharacter_Base.h"
-
-#include "Interfaces/ControllerInterface.h"
 
 AIDAIController::AIDAIController(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.SetDefaultSubobjectClass<UCrowdFollowingComponent>(TEXT("PathFollowingComponent")))
@@ -24,7 +18,7 @@ AIDAIController::AIDAIController(const FObjectInitializer& InObjectInitializer)
 	IDAIPerceptionComponent = CreateDefaultSubobject<UIDAIPerceptionComponent>("IDAIPerceptionComponent");
 	SetPerceptionComponent(*IDAIPerceptionComponent);
 
-	FocusInterpSpeed = 0.1f;
+	FocusInterpSpeed = 50.0f;
 
 	//ControlRotation -= FRotator(0, 180, 0);
 }
@@ -54,15 +48,6 @@ void AIDAIController::Tick(float InDeltaTime) // AActor
 //~ End Initialize
 
 //~ Begin Pawn
-UIDASC_Character* AIDAIController::TryGetCharacterASC() const // IControllerInterface
-{
-	if (AIDCharacter_Base* IDCharacter = GetPawn<AIDCharacter_Base>())
-	{
-		return IDCharacter->GetCharacterASC();
-	}
-	return nullptr;
-}
-
 void AIDAIController::OnPossess(APawn* InPawn) // AController
 {
 	if (InPawn == GetPawn())
@@ -71,7 +56,6 @@ void AIDAIController::OnPossess(APawn* InPawn) // AController
 		return;
 	}
 	Super::OnPossess(InPawn);
-
 	IDAIPerceptionComponent->RequestStimuliListenerUpdate();
 }
 
@@ -82,13 +66,6 @@ void AIDAIController::OnUnPossess() // AController
 	
 }
 //~ End Pawn
-
-//~ Begin Info
-bool AIDAIController::IsAlive() const // IControllerInterface
-{
-	return GetPawn() != nullptr;
-}
-//~ End Info
 
 //~ Begin View
 void AIDAIController::ClearAllFocuses()
@@ -107,17 +84,16 @@ void AIDAIController::UpdateControlRotation(float InDeltaTime, bool bInUpdatePaw
 	if (OwnerPawn)
 	{
 		FRotator NewControlRotation = GetControlRotation();
-
 		const FVector FocalPoint = GetFocalPoint();
 
 		if (FAISystem::IsValidLocation(FocalPoint))
 		{
-			FRotator CurrentRotation = GetControlRotation();
-			FRotator TargetRotation = (FocalPoint - OwnerPawn->GetPawnViewLocation()).Rotation();
+			FQuat CurrentQuat = GetControlRotation().Quaternion();
+			FQuat TargetQuat = (FocalPoint - OwnerPawn->GetPawnViewLocation()).ToOrientationQuat();
 
-			if (!CurrentRotation.Equals(TargetRotation, 1e-3f))
+			if (!CurrentQuat.Equals(TargetQuat, 1e-3f))
 			{
-				NewControlRotation = FQuat::Slerp(FQuat(CurrentRotation), FQuat(TargetRotation), FocusInterpSpeed * InDeltaTime).Rotator();
+				NewControlRotation = FQuat::Slerp(CurrentQuat, TargetQuat, FMath::Min(FocusInterpSpeed * InDeltaTime, 1.0f)).Rotator();
 				SetControlRotation(NewControlRotation);
 			}
 		}
@@ -140,7 +116,7 @@ void AIDAIController::UpdateControlRotation(float InDeltaTime, bool bInUpdatePaw
 //~ End View
 
 //~ Begin Team
-const FTeamIdentity& AIDAIController::GetTeamIdentity() const // IControllerInterface
+const FTeamIdentity& AIDAIController::GetTeamIdentity() const // ITeamInterface
 {
 	if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
 	{

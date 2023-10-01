@@ -6,13 +6,15 @@
 
 #include "Mapping/MappingActor_Base.h"
 
+#include "Interfaces/PercentageInterface.h"
+
 #include "PathNode.generated.h"
 
 /**
  *  These actors are used to calculate path progress for gamemodes like Delivery
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API APathNode : public AMappingActor_Base
+class INTELLIGENCEDELIVERY_API APathNode : public AMappingActor_Base, public IPercentageInterface
 {
 	GENERATED_BODY()
 	
@@ -35,19 +37,18 @@ protected:
 	
 //~ Begin Properties
 public:
-
-	UFUNCTION(Category = "Properties", BlueprintCallable)
-	float GetPathPercentage() const { return PathPercentage; }
+	virtual float K2_GetPercentageMin_Implementation() const override { return PathPercentage; } // IPercentageInterface
+	virtual float K2_GetPercentageMax_Implementation() const override { return PathPercentage; } // IPercentageInterface
 	
-	UFUNCTION(Category = "Properties", BlueprintCallable)
-	float GetPathFraction() const { return PathFraction; }
+	//UFUNCTION(Category = "Properties", BlueprintCallable)
+	//float GetPathFraction() const { return PathFraction; }
 
 protected:
 	
-	UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "100.0", UIMin = "0.0", UIMax = "100.0"))
+	UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "100.0"))
 	float PathPercentage;
 	
-	UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
-	float PathFraction;
+	//UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	//float PathFraction;
 //~ End Properties
 };

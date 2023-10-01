@@ -6,7 +6,7 @@
 
 #include "BTS_GetNearestToNextPossiblePathHint.generated.h"
 
-class ANavHint;
+class AAIHint;
 
 /**
  * 
@@ -25,7 +25,7 @@ protected:
 	virtual void TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds) override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Keys")
-	FName NavHintName = "TurretPlace";
+	FName AIHintName = "TurretPlace";
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Keys")
 	FBlackboardKeySelector AgentEntryPointKey;

@@ -2,66 +2,42 @@
 
 #include "AI/Services/BTS_GetRandomReachablePointInRadius.h"
 
+#include "AI/Tasks/BTT_GetRandomReachablePointInRadius.h"
+
 UBTS_GetRandomReachablePointInRadius::UBTS_GetRandomReachablePointInRadius()
 {
-	NodeName = TEXT("Get random reachable point in radius");
+	NodeName = TEXT("Get Random Reachable Point in Radius");
 
-	InCenterActorKey.AllowNoneAsValue(true);
+	CenterKey.AllowNoneAsValue(true);
+	CenterKey.AllowNoneAsValue(true);
+	CenterKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, CenterKey));
+	CenterKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, CenterKey), AActor::StaticClass());
 
-	InCenterLocationKey.AllowNoneAsValue(true);
+	RadiusKey.AllowNoneAsValue(true);
+	RadiusKey.AddFloatFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, RadiusKey));
 
-	InRadiusKey.AllowNoneAsValue(true);
+	Radius = 500.0f;
 
-	OutPointKey.AllowNoneAsValue(true);
+	OutLocationKey.AllowNoneAsValue(true);
+	OutLocationKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, OutLocationKey));
 }
 
-void UBTS_GetRandomReachablePointInRadius::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
+//~ Begin Service
+void UBTS_GetRandomReachablePointInRadius::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
 {
-	if (AAIController* OwnerController = InOwnerComp.GetAIOwner())
+	Super::InitializeFromAsset(InTreeAsset);
+
+	if (UBlackboardData* BlackboardData = GetBlackboardAsset())
 	{
-		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
-		{
-			if (APawn* OwnerPawn = OwnerController->GetPawn())
-			{
-				if (UNavigationSystemV1* NavSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem()))
-				{
-					FVector CenterLocation = FVector::ZeroVector;
-
-					FNavLocation OutNavPoint;
-
-					switch (LocationContextType)
-					{
-					case ELocationContextType::Actor:
-					{
-						if (AActor* CenterActor = Cast<AActor>(OwnerBlackboardComponent->GetValueAsObject(InCenterActorKey.SelectedKeyName)))
-						{
-							CenterLocation = CenterActor->GetActorLocation();
-						}
-					}
-					break;
-
-					case ELocationContextType::Location:
-					{
-						CenterLocation = OwnerBlackboardComponent->GetValueAsVector(InCenterLocationKey.SelectedKeyName);
-					}
-					break;
-
-					default: break;
-					}
-					if (bUseRadiusFromKey)
-					{
-						NavSystem->GetRandomReachablePointInRadius(CenterLocation, InRadius, OutNavPoint);
-					}
-					else
-					{
-						float RadiusFromKey = OwnerBlackboardComponent->GetValueAsFloat(InRadiusKey.SelectedKeyName);
-
-						NavSystem->GetRandomReachablePointInRadius(CenterLocation, RadiusFromKey, OutNavPoint);
-					}
-					OwnerBlackboardComponent->SetValueAsVector(OutPointKey.SelectedKeyName, OutNavPoint.Location);
-				}
-			}
-		}
+		CenterKey.ResolveSelectedKey(*BlackboardData);
+		RadiusKey.ResolveSelectedKey(*BlackboardData);
+		OutLocationKey.ResolveSelectedKey(*BlackboardData);
 	}
-	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
 }
+
+void UBTS_GetRandomReachablePointInRadius::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
+{
+	UBTT_GetRandomReachablePointInRadius::Common_Execute(*this, InOwnerTree, InNodeMemory, CenterKey, RadiusKey, Radius, OutLocationKey);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
+}
+//~ End Service

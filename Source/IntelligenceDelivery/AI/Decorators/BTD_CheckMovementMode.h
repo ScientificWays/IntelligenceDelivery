@@ -4,7 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "AI/Decorators/BTD_Tickable_Base.h"
+#include "AI/Decorators/BTD_Tickable.h"
 
 #include "BTD_CheckMovementMode.generated.h"
 
@@ -12,7 +12,7 @@
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UBTD_CheckMovementMode : public UBTD_Tickable_Base
+class INTELLIGENCEDELIVERY_API UBTD_CheckMovementMode : public UBTD_Tickable
 {
 	GENERATED_BODY()
 	

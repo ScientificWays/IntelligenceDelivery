@@ -7,7 +7,6 @@
 #include "Mapping/SquadHint_Defence.h"
 
 #include "Interfaces/TeamInterface.h"
-#include "Interfaces/ControllerInterface.h"
 
 #include "AI/IDCrowdManager.h"
 
@@ -17,7 +16,7 @@
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AIDAIController : public AAIController, public IControllerInterface, public ITeamInterface
+class INTELLIGENCEDELIVERY_API AIDAIController : public AAIController, public ITeamInterface
 {
 	GENERATED_BODY()
 
@@ -33,18 +32,11 @@ protected:
 //~ End Initialize
 
 //~ Begin Pawn
-public:
-	virtual class UIDASC_Character* TryGetCharacterASC() const override; // IControllerInterface
 protected:
 	virtual void OnPossess(APawn* InPawn) override; // AController
 	virtual void OnUnPossess() override; // AController
 //~ End Pawn
 
-//~ Begin Info
-public:
-	virtual bool IsAlive() const override; // IControllerInterface
-//~ End Info
-	
 //~ Begin View
 public:
 
@@ -60,7 +52,6 @@ protected:
 
 //~ Begin Team
 public:
-	virtual const FTeamIdentity& GetControllerTeamIdentity() const override { return GetTeamIdentity(); } // IControllerInterface
 	virtual const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
 	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) override; // ITeamInderface
 //~ End Team
