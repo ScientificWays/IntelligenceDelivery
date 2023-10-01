@@ -91,7 +91,7 @@ public:
 public:
 
 	UPROPERTY(Category = "Cooldown", BlueprintAssignable, BlueprintCallable)
-	FAbilityBaseSignature OnAbilityCooldownInfoChanged;
+	FAbilityBaseSignature OnAbilityVisualCooldownChanged;
 //~ End Cooldown
 
 //~ Begin GhostMode

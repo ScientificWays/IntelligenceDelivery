@@ -310,8 +310,8 @@ public:
 	UFUNCTION(Category = "Abilities", BlueprintCallable, meta = (KeyWords = "ClearAbility"))
 	bool TryRemoveAbility(const FGameplayAbilitySpecHandle& InHandle);
 	
-	float GetAbilityPostEndCooldownTimeLeft(const class UIDGA_Base* InAbility) const;
-	void SetAbilityPostEndCooldownTime(const class UIDGA_Base* InAbility, float InCooldown);
+	float GetAbilityPostEndCooldownTimeLeft(const UGameplayAbility* InAbilityCDO) const;
+	void SetAbilityPostEndCooldownTime(const UGameplayAbility* InAbilityCDO, float InCooldown);
 protected:
 	template<class T>
 	void AppendAbilityInstancesOrCDO(const FGameplayAbilitySpec& InSpec, TArray<T*>& OutArray) const;
@@ -332,7 +332,7 @@ protected:
 	TSubclassOf<class UIDGA_Base> StaticAbilityShove;
 	
 	UPROPERTY()
-	TMap<const class UIDGA_Base*, float> AbilityPostEndCooldownTimeLeftMap;
+	TMap<const UGameplayAbility*, float> AbilityPostEndCooldownTimeLeftMap;
 
 	FGameplayAbilitySpecHandle Server_UsePrimaryAbilityHandle;
 	FGameplayAbilitySpecHandle Server_UseSecondaryAbilityHandle;
@@ -392,13 +392,19 @@ protected:
 //~ Begin Preview
 public:
 	class AIDPreview* GetPreviewActor() const { return PreviewActor; }
-	
+
+	UFUNCTION(Category = "Preview", BlueprintCallable)
+	bool CanPlacePreviewActor() const;
+
 	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
 	bool SpawnPreviewActor(TSubclassOf<class AIDPreview> InPreviewActorClass, float InInitialYawOffset);
 	
 	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
 	bool DestroyPreviewActor();
-	
+
+	UPROPERTY(Category = "Preview", BlueprintAssignable)
+	FDefaultEventSignature OnPreviewActorStateChanged;
+
 protected:
 
 	UPROPERTY(Category = "Preview", Replicated, BlueprintReadOnly)

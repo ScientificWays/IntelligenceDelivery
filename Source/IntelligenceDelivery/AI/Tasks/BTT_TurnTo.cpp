@@ -22,10 +22,10 @@ UBTT_TurnTo::UBTT_TurnTo()
 	ConstantSpeed = -1.0f;
 	GoalTolerance = 1.0f;
 	bClearAllFocuses = true;
-	bTargetAsRotation = false;
-	bTurnToTargetViewLocation = true;
+	bGetRotationFromTarget = false;
+	bTurnToPawnViewLocation = true;
 	TargetRotationUpdateRate = -1.0f;
-	bStopWhenGoalReached = true;
+	bFinishTaskWhenGoalReached = true;
 
 #if WITH_EDITORONLY_DATA
 	bDrawDebug = false;
@@ -40,7 +40,7 @@ uint16 UBTT_TurnTo::GetInstanceMemorySize() const // UBTNode
 
 FString UBTT_TurnTo::GetStaticDescription() const // UBTNode
 {
-	FString ActionDescription = bTargetAsRotation ? TEXT("RelativeTo") : TEXT("TurnTo");
+	FString ActionDescription = bGetRotationFromTarget ? TEXT("In direction as") : TEXT("Turn to");
 	FString TargetDescription = TEXT("Owner");
 	FString OffsetDescription = TEXT("");
 	FString DelayDescription = TEXT("Immediately");
@@ -94,9 +94,9 @@ EBTNodeResult::Type UBTT_TurnTo::ExecuteTask(UBehaviorTreeComponent& InOwnerTree
 			FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
 			ThisNodeMemory->UpdateTimeLeft = TargetRotationUpdateRate;
 
-			UpdateTargetRotation(InOwnerTree, InNodeMemory);
+			Common_UpdateTargetRotation(*this, InOwnerTree, InNodeMemory, BlackboardKey, Offset, bGetRotationFromTarget, bTurnToPawnViewLocation);
 
-			if (bStopWhenGoalReached && ThisNodeMemory->TargetRotation.Equals(OwnerController->GetControlRotation(), GoalTolerance))
+			if (bFinishTaskWhenGoalReached && ThisNodeMemory->TargetRotation.Equals(OwnerController->GetControlRotation(), GoalTolerance))
 			{
 				return EBTNodeResult::Succeeded;
 			}
@@ -126,7 +126,7 @@ void UBTT_TurnTo::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMem
 		}
 		else
 		{
-			if (UpdateTargetRotation(InOwnerTree, InNodeMemory))
+			if (Common_UpdateTargetRotation(*this, InOwnerTree, InNodeMemory, BlackboardKey, Offset, bGetRotationFromTarget, bTurnToPawnViewLocation))
 			{
 				ThisNodeMemory->UpdateTimeLeft = TargetRotationUpdateRate;
 			}
@@ -137,8 +137,11 @@ void UBTT_TurnTo::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMem
 			}
 		}
 	}
-	EBTNodeResult::Type TickResult = UpdateCurrentRotation(InOwnerTree, InNodeMemory, InDeltaTime);
-
+#if WITH_EDITORONLY_DATA
+	EBTNodeResult::Type TickResult = Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaTime, ConstantSpeed, GoalTolerance, bFinishTaskWhenGoalReached, true);
+#else
+	EBTNodeResult::Type TickResult = Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaTime, ConstantSpeed, GoalTolerance, bFinishTaskWhenGoalReached);
+#endif // WITH_EDITORONLY_DATA
 	if (TickResult != EBTNodeResult::InProgress)
 	{
 		FinishLatentTask(InOwnerTree, TickResult);
@@ -147,7 +150,7 @@ void UBTT_TurnTo::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMem
 
 //UE_DISABLE_OPTIMIZATION
 
-bool UBTT_TurnTo::UpdateTargetRotation(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory)
+bool UBTT_TurnTo::Common_UpdateTargetRotation(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, const FBlackboardKeySelector& InBlackboardKey, const FRotator& InOffset, const bool bInGetRotationFromTarget, const bool bInTurnToPawnViewLocation)
 {
 	AAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner());
 	UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
@@ -156,21 +159,21 @@ bool UBTT_TurnTo::UpdateTargetRotation(UBehaviorTreeComponent& InOwnerTree, uint
 	{
 		if (APawn* OwnerPawn = OwnerController->GetPawn())
 		{
-			FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
+			FThisTaskMemory* ThisNodeMemory = InNode.CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
 
-			if (bTargetAsRotation)
+			if (bInGetRotationFromTarget)
 			{
 				FRotator InitialRotation = FRotator::ZeroRotator;
 
-				if (BlackboardKey.SelectedKeyType == UBlackboardKeyType_Rotator::StaticClass())
+				if (InBlackboardKey.SelectedKeyType == UBlackboardKeyType_Rotator::StaticClass())
 				{
-					InitialRotation = BlackboardComponent->GetValueAsRotator(BlackboardKey.SelectedKeyName);
+					InitialRotation = BlackboardComponent->GetValueAsRotator(InBlackboardKey.SelectedKeyName);
 				}
-				else if (APawn* TargetPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(BlackboardKey.SelectedKeyName)))
+				else if (APawn* TargetPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(InBlackboardKey.SelectedKeyName)))
 				{
 					InitialRotation = TargetPawn->GetControlRotation();
 				}
-				else if (AActor* TargetActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(BlackboardKey.SelectedKeyName)))
+				else if (AActor* TargetActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(InBlackboardKey.SelectedKeyName)))
 				{
 					InitialRotation = TargetActor->GetActorRotation();
 				}
@@ -178,22 +181,22 @@ bool UBTT_TurnTo::UpdateTargetRotation(UBehaviorTreeComponent& InOwnerTree, uint
 				{
 					InitialRotation = OwnerController->GetControlRotation();
 				}
-				ThisNodeMemory->TargetRotation = FRotator(FQuat(Offset) * FQuat(InitialRotation));
+				ThisNodeMemory->TargetRotation = FRotator(FQuat(InOffset) * FQuat(InitialRotation));
 			}
 			else
 			{
 				FVector OwnerViewLocation = OwnerPawn->GetPawnViewLocation();
 				FVector TargetLocation = FAISystem::InvalidLocation;
 
-				if (BlackboardKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
+				if (InBlackboardKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
 				{
-					TargetLocation = BlackboardComponent->GetValueAsVector(BlackboardKey.SelectedKeyName);
+					TargetLocation = BlackboardComponent->GetValueAsVector(InBlackboardKey.SelectedKeyName);
 				}
-				else if (APawn* TargetPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(BlackboardKey.SelectedKeyName)))
+				else if (APawn* TargetPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(InBlackboardKey.SelectedKeyName)))
 				{
-					TargetLocation = bTurnToTargetViewLocation ? TargetPawn->GetPawnViewLocation() : TargetPawn->GetActorLocation();
+					TargetLocation = bInTurnToPawnViewLocation ? TargetPawn->GetPawnViewLocation() : TargetPawn->GetActorLocation();
 				}
-				else if (AActor* TargetActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(BlackboardKey.SelectedKeyName)))
+				else if (AActor* TargetActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(InBlackboardKey.SelectedKeyName)))
 				{
 					TargetLocation = TargetActor->GetActorLocation();
 				}
@@ -201,7 +204,7 @@ bool UBTT_TurnTo::UpdateTargetRotation(UBehaviorTreeComponent& InOwnerTree, uint
 				{
 					return false;
 				}
-				ThisNodeMemory->TargetRotation = Offset.RotateVector(TargetLocation - OwnerViewLocation).ToOrientationRotator();
+				ThisNodeMemory->TargetRotation = InOffset.RotateVector(TargetLocation - OwnerViewLocation).ToOrientationRotator();
 			}
 			return true;
 		}
@@ -209,7 +212,7 @@ bool UBTT_TurnTo::UpdateTargetRotation(UBehaviorTreeComponent& InOwnerTree, uint
 	return false;
 }
 
-EBTNodeResult::Type UBTT_TurnTo::UpdateCurrentRotation(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
+EBTNodeResult::Type UBTT_TurnTo::Common_UpdateCurrentRotation(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime, const float InConstantSpeed, const float InGoalTolerance, const bool bInFinishTaskWhenGoalReached, const bool bInDrawDebug)
 {
 	AAIController* OwnerController = InOwnerTree.GetAIOwner();
 	UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
@@ -220,26 +223,35 @@ EBTNodeResult::Type UBTT_TurnTo::UpdateCurrentRotation(UBehaviorTreeComponent& I
 		{
 			FRotator CurrentRotation = OwnerController->GetControlRotation();
 
-			FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
+			FThisTaskMemory* ThisNodeMemory = InNode.CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
 			FRotator Delta = (ThisNodeMemory->TargetRotation - CurrentRotation).GetNormalized();
 
-			const float D = ConstantSpeed * InDeltaTime;
-			Delta.Pitch = FMath::Clamp(Delta.Pitch, -D, D);
-			Delta.Yaw = FMath::Clamp(Delta.Yaw, -D, D);
-			Delta.Roll = FMath::Clamp(Delta.Roll, -D, D);
+			FRotator NewRotation = FRotator::ZeroRotator;
 
-			FRotator NewRotation = (CurrentRotation + Delta).GetNormalized();
+			if (InConstantSpeed > 0.0f)
+			{
+				const float D = InConstantSpeed * InDeltaTime;
+				Delta.Pitch = FMath::Clamp(Delta.Pitch, -D, D);
+				Delta.Yaw = FMath::Clamp(Delta.Yaw, -D, D);
+				Delta.Roll = FMath::Clamp(Delta.Roll, -D, D);
+
+				NewRotation = (CurrentRotation + Delta).GetNormalized();
+			}
+			else
+			{
+				NewRotation = ThisNodeMemory->TargetRotation;
+			}
 			OwnerPawn->FaceRotation(NewRotation);
 
 #if WITH_EDITORONLY_DATA
-			if (bDrawDebug)
+			if (bInDrawDebug)
 			{
 				FVector OwnerViewLocation = OwnerPawn->GetPawnViewLocation();
-				DrawDebugLine(GetWorld(), OwnerViewLocation, OwnerViewLocation + NewRotation.Vector() * 500.0f, FColor::Red, false, InDeltaTime * 3);
-				DrawDebugLine(GetWorld(), OwnerViewLocation, OwnerViewLocation + ThisNodeMemory->TargetRotation.Vector() * 500.0f, FColor::Blue, false, InDeltaTime * 3, 0, 1.0f);
+				DrawDebugLine(InNode.GetWorld(), OwnerViewLocation, OwnerViewLocation + NewRotation.Vector() * 500.0f, FColor::Red, false, InDeltaTime * 3);
+				DrawDebugLine(InNode.GetWorld(), OwnerViewLocation, OwnerViewLocation + ThisNodeMemory->TargetRotation.Vector() * 500.0f, FColor::Blue, false, InDeltaTime * 3, 0, 1.0f);
 			}
 #endif // WITH_EDITORONLY_DATA
-			return (bStopWhenGoalReached && NewRotation.Equals(ThisNodeMemory->TargetRotation, GoalTolerance)) ? EBTNodeResult::Succeeded : EBTNodeResult::InProgress;
+			return (bInFinishTaskWhenGoalReached && NewRotation.Equals(ThisNodeMemory->TargetRotation, InGoalTolerance)) ? EBTNodeResult::Succeeded : EBTNodeResult::InProgress;
 		}
 	}
 	return EBTNodeResult::Failed;

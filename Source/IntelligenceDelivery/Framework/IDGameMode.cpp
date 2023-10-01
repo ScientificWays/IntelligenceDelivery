@@ -52,6 +52,8 @@ AIDGameMode::AIDGameMode()
 	ReplaySpectatorPlayerControllerClass = AIDPlayerController::StaticClass();
 	ServerStatReplicatorClass = AIDServerStatReplicator::StaticClass();
 
+	AnalystClass = AAnalyst::StaticClass();
+
 	bDelayedGameStart = false;
 
 	bDisableBlueprintCharacterSpawn_PlayerCharacters = false;
@@ -87,7 +89,6 @@ void AIDGameMode::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChange
 		if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDGameMode, MaxNPCs))
 		{
 			NPCSpawnLimitShortPeriod = FMath::Min(NPCSpawnLimitShortPeriod, MaxNPCs);
-
 			NPCSpawnLimitLongPeriod = FMath::Min(NPCSpawnLimitShortPeriod, MaxNPCs);
 		}
 		else if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDGameMode, NPCSpawnLimitShortPeriod))
@@ -380,37 +381,57 @@ bool AIDGameMode::TryRespawnPlayer(AController* InController)
 	return false;
 }
 
-void AIDGameMode::RespawnAllPlayers(const bool bDeadOnly)
+void AIDGameMode::RespawnAllHumanPlayers(const bool bDeadOnly)
 {
-	UE_LOG(LogGameMode, Log, TEXT("TryRespawnAllPlayerCharacters()"));
+	UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::RespawnAllHumanPlayers()"));
 
-	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	for (APlayerState* SamplePlayerState : IDGameState->PlayerArray)
 	{
-		if (bDeadOnly && SamplePlayerController->IsAlive())
+		if (SamplePlayerState->IsABot())
 		{
 			continue;
 		}
-		TryRespawnPlayer(*SamplePlayerController);
+		if (AIDPlayerState* IDPlayerState = Cast<AIDPlayerState>(SamplePlayerState))
+		{
+			if (bDeadOnly && IDPlayerState->IsAlive())
+			{
+				continue;
+			}
+			if (AController* OwningController = IDPlayerState->GetOwningController())
+			{
+				TryRespawnPlayer(OwningController);
+			}
+		}
 	}
 }
 
-void AIDGameMode::RespawnTeamPlayers(const FName& InTeamName, const bool bDeadOnly)
+void AIDGameMode::RespawnTeamHumanPlayers(const FName& InTeamName, const bool bDeadOnly)
 {
-	UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::RespawnTeamPlayerCharacters() Team: %s"), *InTeamName.ToString());
+	UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::RespawnTeamHumanPlayers() Team: %s"), *InTeamName.ToString());
 
-	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	for (APlayerState* SamplePlayerState : IDGameState->PlayerArray)
 	{
-		const FTeamIdentity& SampleTeamIdentity = SamplePlayerController->GetTeamIdentity();
+		if (SamplePlayerState->IsABot())
+		{
+			continue;
+		}
+		if (AIDPlayerState* IDPlayerState = Cast<AIDPlayerState>(SamplePlayerState))
+		{
+			const FTeamIdentity& SampleTeamIdentity = IDPlayerState->GetTeamIdentity();
 
-		if (SampleTeamIdentity.TeamName != InTeamName)
-		{
-			continue;
+			if (SampleTeamIdentity.TeamName != InTeamName)
+			{
+				continue;
+			}
+			if (bDeadOnly && IDPlayerState->IsAlive())
+			{
+				continue;
+			}
+			if (AController* SampleController = IDPlayerState->GetOwningController())
+			{
+				TryRespawnPlayer(SampleController);
+			}
 		}
-		if (bDeadOnly && SamplePlayerController->IsAlive())
-		{
-			continue;
-		}
-		TryRespawnPlayer(*SamplePlayerController);
 	}
 }
 
@@ -1215,18 +1236,15 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors found at all!"));
 		return 0;
 	}
-	TArray<AMappingActor_Base*> SquadPointSpawnArray;
+	TArray<AActor*> SquadPointSpawnArray;
 
-	for (AMappingActor_Base* SampleSpawnActor : EnabledSpawnActorArray)
+	for (AActor* SampleActor : EnabledSpawnActorArray)
 	{
-		if (AMapPointSpawn* SamplePointSpawn = Cast<AMapPointSpawn>(SampleSpawnActor))
+		if (SampleActor->ActorHasTag(InSpawnPointTag))
 		{
-			if (SamplePointSpawn->ActorHasTag(InSpawnPointTag))
+			if (SquadPointSpawnArray.Add(SampleActor) >= InMaxSpawnPoints - 1)
 			{
-				if (SquadPointSpawnArray.Add(SamplePointSpawn) >= InMaxSpawnPoints - 1)
-				{
-					break;
-				}
+				break;
 			}
 		}
 	}
@@ -1235,18 +1253,18 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors for NPC type %s found!"), *InNPCClassName.ToString());
 		return 0;
 	}
-	TArray<AMappingActor_Base*> FilteredSquadSpawnPoints = bDisableFilters ? SquadPointSpawnArray : K2_FilterSquadSpawnPoints(InNPCClassName, SquadPointSpawnArray);
+	TArray<AActor*> FilteredSquadSpawnPoints = bDisableFilters ? SquadPointSpawnArray : K2_FilterSquadSpawnPoints(InNPCClassName, SquadPointSpawnArray);
 
 	if (FilteredSquadSpawnPoints.Num() <= 0)
 	{
-		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors after filtering!"));
+		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no spawn actors after filtering!"));
 		return 0;
 	}
 	int32 SpawnedNum = 0;
 
 	for (int32 SampleIndex = 0; SampleIndex < InSquadSize; ++SampleIndex)
 	{
-		AMappingActor_Base* SampleSpawnPoint = FilteredSquadSpawnPoints[SampleIndex % FilteredSquadSpawnPoints.Num()];
+		AActor* SampleSpawnPoint = FilteredSquadSpawnPoints[SampleIndex % FilteredSquadSpawnPoints.Num()];
 
 		if (SpawnNPC(NPCClass, SampleSpawnPoint->GetActorLocation(), SampleSpawnPoint->GetActorRotation()))
 		{
@@ -1293,7 +1311,7 @@ void AIDGameMode::OnNPCDied(ANonPlayerCharacter* InCharacter)
 	}
 }
 
-TArray<AMappingActor_Base*> AIDGameMode::K2_FilterSquadSpawnPoints_Implementation(const FName& InNPCClass, const TArray<AMappingActor_Base*>& InSpawnActorArray) const
+TArray<AActor*> AIDGameMode::K2_FilterSquadSpawnPoints_Implementation(const FName& InNPCClass, const TArray<AActor*>& InSpawnActorArray) const
 {
 	return InSpawnActorArray;
 }
@@ -1326,15 +1344,16 @@ float AIDGameMode::K2_AdjustPlayerMoodValue_Implementation(APlayerCharacter* InP
 //~ End Mood
 
 //~ Begin Analyst
-AAnalyst* AIDGameMode::SpawnAnalyst_Implementation()
+AAnalyst* AIDGameMode::SpawnAnalyst()
 {
+	if (Analyst)
+	{
+		Analyst->Destroy();
+	}
 	FActorSpawnParameters SpawnInfo;
-
 	SpawnInfo.Owner = this;
-
 	SpawnInfo.Instigator = GetInstigator();
-
-	return GetWorld()->SpawnActor<AAnalyst>(AAnalyst::StaticClass(), FTransform(), SpawnInfo);
+	return GetWorld()->SpawnActor<AAnalyst>(AnalystClass, FTransform(), SpawnInfo);
 }
 //~ End Analyst
 

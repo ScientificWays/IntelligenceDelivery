@@ -110,7 +110,8 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& InObjectInitializer
 	FlashlightComponent->LightFalloffExponent = 4.0f;
 	FlashlightComponent->SetupAttachment(GetThirdPersonMesh(), TEXT("FlashlightAttachment"));
 
-	bSpawnInGhostMode = false;
+	SpawnInGhostMode = ESpawnInGhostMode::Disabled;
+	bApplyGhostModeEffectOnBeginPlay = false;
 
 	MouseInputScale = 1.0f;
 
@@ -187,9 +188,20 @@ void APlayerCharacter::PostInitializeComponents() // AActor
 {
 	Super::PostInitializeComponents();
 
-	if (!GetWorld() || !GetWorld()->IsGameWorld())
+	UWorld* World = GetWorld();
+
+	if (!World || !World->IsGameWorld())
 	{
 		return;
+	}
+	const bool bPlacedInWorld = (GetWorld()->bStartup);
+
+	if (SpawnInGhostMode == ESpawnInGhostMode::PlacedInWorldOrSpawned
+		|| (bPlacedInWorld
+			? SpawnInGhostMode == ESpawnInGhostMode::PlacedInWorld
+			: SpawnInGhostMode == ESpawnInGhostMode::Spawned))
+	{
+		bApplyGhostModeEffectOnBeginPlay = true;
 	}
 	AddFirstPersonComponent(GetFirstPersonLegsMesh());
 	//GetFirstPersonLegsMesh()->SetLeaderPoseComponent(GetThirdPersonMesh());
@@ -207,13 +219,15 @@ void APlayerCharacter::PostInitializeComponents() // AActor
 	{
 		CameraComponent->PostProcessSettings.AddBlendable(ForcedOutlinePostProcessMaterial.Get(), 1.0f);
 	}
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().Effect_ThirdPersonView, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnThirdPersonViewTagChanged);
+	const FIDGameplayTags& GameplayTags = FIDGameplayTags::Get();
 
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Aiming, EGameplayTagEventType::NewOrRemoved).AddUObject<UFirstPersonMeshSpringArmComponent>(FirstPersonMeshSpringArm, &UFirstPersonMeshSpringArmComponent::OnAimingTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(GameplayTags.Effect_ThirdPersonView, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnThirdPersonViewTagChanged);
 
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Ghost, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnGhostModeTagChanged);
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Incapped, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnIncappedTagChanged);
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_BeingRevived, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnBeingRevivedTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(GameplayTags.State_Aiming, EGameplayTagEventType::NewOrRemoved).AddUObject<UFirstPersonMeshSpringArmComponent>(FirstPersonMeshSpringArm, &UFirstPersonMeshSpringArmComponent::OnAimingTagChanged);
+
+	CharacterASC->RegisterGameplayTagEvent(GameplayTags.State_Ghost, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnGhostModeTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(GameplayTags.State_Incapped, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnIncappedTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(GameplayTags.State_BeingRevived, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnBeingRevivedTagChanged);
 }
 
 void APlayerCharacter::BeginPlay() // AActor
@@ -226,7 +240,7 @@ void APlayerCharacter::BeginPlay() // AActor
 	{
 		//check(GetCapsuleComponent()->GetCollisionProfileName() == DefaultCapsuleCollisionProfile);
 
-		if (bSpawnInGhostMode)
+		if (bApplyGhostModeEffectOnBeginPlay)
 		{
 			ApplyGhostModeEffect();
 		}
@@ -244,6 +258,20 @@ void APlayerCharacter::Tick(float InDeltaTime) // AActor
 	if (IsLocallyViewedFirstPerson())
 	{
 		//FirstPersonSwayTick(InDeltaTime);
+	}
+	if (IsInGhostMode())
+	{
+		UWorld* World = GetWorld();
+		check(World);
+
+		float TimeSeconds = World->GetTimeSeconds();
+
+		if (LastCanLeaveGhostModeCheckTime + 1.0f < TimeSeconds)
+		{
+			UpdateCanLeaveGhostMode();
+
+			LastCanLeaveGhostModeCheckTime = TimeSeconds;
+		}
 	}
 }
 

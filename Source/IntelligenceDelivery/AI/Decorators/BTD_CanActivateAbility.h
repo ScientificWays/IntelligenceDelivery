@@ -6,13 +6,15 @@
 
 #include "Gameplay/Types_Gameplay.h"
 
+#include "AI/Decorators/BTD_Tickable.h"
+
 #include "BTD_CanActivateAbility.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UBTD_CanActivateAbility : public UBTDecorator
+class INTELLIGENCEDELIVERY_API UBTD_CanActivateAbility : public UBTD_Tickable
 {
 	GENERATED_BODY()
 
@@ -41,7 +43,7 @@ protected:
 	EIDAbilityInputID InputID;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
-	FBlackboardKeySelector AbilityClassKey; // If set, try to activate by object
+	FBlackboardKeySelector AbilityClassKey; // If set, find ability by class
 
 	//UPROPERTY(Category = "Settings", EditAnywhere)
 	//bool bTryCacheAbilityOnBecomeRelevant;

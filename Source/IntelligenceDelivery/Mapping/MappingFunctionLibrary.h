@@ -4,6 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "BehaviorTree/Decorators/BTDecorator_DoesPathExist.h"
+
 #include "MappingFunctionLibrary.generated.h"
 
 /**
@@ -17,17 +19,60 @@ class INTELLIGENCEDELIVERY_API UMappingFunctionLibrary : public UBlueprintFuncti
 //~ Begin Filter
 public:
 
-	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO"))
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InMappingActorClass"))
 	static void GetMappingActorsOfClass(const UObject* InWCO, TArray<class AMappingActor_Base*>& OutMappingActorArray, TSubclassOf<class AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly);
-	
-	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO"))
-	static TArray<class AMappingActor_Base*> FilterMappingActorsByTag(const UObject* InWCO, const TArray<class AMappingActor_Base*>& InMappingActorArray, const FName& InTag, const bool bReturnAllInsteadOfNothing = false);
 
-	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO"))
-	static TArray<class AMappingActor_Base*> FilterMappingActorsByDistance(const UObject* InWCO, const TArray<class AMappingActor_Base*>& InMappingActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bReturnAllInsteadOfNothing = false);
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InActorArray"))
+	static TArray<class AMappingActor_Base*> FilterMappingActorsByEnabledState(const UObject* InWCO, const TArray<class AMappingActor_Base*>& InMappingActorArray, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
 
-	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO"))
-	static TArray<class AMappingActor_Base*> FilterMappingActorsByVisibility(const UObject* InWCO, const TArray<class AMappingActor_Base*>& InMappingActorArray, const TArray<APawn*>& InVisibilityFilterPawnArray, const bool bReturnAllInsteadOfNothing = false);
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InTag", DeterminesOutputType = "InActorArray"))
+	static TArray<AActor*> FilterActorsByTag(const UObject* InWCO, const TArray<AActor*>& InActorArray, const FName& InTag, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InActorArray"))
+	static TArray<AActor*> FilterActorsByDistance(const UObject* InWCO, const TArray<AActor*>& InActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InActorArray"))
+	static TArray<AActor*> FilterActorsByVisibility(const UObject* InWCO, const TArray<AActor*>& InActorArray, const TArray<APawn*>& InVisibilityFilterPawnArray, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+
+	/**
+	 *	Filters actors by percentage from IPercentageInterface.
+	 *	If actor does not implement IPercentageInterface, it will be discarded!
+	 *	@param	InActorArray					actors to filter
+	 *	@param	InPercetageMin					lower bound to pass filter
+	 *	@param	InPercetageMax					upper bound to pass filter
+	 *	@param	bInReturnAllInsteadOfNothing	if no actors left after filtering, return initial array
+	 *	@param	bInReturnFirstValidActor		when an actor passes filter, stop checking others and return single element array
+	 *	@return	Array after filtering
+	 */
+	UFUNCTION(Category = "Percentage", BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InActorArray"))
+	static TArray<AActor*> FilterActorsByPercentage(const UObject* InWCO, const TArray<AActor*>& InActorArray, const float InPercetageMin = 0.0f, const float InPercetageMax = 100.0f, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+
+	/**
+	 *	Filters actors by percentage from IPercentageInterface.
+	 *	If actor does not implement IPercentageInterface, it will be discarded!
+	 *	@param	InActorArray					actors to filter
+	 *	@param	InPercetageMin					lower bound to pass filter
+	 *	@param	InPercetageMax					upper bound to pass filter
+	 *	@param	bInReturnAllInsteadOfNothing	if no actors left after filtering, return initial array
+	 *	@param	bInReturnFirstValidActor		when an actor passes filter, stop checking others and return single element array
+	 *	@return	Array after filtering
+	 */
+	UFUNCTION(Category = "Percentage", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InBoxHalfSize, InRelativeOffset", DeterminesOutputType = "InActorArray", AdvancedDisplay = "InDrawDebugType, InDrawDebugTime"))
+	static TArray<AActor*> FilterActorsByBoxOcclusion(const UObject* InWCO, const TArray<AActor*>& InActorArray, const FVector& InBoxHalfSize, const FVector& InRelativeOffset, const float InHeight, ETraceTypeQuery InTraceChannel, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false, EDrawDebugTrace::Type InDrawDebugType = EDrawDebugTrace::None, float InDrawDebugTime = 5.0f);
+
+	/**
+	 *	Filters actors by checking if path from location to them exists (controller's agent properties are used).
+	 *	@param	InActorArray					actors to filter
+	 *	@param	ForController					controller interested in path with its specific agent properties
+	 *	@param	FromLocation					location to check path to actors
+	 *	@param	InPathQueryType					query type to use, from fastest to slowest
+	 *	@param	InFilterClass					specific navigation query filter to use
+	 *	@param	bInReturnAllInsteadOfNothing	if no actors left after filtering, return initial array
+	 *	@param	bInReturnFirstValidActor		when an actor passes filter, stop checking others and return single element array
+	 *	@return	Array after filtering
+	 */
+	UFUNCTION(Category = "Percentage", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "FromLocation", DeterminesOutputType = "InActorArray", KeyWords = "FilterActorsByNavigationPathExistance", AdvancedDisplay = "InPathQueryType, InFilterClass"))
+	static TArray<AActor*> FilterActorsByPathExistance(const UObject* InWCO, const TArray<AActor*>& InActorArray, const AAIController* ForController, const FVector& FromLocation, TEnumAsByte<EPathExistanceQueryType::Type> InPathQueryType = EPathExistanceQueryType::HierarchicalQuery, TSubclassOf<UNavigationQueryFilter> InFilterClass = nullptr, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
 //~ End Filter
 
 //~ Begin Teleport
@@ -37,7 +82,7 @@ public:
 	static void TeleportPawnsToDebugPointTeleportByLabel(const UObject* InWCO, const FName& InLabel, const TArray<APawn*>& InPawnArray);
 
 	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO"))
-	static void TeleportPawnToPointActor(const UObject* InWCO, APawn* InPawn, class AMappingActor_Base* InMappingActor);
+	static void TeleportPawnToPointActor(const UObject* InWCO, APawn* InPawn, AActor* InActor);
 //~ End Teleport
 
 //~ Begin Items

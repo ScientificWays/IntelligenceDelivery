@@ -16,7 +16,7 @@ UBTT_LookAt::UBTT_LookAt()
 	BlackboardKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey), AActor::StaticClass());
 
 	FocusPriority = EIDAIFocusPriority::Gameplay;
-	bClearAllFocuses = true;
+	bClearAllFocuses = false;
 	Offset = FRotator::ZeroRotator;
 	bLookAtPawnViewLocation = false;
 
@@ -56,7 +56,11 @@ EBTNodeResult::Type UBTT_LookAt::ExecuteTask(UBehaviorTreeComponent& InOwnerTree
 			{
 				OwnerController->ClearAllFocuses();
 			}
-			return SetFocalPoint(InOwnerTree, InNodeMemory);
+#if WITH_EDITORONLY_DATA
+			return Common_SetFocalPoint(*this, InOwnerTree, InNodeMemory, BlackboardKey, FocusPriority, bClearAllFocuses, Offset, bLookAtPawnViewLocation, bDrawDebug);
+#else
+			return Common_SetFocalPoint(*this, InOwnerTree, InNodeMemory, BlackboardKey, FocusPriority, bClearAllFocuses, Offset, bLookAtPawnViewLocation);
+#endif // WITH_EDITORONLY_DATA
 		}
 	}
 	return EBTNodeResult::Failed;
@@ -64,7 +68,7 @@ EBTNodeResult::Type UBTT_LookAt::ExecuteTask(UBehaviorTreeComponent& InOwnerTree
 
 //UE_DISABLE_OPTIMIZATION
 
-EBTNodeResult::Type UBTT_LookAt::SetFocalPoint(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory)
+EBTNodeResult::Type UBTT_LookAt::Common_SetFocalPoint(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, const FBlackboardKeySelector& InBlackboardKey, const EIDAIFocusPriority InFocusPriority, const bool bInClearAllFocuses, const FRotator& InOffset, const bool bInLookAtPawnViewLocation, const bool bInDrawDebug)
 {
 	AAIController* OwnerController = InOwnerTree.GetAIOwner();
 	UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
@@ -78,21 +82,21 @@ EBTNodeResult::Type UBTT_LookAt::SetFocalPoint(UBehaviorTreeComponent& InOwnerTr
 
 			FVector FocusLocation = OwnerViewLocation;
 
-			if (!BlackboardKey.IsSet())
+			if (!InBlackboardKey.IsSet())
 			{
-				FocusLocation += Offset.Vector() * 100.0f; // 100 cm should be enough in any case
+				FocusLocation += InOffset.Vector() * 100.0f; // 100 cm should be enough in any case
 			}
 			else 
 			{
-				if (BlackboardKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
+				if (InBlackboardKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
 				{
-					FocusLocation = BlackboardComponent->GetValueAsVector(BlackboardKey.SelectedKeyName);
+					FocusLocation = BlackboardComponent->GetValueAsVector(InBlackboardKey.SelectedKeyName);
 				}
-				else /*if(BlackboardKey.SelectedKeyType == UBlackboardKeyType_Object::StaticClass())*/
+				else /*if(InBlackboardKey.SelectedKeyType == UBlackboardKeyType_Object::StaticClass())*/
 				{
-					if (bLookAtPawnViewLocation)
+					if (bInLookAtPawnViewLocation)
 					{
-						if (APawn* TargetPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(BlackboardKey.SelectedKeyName)))
+						if (APawn* TargetPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(InBlackboardKey.SelectedKeyName)))
 						{
 							FocusLocation = TargetPawn->GetPawnViewLocation();
 						}
@@ -101,7 +105,7 @@ EBTNodeResult::Type UBTT_LookAt::SetFocalPoint(UBehaviorTreeComponent& InOwnerTr
 							return EBTNodeResult::Failed;
 						}
 					}
-					else if (AActor* TargetActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(BlackboardKey.SelectedKeyName)))
+					else if (AActor* TargetActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(InBlackboardKey.SelectedKeyName)))
 					{
 						FocusLocation = TargetActor->GetActorLocation();
 					}
@@ -110,15 +114,15 @@ EBTNodeResult::Type UBTT_LookAt::SetFocalPoint(UBehaviorTreeComponent& InOwnerTr
 						return EBTNodeResult::Failed;
 					}
 				}
-				FocusLocation = OwnerViewLocation + Offset.RotateVector(FocusLocation - OwnerViewLocation);
+				FocusLocation = OwnerViewLocation + InOffset.RotateVector(FocusLocation - OwnerViewLocation);
 			}
 #if WITH_EDITORONLY_DATA
-			if (bDrawDebug)
+			if (bInDrawDebug)
 			{
-				DrawDebugLine(GetWorld(), OwnerViewLocation, FocusLocation, FColor::Red, false, 2.0f, 0, 2.0f);
+				DrawDebugLine(InNode.GetWorld(), OwnerViewLocation, FocusLocation, FColor::Red, false, 2.0f, 0, 2.0f);
 			}
 #endif // WITH_EDITORONLY_DATA
-			OwnerController->SetFocalPoint(FocusLocation, static_cast<EBTNodeResult::Type>(FocusPriority));
+			OwnerController->SetFocalPoint(FocusLocation, static_cast<EBTNodeResult::Type>(InFocusPriority));
 			return EBTNodeResult::Succeeded;
 		}
 	}

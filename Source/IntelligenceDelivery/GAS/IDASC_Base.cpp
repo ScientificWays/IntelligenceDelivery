@@ -587,19 +587,19 @@ bool UIDASC_Base::TryRemoveAbility(const FGameplayAbilitySpecHandle& InHandle)
 	return false;
 }
 
-float UIDASC_Base::GetAbilityPostEndCooldownTimeLeft(const UIDGA_Base* InAbility) const
+float UIDASC_Base::GetAbilityPostEndCooldownTimeLeft(const UGameplayAbility* InAbilityCDO) const
 {
-	if (const float* CooldownPtr = AbilityPostEndCooldownTimeLeftMap.Find(InAbility))
+	if (const float* CooldownPtr = AbilityPostEndCooldownTimeLeftMap.Find(InAbilityCDO))
 	{
 		return *CooldownPtr;
 	}
 	return 0.0f;
 }
 
-void UIDASC_Base::SetAbilityPostEndCooldownTime(const UIDGA_Base* InAbility, float InCooldown)
+void UIDASC_Base::SetAbilityPostEndCooldownTime(const UGameplayAbility* InAbilityCDO, float InCooldown)
 {
-	AbilityPostEndCooldownTimeLeftMap.Add(InAbility, InCooldown);
-
+	check(InAbilityCDO->HasAnyFlags(RF_ClassDefaultObject));
+	AbilityPostEndCooldownTimeLeftMap.Add(InAbilityCDO, InCooldown);
 	UpdateShouldTick();
 }
 
@@ -634,9 +634,9 @@ void UIDASC_Base::AbilityPostEndCooldownTick(float InDeltaTime)
 		UpdateShouldTick();
 		return;
 	}
-	TMap<const UIDGA_Base*, float> AbilityPostEndCooldownTimeLeftMapCopy = AbilityPostEndCooldownTimeLeftMap;
+	TMap<const UGameplayAbility*, float> AbilityPostEndCooldownTimeLeftMapCopy = AbilityPostEndCooldownTimeLeftMap;
 
-	for (TPair<const UIDGA_Base*, float>& AbilityAndCooldownTimeLeft : AbilityPostEndCooldownTimeLeftMapCopy)
+	for (TPair<const UGameplayAbility*, float>& AbilityAndCooldownTimeLeft : AbilityPostEndCooldownTimeLeftMapCopy)
 	{
 		float& CooldownTimeLeft = *AbilityPostEndCooldownTimeLeftMap.Find(AbilityAndCooldownTimeLeft.Key);
 		
@@ -746,6 +746,11 @@ void UIDASC_Base::AbilityLocalInputReleased(int32 InInputID) // UAbilitySystemCo
 //~ End Input
 
 //~ Begin Preview
+bool UIDASC_Base::CanPlacePreviewActor() const
+{
+	return PreviewActor && PreviewActor->CanBePlaced();
+}
+
 bool UIDASC_Base::SpawnPreviewActor(TSubclassOf<AIDPreview> InPreviewActorClass, float InInitialYawOffset)
 {
 	check(IsOwnerActorAuthoritative());

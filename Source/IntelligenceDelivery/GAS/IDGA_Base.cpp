@@ -118,8 +118,8 @@ void UIDGA_Base::EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGa
 		{
 			if (UIDASC_Base* CurrentOwnerASC = Cast<UIDASC_Base>(InActorInfo->AbilitySystemComponent))
 			{
-				CurrentOwnerASC->SetAbilityPostEndCooldownTime(this, PostEndCooldown);
-				SetCurrentCooldownInfo(PostEndCooldown);
+				CurrentOwnerASC->SetAbilityPostEndCooldownTime(GetClass()->GetDefaultObject<UIDGA_Base>(), PostEndCooldown);
+				SetCurrentVisualCooldown(PostEndCooldown);
 				K2_OnAbilityEndWithCooldown(PostEndCooldown);
 			}
 		}
@@ -137,13 +137,13 @@ bool UIDGA_Base::IsInputPressed() const
 //~ End Input
 
 //~ Begin Cooldown
-void UIDGA_Base::SetCurrentCooldownInfo(float InCurrentCooldownInfo)
+void UIDGA_Base::SetCurrentVisualCooldown(float InCurrentVisualCooldown)
 {
-	CurrentCooldownInfo = InCurrentCooldownInfo;
+	CurrentVisualCooldown = InCurrentVisualCooldown;
 
 	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
-		IDWidgetSubsystem->OnAbilityCooldownInfoChanged.Broadcast(this);
+		IDWidgetSubsystem->OnAbilityVisualCooldownChanged.Broadcast(this);
 	}
 }
 
@@ -151,7 +151,7 @@ bool UIDGA_Base::CheckCooldown(const FGameplayAbilitySpecHandle InHandle, const 
 {
 	if (UIDASC_Base* ActorInfoASC = Cast<UIDASC_Base>(InActorInfo->AbilitySystemComponent))
 	{
-		if (ActorInfoASC->GetAbilityPostEndCooldownTimeLeft(this) > 0.0f)
+		if (ActorInfoASC->GetAbilityPostEndCooldownTimeLeft(GetClass()->GetDefaultObject<UIDGA_Base>()) > 0.0f)
 		{
 			return false;
 		}

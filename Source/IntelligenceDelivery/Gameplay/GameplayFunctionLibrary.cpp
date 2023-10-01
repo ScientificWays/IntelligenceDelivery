@@ -4,6 +4,8 @@
 
 #include "Animation/SkeletalMeshActor.h"
 
+#include "Camera/IDPlayerCameraManager.h"
+
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
@@ -29,7 +31,7 @@
 #include "GAS/IDAbilitySystemGlobals.h"
 #include "GAS/IDAttributeSet_Character.h"
 
-#include "Camera/IDPlayerCameraManager.h"
+#include "Interfaces/PercentageInterface.h"
 
 #include "Mapping/PathNode.h"
 
@@ -777,7 +779,20 @@ void UGameplayFunctionLibrary::CreateExplosion_Replicated(const UObject* InWCO, 
 	check(InWCO);
 
 	CreateWorldFX_Replicated(InWCO, InOrigin, InExplosionFX);
-	UGameplayStatics::ApplyRadialDamageWithFalloff(InWCO, InBaseDamage, InMinDamage, InOrigin, InInnerRadius, InOuterRadius, InDamageFalloff, InDamageTypeClass, InActorsToIgnoreArray, InDamageCauser, InInstigator, InDamagePreventionChannel);
+	UGameplayStatics::ApplyRadialDamageWithFalloff(
+		InWCO,
+		InBaseDamage,
+		InMinDamage,
+		InOrigin,
+		InInnerRadius,
+		InOuterRadius,
+		InDamageFalloff,
+		InDamageTypeClass ? *InDamageTypeClass : UIDDamageType_Explosion::StaticClass(),
+		InActorsToIgnoreArray,
+		InDamageCauser,
+		InInstigator,
+		InDamagePreventionChannel
+	);
 }
 //~ End Explosion
 
@@ -1277,44 +1292,6 @@ void UGameplayFunctionLibrary::TryApplyHitImpulse(const FHitResult& InHitResult,
 }
 //~ End Physics
 
-//~ Begin Preview
-void UGameplayFunctionLibrary::GetPreviewActorTransform(AIDPreview* InPreviewActor, APawn* InOwnerPawn, float InMaxEmplaceDistance, float InValidFloorZ, ETraceTypeQuery InTraceTypeQuery, FTransform& OutTransform, bool& OutCanBePlaced)
-{
-	const FRotator& TraceRotation = InOwnerPawn->GetBaseAimRotation();
-	const FVector& TraceStart = InOwnerPawn->GetPawnViewLocation();
-	const FVector& TraceEnd = TraceStart + (TraceRotation.Vector() * InMaxEmplaceDistance);
-
-	EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::None;
-	FHitResult TraceHitResult;
-
-	const bool bBlockingHit = UKismetSystemLibrary::SphereTraceSingle(InOwnerPawn, TraceStart, TraceEnd, 32.0f, InTraceTypeQuery, false, { InPreviewActor, InOwnerPawn }, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Yellow, FLinearColor::Green, 1.0f);
-	FQuat OutQuat = FQuat(FRotator(0.0f, InPreviewActor->IsUsingControllerYaw() ? TraceRotation.Yaw : 0.0f, 0.0f) + InPreviewActor->GetPreviewRotationOffset());
-
-	FVector OutLocation = TraceEnd;
-	bool bPreviewOverlap = false;
-
-	if (bBlockingHit)
-	{
-		//const bool bNormalX = FVector::DotProduct(TraceHitResult.ImpactNormal, FVector::ForwardVector) > 0.5f;
-		//const FVector& RotatedNormal = (bNormalX ? FRotator(-90.0f, 0.0f, 0.0f) : FRotator(0.0f, 0.0f, 90.0f)).RotateVector(TraceHitResult.ImpactNormal);
-	
-		const FQuat& NormalQuat = TraceHitResult.ImpactNormal.ToOrientationQuat();
-		const FQuat& RotatedNormalQuat = NormalQuat * FQuat(FRotator(-90.0f, 0.0f, 0.0f));
-
-		OutQuat = RotatedNormalQuat * OutQuat;
-		OutLocation = TraceHitResult.ImpactPoint + TraceHitResult.ImpactNormal;
-
-		//DrawDebugLine(InPreviewActor->GetWorld(), OutLocation, OutLocation + RotatedNormalQuat.Vector() * 50.0f, FColor::Green, false, 15.0f);
-
-		TSet<UPrimitiveComponent*> OverlappingComponentSet;
-		InPreviewActor->GetBoundsComponent()->GetOverlappingComponents(OverlappingComponentSet);
-		bPreviewOverlap = !OverlappingComponentSet.IsEmpty();
-	}
-	OutTransform = FTransform(OutQuat, OutLocation);
-	OutCanBePlaced = bBlockingHit && !bPreviewOverlap && FVector::DotProduct(TraceHitResult.ImpactNormal, FVector::UpVector) > InValidFloorZ;
-}
-//~ End Preview
-
 //~ Begin Utility
 void UGameplayFunctionLibrary::GetActorArrayLocationArray(const TArray<AActor*>& InActorArray, TArray<FVector>& OutLocationArray)
 {
@@ -1442,21 +1419,17 @@ double UGameplayFunctionLibrary::GetNavMeshPathLength(const UObject* InWCO, cons
 float UGameplayFunctionLibrary::GetPathNodeWeightedFraction(const UObject* InWCO, const FVector& InCheckLocation, const TArray<APathNode*>& InSortedPathNodeArray)
 {
 	TArray<float> SortedPathNodeDistanceSquaredArray;
-
 	int32 NearestPathNodeIndex = INDEX_NONE;
-
 	float NearestPathNodeDistanceSquared = FLT_MAX;
 
 	for (int32 SampleIndex = 0; SampleIndex < InSortedPathNodeArray.Num(); ++SampleIndex)
 	{
 		APathNode* SamplePathNode = InSortedPathNodeArray[SampleIndex];
-
 		float SampleDistanceSquared = (SamplePathNode->GetActorLocation() - InCheckLocation).SizeSquared();
 
 		if (SampleDistanceSquared < NearestPathNodeDistanceSquared)
 		{
 			NearestPathNodeIndex = SampleIndex;
-
 			NearestPathNodeDistanceSquared = SampleDistanceSquared;
 		}
 		SortedPathNodeDistanceSquaredArray.Add(SampleDistanceSquared);
@@ -1464,9 +1437,7 @@ float UGameplayFunctionLibrary::GetPathNodeWeightedFraction(const UObject* InWCO
 	check(InSortedPathNodeArray.IsValidIndex(NearestPathNodeIndex));
 
 	int32 SecondNearestPathNodeIndex = INDEX_NONE;
-
 	float SecondNearestPathNodeDistanceSquared = FLT_MAX;
-
 	int32 PreviousPathNodeIndex = NearestPathNodeIndex - 1;
 
 	if (InSortedPathNodeArray.IsValidIndex(PreviousPathNodeIndex))
@@ -1474,7 +1445,6 @@ float UGameplayFunctionLibrary::GetPathNodeWeightedFraction(const UObject* InWCO
 		if (SortedPathNodeDistanceSquaredArray[PreviousPathNodeIndex] < SecondNearestPathNodeDistanceSquared)
 		{
 			SecondNearestPathNodeIndex = PreviousPathNodeIndex;
-
 			SecondNearestPathNodeDistanceSquared = SortedPathNodeDistanceSquaredArray[PreviousPathNodeIndex];
 		}
 	}
@@ -1485,34 +1455,28 @@ float UGameplayFunctionLibrary::GetPathNodeWeightedFraction(const UObject* InWCO
 		if (SortedPathNodeDistanceSquaredArray[NextPathNodeIndex] < SecondNearestPathNodeDistanceSquared)
 		{
 			SecondNearestPathNodeIndex = NextPathNodeIndex;
-
 			SecondNearestPathNodeDistanceSquared = SortedPathNodeDistanceSquaredArray[NextPathNodeIndex];
 		}
 	}
 	if (SecondNearestPathNodeIndex == INDEX_NONE)
 	{
-		return InSortedPathNodeArray[NearestPathNodeIndex]->GetPathFraction();
+		return InSortedPathNodeArray[NearestPathNodeIndex]->K2_GetPercentageMin_Implementation();
 	}
 	float NearestPathNodeDistanceSquaredSum = NearestPathNodeDistanceSquared + SecondNearestPathNodeDistanceSquared;
-
 	float NearestPathNodeWeight = (1.0f - NearestPathNodeDistanceSquared / NearestPathNodeDistanceSquaredSum);
 
 	float SecondNearestPathNodeWeight = (1.0f - SecondNearestPathNodeDistanceSquared / NearestPathNodeDistanceSquaredSum);
-
-	float OutWeightedFraction = NearestPathNodeWeight * InSortedPathNodeArray[NearestPathNodeIndex]->GetPathFraction() + SecondNearestPathNodeWeight * InSortedPathNodeArray[SecondNearestPathNodeIndex]->GetPathFraction();
+	float OutWeightedFraction = NearestPathNodeWeight * InSortedPathNodeArray[NearestPathNodeIndex]->K2_GetPercentageMin_Implementation() + SecondNearestPathNodeWeight * InSortedPathNodeArray[SecondNearestPathNodeIndex]->K2_GetPercentageMin_Implementation();
 
 	/*float OutWeightedFraction = 0.0f;
-
 	float TotalDistanceSquared = 0.0f;
 
 	int32 RangeStart = FMath::Max(NearestPathNodeIndex - 1, 0);
-
 	int32 RangeEnd = FMath::Min(NearestPathNodeIndex + 1, InSortedPathNodeArray.Num() - 1);
 
 	for (int32 SampleIndex = RangeStart; SampleIndex <= RangeEnd; ++SampleIndex)
 	{
 		float SampleDistanceSquared = SortedPathNodeDistanceSquaredArray[SampleIndex];
-
 		TotalDistanceSquared += SampleDistanceSquared;
 	}
 	check(RangeEnd - RangeStart > 0);
@@ -1522,10 +1486,8 @@ float UGameplayFunctionLibrary::GetPathNodeWeightedFraction(const UObject* InWCO
 	for (int32 SampleIndex = RangeStart; SampleIndex <= RangeEnd; ++SampleIndex)
 	{
 		APathNode* SamplePathNode = InSortedPathNodeArray[SampleIndex];
-
 		float SampleDistanceSquared = SortedPathNodeDistanceSquaredArray[SampleIndex];
-
-		OutWeightedFraction += (1.0f - SampleDistanceSquared / TotalDistanceSquared) * ExtraScale * SamplePathNode->GetPathFraction();
+		OutWeightedFraction += (1.0f - SampleDistanceSquared / TotalDistanceSquared) * ExtraScale * SamplePathNode->K2_GetPercentageMin_Implementation();
 	}*/
 	return OutWeightedFraction;
 }

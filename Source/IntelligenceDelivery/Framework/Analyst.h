@@ -11,6 +11,18 @@
 DECLARE_LOG_CATEGORY_EXTERN(LogAnalyst, Log, All);
 
 DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE_TwoParams(FAnalystOnLoudnessExcessSignature, AAnalyst, OnLoudnessExcess, ELoudEventType, InLoudEventType, const FVector&, InLoudLocation);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAIHintSignature, class AAIHint*, InHint);
+
+USTRUCT(BlueprintType)
+struct FAnalystAIHintData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	TArray<TObjectPtr<class AAIHint>> HintArray;
+
+	static const FAnalystAIHintData Invalid;
+};
 
 USTRUCT(BlueprintType)
 struct FPawnMovementData
@@ -62,6 +74,9 @@ class INTELLIGENCEDELIVERY_API AAnalyst : public AInfo
 public:
 
 	AAnalyst();
+
+	UFUNCTION(Category = "Analyst", BlueprintCallable, BlueprintPure, meta = (WorldContextObject = "InWCO"))
+	static AAnalyst* GetAnalyst(const UObject* InWCO);
 	
 //~ Begin Editor
 #if WITH_EDITOR
@@ -71,10 +86,40 @@ public:
 
 //~ Begin Initialize
 protected:
-	void PostInitializeComponents() override; // AActor
-	void BeginPlay() override; // AActor
-	void Tick(float InDeltaTime) override; // AActor
+	virtual void PostInitializeComponents() override; // AActor
+	virtual void BeginPlay() override; // AActor
+	virtual void Tick(float InDeltaTime) override; // AActor
 //~ End Initialize
+
+//~ Begin Hints
+public:
+
+	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (AutoCreateRefTerm = "InHintTag", KeyWords = "HasHintData, ContainsHintData"))
+	bool HasAIHintData(const FName& InHintTag) const;
+
+	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (AutoCreateRefTerm = "InHintTag", KeyWords = "GetHintData"))
+	const FAnalystAIHintData& GetAIHintData(const FName& InHintTag) const;
+
+	UFUNCTION(Category = "Hints", BlueprintNativeEvent, meta = (DisplayName = "GetRelevantAIHintFor"))
+	class AAIHint* K2_GetRelevantAIHintFor(const AAIController* InAIController, const FName& InHintTag) const;
+
+	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (KeyWords = "RegisterHint"))
+	void RegisterAIHint(class AAIHint* InHint);
+
+	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (KeyWords = "UnRegisterHint"))
+	void UnRegisterAIHint(class AAIHint* InHint);
+
+	UPROPERTY(Category = "Preview", BlueprintAssignable)
+	FAIHintSignature OnAIHintRegistered;
+
+	UPROPERTY(Category = "Preview", BlueprintAssignable)
+	FAIHintSignature OnAIHintUnRegistered;
+
+protected:
+
+	UPROPERTY()
+	TMap<FName, FAnalystAIHintData> TagToAIHintMap;
+//~ End Hints
 
 //~ Begin NPCs
 public:
@@ -210,10 +255,10 @@ public:
 	void SetAnalysisPathData(TArray<class APathNode*> InUnsortedPathNodeArray);
 	
 	UFUNCTION(Category = "Path", BlueprintCallable)
-	float GetAnalysisPathFractionForActor(const AActor* InActor) const;
+	float GetAnalysisPathPercentageForActor(const AActor* InActor) const;
 
 	UFUNCTION(Category = "Path", BlueprintCallable)
-	void GetAnalysisPathFractionForActorArray(const TArray<AActor*>& InActorArray, TArray<float>& OutPathFractionArray) const;
+	void GetAnalysisPathPercentageForActorArray(const TArray<AActor*>& InActorArray, TArray<float>& OutPathPercentageArray) const;
 
 	// OutArray: [0] - Most early and possible location, further descending
 	UFUNCTION(Category = "Path", BlueprintCallable)

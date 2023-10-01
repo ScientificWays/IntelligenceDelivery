@@ -4,6 +4,9 @@
 
 #include "Gameplay/GameplayFunctionLibrary.h"
 
+#include "GAS/IDASC_Base.h"
+#include "GAS/IDAbilitySystemGlobals.h"
+
 AIDPreview::AIDPreview()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -19,6 +22,7 @@ AIDPreview::AIDPreview()
 	bOnlyRelevantToOwner = true;
 	SetReplicatingMovement(false);
 
+	bInFrontPlacement = false;
 	bUsingControllerYaw = true;
 
 	MaxEmplaceDistance = 500.0f;
@@ -75,6 +79,8 @@ void AIDPreview::BeginPlay() // AActor
 	OwnerPawn = GetOwner<APawn>();
 	check(OwnerPawn);
 
+	InFrontTraceDownDistance = OwnerPawn->GetDefaultHalfHeight() * 2.0f;
+
 	GetWorldTimerManager().SetTimer(UpdatePreviewStateHandle, this, &AIDPreview::UpdatePreviewState, 0.1f, true);
 	bCanBePlaced = false;
 
@@ -108,6 +114,53 @@ void AIDPreview::PreviewTransformLerp(float InDeltaTime)
 }
 //~ End Tick
 
+//~ Begin Transform
+void AIDPreview::UpdatePreviewTransform()
+{
+	FRotator TraceRotation = OwnerPawn->GetBaseAimRotation();
+	FVector TraceStart = OwnerPawn->GetPawnViewLocation();
+	FVector TraceEnd = TraceStart;
+
+	if (bInFrontPlacement)
+	{
+		TraceRotation.Pitch = 0.0f;
+		TraceEnd += TraceRotation.Vector() * MaxEmplaceDistance - FVector(0.0f, 0.0f, InFrontTraceDownDistance);
+	}
+	else
+	{
+		TraceEnd += TraceRotation.Vector() * MaxEmplaceDistance;
+	}
+	EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::None;
+	FHitResult TraceHitResult;
+
+	const bool bBlockingHit = UKismetSystemLibrary::SphereTraceSingle(OwnerPawn, TraceStart, TraceEnd, 32.0f, TraceTypeQuery_Interact, false, { this, OwnerPawn }, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Yellow, FLinearColor::Green, 1.0f);
+	FQuat OutQuat = FQuat(FRotator(0.0f, bUsingControllerYaw ? TraceRotation.Yaw : 0.0f, 0.0f) + PreviewRotationOffset);
+
+	FVector OutLocation = TraceEnd;
+	bool bPreviewOverlap = false;
+
+	if (bBlockingHit)
+	{
+		//const bool bNormalX = FVector::DotProduct(TraceHitResult.ImpactNormal, FVector::ForwardVector) > 0.5f;
+		//const FVector& RotatedNormal = (bNormalX ? FRotator(-90.0f, 0.0f, 0.0f) : FRotator(0.0f, 0.0f, 90.0f)).RotateVector(TraceHitResult.ImpactNormal);
+
+		const FQuat& NormalQuat = TraceHitResult.ImpactNormal.ToOrientationQuat();
+		const FQuat& RotatedNormalQuat = NormalQuat * FQuat(FRotator(-90.0f, 0.0f, 0.0f));
+
+		OutQuat = RotatedNormalQuat * OutQuat;
+		OutLocation = TraceHitResult.ImpactPoint + TraceHitResult.ImpactNormal;
+
+		//DrawDebugLine(GetWorld(), OutLocation, OutLocation + RotatedNormalQuat.Vector() * 50.0f, FColor::Green, false, 15.0f);
+
+		TSet<UPrimitiveComponent*> OverlappingComponentSet;
+		BoundsComponent->GetOverlappingComponents(OverlappingComponentSet);
+		bPreviewOverlap = !OverlappingComponentSet.IsEmpty();
+	}
+	PreviewTransform = FTransform(OutQuat, OutLocation);
+	bCanBePlaced = bBlockingHit && !bPreviewOverlap && FVector::DotProduct(TraceHitResult.ImpactNormal, FVector::UpVector) > ValidFloorZ;
+}
+//~ End Transform
+
 //~ Begin Offset
 //~ End Offset
 
@@ -130,14 +183,13 @@ void AIDPreview::UpdatePreviewState()
 {
 	check(OwnerPawn);
 
-	bool bNewCanBePlaced = false;
-	UGameplayFunctionLibrary::GetPreviewActorTransform(this, OwnerPawn, MaxEmplaceDistance, ValidFloorZ, TraceTypeQuery_Interact, PreviewTransform, bNewCanBePlaced);
+	bool bOldCanBePlaced = bCanBePlaced;
+	UpdatePreviewTransform();
 
 	if (HasAuthority())
 	{
-		if (bNewCanBePlaced != bCanBePlaced)
+		if (bCanBePlaced != bOldCanBePlaced)
 		{
-			bCanBePlaced = bNewCanBePlaced;
 			UpdateCanBePlacedState();
 		}
 	}
@@ -147,6 +199,11 @@ void AIDPreview::UpdateCanBePlacedState()
 {
 	UMaterialInterface* NewMaterial = bCanBePlaced ? PreviewMeshMaterial : PreviewBlockedMeshMaterial;
 	UGameplayFunctionLibrary::SetActorAllMaterials(this, NewMaterial);
+
+	if (UIDASC_Base* OwnerASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(OwnerPawn))
+	{
+		OwnerASC->OnPreviewActorStateChanged.Broadcast();
+	}
 }
 
 void AIDPreview::OnRep_CanBePlaced()

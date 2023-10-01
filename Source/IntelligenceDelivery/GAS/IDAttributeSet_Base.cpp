@@ -2,8 +2,6 @@
 
 #include "GAS/IDAttributeSet_Base.h"
 
-#include "Interfaces/ControllerInterface.h"
-
 UIDAttributeSet_Base::UIDAttributeSet_Base()
 {
 	InitBulletEvasionChance(0.0f);

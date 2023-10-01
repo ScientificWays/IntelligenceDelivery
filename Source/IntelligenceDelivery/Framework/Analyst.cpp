@@ -12,10 +12,13 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
+#include "Mapping/AIHint.h"
 #include "Mapping/PathNode.h"
 #include "Mapping/SquadHint_Defence.h"
 
 DEFINE_LOG_CATEGORY(LogAnalyst);
+
+const FAnalystAIHintData FAnalystAIHintData::Invalid = FAnalystAIHintData();
 
 AAnalyst::AAnalyst()
 {
@@ -38,6 +41,18 @@ AAnalyst::AAnalyst()
 	LoudnessValueResetSpeed = 0.1f;
 	LoudnessValueExcess = 1.0f;
 	MaxLoudnessValue = 2.0f;
+}
+
+AAnalyst* AAnalyst::GetAnalyst(const UObject* InWCO)
+{
+	if (UWorld* World = InWCO->GetWorld())
+	{
+		if (AIDGameMode* IDGameMode = World->GetAuthGameMode<AIDGameMode>())
+		{
+			return IDGameMode->GetAnalyst();
+		}
+	}
+	return nullptr;
 }
 
 //~ Begin Editor
@@ -68,20 +83,18 @@ void AAnalyst::PostInitializeComponents() // AActor
 {
 	Super::PostInitializeComponents();
 
-	IDGameState = GetWorld()->GetGameState<AIDGameState>();
 
-	check(IDGameState);
-
-	IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
-
-	check(IDGameMode);
 }
 
 void AAnalyst::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	
+	IDGameState = GetWorld()->GetGameState<AIDGameState>();
+	check(IDGameState);
+
+	IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+	check(IDGameMode);
 }
 
 // Tick interval is 1.0f
@@ -104,6 +117,59 @@ void AAnalyst::Tick(float InDeltaTime) // AActor
 	AnalysePawnThreatTick();
 }
 //~ End Initialize
+
+//~ Begin Hints
+bool AAnalyst::HasAIHintData(const FName& InHintTag) const
+{
+	return TagToAIHintMap.Contains(InHintTag);
+}
+
+const FAnalystAIHintData& AAnalyst::GetAIHintData(const FName& InHintTag) const
+{
+	if (const FAnalystAIHintData* HintData = TagToAIHintMap.Find(InHintTag))
+	{
+		return *HintData;
+	}
+	else
+	{
+		return FAnalystAIHintData::Invalid;
+	}
+}
+
+AAIHint* AAnalyst::K2_GetRelevantAIHintFor_Implementation(const AAIController* InAIController, const FName& InHintTag) const
+{
+	const FAnalystAIHintData& HintData = GetAIHintData(InHintTag);
+	
+	if (HintData.HintArray.Num() > 0)
+	{
+		return TArray_Random(HintData.HintArray);
+	}
+	else
+	{
+		return nullptr;
+	}
+}
+
+void AAnalyst::RegisterAIHint(AAIHint* InHint)
+{
+	const FName& HintTag = InHint->GetHintTag();
+	FAnalystAIHintData& HintData = TagToAIHintMap.FindOrAdd(HintTag);
+	
+	HintData.HintArray.Add(InHint);
+	OnAIHintRegistered.Broadcast(InHint);
+}
+
+void AAnalyst::UnRegisterAIHint(AAIHint* InHint)
+{
+	const FName& HintTag = InHint->GetHintTag();
+
+	if (FAnalystAIHintData* HintData = TagToAIHintMap.Find(HintTag))
+	{
+		HintData->HintArray.Remove(InHint);
+		OnAIHintUnRegistered.Broadcast(InHint);
+	}
+}
+//~ End Hints
 
 //~ Begin NPCs
 void AAnalyst::OnNPCSpawn(ANonPlayerCharacter* InCharacter)
@@ -285,11 +351,11 @@ void AAnalyst::SetAnalysisPathData(TArray<APathNode*> InUnsortedPathNodeArray)
 
 	SortedPathNodeArray.Sort([](const APathNode& InFirst, const APathNode& InSecond)
 	{
-		return InFirst.GetPathFraction() < InSecond.GetPathFraction();
+		return InFirst.K2_GetPercentageMin_Implementation() < InSecond.K2_GetPercentageMin_Implementation();
 	});
 }
 
-float AAnalyst::GetAnalysisPathFractionForActor(const AActor* InActor) const
+float AAnalyst::GetAnalysisPathPercentageForActor(const AActor* InActor) const
 {
 	if (SortedPathNodeArray.Num())
 	{
@@ -301,13 +367,13 @@ float AAnalyst::GetAnalysisPathFractionForActor(const AActor* InActor) const
 	}
 }
 
-void AAnalyst::GetAnalysisPathFractionForActorArray(const TArray<AActor*>& InActorArray, TArray<float>& OutPathFractionArray) const
+void AAnalyst::GetAnalysisPathPercentageForActorArray(const TArray<AActor*>& InActorArray, TArray<float>& OutPathPercentageArray) const
 {
 	if (SortedPathNodeArray.Num())
 	{
 		for (AActor* SampleActor : InActorArray)
 		{
-			OutPathFractionArray.Add(GetAnalysisPathFractionForActor(SampleActor));
+			OutPathPercentageArray.Add(GetAnalysisPathPercentageForActor(SampleActor));
 		}
 	}
 }
@@ -562,13 +628,13 @@ void AAnalyst::AnalysePawnMovementTick()
 
 			FVector VelocitySum = FVector::ZeroVector;
 
-			int32 ValidPathFractionNum = -1;
+			int32 ValidPathPercentageNum = -1;
 
 			for (int32 LocIndex = 0; LocIndex < PawnMovementDataArray[i].LastLocationArray.Num(); LocIndex++)
 			{
 				if (PawnMovementDataArray[i].LastLocationArray[LocIndex] != FVector::ZeroVector)
 				{
-					ValidPathFractionNum++;
+					ValidPathPercentageNum++;
 
 					if (LocIndex > 0)
 					{
@@ -579,11 +645,11 @@ void AAnalyst::AnalysePawnMovementTick()
 				}
 				else break;
 			}
-			if (ValidPathFractionNum > 0)
+			if (ValidPathPercentageNum > 0)
 			{
-				PawnMovementDataArray[i].AverageSpeed = (PathDist / ValidPathFractionNum) / LastPawnLocationRecordFrequency;
+				PawnMovementDataArray[i].AverageSpeed = (PathDist / ValidPathPercentageNum) / LastPawnLocationRecordFrequency;
 
-				PawnMovementDataArray[i].AverageVelocity = VelocitySum / ValidPathFractionNum;
+				PawnMovementDataArray[i].AverageVelocity = VelocitySum / ValidPathPercentageNum;
 			}
 		}
 	}

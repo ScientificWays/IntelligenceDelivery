@@ -99,6 +99,8 @@ void UBTT_AbilityInput::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InN
 
 	if (ThisNodeMemory->ReleaseInputDelayTimeLeft <= 0.0f)
 	{
+		ThisNodeMemory->ReleaseInputDelayTimeLeft = 0.0f;
+
 		if (ThisNodeMemory->OwnerASC)
 		{
 			ThisNodeMemory->OwnerASC->ReleaseInputID(static_cast<int32>(InputID));

@@ -152,11 +152,6 @@ void AIDPlayerController::OnRep_PlayerState() // AController
 //~ End Player
 
 //~ Begin Pawn
-UIDASC_Character* AIDPlayerController::TryGetCharacterASC() const // IControllerInterface
-{
-	return PlayerCharacter ? PlayerCharacter->GetCharacterASC() : nullptr;
-}
-
 void AIDPlayerController::SetControlRotation(const FRotator& InRotation) // AController
 {
 	Super::SetControlRotation(InRotation);
@@ -612,14 +607,6 @@ void AIDPlayerController::InteractFocusUpdate()
 	}
 }
 //~ End Interact
-
-//~ Begin Info
-bool AIDPlayerController::IsAlive() const // IControllerInterface
-{
-	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-	return IDPlayerState ? IDPlayerState->IsAlive() : GetPawn() != nullptr;
-}
-//~ End Info
 
 //~ Begin AI
 /*UAIPerceptionComponent* AIDPlayerController::GetPerceptionComponent() // IAIPerceptionListenerInterface

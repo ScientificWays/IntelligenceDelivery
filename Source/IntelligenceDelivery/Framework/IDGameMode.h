@@ -195,10 +195,10 @@ public:
 	bool TryRespawnPlayer(AController* InController);
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable)
-	void RespawnAllPlayers(const bool bDeadOnly = false);
+	void RespawnAllHumanPlayers(const bool bDeadOnly = false);
 	
 	UFUNCTION(Category = "Respawn", Exec, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", KeyWords = "Create"))
-	void RespawnTeamPlayers(const FName& InTeamName, const bool bDeadOnly = false);
+	void RespawnTeamHumanPlayers(const FName& InTeamName, const bool bDeadOnly = false);
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", KeyWords = "Create"))
 	void RespawnTeamUniqueSlotPlayerCharacters(const FName& InTeamName, const bool bDeadOnly = false);
@@ -359,7 +359,7 @@ public:
 protected:
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InNPCClass", DisplayName = "FilterSquadSpawnPoints"))
-	TArray<class AMappingActor_Base*> K2_FilterSquadSpawnPoints(const FName& InNPCClass, const TArray<class AMappingActor_Base*>& InSpawnActorArray) const;
+	TArray<AActor*> K2_FilterSquadSpawnPoints(const FName& InNPCClass, const TArray<class AActor*>& InSpawnActorArray) const;
 
 	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0", UIMax = "999"))
 	int32 MaxNPCs;
@@ -433,12 +433,13 @@ public:
 	const TMap<ELoudEventType, float>& GetLoudEventDefaultValues() const { return LoudEventDefaultValues; }
 
 protected:
-	
-	UFUNCTION(Category = "Analyst", BlueprintNativeEvent)
 	class AAnalyst* SpawnAnalyst();
 
 	UPROPERTY(Category = "Analyst", BlueprintReadOnly)
 	TObjectPtr<class AAnalyst> Analyst;
+
+	UPROPERTY(Category = "Analyst", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<AAnalyst> AnalystClass;
 
 	UPROPERTY(Category = "Analyst", BlueprintReadOnly, EditDefaultsOnly)
 	TMap<ELoudEventType, float> LoudEventDefaultValues;
