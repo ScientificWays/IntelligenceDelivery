@@ -29,7 +29,7 @@ void UIDGCN_Firearm_Shoot::DoneAddingNativeTags()
 {
 	if (HasAnyFlags(RF_ClassDefaultObject))
 	{
-		GameplayCueTag = FIDGameplayTags::Get().GameplayCue_Firearm_Shoot;
+		GameplayCueTag = FIDGameplayTags::GameplayCue_Firearm_Shoot;
 	}
 }
 
@@ -45,7 +45,7 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 	const FFirearmData& FirearmData = BaseASC->GetRelevantFirearmData();
 	float RecoilScale = FirearmData.RecoilScale;
 
-	if (BaseASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming))
+	if (BaseASC->HasMatchingGameplayTag(FIDGameplayTags::State_Aiming))
 	{
 		RecoilScale *= 0.5f;
 	}
@@ -63,8 +63,8 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 	TArray<FHitResult> ImpactHitResultArray;
 	UGameplayFunctionLibrary::SphereTraceAdvanced(
 		this,
-		false,
-		false,
+		/*bMulti = */false,
+		/*bHitActorOnce = */false,
 		TraceLocation,
 		TraceRotation,
 		TraceTypeQuery_Shoot,

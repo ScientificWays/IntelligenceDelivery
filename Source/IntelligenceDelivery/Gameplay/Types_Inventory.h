@@ -327,6 +327,9 @@ struct FPlaceableData : public FTableRowBase
 
 	UPROPERTY(Category = "Placeable", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
 	float PostPlaceCooldown = 0.0f;
+
+	UPROPERTY(Category = "Placeable", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1"))
+	int32 MaxPlaced = 10;
 };
 
 USTRUCT(BlueprintType)

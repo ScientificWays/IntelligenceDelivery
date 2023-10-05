@@ -4,123 +4,109 @@
 
 #include "IntelligenceDelivery.h"
 
-//#include "IDGameplayTags.generated.h"
+#include "NativeGameplayTags.h"
 
-/**
- *	Singleton containing native gameplay tags.
- */
-struct FIDGameplayTags
+namespace FIDGameplayTags
 {
-public:
-	static const FIDGameplayTags& Get() { return GameplayTags; }
-	static void InitializeNativeTags();
-	static FGameplayTag FindTagByString(FString InString, bool bMatchPartialString = false);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Sprint);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Cling);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Flashlight);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Item);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Item_Aim);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Item_Reload);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Ladder);
 
-	FGameplayTag Ability_Sprint;
-	FGameplayTag Ability_Cling;
-	FGameplayTag Ability_Flashlight;
-	FGameplayTag Ability_Item;
-	FGameplayTag Ability_Item_Aim;
-	FGameplayTag Ability_Item_Reload;
-	FGameplayTag Ability_Ladder;
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_AimActivate);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_MeleeActivate);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_ReloadInputPress);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_SprintActivate);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_Stumbled);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_Captured);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_Incapped);
 
-	FGameplayTag Ability_Cancel_AimActivate;
-	FGameplayTag Ability_Cancel_MeleeActivate;
-	FGameplayTag Ability_Cancel_ReloadInputPress;
-	FGameplayTag Ability_Cancel_SprintActivate;
-	FGameplayTag Ability_Cancel_StumbleReceive;
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_ActivateFail_OwnerDead);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_ActivateFail_Cooldown);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_ActivateFail_Cost);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_ActivateFail_GameMode);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_ActivateFail_TagsBlocked);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_ActivateFail_TagsMissing);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_ActivateFail_Networking);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_ActivateFail_ActivationGroup);
 
-	FGameplayTag Ability_ActivateFail_OwnerDead;
-	FGameplayTag Ability_ActivateFail_Cooldown;
-	FGameplayTag Ability_ActivateFail_Cost;
-	FGameplayTag Ability_ActivateFail_GameMode;
-	FGameplayTag Ability_ActivateFail_TagsBlocked;
-	FGameplayTag Ability_ActivateFail_TagsMissing;
-	FGameplayTag Ability_ActivateFail_Networking;
-	FGameplayTag Ability_ActivateFail_ActivationGroup;
-
-	FGameplayTag Ability_Behavior_SurvivesDeath;
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Behavior_SurvivesDeath);
 
 	// Initialization states for the GameFrameworkComponentManager, these are registered in order by IDGameInstance and some actors will skip right to GameplayReady
-	//FGameplayTag InitState_Spawned; // Actor/component has initially spawned and can be extended
-	//FGameplayTag InitState_DataAvailable; // All required data has been loaded/replicated and is ready for initialization
-	//FGameplayTag InitState_DataInitialized; // The available data has been initialized for this actor/component, but it is not ready for full gameplay
-	//FGameplayTag InitState_GameplayReady; // The actor/component is fully ready for active gameplay
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(InitState_Spawned); // Actor/component has initially spawned and can be extended
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(InitState_DataAvailable); // All required data has been loaded/replicated and is ready for initialization
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(InitState_DataInitialized); // The available data has been initialized for this actor/component, but it is not ready for full gameplay
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(InitState_GameplayReady); // The actor/component is fully ready for active gameplay
 
-	//FGameplayTag GameplayEvent_Death;
-	//FGameplayTag GameplayEvent_Reset;
-	//FGameplayTag GameplayEvent_RequestReset;
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayEvent_Death);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayEvent_Reset);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayEvent_RequestReset);
 
-	FGameplayTag SetByCaller_Duration;
-	FGameplayTag SetByCaller_Magnitude;
-	FGameplayTag SetByCaller_MoveSpeedMul;
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_Duration);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_Magnitude);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_MoveSpeedMul);
 
-	FGameplayTag Cheat_Invulnerable;
-	FGameplayTag Cheat_NoTarget;
-	
-	FGameplayTag State_Aiming;
-	FGameplayTag State_BeingRevived;
-	FGameplayTag State_Blocking;
-	FGameplayTag State_Captured;
-	FGameplayTag State_Capturing;
-	FGameplayTag State_Crouching;
-	FGameplayTag State_FlashlightOn;
-	FGameplayTag State_Ghost;
-	FGameplayTag State_Incapped;
-	FGameplayTag State_Invisible;
-	FGameplayTag State_Jumping;
-	FGameplayTag State_Kamikaze_Dash;
-	FGameplayTag State_Reloading;
-	FGameplayTag State_Riposting;
-	FGameplayTag State_Sprinting;
-	FGameplayTag State_Stumbled;
-	FGameplayTag State_Swinging;
-	FGameplayTag State_Ragdoll;
-	FGameplayTag State_Dead;
-	FGameplayTag State_Dead_Started;
-	FGameplayTag State_Dead_Finished;
-	FGameplayTag State_WalkingSlow;
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cheat_Invulnerable);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cheat_NoTarget);
 
-	FGameplayTag Effect_BlockActivation_All;
-	FGameplayTag Effect_BlockActivation_Aim;
-	FGameplayTag Effect_BlockActivation_Item;
-	FGameplayTag Effect_BlockActivation_Sprint;
-	FGameplayTag Effect_BlockAttack_Bullet;
-	FGameplayTag Effect_BlockAttack_Melee;
-	FGameplayTag Effect_BlockAttack_Shove;
-	FGameplayTag Effect_BlockEffect_HealthRestore;
-	FGameplayTag Effect_HealthRestore;
-	FGameplayTag Effect_Flash;
-	FGameplayTag Effect_ThirdPersonView;
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Aiming);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_BeingRevived);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Blocking);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Captured);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Capturing);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Crouching);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_FlashlightOn);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Ghost);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Incapped);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Invisible);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Jumping);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Kamikaze_Dash);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Reloading);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Riposting);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Sprinting);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Stumbled);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Swinging);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Ragdoll);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dead);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dead_Started);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dead_Finished);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_WalkingSlow);
 
-	FGameplayTag MovementMode;
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockActivation_All);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockActivation_Aim);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockActivation_Item);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockActivation_Sprint);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockAttack_Bullet);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockAttack_Melee);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockAttack_Shove);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockEffect_HealthRestore);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_HealthRestore);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_Flash);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_ThirdPersonView);
 
-	FGameplayTag MovementMode_None;
-	FGameplayTag MovementMode_Walking;
-	FGameplayTag MovementMode_NavWalking;
-	FGameplayTag MovementMode_Falling;
-	FGameplayTag MovementMode_Swimming;
-	FGameplayTag MovementMode_Flying;
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(MovementMode);
 
-	FGameplayTag MovementMode_Custom_Ladder;
-	FGameplayTag MovementMode_Custom_Cling;
-	FGameplayTag MovementMode_Custom_InVehicle;
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(MovementMode_None);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(MovementMode_Walking);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(MovementMode_NavWalking);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(MovementMode_Falling);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(MovementMode_Swimming);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(MovementMode_Flying);
 
-	TMap<uint8, FGameplayTag> MovementModeTagMap;
-	TMap<uint8, FGameplayTag> CustomMovementModeTagMap;
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(MovementMode_Custom_Ladder);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(MovementMode_Custom_Cling);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(MovementMode_Custom_InVehicle);
 
-	FGameplayTag GameplayCue_Firearm_Shoot;
-	//FGameplayTag GameplayCue_Firearm_Reload;
-	//FGameplayTag GameplayCue_Firearm_Impact;
-	//FGameplayTag GameplayCue_Melee_Swing;
-	//FGameplayTag GameplayCue_Melee_Parry;
-	//FGameplayTag GameplayCue_Melee_Riposte;
+	//TMap<uint8, FNativeGameplayTag> MovementModeTagMap;
+	//TMap<uint8, FNativeGameplayTag> CustomMovementModeTagMap;
 
-private:
-	void AddAllTags(UGameplayTagsManager& Manager);
-	//void AddTag(FGameplayTag& OutTag, const ANSICHAR* TagName, const ANSICHAR* TagComment);
-	//void AddMovementModeTag(FGameplayTag& OutTag, const ANSICHAR* TagName, uint8 MovementMode);
-	//void AddCustomMovementModeTag(FGameplayTag& OutTag, const ANSICHAR* TagName, uint8 CustomMovementMode);
-
-	static FIDGameplayTags GameplayTags;
-};
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Firearm_Shoot);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Firearm_Reload);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Firearm_Impact);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Melee_Swing);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Melee_Parry);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Melee_Riposte);
+}

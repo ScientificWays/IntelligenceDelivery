@@ -61,7 +61,7 @@ void UBTS_GetPerceptionTarget::InitializeFromAsset(UBehaviorTree& InTreeAsset) /
 	}
 }
 
-void UBTS_GetPerceptionTarget::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
+void UBTS_GetPerceptionTarget::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
 {
 	//if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
@@ -124,6 +124,6 @@ void UBTS_GetPerceptionTarget::TickNode(UBehaviorTreeComponent& InOwnerTree, uin
 			}
 		}
 	}
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }
 //~ End Servince

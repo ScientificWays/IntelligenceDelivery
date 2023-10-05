@@ -2,9 +2,12 @@
 
 #include "Gameplay/Characters/IDCMC_Base.h"
 
+#include "Framework/IDGameState.h"
+
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
-#include "Framework/IDGameState.h"
+#include "GAS/IDGameplayTags.h"
+#include "GAS/IDASC_Character.h"
 
 #include "Mapping/Ladder_Spline.h"
 
@@ -74,6 +77,16 @@ void UIDCMC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActor
 //~ End Tick
 
 //~ Begin Character Movement: Physics Interaction
+void UIDCMC_Base::Launch(const FVector& InVelocity) // UCharacterMovementComponent
+{
+	if (IDCharacterOwner->GetCharacterASC()->HasMatchingGameplayTag(FIDGameplayTags::State_Incapped)
+		&& InVelocity.SizeSquared() < (150.0f * 150.0f))
+	{
+		return;
+	}
+	Super::Launch(InVelocity);
+}
+
 void UIDCMC_Base::ApplyRepulsionForce(float InDeltaTime) // UCharacterMovementComponent
 {
 	if (UpdatedPrimitive && RepulsionForce > 0.0f && IDCharacterOwner != nullptr)
@@ -211,7 +224,7 @@ void UIDCMC_Base::OnMovementModeChanged(EMovementMode InPreviousMovementMode, ui
 	}
 }
 
-/*void UIDCMC_Base::PerformMovement(float InDeltaSeconds) // UCharacterMovementComponent
+/*void UIDCMC_Base::PerformMovement(float InDeltaTime) // UCharacterMovementComponent
 {
 	if (!HasValidData())
 	{
@@ -219,11 +232,11 @@ void UIDCMC_Base::OnMovementModeChanged(EMovementMode InPreviousMovementMode, ui
 	}
 	if (IsClinging())
 	{
-		PerfrormClinging(InDeltaSeconds);
+		PerfrormClinging(InDeltaTime);
 	}
 	else
 	{
-		Super::PerformMovement(InDeltaSeconds);
+		Super::PerformMovement(InDeltaTime);
 	}
 }*/
 //~ End Movement

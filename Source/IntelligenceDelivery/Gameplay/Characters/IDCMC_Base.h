@@ -67,6 +67,7 @@ protected:
 
 //~ Begin Character Movement: Physics Interaction
 protected:
+	virtual void Launch(const FVector& InVelocity) override; // UCharacterMovementComponent
 	virtual void ApplyRepulsionForce(float InDeltaTime) override; // UCharacterMovementComponent
 
 	UPROPERTY(Category = "Character Movement: Physics Interaction", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
@@ -76,7 +77,7 @@ protected:
 //~ Begin Movement
 protected:
 	virtual void OnMovementModeChanged(EMovementMode InPreviousMovementMode, uint8 InPreviousCustomMode) override; // UCharacterMovementComponent
-	//virtual void PerformMovement(float InDeltaSeconds) override; // UCharacterMovementComponent
+	//virtual void PerformMovement(float InDeltaTime) override; // UCharacterMovementComponent
 //~ End Movement
 
 //~ Begin Jump

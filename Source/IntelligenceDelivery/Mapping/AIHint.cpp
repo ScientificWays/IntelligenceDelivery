@@ -14,6 +14,8 @@ AAIHint::AAIHint()
 		BillboardComponent->SetMobility(EComponentMobility::Static);
 	}
 #endif // WITH_EDITORONLY_DATA
+
+	bNetLoadOnClient = false;
 }
 
 //~ Begin Initialize

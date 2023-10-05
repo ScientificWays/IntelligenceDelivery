@@ -290,6 +290,7 @@ public:
 protected:
 	virtual void OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount) override; // AIDCharacter_Base
 	virtual void OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount) override; // AIDCharacter_Base
+	virtual void OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 
 	UFUNCTION()
 	void UpdateThreatenedPawnArray();
@@ -481,7 +482,6 @@ public:
 	FDefaultEventSignature OnRevivedDelegate;
 
 protected:
-	virtual void OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void HandleIncappedChanged();
 
 	virtual void OnReviveStart();

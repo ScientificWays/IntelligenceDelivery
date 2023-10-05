@@ -11,7 +11,8 @@
 UBTT_TurnTo::UBTT_TurnTo()
 {
 	NodeName = "Turn To";
-	bNotifyTick = true;
+
+	INIT_TASK_NODE_NOTIFY_FLAGS();
 
 	BlackboardKey.AllowNoneAsValue(true);
 	BlackboardKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey));
@@ -51,11 +52,11 @@ FString UBTT_TurnTo::GetStaticDescription() const // UBTNode
 	}
 	if (!Offset.IsNearlyZero(1e-3f))
 	{
-		OffsetDescription = FString::Printf(TEXT(" (with offset [P: %s, Y: %s, R: %s])"), *FString::SanitizeFloat(Offset.Pitch), *FString::SanitizeFloat(Offset.Yaw), *FString::SanitizeFloat(Offset.Roll));
+		OffsetDescription = FString::Printf(TEXT(" (with offset [P: %.1f, Y: %.1f, R: %.1f])"), Offset.Pitch, Offset.Yaw, Offset.Roll);
 	}
 	if (ConstantSpeed > 0.0f)
 	{
-		DelayDescription = FString::Printf(TEXT("Speed: %s"), *FString::SanitizeFloat(ConstantSpeed));
+		DelayDescription = FString::Printf(TEXT("Speed: %.1f"), ConstantSpeed);
 	}
 	return FString::Printf(TEXT("%s: %s%s\n%s"), *ActionDescription, *TargetDescription, *OffsetDescription, *DelayDescription);
 }
@@ -74,7 +75,7 @@ void UBTT_TurnTo::DescribeRuntimeValues(const UBehaviorTreeComponent& InOwnerTre
 		FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
 		FRotator Delta = (ThisNodeMemory->TargetRotation - CurrentRotation).GetNormalized();
 
-		OutValues.Add(FString::Printf(TEXT("Delta: [P: %s, Y: %s, R: %s]"), *FString::SanitizeFloat(Delta.Pitch), *FString::SanitizeFloat(Delta.Yaw), *FString::SanitizeFloat(Delta.Roll)));
+		OutValues.Add(FString::Printf(TEXT("Delta: [P: %.1f, Y: %.1f, R: %.1f]"), Delta.Pitch, Delta.Yaw, Delta.Roll));
 	}
 }
 

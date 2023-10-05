@@ -8,21 +8,56 @@ UBTD_CheckOcclusion::UBTD_CheckOcclusion()
 {
 	NodeName = TEXT("Check occlusion");
 
-	Distance = 500.0f;
-
 	FromTargetKey.AllowNoneAsValue(true);
 	FromTargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey));
 	FromTargetKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey), AActor::StaticClass());
 
+	bCheckFromPawnViewLocation = true;
+
 	ToTargetKey.AllowNoneAsValue(true);
 	ToTargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey));
 	ToTargetKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey), AActor::StaticClass());
+
+	bCheckToPawnViewLocation = true;
+
+	MaxCheckDistance = -1.0f;
+	Offset = FRotator::ZeroRotator;
 
 	TraceChannel = TraceTypeQuery_Visibility;
 	DrawDebugTraceType = EDrawDebugTrace::None;
 }
 
 //~ Begin Decorator
+FString UBTD_CheckOcclusion::GetStaticDescription() const // UBTNode
+{
+	FString FromDescription = TEXT("(invalid)");
+	FString ToDescription = TEXT("in direction of view");
+	FString OffsetDescription = TEXT("");
+
+	if (FromTargetKey.IsSet())
+	{
+		FromDescription = FromTargetKey.SelectedKeyName.ToString();
+	}
+	if (ToTargetKey.IsSet())
+	{
+		ToDescription = TEXT("to ") + ToTargetKey.SelectedKeyName.ToString();
+	}
+	if (!Offset.IsNearlyZero(1e-3f))
+	{
+		OffsetDescription = FString::Printf(TEXT(" (with offset [P: %.1f, Y: %.1f, R: %.1f])"), Offset.Pitch, Offset.Yaw, Offset.Roll);
+	}
+	FString DistanceDescription = TEXT("");
+
+	if (MaxCheckDistance > 0.0f)
+	{
+		DistanceDescription = FString::Printf(TEXT("\nMax check distance: %.1f"), MaxCheckDistance);
+	}
+	static const UEnum* TraceEnum = StaticEnum<ECollisionChannel>();
+	FString TraceDescription = TraceEnum->GetNameStringByIndex(static_cast<int32>(UEngineTypes::ConvertToCollisionChannel(TraceChannel)));
+
+	return FString::Printf(TEXT("%s\nFrom %s %s%s%s\nTrace channel: %s"), *Super::GetStaticDescription(), *FromDescription, *ToDescription, *OffsetDescription , *DistanceDescription, *TraceDescription);
+}
+
 void UBTD_CheckOcclusion::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
 {
 	Super::InitializeFromAsset(InTreeAsset);
@@ -45,61 +80,73 @@ bool UBTD_CheckOcclusion::CalculateRawConditionValue(UBehaviorTreeComponent& InO
 	{
 		if (UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
-			if (APawn* OwnerPawn = OwnerController->GetPawn())
+			FVector FromTargetLocation = FVector::ZeroVector;
+			FRotator FromTargetRotation = FRotator::ZeroRotator;
+
+			TArray<AActor*> ActorsToIgnore;
+
+			if (FromTargetKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
 			{
-				FVector FromTargetLocation = FVector::ZeroVector;
-				FRotator FromTargetRotation = FRotator::ZeroRotator;
+				FromTargetLocation = BlackboardComponent->GetValueAsVector(FromTargetKey.SelectedKeyName);
+			}
+			else if (APawn* FromPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(FromTargetKey.SelectedKeyName)))
+			{
+				FromTargetLocation = bCheckFromPawnViewLocation ? FromPawn->GetPawnViewLocation() : FromPawn->GetActorLocation();
+				FromTargetRotation = FromPawn->GetControlRotation();
+				ActorsToIgnore.Add(FromPawn);
+			}
+			else if (AActor* FromActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(FromTargetKey.SelectedKeyName)))
+			{
+				FromTargetLocation = FromActor->GetActorLocation();
+				FromTargetRotation = FromActor->GetActorRotation();
+				ActorsToIgnore.Add(FromActor);
+			}
+			else
+			{
+				return true;
+			}
+			FVector ToTargetLocation = FVector::ZeroVector;
 
-				TArray<AActor*> ActorsToIgnore;;
-
-				if (FromTargetKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
+			if (ToTargetKey.IsSet())
+			{
+				if (ToTargetKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
 				{
-					FromTargetLocation = BlackboardComponent->GetValueAsVector(FromTargetKey.SelectedKeyName);
+					ToTargetLocation = BlackboardComponent->GetValueAsVector(ToTargetKey.SelectedKeyName);
 				}
-				else if (AActor* FromActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(FromTargetKey.SelectedKeyName)))
+				else if (APawn* ToPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(FromTargetKey.SelectedKeyName)))
 				{
-					FromTargetLocation = FromActor->GetActorLocation();
-					FromTargetRotation = FromActor->GetActorRotation();
-					ActorsToIgnore.Add(FromActor);
+					ToTargetLocation = bCheckToPawnViewLocation ? ToPawn->GetPawnViewLocation() : ToPawn->GetActorLocation();
+					ActorsToIgnore.Add(ToPawn);
+				}
+				else if (AActor* ToActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(ToTargetKey.SelectedKeyName)))
+				{
+					ToTargetLocation = ToActor->GetActorLocation();
+					ActorsToIgnore.Add(ToActor);
 				}
 				else
 				{
 					return true;
 				}
-				FVector ToTargetLocation = FVector::ZeroVector;
-
-				if (ToTargetKey.IsSet())
+				if (MaxCheckDistance > 0.0f)
 				{
-					if (ToTargetKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
-					{
-						ToTargetLocation = BlackboardComponent->GetValueAsVector(ToTargetKey.SelectedKeyName);
-					}
-					else if (AActor* ToActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(ToTargetKey.SelectedKeyName)))
-					{
-						ToTargetLocation = ToActor->GetActorLocation();
-						ActorsToIgnore.Add(ToActor);
-					}
-					else
-					{
-						return true;
-					}
+					ToTargetLocation = FromTargetLocation + (ToTargetLocation - FromTargetLocation).GetClampedToMaxSize(MaxCheckDistance);
 				}
-				else
+			}
+			else
+			{
+				if (!FromTargetRotation.IsNearlyZero() && !Offset.IsNearlyZero())
 				{
-					if (!FromTargetRotation.IsNearlyZero() && !RotationOffset.IsNearlyZero())
-					{
-						FQuat FromTargetQuat = FQuat(FromTargetRotation);
-						FQuat OffsetQuat = FQuat(RotationOffset);
+					FQuat FromTargetQuat = FQuat(FromTargetRotation);
+					FQuat OffsetQuat = FQuat(Offset);
 
-						FromTargetRotation = FRotator(FromTargetQuat * OffsetQuat);
-					}
-					ToTargetLocation = FromTargetLocation + FromTargetRotation.Vector() * Distance;
-
-					FHitResult TraceHitResult;
-					const bool bWasHit = UKismetSystemLibrary::LineTraceSingle(this, FromTargetLocation, ToTargetLocation, TraceChannel, false, ActorsToIgnore, DrawDebugTraceType, TraceHitResult, false, FLinearColor::Red, FLinearColor::Green, CheckRate);
-
-					return bWasHit;
+					FromTargetRotation = FRotator(FromTargetQuat * OffsetQuat);
 				}
+				ToTargetLocation = FromTargetLocation + FromTargetRotation.Vector() * MaxCheckDistance;
+
+				FHitResult TraceHitResult;
+				const bool bWasHit = UKismetSystemLibrary::LineTraceSingle(this, FromTargetLocation, ToTargetLocation, TraceChannel, false, ActorsToIgnore, DrawDebugTraceType, TraceHitResult, false, FLinearColor::Red, FLinearColor::Green, CheckRate);
+
+				return bWasHit;
 			}
 		}
 	}

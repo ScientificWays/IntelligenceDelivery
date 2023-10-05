@@ -21,11 +21,11 @@ UBTS_TakeNearestOpenedAIGridPointInRadius::UBTS_TakeNearestOpenedAIGridPointInRa
 	OutAIGridPointLocationKey.AllowNoneAsValue(true);
 }
 
-void UBTS_TakeNearestOpenedAIGridPointInRadius::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
+void UBTS_TakeNearestOpenedAIGridPointInRadius::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
 {
-	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
-		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
 			if (APawn* OwnerPawn = IDAIController->GetPawn())
 			{
@@ -51,16 +51,16 @@ void UBTS_TakeNearestOpenedAIGridPointInRadius::TickNode(UBehaviorTreeComponent&
 
 						if (bDrawDebug)
 						{
-							DrawDebugBox(GetWorld(), OutAIGridPointLocation, FVector(25, 25, 10), FColor::Yellow, false, InDeltaSeconds, 1, 10);
+							DrawDebugBox(GetWorld(), OutAIGridPointLocation, FVector(25, 25, 10), FColor::Yellow, false, InDeltaTime, 1, 10);
 
-							DrawDebugLine(GetWorld(), OutAIGridPointLocation, OwnerPawn->GetActorLocation(), FColor::Yellow, false, InDeltaSeconds, 0, 5);
+							DrawDebugLine(GetWorld(), OutAIGridPointLocation, OwnerPawn->GetActorLocation(), FColor::Yellow, false, InDeltaTime, 0, 5);
 
-							DrawDebugString(GetWorld(), OutAIGridPointLocation, TEXT("Nearest opened AIGridPoint"), 0, FColor::Yellow, InDeltaSeconds, false, 1);
+							DrawDebugString(GetWorld(), OutAIGridPointLocation, TEXT("Nearest opened AIGridPoint"), 0, FColor::Yellow, InDeltaTime, false, 1);
 						}
 					}
 				}
 			}
 		}
 	}
-	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }

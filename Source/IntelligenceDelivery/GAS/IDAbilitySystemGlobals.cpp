@@ -28,7 +28,7 @@ void UIDAbilitySystemGlobals::InitGlobalData() // UAbilitySystemGlobals
 void UIDAbilitySystemGlobals::DoneAddingNativeTags()
 {
 	GetGameplayCueManager()->GetRuntimeCueSet()->AddCues({
-		FGameplayCueReferencePair(FIDGameplayTags::Get().GameplayCue_Firearm_Shoot,
+		FGameplayCueReferencePair(FIDGameplayTags::GameplayCue_Firearm_Shoot,
 		FSoftObjectPath(FTopLevelAssetPath(TEXT("/Script/IntelligenceDelivery"), TEXT("IDGCN_Firearm_Shoot"))))
 	});
 }

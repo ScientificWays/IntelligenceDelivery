@@ -242,7 +242,7 @@ bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWCO, bool bM
 			if (UKismetSystemLibrary::SphereTraceSingle(InWCO, InStart, TraceEnd, InRadius, InTraceTypeQuery, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResult, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime))
 			{
 				OutHitResultArray.Add(TraceHitResult);
-				OutTraceEndLocationArray.Add(TraceEnd);
+				OutTraceEndLocationArray.Add(TraceHitResult.Location);
 			}
 			else
 			{
@@ -921,7 +921,7 @@ void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingA
 		{
 			if (TargetASC->ReceiveDamage(AdjustedDamage, { Direction, InHitResult, InMeleeData.SwingImpactDamageType, SwingingController, SwingingCharacter }))
 			{
-				const bool bRiposting = InSwingingASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Riposting);
+				const bool bRiposting = InSwingingASC->HasMatchingGameplayTag(FIDGameplayTags::State_Riposting);
 				if (bRiposting && InMeleeData.BlockData.RiposteTargetEffectClass)
 				{
 					TargetASC->TryApplyGameplayEffectByClass(InMeleeData.BlockData.RiposteTargetEffectClass);
@@ -1083,7 +1083,7 @@ float UGameplayFunctionLibrary::GetCharacterFirearmSpread(const UIDASC_Character
 	{
 		OutSpread += GetCharacterFirearmLastTimeShootSpreadAdditive(InCharacterASC, InFirearmData);
 	}
-	if (InCharacterASC->GetTagCount(FIDGameplayTags::Get().State_Aiming) > 0)
+	if (InCharacterASC->GetTagCount(FIDGameplayTags::State_Aiming) > 0)
 	{
 		OutSpread *= 0.4f;
 	}
@@ -1281,12 +1281,19 @@ void UGameplayFunctionLibrary::TryApplyHitImpulse(const FHitResult& InHitResult,
 	}
 	if (UPrimitiveComponent* HitComponent = InHitResult.GetComponent())
 	{
+		FVector Impulse = InHitResult.TraceEnd - InHitResult.TraceStart;
+		Impulse.Normalize();
+		Impulse *= InImpulseScale;
+
 		if (HitComponent->IsSimulatingPhysics())
 		{
-			FVector FinalImpulse = InHitResult.TraceEnd - InHitResult.TraceStart;
-			FinalImpulse.Normalize();
-			FinalImpulse *= InImpulseScale * 1000.0f;
-			HitComponent->AddImpulseAtLocation(FinalImpulse, InHitResult.Location);
+			Impulse *= 1000.0f;
+			HitComponent->AddImpulseAtLocation(Impulse, InHitResult.Location);
+		}
+		else if (ACharacter* HitCharacter = Cast<ACharacter>(InHitResult.GetActor()))
+		{
+			Impulse *= 100.0f;
+			HitCharacter->LaunchCharacter(Impulse, /*bXYOverride = */false, /*bZOverride = */false);
 		}
 	}
 }
@@ -1414,82 +1421,6 @@ double UGameplayFunctionLibrary::GetNavMeshPathLength(const UObject* InWCO, cons
 	FVector::FReal OutPathLength;
 	NavigationSystem->GetPathLength(OutProjectedPathStart, OutProjectedPathEnd, OutPathLength);
 	return OutPathLength;
-}
-
-float UGameplayFunctionLibrary::GetPathNodeWeightedFraction(const UObject* InWCO, const FVector& InCheckLocation, const TArray<APathNode*>& InSortedPathNodeArray)
-{
-	TArray<float> SortedPathNodeDistanceSquaredArray;
-	int32 NearestPathNodeIndex = INDEX_NONE;
-	float NearestPathNodeDistanceSquared = FLT_MAX;
-
-	for (int32 SampleIndex = 0; SampleIndex < InSortedPathNodeArray.Num(); ++SampleIndex)
-	{
-		APathNode* SamplePathNode = InSortedPathNodeArray[SampleIndex];
-		float SampleDistanceSquared = (SamplePathNode->GetActorLocation() - InCheckLocation).SizeSquared();
-
-		if (SampleDistanceSquared < NearestPathNodeDistanceSquared)
-		{
-			NearestPathNodeIndex = SampleIndex;
-			NearestPathNodeDistanceSquared = SampleDistanceSquared;
-		}
-		SortedPathNodeDistanceSquaredArray.Add(SampleDistanceSquared);
-	}
-	check(InSortedPathNodeArray.IsValidIndex(NearestPathNodeIndex));
-
-	int32 SecondNearestPathNodeIndex = INDEX_NONE;
-	float SecondNearestPathNodeDistanceSquared = FLT_MAX;
-	int32 PreviousPathNodeIndex = NearestPathNodeIndex - 1;
-
-	if (InSortedPathNodeArray.IsValidIndex(PreviousPathNodeIndex))
-	{
-		if (SortedPathNodeDistanceSquaredArray[PreviousPathNodeIndex] < SecondNearestPathNodeDistanceSquared)
-		{
-			SecondNearestPathNodeIndex = PreviousPathNodeIndex;
-			SecondNearestPathNodeDistanceSquared = SortedPathNodeDistanceSquaredArray[PreviousPathNodeIndex];
-		}
-	}
-	int32 NextPathNodeIndex = NearestPathNodeIndex + 1;
-
-	if (InSortedPathNodeArray.IsValidIndex(NextPathNodeIndex))
-	{
-		if (SortedPathNodeDistanceSquaredArray[NextPathNodeIndex] < SecondNearestPathNodeDistanceSquared)
-		{
-			SecondNearestPathNodeIndex = NextPathNodeIndex;
-			SecondNearestPathNodeDistanceSquared = SortedPathNodeDistanceSquaredArray[NextPathNodeIndex];
-		}
-	}
-	if (SecondNearestPathNodeIndex == INDEX_NONE)
-	{
-		return InSortedPathNodeArray[NearestPathNodeIndex]->K2_GetPercentageMin_Implementation();
-	}
-	float NearestPathNodeDistanceSquaredSum = NearestPathNodeDistanceSquared + SecondNearestPathNodeDistanceSquared;
-	float NearestPathNodeWeight = (1.0f - NearestPathNodeDistanceSquared / NearestPathNodeDistanceSquaredSum);
-
-	float SecondNearestPathNodeWeight = (1.0f - SecondNearestPathNodeDistanceSquared / NearestPathNodeDistanceSquaredSum);
-	float OutWeightedFraction = NearestPathNodeWeight * InSortedPathNodeArray[NearestPathNodeIndex]->K2_GetPercentageMin_Implementation() + SecondNearestPathNodeWeight * InSortedPathNodeArray[SecondNearestPathNodeIndex]->K2_GetPercentageMin_Implementation();
-
-	/*float OutWeightedFraction = 0.0f;
-	float TotalDistanceSquared = 0.0f;
-
-	int32 RangeStart = FMath::Max(NearestPathNodeIndex - 1, 0);
-	int32 RangeEnd = FMath::Min(NearestPathNodeIndex + 1, InSortedPathNodeArray.Num() - 1);
-
-	for (int32 SampleIndex = RangeStart; SampleIndex <= RangeEnd; ++SampleIndex)
-	{
-		float SampleDistanceSquared = SortedPathNodeDistanceSquaredArray[SampleIndex];
-		TotalDistanceSquared += SampleDistanceSquared;
-	}
-	check(RangeEnd - RangeStart > 0);
-
-	float ExtraScale = 1.0f / (float)(RangeEnd - RangeStart);
-
-	for (int32 SampleIndex = RangeStart; SampleIndex <= RangeEnd; ++SampleIndex)
-	{
-		APathNode* SamplePathNode = InSortedPathNodeArray[SampleIndex];
-		float SampleDistanceSquared = SortedPathNodeDistanceSquaredArray[SampleIndex];
-		OutWeightedFraction += (1.0f - SampleDistanceSquared / TotalDistanceSquared) * ExtraScale * SamplePathNode->K2_GetPercentageMin_Implementation();
-	}*/
-	return OutWeightedFraction;
 }
 //~ End Path
 

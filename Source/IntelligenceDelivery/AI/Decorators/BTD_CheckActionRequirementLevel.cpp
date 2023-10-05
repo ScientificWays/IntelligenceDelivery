@@ -9,9 +9,9 @@ UBTD_CheckActionRequirementLevel::UBTD_CheckActionRequirementLevel()
 	NodeName = TEXT("Check action requirement level");
 }
 
-bool UBTD_CheckActionRequirementLevel::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) const
+bool UBTD_CheckActionRequirementLevel::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const
 {
-	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
 		if (IDAIController->StoredTacticTask)
 		{

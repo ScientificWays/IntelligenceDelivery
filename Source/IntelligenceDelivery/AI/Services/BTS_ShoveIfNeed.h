@@ -20,7 +20,7 @@ public:
 
 protected:
 
-	virtual void TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTAuxiliaryNode
+	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTAuxiliaryNode
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	float IfDistanceLessThan = 300.0f;

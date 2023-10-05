@@ -26,5 +26,5 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Keys")
 	FBlackboardKeySelector OutFocalPointKey;
 
-	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) override;
+	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override;
 };

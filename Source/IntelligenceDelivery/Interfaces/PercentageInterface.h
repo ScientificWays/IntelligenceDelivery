@@ -29,5 +29,14 @@ public:
 
 	UFUNCTION(Category = "Percentage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetPercentageMax"))
 	float K2_GetPercentageMax() const;
+
+	UFUNCTION(Category = "Percentage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "SetPercentageMin"))
+	void K2_SetPercentageMin(float InValue);
+
+	UFUNCTION(Category = "Percentage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "SetPercentageMax"))
+	void K2_SetPercentageMax(float InValue);
+
+	UFUNCTION(Category = "Percentage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "SkipForProcedural"))
+	bool K2_SkipForProcedural() const;
 //~ End Percentage
 };

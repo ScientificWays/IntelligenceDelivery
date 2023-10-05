@@ -91,6 +91,9 @@ protected:
 
 //~ Begin Tags
 protected:
+	virtual void OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount) override; // UIDASC_Base
+	virtual void OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount) override; // UIDASC_Base
+	virtual void OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnAimTagCharged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnMeleeBlockingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 

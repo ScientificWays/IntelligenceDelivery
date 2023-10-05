@@ -23,6 +23,27 @@ UBTS_GetRandomReachablePointInRadius::UBTS_GetRandomReachablePointInRadius()
 }
 
 //~ Begin Service
+FString UBTS_GetRandomReachablePointInRadius::GetStaticDescription() const // UBTNode
+{
+	FString ActionDescription = Super::GetStaticDescription();
+	FString CenterDescription = TEXT("(invalid)");
+	FString RadiusDescription = TEXT("(invalid)");
+
+	if (!CenterKey.IsNone())
+	{
+		CenterDescription = CenterKey.SelectedKeyName.ToString();
+	}
+	if (RadiusKey.IsSet())
+	{
+		RadiusDescription = RadiusKey.SelectedKeyName.ToString();
+	}
+	else
+	{
+		RadiusDescription = FString::Printf(TEXT("%.1f"), Radius);
+	}
+	return FString::Printf(TEXT("%s;\nCenter: %s Radius: %s"), *ActionDescription, *CenterDescription, *RadiusDescription);
+}
+
 void UBTS_GetRandomReachablePointInRadius::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
 {
 	Super::InitializeFromAsset(InTreeAsset);
@@ -35,9 +56,9 @@ void UBTS_GetRandomReachablePointInRadius::InitializeFromAsset(UBehaviorTree& In
 	}
 }
 
-void UBTS_GetRandomReachablePointInRadius::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
+void UBTS_GetRandomReachablePointInRadius::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
 {
 	UBTT_GetRandomReachablePointInRadius::Common_Execute(*this, InOwnerTree, InNodeMemory, CenterKey, RadiusKey, Radius, OutLocationKey);
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }
 //~ End Service

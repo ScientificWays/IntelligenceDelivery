@@ -39,16 +39,19 @@ protected:
 public:
 	virtual float K2_GetPercentageMin_Implementation() const override { return PathPercentage; } // IPercentageInterface
 	virtual float K2_GetPercentageMax_Implementation() const override { return PathPercentage; } // IPercentageInterface
+	virtual void K2_SetPercentageMin_Implementation(float InValue) override { PathPercentage = InValue; } // IPercentageInterface
+	virtual void K2_SetPercentageMax_Implementation(float InValue) override { PathPercentage = InValue; } // IPercentageInterface
 	
-	//UFUNCTION(Category = "Properties", BlueprintCallable)
-	//float GetPathFraction() const { return PathFraction; }
-
 protected:
 	
 	UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "100.0"))
 	float PathPercentage;
-	
-	//UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
-	//float PathFraction;
 //~ End Properties
+
+//~ Begin Utilities
+public:
+
+	UFUNCTION(Category = "Utilities", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InCheckLocation"))
+	static float GetPathNodeWeightedPercentage(const TArray<APathNode*>& InSortedPathNodeArray, const FVector& InCheckLocation);
+//~ End Utilities
 };

@@ -22,6 +22,7 @@ public:
 
 //~ Begin Decorator
 protected:
+	virtual FString GetStaticDescription() const; // UBTNode
 	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UBTNode
 	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const override; // UBTDecorator
 //~ End Decorator
@@ -33,13 +34,19 @@ protected:
 	FBlackboardKeySelector FromTargetKey;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
-	FBlackboardKeySelector ToTargetKey;
-
-	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "ToTargetKey.SelectedKeyName.IsNone()"))
-	float Distance;
+	bool bCheckFromPawnViewLocation;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
-	FRotator RotationOffset;
+	FBlackboardKeySelector ToTargetKey;
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bCheckToPawnViewLocation;
+
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (ClampMin = "-1.0"))
+	float MaxCheckDistance;
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	FRotator Offset;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	TEnumAsByte<ETraceTypeQuery> TraceChannel;

@@ -11,18 +11,76 @@ UBTD_CheckDistance::UBTD_CheckDistance()
 	FromTargetKey.AllowNoneAsValue(false);
 	FromTargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey));
 	FromTargetKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey), AActor::StaticClass());
+	FromTargetKey.SelectedKeyName = FBlackboard::KeySelf;
 
 	ToTargetKey.AllowNoneAsValue(false);
 	ToTargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, ToTargetKey));
 	ToTargetKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, ToTargetKey), AActor::StaticClass());
+	ToTargetKey.SelectedKeyName = FBlackboard::KeySelf;
 
-	MinDistance = 500.0f;
+	PassIfLessThanDistance = 500.0f;
+	bHorizontalDistance = false;
+	bVerticalDistance = false;
 
-	MinDistanceKey.AllowNoneAsValue(true);
-	MinDistanceKey.AddFloatFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, MinDistanceKey));
+	PassIfLessThanDistanceKey.AllowNoneAsValue(true);
+	PassIfLessThanDistanceKey.AddFloatFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, PassIfLessThanDistanceKey));
 }
 
+//~ Begin Editor
+#if WITH_EDITOR
+void UBTD_CheckDistance::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, bHorizontalDistance))
+		{
+			if (bHorizontalDistance)
+			{
+				bVerticalDistance = false;
+			}
+		}
+		else if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, bVerticalDistance))
+		{
+			if (bVerticalDistance)
+			{
+				bHorizontalDistance = false;
+			}
+		}
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
+
 //~ Begin Decorator
+FString UBTD_CheckDistance::GetStaticDescription() const // UBTNode
+{
+	FString FromDescription = TEXT("(invalid)");
+	FString ToDescription = TEXT("(invalid)");
+
+	if (FromTargetKey.IsSet())
+	{
+		FromDescription = FromTargetKey.SelectedKeyName.ToString();
+	}
+	if (ToTargetKey.IsSet())
+	{
+		ToDescription = ToTargetKey.SelectedKeyName.ToString();
+	}
+	FString DistanceDescription = FString::Printf(TEXT("Check distance: %.1f"), PassIfLessThanDistance);
+	if (bHorizontalDistance)
+	{
+		DistanceDescription += TEXT(" (horizontal)");
+	}
+	else if (bVerticalDistance)
+	{
+		DistanceDescription += TEXT(" (vertical)");
+	}
+	return FString::Printf(TEXT("%s\nFrom %s to %s\n%s"), *Super::GetStaticDescription(), *FromDescription, *ToDescription, *DistanceDescription);
+}
+
 void UBTD_CheckDistance::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
 {
 	Super::InitializeFromAsset(InTreeAsset);
@@ -31,7 +89,7 @@ void UBTD_CheckDistance::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTN
 	{
 		FromTargetKey.ResolveSelectedKey(*BlackboardData);
 		ToTargetKey.ResolveSelectedKey(*BlackboardData);
-		MinDistanceKey.ResolveSelectedKey(*BlackboardData);
+		PassIfLessThanDistanceKey.ResolveSelectedKey(*BlackboardData);
 	}
 }
 
@@ -42,8 +100,28 @@ bool UBTD_CheckDistance::CalculateRawConditionValue(UBehaviorTreeComponent& InOw
 
 	if (OwnerController && BlackboardComponent)
 	{
-		float SampleSquaredDistance = UIDAIFunctionLibrary::GetDistanceBetweenTwoBlackboardKeys(BlackboardComponent, FromTargetKey, ToTargetKey, true, false);
-		return SampleSquaredDistance > FMath::Square(MinDistanceKey.IsSet() ? BlackboardComponent->GetValueAsFloat(MinDistanceKey.SelectedKeyName) : MinDistance);
+		FVector FromLocation, ToLocation;
+		
+		if (!BlackboardComponent->GetLocationFromEntry(FromTargetKey.GetSelectedKeyID(), FromLocation)
+			|| !BlackboardComponent->GetLocationFromEntry(ToTargetKey.GetSelectedKeyID(), ToLocation))
+		{
+			return false;
+		}
+		float SampleSquaredDistance = 0.0f;
+
+		if (bHorizontalDistance)
+		{
+			SampleSquaredDistance = (ToLocation - FromLocation).SizeSquared2D();
+		}
+		else if (bVerticalDistance)
+		{
+			SampleSquaredDistance = FMath::Square(ToLocation.Z - FromLocation.Z);
+		}
+		else
+		{
+			SampleSquaredDistance = (ToLocation - FromLocation).SizeSquared();
+		}
+		return SampleSquaredDistance < FMath::Square(PassIfLessThanDistanceKey.IsSet() ? BlackboardComponent->GetValueAsFloat(PassIfLessThanDistanceKey.SelectedKeyName) : PassIfLessThanDistance);
 	}
 	return false;
 }

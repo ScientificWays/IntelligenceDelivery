@@ -346,9 +346,6 @@ public:
 
 	UFUNCTION(Category = "Path", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
 	static double GetNavMeshPathLength(const UObject* InWCO, const FVector& InPathStart, const FVector& InPathEnd, FVector& OutProjectedPathStart, FVector& OutProjectedPathEnd);
-	
-	UFUNCTION(Category = "Path", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
-	static float GetPathNodeWeightedFraction(const UObject* InWCO, const FVector& InCheckLocation, const TArray<class APathNode*>& InSortedPathNodeArray);
 //~ End Path
 
 //~ Begin Audio

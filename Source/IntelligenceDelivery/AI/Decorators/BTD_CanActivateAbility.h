@@ -31,7 +31,7 @@ public:
 protected:
 	//virtual uint16 GetInstanceMemorySize() const override; // UBTNode
 	virtual FString GetStaticDescription() const; // UBTNode
-	//virtual void OnBecomeRelevant(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override; // UBTAuxiliaryNode
+	//virtual void OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTAuxiliaryNode
 	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const override; // UBTDecorator
 	FGameplayAbilitySpec* TryGetAbilitySpec(const UBehaviorTreeComponent& InOwnerTree, const UAbilitySystemComponent* FromASC) const;
 //~ End Decorator

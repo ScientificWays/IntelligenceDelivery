@@ -24,6 +24,8 @@
 #include "Widgets/IDWidgetSubsystem.h"
 #include "Widgets/IDGameViewportClient.h"
 
+FTeamBasedVisibilityActorData FTeamBasedVisibilityActorData::Invalid = FTeamBasedVisibilityActorData();
+
 AIDGameState::AIDGameState()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -684,7 +686,7 @@ bool AIDGameState::K2_GetTeamBasedOcclusionOutline_Implementation(const FTeamIde
 //~ End Teams
 
 //~ Begin Teams | Visibility
-FTeamBasedVisibilityActorData AIDGameState::GetTeamBasedVisibilityActorData(AActor* InActor) const
+const FTeamBasedVisibilityActorData& AIDGameState::GetTeamBasedVisibilityActorData(AActor* InActor) const
 {
 	int32 DataIndex = TeamBasedVisibilityActorDataArray.Find(FTeamBasedVisibilityActorData(InActor));
 
@@ -692,7 +694,7 @@ FTeamBasedVisibilityActorData AIDGameState::GetTeamBasedVisibilityActorData(AAct
 	{
 		return TeamBasedVisibilityActorDataArray[DataIndex];
 	}
-	return FTeamBasedVisibilityActorData(nullptr);
+	return FTeamBasedVisibilityActorData::Invalid;
 }
 	
 void AIDGameState::RegisterTeamBasedVisibilityActor(AActor* InActor, const bool bOnlyVisibleFor, const TArray<FName>& InFilterTeams)
@@ -726,7 +728,7 @@ void AIDGameState::UpdateTeamBasedVisibilityActors(AActor* InSpecificActor)
 	}
 	else
 	{
-		TeamBasedVisibilityActorDataArray.Remove(FTeamBasedVisibilityActorData(nullptr));
+		TeamBasedVisibilityActorDataArray.RemoveSwap(FTeamBasedVisibilityActorData(nullptr));
 
 		for (const FTeamBasedVisibilityActorData& SampleActorData : TeamBasedVisibilityActorDataArray)
 		{

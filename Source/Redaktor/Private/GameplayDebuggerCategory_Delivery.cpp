@@ -76,18 +76,18 @@ void FGameplayDebuggerCategory_Delivery::CollectData(APlayerController* InPlayer
 
 void FGameplayDebuggerCategory_Delivery::DrawData(APlayerController* OwnerPC, FGameplayDebuggerCanvasContext& InOutCanvasContext) // FGameplayDebuggerCategory
 {
-	InOutCanvasContext.Printf(TEXT("{cyan}Local mood value: %s"), *FString::SanitizeFloat(LocalMoodValue));
+	InOutCanvasContext.Printf(TEXT("{cyan}Local mood value: %.2f"), LocalMoodValue);
 	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));
 	InOutCanvasContext.Printf(TEXT("{cyan}Current interceptor num: %i"), CurrentInterceptorNum);
 	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));
-	InOutCanvasContext.Printf(TEXT("{cyan}Current path percentage: %s%%"), *FString::SanitizeFloat(FMath::RoundHalfToEven(CurrentPathPercentage * 100.0f * 100.0f) * 0.01f, 2));
+	InOutCanvasContext.Printf(TEXT("{cyan}Current path percentage: %.2f%"), CurrentPathPercentage);
 	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));
-	InOutCanvasContext.Printf(TEXT("{cyan}Current loudness value: %s"), *FString::SanitizeFloat(CurrentLoudnessValue));
+	InOutCanvasContext.Printf(TEXT("{cyan}Current loudness value: %.2f"), CurrentLoudnessValue);
 	InOutCanvasContext.Printf(TEXT("{cyan}=========================="));
 	InOutCanvasContext.Printf(TEXT("{cyan}Registered NPC num: %i"), RegisteredNPCNum);
 	InOutCanvasContext.Printf(TEXT("{cyan}NPC spawned recently: %i"), NPCSpawnedRecently);
 	InOutCanvasContext.Printf(TEXT("{cyan}NPC Died recently: %i"), NPCDiedRecently);
-	InOutCanvasContext.Printf(TEXT("{cyan}NPC reset time left: %s"), *FString::SanitizeFloat(NPCCounterResetTimeLeft));
+	InOutCanvasContext.Printf(TEXT("{cyan}NPC reset time left: %.2f"), NPCCounterResetTimeLeft);
 }
 
 #endif

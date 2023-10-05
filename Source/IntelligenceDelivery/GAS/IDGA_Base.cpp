@@ -13,14 +13,15 @@
 
 UIDGA_Base::UIDGA_Base()
 {
-	TArray<FGameplayTag> BlockTags = {
-		FGameplayTag::RequestGameplayTag(FName("Effect.BlockActivation.All")),
-		FGameplayTag::RequestGameplayTag(FName("State.Ghost")),
-		FGameplayTag::RequestGameplayTag(FName("State.Stumbled")),
-		FGameplayTag::RequestGameplayTag(FName("State.Captured")),
-		FGameplayTag::RequestGameplayTag(FName("State.Dead"))
-	};
-	ActivationBlockedTags.AppendTags(FGameplayTagContainer::CreateFromArray(BlockTags));
+	AbilityTags.AddTag(FIDGameplayTags::Ability_CancelBy_Stumbled);
+	AbilityTags.AddTag(FIDGameplayTags::Ability_CancelBy_Captured);
+	AbilityTags.AddTag(FIDGameplayTags::Ability_CancelBy_Incapped);
+
+	ActivationBlockedTags.AddTag(FIDGameplayTags::Effect_BlockActivation_All);
+	ActivationBlockedTags.AddTag(FIDGameplayTags::State_Ghost);
+	ActivationBlockedTags.AddTag(FIDGameplayTags::State_Stumbled);
+	ActivationBlockedTags.AddTag(FIDGameplayTags::State_Captured);
+	ActivationBlockedTags.AddTag(FIDGameplayTags::State_Dead);
 
 	ReplicationPolicy = EGameplayAbilityReplicationPolicy::ReplicateYes;
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalPredicted;
@@ -40,11 +41,11 @@ UIDGA_Base::UIDGA_Base()
 	if (HasAnyFlags(RF_ClassDefaultObject))
 	{
 		TArray<FGameplayTag> BlockTags = {
-			FIDGameplayTags::Get().Effect_BlockActivation_All,
-			FIDGameplayTags::Get().State_Ghost,
-			FIDGameplayTags::Get().State_Stumbled,
-			FIDGameplayTags::Get().State_Captured,
-			FIDGameplayTags::Get().State_Dead
+			FIDGameplayTags::Effect_BlockActivation_All,
+			FIDGameplayTags::State_Ghost,
+			FIDGameplayTags::State_Stumbled,
+			FIDGameplayTags::State_Captured,
+			FIDGameplayTags::State_Dead
 		};
 
 		ActivationBlockedTags.AppendTags(FGameplayTagContainer::CreateFromArray(BlockTags));

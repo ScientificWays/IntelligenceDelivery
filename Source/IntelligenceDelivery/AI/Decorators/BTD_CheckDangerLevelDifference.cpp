@@ -11,13 +11,13 @@ UBTD_CheckDangerLevelDifference::UBTD_CheckDangerLevelDifference()
 	InEnemyActorKey.AllowNoneAsValue(true);
 }
 
-bool UBTD_CheckDangerLevelDifference::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) const
+bool UBTD_CheckDangerLevelDifference::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const
 {
-	if (AAIController* OwnerController = InOwnerComp.GetAIOwner())
+	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
 		if (AIDCharacter_Base* OwnerCharacterBase = Cast<AIDCharacter_Base>(OwnerController->GetPawn()))
 		{
-			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 			{
 				if (AIDCharacter_Base* EnemyCharacterBase = Cast<AIDCharacter_Base>(OwnerBlackboardComponent->GetValueAsObject(InEnemyActorKey.SelectedKeyName)))
 				{

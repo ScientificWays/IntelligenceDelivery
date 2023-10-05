@@ -9,8 +9,8 @@
 #include "MappingActor_Base.generated.h"
 
 /**
-*	Base class for mapping actors
-*	Allows using common mapping actor features such as searching, filtering via UMappingFunctionLibrary
+*	Base class for mapping actors.
+*	Allows using common mapping actor features (some searching, filtering via UMappingFunctionLibrary).
 */
 UCLASS(Abstract)
 class INTELLIGENCEDELIVERY_API AMappingActor_Base : public AActor

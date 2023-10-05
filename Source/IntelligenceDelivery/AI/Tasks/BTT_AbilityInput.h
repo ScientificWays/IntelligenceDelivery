@@ -11,7 +11,7 @@
 /**
  * 
  */
-UCLASS(meta = (KeyWords = "UsePrimary, ActivateAbility"))
+UCLASS(meta = (KeyWords = "TryUseAbility, TryActivateAbility"))
 class INTELLIGENCEDELIVERY_API UBTT_AbilityInput : public UBTTaskNode
 {
 	GENERATED_BODY()
@@ -32,7 +32,8 @@ protected:
 	virtual FString GetStaticDescription() const; // UBTNode
 	virtual void DescribeRuntimeValues(const UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTDescriptionVerbosity::Type InVerbosity, TArray<FString>& OutValues) const override; // UBTNode
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTaskNode
-	virtual void TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTTaskNode
+	virtual void TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTTaskNode
+	virtual void OnTaskFinished(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTNodeResult::Type InTaskResult); // UBTTaskNode
 //~ End Task
 
 //~ Begin Settings
@@ -47,7 +48,10 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bReleaseInput;
 
-	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCOndition = "bReleaseInput", ClampMin = "0.0"))
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "bReleaseInput", ClampMin = "0.0"))
 	float ReleaseInputDelay;
+
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "bReleaseInput"))
+	bool bForceReleaseInputOnTaskFinished;
 //~ End Settings
 };

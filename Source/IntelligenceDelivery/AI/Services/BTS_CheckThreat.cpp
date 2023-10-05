@@ -12,13 +12,13 @@ UBTS_CheckThreat::UBTS_CheckThreat()
 	bHasThreatKey.AllowNoneAsValue(true);
 }
 
-void UBTS_CheckThreat::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
+void UBTS_CheckThreat::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
 {
-	if (AAIController* OwnerController = InOwnerComp.GetAIOwner())
+	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
 		if (APawn* OwnerPawn = OwnerController->GetPawn())
 		{
-			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 			{
 				if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
 				{
@@ -30,12 +30,12 @@ void UBTS_CheckThreat::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNo
 
 						if (bHasThreat)
 						{
-							DrawDebugString(GetWorld(), OwnerPawn->GetActorLocation() + FVector(0.0f, 0.0f, 110.0f), TEXT("Scared"), 0, FColor::Red, InDeltaSeconds);
+							DrawDebugString(GetWorld(), OwnerPawn->GetActorLocation() + FVector(0.0f, 0.0f, 110.0f), TEXT("Scared"), 0, FColor::Red, InDeltaTime);
 						}
 					}
 				}
 			}
 		}
 	}
-	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }

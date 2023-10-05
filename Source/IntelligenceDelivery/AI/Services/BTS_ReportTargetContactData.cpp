@@ -11,7 +11,7 @@ UBTS_ReportTargetContactData::UBTS_ReportTargetContactData()
 	BlackboardKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey), APawn::StaticClass());
 }
 
-void UBTS_ReportTargetContactData::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
+void UBTS_ReportTargetContactData::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
 {
 	AAIController* OwnerController = InOwnerTree.GetAIOwner();
 	UNavigationSystemV1* NavigationSystem = UNavigationSystemV1::GetNavigationSystem(this);
@@ -30,5 +30,5 @@ void UBTS_ReportTargetContactData::TickNode(UBehaviorTreeComponent& InOwnerTree,
 			}
 		}
 	}
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }

@@ -188,7 +188,6 @@ public:
 	class UIDASC_Character* GetCharacterASC() const;
 
 protected:
-	virtual void OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 

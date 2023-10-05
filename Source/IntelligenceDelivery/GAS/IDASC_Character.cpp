@@ -96,10 +96,10 @@ void UIDASC_Character::OnRegister() // UActorComponent
 	GravityScaleChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetGravityScaleAttribute()).AddUObject(this, &ThisClass::OnGravityScaleChanged);
 	AirControlChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetAirControlAttribute()).AddUObject(this, &ThisClass::OnAirControlChanged);
 
-	RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Aiming, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnAimTagCharged);
-	RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Blocking, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMeleeBlockingTagChanged);
-
-	RegisterGameplayTagEvent(FIDGameplayTags::Get().State_FlashlightOn, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnFlashlightOnTagChanged);
+	RegisterGameplayTagEvent(FIDGameplayTags::State_Aiming, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnAimTagCharged);
+	RegisterGameplayTagEvent(FIDGameplayTags::State_Blocking, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMeleeBlockingTagChanged);
+	RegisterGameplayTagEvent(FIDGameplayTags::State_Incapped, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnIncappedTagChanged);
+	RegisterGameplayTagEvent(FIDGameplayTags::State_FlashlightOn, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnFlashlightOnTagChanged);
 }
 
 void UIDASC_Character::BeginPlay() // UActorComponent
@@ -269,6 +269,26 @@ void UIDASC_Character::OnAirControlChanged(const FOnAttributeChangeData& InData)
 //~ End Attributes
 
 //~ Begin Tags
+void UIDASC_Character::OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	Super::OnStumbledTagChanged(InCallbackTag, InNewCount);
+	UpdateInventoryDisabledState();
+}
+
+void UIDASC_Character::OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	Super::OnStumbledTagChanged(InCallbackTag, InNewCount);
+	UpdateInventoryDisabledState();
+}
+
+void UIDASC_Character::OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	if (InNewCount > 0)
+	{
+		CancelAbilities(&FIDGameplayTags::Ability_CancelBy_Incapped.GetTag().GetSingleTagContainer());
+	}
+}
+
 void UIDASC_Character::OnAimTagCharged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
 	UpdateLocalAimingState();
@@ -283,7 +303,7 @@ void UIDASC_Character::UpdateLocalAimingState()
 {
 	const FFirearmData& FirearmData = GetRelevantFirearmData();
 
-	if (HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming))
+	if (HasMatchingGameplayTag(FIDGameplayTags::State_Aiming))
 	{
 		UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(OwnerCharacter, true, FirearmData.AimToggleTime, true, true);
 		UAnimationFunctionLibrary::ToggleCharacterEnableIdleAnimation(OwnerCharacter, !FirearmData.bUseScopeMaterial, true, false);
@@ -303,7 +323,7 @@ void UIDASC_Character::UpdateLocalBlockingState()
 {
 	const FMeleeData& MeleeData = GetRelevantMeleeData();
 
-	if (HasMatchingGameplayTag(FIDGameplayTags::Get().State_Blocking))
+	if (HasMatchingGameplayTag(FIDGameplayTags::State_Blocking))
 	{
 		UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(OwnerCharacter, true, MeleeData.BlockData.EnterPoseDelay, true, true);
 	}
@@ -317,7 +337,7 @@ void UIDASC_Character::UpdateLocalInvisibleState() // UIDASC_Base
 {
 	Super::UpdateLocalInvisibleState();
 
-	if (HasMatchingGameplayTag(FIDGameplayTags::Get().State_Invisible))
+	if (HasMatchingGameplayTag(FIDGameplayTags::State_Invisible))
 	{
 		
 	}
@@ -1060,7 +1080,7 @@ bool UIDASC_Character::CanHolsterActiveItemAndRequestSwitch(int32 InSlotIndex)
 	// Reject when index is invalid, trying to select active slot or items are blocked
 	return InventoryData.SlotArray.IsValidIndex(InSlotIndex)
 		&& InventoryData.ActiveSlotIndex != InSlotIndex
-		&& !HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockActivation_Item);
+		&& !HasMatchingGameplayTag(FIDGameplayTags::Effect_BlockActivation_Item);
 }
 
 void UIDASC_Character::InputItemSwitchScroll(const FInputActionInstance& InActionInstance)
@@ -1145,7 +1165,7 @@ void UIDASC_Character::OnEquipNewItem()
 {
 	if (IsOwnerActorAuthoritative())
 	{
-		CancelAbilities(&FIDGameplayTags::Get().Ability_Item.GetSingleTagContainer());
+		CancelAbilities(&FIDGameplayTags::Ability_Item.GetTag().GetSingleTagContainer());
 
 		TryRemoveAbility(Server_UsePrimaryAbilityHandle);
 		TryRemoveAbility(Server_UseSecondaryAbilityHandle);
@@ -1188,8 +1208,8 @@ bool UIDASC_Character::ApplyEquipEffectsAndPlayMontages()
 //~ Begin Inventory | Disabled
 void UIDASC_Character::UpdateInventoryDisabledState()
 {
-	const bool bStumbled = HasMatchingGameplayTag(FIDGameplayTags::Get().State_Stumbled);
-	const bool bCaptured = HasMatchingGameplayTag(FIDGameplayTags::Get().State_Captured);
+	const bool bStumbled = HasMatchingGameplayTag(FIDGameplayTags::State_Stumbled);
+	const bool bCaptured = HasMatchingGameplayTag(FIDGameplayTags::State_Captured);
 
 	Local_SetInventoryDisabled(bStumbled || bCaptured);
 }
@@ -1218,7 +1238,7 @@ void UIDASC_Character::Local_SetInventoryDisabled(const bool bNewState)
 			{
 				PlayCharacterMontages_Local(ActiveItemData->HolsterMontageData, HolsterDuration);
 			}
-			CancelAbilities(&FIDGameplayTags::Get().Ability_Item.GetSingleTagContainer());
+			CancelAbilities(&FIDGameplayTags::Ability_Item.GetTag().GetSingleTagContainer());
 		}
 	}
 	else
@@ -1295,7 +1315,7 @@ void UIDASC_Character::PlayFirearmShootMontages_Local() // UIDASC_Base
 {
 	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
 	float RecoilScale = RelevantFirearmData.RecoilScale;
-	if (HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming))
+	if (HasMatchingGameplayTag(FIDGameplayTags::State_Aiming))
 	{
 		RecoilScale *= 0.5f;
 	}
@@ -1578,7 +1598,7 @@ void UIDASC_Character::OnShoot()
 	}
 	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
 	float RecoilScale = RelevantFirearmData.RecoilScale;
-	if (HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming))
+	if (HasMatchingGameplayTag(FIDGameplayTags::State_Aiming))
 	{
 		RecoilScale *= 0.5f;
 	}

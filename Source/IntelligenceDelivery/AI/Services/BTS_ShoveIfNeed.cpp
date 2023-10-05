@@ -13,11 +13,11 @@ UBTS_ShoveIfNeed::UBTS_ShoveIfNeed()
 	TargetActorKey.AllowNoneAsValue(true);
 }
 
-void UBTS_ShoveIfNeed::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
+void UBTS_ShoveIfNeed::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
 {
-	if (AAIController* OwnerController = InOwnerComp.GetAIOwner())
+	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
-		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
 			if (APawn* OwnerPawn = OwnerController->GetPawn())
 			{
@@ -34,5 +34,5 @@ void UBTS_ShoveIfNeed::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNo
 			}
 		}
 	}
-	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }

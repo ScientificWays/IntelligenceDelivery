@@ -80,9 +80,9 @@ Plugins/*/Intermediate/*
 DerivedDataCache/*
 
 # Editor launch required files
-!/Binaries/Win64/IntelligenceDeliveryEditor.target
-!/Binaries/Win64/UnrealEditor-IntelligenceDelivery.dll
-!/Binaries/Win64/UnrealEditor-Redaktor.dll
+#!/Binaries/Win64/IntelligenceDeliveryEditor.target
+#!/Binaries/Win64/UnrealEditor-IntelligenceDelivery.dll
+#!/Binaries/Win64/UnrealEditor-Redaktor.dll
 
 # Unmanaged content
 Content/Megascans/*

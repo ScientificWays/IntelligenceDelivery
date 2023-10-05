@@ -13,11 +13,11 @@ UBTT_PressCrouchByCondition::UBTT_PressCrouchByCondition()
 	InBlackboardKey.AllowNoneAsValue(true);
 }
 
-EBTNodeResult::Type UBTT_PressCrouchByCondition::ExecuteTask(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory)
+EBTNodeResult::Type UBTT_PressCrouchByCondition::ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory)
 {
-	if (AAIController* OwnerController = InOwnerComp.GetAIOwner())
+	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
-		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
 			if (APawn* OwnerPawn = OwnerController->GetPawn())
 			{

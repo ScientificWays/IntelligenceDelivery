@@ -11,7 +11,8 @@
 #include "BTS_LookAt.generated.h"
 
 /**
- * 
+ *	Set focal point of Owner from BlackboardKey and optional rotation offset.
+ *	If key is not set, distance of 1000 cm is used.
  */
 UCLASS()
 class INTELLIGENCEDELIVERY_API UBTS_LookAt : public UBTService_BlackboardBase
@@ -24,7 +25,8 @@ public:
 
 //~ Begin Service
 protected:
-	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTAuxiliaryNode
+	virtual FString GetStaticDescription() const; // UBTNode
+	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTAuxiliaryNode
 //~ End Service
 
 //~ Begin Settings
