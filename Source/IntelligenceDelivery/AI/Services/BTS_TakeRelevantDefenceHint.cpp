@@ -20,13 +20,13 @@ UBTS_TakeRelevantDefenceHint::UBTS_TakeRelevantDefenceHint()
 	OutDefenseTargetDirectionFocalPointKey.AllowNoneAsValue(true);
 }
 
-void UBTS_TakeRelevantDefenceHint::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
+void UBTS_TakeRelevantDefenceHint::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
 {
-	if (AAIController* OwnerController = InOwnerComp.GetAIOwner())
+	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
 		if (APawn* OwnerPawn = OwnerController->GetPawn())
 		{
-			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 			{
 				if (AAnalyst* Analyst = GetWorld()->GetAuthGameMode<AIDGameMode>()->GetAnalyst())
 				{
@@ -46,5 +46,5 @@ void UBTS_TakeRelevantDefenceHint::TickNode(UBehaviorTreeComponent& InOwnerComp,
 			}
 		}
 	}
-	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }

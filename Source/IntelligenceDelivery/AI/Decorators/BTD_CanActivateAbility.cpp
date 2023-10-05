@@ -33,7 +33,7 @@ FString UBTD_CanActivateAbility::GetStaticDescription() const // UBTNode
 	else
 	{
 		static const UEnum* AbilityInputEnum = StaticEnum<EIDAbilityInputID>();
-		AbilityData += AbilityInputEnum->GetNameStringByValue(static_cast<int64>(InputID));
+		AbilityData += AbilityInputEnum->GetNameStringByIndex(static_cast<int32>(InputID));
 	}
 	return FString::Printf(TEXT("%s: %s"), *Super::GetStaticDescription(), *AbilityData);
 }

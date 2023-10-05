@@ -9,9 +9,9 @@ UBTD_IsInDefenceRequiredRadius::UBTD_IsInDefenceRequiredRadius()
 	NodeName = TEXT("Is in defence required radius");
 }
 
-bool UBTD_IsInDefenceRequiredRadius::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) const
+bool UBTD_IsInDefenceRequiredRadius::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const
 {
-	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
 		if (APawn* OwnerPawn = OwnerController->GetPawn())
 		{

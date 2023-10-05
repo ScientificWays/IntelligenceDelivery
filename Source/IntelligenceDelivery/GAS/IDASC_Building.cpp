@@ -44,7 +44,7 @@ void UIDASC_Building::InitializeComponent() // UActorComponent
 
 	OwnerBuilding = GetOwner<AIDBuilding>();
 
-	SetLooseGameplayTagCount(FIDGameplayTags::Get().Effect_BlockAttack_Shove, 1);
+	SetLooseGameplayTagCount(FIDGameplayTags::Effect_BlockAttack_Shove, 1);
 }
 //~ End Initialize
 

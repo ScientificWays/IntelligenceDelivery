@@ -20,11 +20,11 @@ UBTS_TakeTacticTask::UBTS_TakeTacticTask()
 	OutTargetCenterLocationKey.AllowNoneAsValue(true);
 }
 
-void UBTS_TakeTacticTask::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
+void UBTS_TakeTacticTask::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
 {
-	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
-		if (UBlackboardComponent* OwnerBlackboard = InOwnerComp.GetBlackboardComponent())
+		if (UBlackboardComponent* OwnerBlackboard = InOwnerTree.GetBlackboardComponent())
 		{
 			if (APawn* OwnerPawn = OwnerController->GetPawn())
 			{
@@ -64,5 +64,5 @@ void UBTS_TakeTacticTask::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* I
 			}
 		}
 	}
-	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }

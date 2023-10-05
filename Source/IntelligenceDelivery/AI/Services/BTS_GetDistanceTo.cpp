@@ -36,15 +36,15 @@ void UBTS_GetDistanceTo::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTN
 	}
 }
 
-void UBTS_GetDistanceTo::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
+void UBTS_GetDistanceTo::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
 {
-	UBlackboardComponent* BlackboardComponent = InOwnerComp.GetBlackboardComponent();
+	UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
 
 	if (BlackboardComponent)
 	{
 		float SampleDistance = UIDAIFunctionLibrary::GetDistanceBetweenTwoBlackboardKeys(BlackboardComponent, FromTargetKey, ToTargetKey, bGetSquaredDistance, bGetHorizontalDistance);
 		BlackboardComponent->SetValueAsFloat(OutDistanceKey.SelectedKeyName, SampleDistance);
 	}
-	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }
 //~ End Service

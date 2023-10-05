@@ -19,6 +19,8 @@
 #include "GAS/IDASC_Character.h"
 #include "GAS/IDAttributeSet_Base.h"
 
+FSpawnedFromPreviewActorsData FSpawnedFromPreviewActorsData::Invalid = FSpawnedFromPreviewActorsData();
+
 UIDASC_Base::UIDASC_Base()
 {
 	AttributeSetClass = UIDAttributeSet_Base::StaticClass();
@@ -33,6 +35,7 @@ void UIDASC_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME_CONDITION(ThisClass, PreviewActor, ELifetimeCondition::COND_AutonomousOnly);
+	DOREPLIFETIME_CONDITION(ThisClass, SpawnedFromPreviewActorsDataArray, ELifetimeCondition::COND_AutonomousOnly);
 }
 //~ End Replication
 
@@ -91,7 +94,9 @@ void UIDASC_Base::OnRegister() // UActorComponent
 		HealthChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetHealthAttribute()).AddUObject(this, &ThisClass::OnHealthChanged);
 		MaxHealthChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxHealthAttribute()).AddUObject(this, &ThisClass::OnMaxHealthChanged);
 
-		RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Invisible, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnInvisibleTagChanged);
+		RegisterGameplayTagEvent(FIDGameplayTags::State_Stumbled, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnStumbledTagChanged);
+		RegisterGameplayTagEvent(FIDGameplayTags::State_Captured, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnCapturedTagChanged);
+		RegisterGameplayTagEvent(FIDGameplayTags::State_Invisible, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnInvisibleTagChanged);
 	}
 }
 
@@ -136,7 +141,7 @@ const FText& UIDASC_Base::GetOwnerPawnDisplayName() const
 
 bool UIDASC_Base::IsAlive() const
 {
-	return !HasMatchingGameplayTag(FIDGameplayTags::Get().State_Dead);
+	return !HasMatchingGameplayTag(FIDGameplayTags::State_Dead);
 }
 //~ End Info
 
@@ -221,6 +226,22 @@ void UIDASC_Base::ApplySpawnEffect()
 //~ End Attributes
 
 //~ Begin Tags
+void UIDASC_Base::OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	if (InNewCount > 0)
+	{
+		CancelAbilities(&FIDGameplayTags::Ability_CancelBy_Stumbled.GetTag().GetSingleTagContainer());
+	}
+}
+
+void UIDASC_Base::OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	if (InNewCount > 0)
+	{
+		CancelAbilities(&FIDGameplayTags::Ability_CancelBy_Captured.GetTag().GetSingleTagContainer());
+	}
+}
+
 void UIDASC_Base::OnInvisibleTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
 	UpdateLocalInvisibleState();
@@ -228,7 +249,7 @@ void UIDASC_Base::OnInvisibleTagChanged(const FGameplayTag InCallbackTag, int32 
 
 void UIDASC_Base::UpdateLocalInvisibleState()
 {
-	const FGameplayTag& InvisibleTag = FIDGameplayTags::Get().State_Invisible;
+	const FGameplayTag& InvisibleTag = FIDGameplayTags::State_Invisible;
 	const bool bHideActor = HasMatchingGameplayTag(InvisibleTag) && !OwnerPawn->IsLocallyViewed();
 
 	UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(OwnerPawn, InvisibleTag.GetTagName(), bHideActor);
@@ -308,7 +329,7 @@ bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData
 		DamageEffectContext.AddInstigator(InData.Instigator, InData.Source);
 
 		FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(DamageEffectClass, 1.0f, DamageEffectContext);
-		DamageEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Magnitude, -InDamage);
+		DamageEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::SetByCaller_Magnitude, -InDamage);
 		ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
 		return true;
 	}
@@ -323,11 +344,11 @@ bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const FReceiveDamag
 {
 	check(IsOwnerActorAuthoritative());
 
-	if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Bullet) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
+	if (HasMatchingGameplayTag(FIDGameplayTags::Effect_BlockAttack_Bullet) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
 	{
 		return true;
 	}
-	else if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Melee) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
+	else if (HasMatchingGameplayTag(FIDGameplayTags::Effect_BlockAttack_Melee) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
 	{
 		return true;
 	}
@@ -407,7 +428,6 @@ bool UIDASC_Base::TryTakeShove(float InDuration, const FReceiveShoveData& InData
 
 	if (TryApplyGameplayEffectByClass(InData.StumbleEffectClass, InDuration).IsValid())
 	{
-		CancelAbilities(&FIDGameplayTags::Get().Ability_Cancel_StumbleReceive.GetSingleTagContainer());
 		return true;
 	}
 	return false;
@@ -417,7 +437,7 @@ bool UIDASC_Base::TryBlockShove(float& InOutAdjustedDuration, const FReceiveShov
 {
 	check(IsOwnerActorAuthoritative());
 
-	if (HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_BlockAttack_Shove))
+	if (HasMatchingGameplayTag(FIDGameplayTags::Effect_BlockAttack_Shove))
 	{
 		return true;
 	}
@@ -677,9 +697,9 @@ FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclass
 
 	if (InDuration > 0.0f)
 	{
-		EffectSpecHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Duration, InDuration);
+		EffectSpecHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::SetByCaller_Duration, InDuration);
 	}
-	EffectSpecHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::Get().SetByCaller_Magnitude, InMagnitude);
+	EffectSpecHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::SetByCaller_Magnitude, InMagnitude);
 	return ApplyGameplayEffectSpecToSelf(*EffectSpecHandle.Data);
 }
 
@@ -694,7 +714,7 @@ int32 UIDASC_Base::TryRemoveGameplayEffectByClass(TSubclassOf<UGameplayEffect> I
 //~ Begin GhostMode
 bool UIDASC_Base::IsInGhostMode() const
 {
-	return HasMatchingGameplayTag(FIDGameplayTags::Get().State_Ghost);
+	return HasMatchingGameplayTag(FIDGameplayTags::State_Ghost);
 }
 //~ End GhostMode
 
@@ -731,7 +751,7 @@ void UIDASC_Base::AbilityLocalInputPressed(int32 InInputID) // UAbilitySystemCom
 
 	if (InInputID == static_cast<int32>(EIDAbilityInputID::Reload))
 	{
-		CancelAbilities(&FIDGameplayTags::Get().Ability_Cancel_ReloadInputPress.GetSingleTagContainer());
+		CancelAbilities(&FIDGameplayTags::Ability_CancelBy_ReloadInputPress.GetTag().GetSingleTagContainer());
 	}
 	Super::AbilityLocalInputPressed(InInputID);
 }
@@ -784,5 +804,48 @@ bool UIDASC_Base::DestroyPreviewActor()
 		return true;
 	}
 	return false;
+}
+
+const FSpawnedFromPreviewActorsData& UIDASC_Base::GetSpawnedFromPreviewActorsData(TSubclassOf<AActor> ForActorClass) const
+{
+	int32 DataIndex = SpawnedFromPreviewActorsDataArray.Find(FSpawnedFromPreviewActorsData(ForActorClass));
+
+	if (SpawnedFromPreviewActorsDataArray.IsValidIndex(DataIndex))
+	{
+		return SpawnedFromPreviewActorsDataArray[DataIndex];
+	}
+	return FSpawnedFromPreviewActorsData::Invalid;
+}
+
+int32 UIDASC_Base::GetSpawnedFromPreviewActorsNum(TSubclassOf<AActor> ForActorClass) const
+{
+	return GetSpawnedFromPreviewActorsData(ForActorClass).ActorArray.Num();
+}
+
+void UIDASC_Base::RegisterSpawnedFromPreviewActor(AActor* InActor)
+{
+	int32 TypeIndex = SpawnedFromPreviewActorsDataArray.Contains(FSpawnedFromPreviewActorsData(InActor->GetClass()))
+		? SpawnedFromPreviewActorsDataArray.Find(FSpawnedFromPreviewActorsData(InActor->GetClass()))
+		: SpawnedFromPreviewActorsDataArray.AddUnique(FSpawnedFromPreviewActorsData(InActor->GetClass()));
+	check(SpawnedFromPreviewActorsDataArray.IsValidIndex(TypeIndex));
+
+	SpawnedFromPreviewActorsDataArray[TypeIndex].ActorArray.AddUnique(InActor);
+	InActor->OnDestroyed.AddDynamic(this, &UIDASC_Base::UnRegisterSpawnedFromPreviewActor);
+}
+
+void UIDASC_Base::UnRegisterSpawnedFromPreviewActor(AActor* InActor)
+{
+	int32 TypeIndex = SpawnedFromPreviewActorsDataArray.Find(FSpawnedFromPreviewActorsData(InActor->GetClass()));
+
+	if (SpawnedFromPreviewActorsDataArray.IsValidIndex(TypeIndex))
+	{
+		InActor->OnDestroyed.RemoveDynamic(this, &UIDASC_Base::UnRegisterSpawnedFromPreviewActor);
+		SpawnedFromPreviewActorsDataArray[TypeIndex].ActorArray.Remove(InActor);
+
+		if (SpawnedFromPreviewActorsDataArray[TypeIndex].ActorArray.Num() <= 0)
+		{
+			SpawnedFromPreviewActorsDataArray.RemoveSingleSwap(FSpawnedFromPreviewActorsData(InActor->GetClass()));
+		}
+	}
 }
 //~ End Preview

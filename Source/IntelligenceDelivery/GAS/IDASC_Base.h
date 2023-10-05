@@ -50,6 +50,25 @@ struct FReceiveShoveData
 	TObjectPtr<class UIDASC_Character> ShovingASC;
 };
 
+USTRUCT(BlueprintType)
+struct FSpawnedFromPreviewActorsData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite)
+	UClass* ActorClass;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite)
+	TArray<TObjectPtr<AActor>> ActorArray;
+
+	FORCEINLINE bool operator==(const FSpawnedFromPreviewActorsData& InOther) const { return ActorClass == InOther.ActorClass; }
+	FORCEINLINE bool operator!=(const FSpawnedFromPreviewActorsData& InOther) const { return !(*this == InOther); }
+
+	FSpawnedFromPreviewActorsData(UClass* InActorClass = nullptr, TArray<TObjectPtr<AActor>> InActorArray = {}) : ActorClass(InActorClass), ActorArray(InActorArray) {}
+
+	static FSpawnedFromPreviewActorsData Invalid;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDamageEventSignature, float, InDamage, const FReceiveDamageData&, InData);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FShoveEventSignature, float, InDuration, const FReceiveShoveData&, InData);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInputEventSignature, int32, InInputID);
@@ -155,6 +174,8 @@ private:
 	
 //~ Begin Tags
 protected:
+	virtual void OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+	virtual void OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnInvisibleTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 
 	virtual void UpdateLocalInvisibleState();
@@ -402,6 +423,18 @@ public:
 	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
 	bool DestroyPreviewActor();
 
+	UFUNCTION(Category = "Preview", BlueprintCallable)
+	const FSpawnedFromPreviewActorsData& GetSpawnedFromPreviewActorsData(TSubclassOf<AActor> ForActorClass) const;
+
+	UFUNCTION(Category = "Preview", BlueprintCallable)
+	int32 GetSpawnedFromPreviewActorsNum(TSubclassOf<AActor> ForActorClass) const;
+
+	UFUNCTION(Category = "Preview", BlueprintCallable)
+	void RegisterSpawnedFromPreviewActor(AActor* InActor);
+
+	UFUNCTION(Category = "Preview", BlueprintCallable)
+	void UnRegisterSpawnedFromPreviewActor(AActor* InActor);
+
 	UPROPERTY(Category = "Preview", BlueprintAssignable)
 	FDefaultEventSignature OnPreviewActorStateChanged;
 
@@ -409,6 +442,9 @@ protected:
 
 	UPROPERTY(Category = "Preview", Replicated, BlueprintReadOnly)
 	TObjectPtr<class AIDPreview> PreviewActor;
+
+	UPROPERTY()
+	TArray<FSpawnedFromPreviewActorsData> SpawnedFromPreviewActorsDataArray;
 //~ End Preview
 
 //~ Begin Cached

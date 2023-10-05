@@ -22,7 +22,7 @@ public:
 	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InMappingActorClass"))
 	static void GetMappingActorsOfClass(const UObject* InWCO, TArray<class AMappingActor_Base*>& OutMappingActorArray, TSubclassOf<class AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly);
 
-	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InActorArray"))
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InMappingActorArray"))
 	static TArray<class AMappingActor_Base*> FilterMappingActorsByEnabledState(const UObject* InWCO, const TArray<class AMappingActor_Base*>& InMappingActorArray, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
 
 	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InTag", DeterminesOutputType = "InActorArray"))

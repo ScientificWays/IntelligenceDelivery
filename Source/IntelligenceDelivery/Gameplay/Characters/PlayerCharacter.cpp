@@ -219,15 +219,15 @@ void APlayerCharacter::PostInitializeComponents() // AActor
 	{
 		CameraComponent->PostProcessSettings.AddBlendable(ForcedOutlinePostProcessMaterial.Get(), 1.0f);
 	}
-	const FIDGameplayTags& GameplayTags = FIDGameplayTags::Get();
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Effect_ThirdPersonView, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnThirdPersonViewTagChanged);
 
-	CharacterASC->RegisterGameplayTagEvent(GameplayTags.Effect_ThirdPersonView, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnThirdPersonViewTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::State_Aiming, EGameplayTagEventType::NewOrRemoved).AddUObject<UFirstPersonMeshSpringArmComponent>(FirstPersonMeshSpringArm, &UFirstPersonMeshSpringArmComponent::OnAimingTagChanged);
 
-	CharacterASC->RegisterGameplayTagEvent(GameplayTags.State_Aiming, EGameplayTagEventType::NewOrRemoved).AddUObject<UFirstPersonMeshSpringArmComponent>(FirstPersonMeshSpringArm, &UFirstPersonMeshSpringArmComponent::OnAimingTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::State_Captured, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnCapturedTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::State_Incapped, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnIncappedTagChanged);
 
-	CharacterASC->RegisterGameplayTagEvent(GameplayTags.State_Ghost, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnGhostModeTagChanged);
-	CharacterASC->RegisterGameplayTagEvent(GameplayTags.State_Incapped, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnIncappedTagChanged);
-	CharacterASC->RegisterGameplayTagEvent(GameplayTags.State_BeingRevived, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnBeingRevivedTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::State_Ghost, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnGhostModeTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::State_BeingRevived, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnBeingRevivedTagChanged);
 }
 
 void APlayerCharacter::BeginPlay() // AActor
@@ -559,7 +559,7 @@ void APlayerCharacter::PossessedBy(AController* InController) // APawn
 //~ Begin View
 bool APlayerCharacter::IsInThirdPersonView() const // AIDCharacter_Base
 {
-	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().Effect_ThirdPersonView);
+	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Effect_ThirdPersonView);
 }
 
 void APlayerCharacter::AddFirstPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
@@ -596,7 +596,7 @@ void APlayerCharacter::UpdateViewingPlayerAimingState(AIDPlayerController* InIDP
 	}
 	const FFirearmData& RelevantFirearmData = CharacterASC->GetRelevantFirearmData();
 
-	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Aiming) && LocalViewingPlayerArray.Contains(InIDPlayerController))
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Aiming) && LocalViewingPlayerArray.Contains(InIDPlayerController))
 	{
 		InIDPlayerController->EnableCameraAimModifier(RelevantFirearmData);
 		MouseInputScale = RelevantFirearmData.bUseScopeMaterial ? (1.0f / FMath::Pow(90.0f / RelevantFirearmData.ScopeFOV, 0.5f)) : (1.0f - 1.0f / RelevantFirearmData.AimZoomMagnification);
@@ -1009,7 +1009,7 @@ void APlayerCharacter::InputFlashlightReleased()
 //~ End Input
 
 //~ Begin AbilitySystem
-void APlayerCharacter::OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+void APlayerCharacter::OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount) // AIDCharacter_Base
 {
 	Super::OnCapturedTagChanged(InCallbackTag, InNewCount);
 
@@ -1025,7 +1025,7 @@ void APlayerCharacter::OnCapturedTagChanged(const FGameplayTag InCallbackTag, in
 	}
 }
 
-void APlayerCharacter::OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+void APlayerCharacter::OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount) // AIDCharacter_Base
 {
 	Super::OnCapturingTagChanged(InCallbackTag, InNewCount);
 
@@ -1039,6 +1039,11 @@ void APlayerCharacter::OnCapturingTagChanged(const FGameplayTag InCallbackTag, i
 	{
 		RemoveForcedOutline(10);
 	}
+}
+
+void APlayerCharacter::OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
+{
+	HandleIncappedChanged();
 }
 
 void APlayerCharacter::UpdateThreatenedPawnArray()
@@ -1107,7 +1112,7 @@ void APlayerCharacter::HandleDeath() // AIDCharacter_Base
 {
 	check(HasAuthority() && IDGameMode);
 
-	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Dead))
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Dead))
 	{
 		return;
 	}
@@ -1298,7 +1303,7 @@ void APlayerCharacter::UpdateGhostModeVisibility()
 	{
 		if (AIDPlayerController* LocalPlayerController = IDGameState->GetLocalPlayerController(0))
 		{
-			const FGameplayTag& GhostModeTag = FIDGameplayTags::Get().State_Ghost;
+			const FGameplayTag& GhostModeTag = FIDGameplayTags::State_Ghost;
 
 			const FTeamIdentity& LocalPlayerTeamIdentity = LocalPlayerController->GetTeamIdentity();
 			const FTeamIdentity& CharacterTeamIdentity = GetTeamIdentity();
@@ -1350,12 +1355,12 @@ void APlayerCharacter::OnRep_CanLeaveGhostMode()
 //~ Begin Incap
 bool APlayerCharacter::IsIncapped() const
 {
-	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Incapped);
+	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Incapped);
 }
 
 bool APlayerCharacter::IsBeingRevived() const
 {
-	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_BeingRevived);
+	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_BeingRevived);
 }
 
 bool APlayerCharacter::TryIncap()
@@ -1374,11 +1379,6 @@ bool APlayerCharacter::TryRevive()
 void APlayerCharacter::SetCurrentIncapNum(int32 InNum)
 {
 	CurrentIncapNum = InNum;
-}
-
-void APlayerCharacter::OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
-{
-	HandleIncappedChanged();
 }
 
 void APlayerCharacter::HandleIncappedChanged()
@@ -1620,11 +1620,11 @@ void APlayerCharacter::HandleLeaveVehicle() // AIDCharacter_Base
 //~ Begin Collision
 void APlayerCharacter::UpdateCapsuleCollisionProfile()
 {
-	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Ghost))
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Ghost))
 	{
 		GetCapsuleComponent()->SetCollisionProfileName(GhostCapsuleCollisionProfile);
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Incapped))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Incapped))
 	{
 		GetCapsuleComponent()->SetCollisionProfileName(IncappedCapsuleCollisionProfile);
 	}

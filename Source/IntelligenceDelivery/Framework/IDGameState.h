@@ -24,19 +24,21 @@ struct FTeamBasedVisibilityActorData
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	UPROPERTY(Category = "Data", BlueprintReadWrite)
 	TObjectPtr<AActor> Actor = nullptr;
 
-	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	UPROPERTY(Category = "Data", BlueprintReadWrite)
 	bool bOnlyVisibleFor = true;
 		
-	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	UPROPERTY(Category = "Data", BlueprintReadWrite)
 	TArray<FName> FilterTeams = TArray<FName>();
 
 	FORCEINLINE bool operator==(const FTeamBasedVisibilityActorData& InOther) const { return Actor == InOther.Actor; }
 	FORCEINLINE bool operator!=(const FTeamBasedVisibilityActorData& InOther) const { return !(*this == InOther); }
 
-	FTeamBasedVisibilityActorData(AActor* InActor = nullptr, const bool bInOnlyVisibleFor = true, TArray<FName> InFilterTeams = TArray<FName>()) : Actor(InActor), bOnlyVisibleFor(bInOnlyVisibleFor), FilterTeams(InFilterTeams) {}
+	FTeamBasedVisibilityActorData(AActor* InActor = nullptr, const bool bInOnlyVisibleFor = true, TArray<FName> InFilterTeams = {}) : Actor(InActor), bOnlyVisibleFor(bInOnlyVisibleFor), FilterTeams(InFilterTeams) {}
+
+	static FTeamBasedVisibilityActorData Invalid;
 };
 
 USTRUCT()
@@ -240,7 +242,7 @@ public:
 public:
 	
 	UFUNCTION(Category = "Teams | Visibility", BlueprintCallable)
-	FTeamBasedVisibilityActorData GetTeamBasedVisibilityActorData(AActor* InActor) const;
+	const FTeamBasedVisibilityActorData& GetTeamBasedVisibilityActorData(AActor* InActor) const;
 	
 	UFUNCTION(Category = "Teams | Visibility", BlueprintCallable, meta = (bOnlyVisibleFor = "true"))
 	void RegisterTeamBasedVisibilityActor(AActor* InActor, const bool bOnlyVisibleFor, const TArray<FName>& InFilterTeams);

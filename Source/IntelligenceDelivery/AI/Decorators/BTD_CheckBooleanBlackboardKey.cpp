@@ -9,9 +9,9 @@ UBTD_CheckBooleanBlackboardKey::UBTD_CheckBooleanBlackboardKey()
 	InBooleanKey.AllowNoneAsValue(true);
 }
 
-bool UBTD_CheckBooleanBlackboardKey::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) const
+bool UBTD_CheckBooleanBlackboardKey::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const
 {
-	if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+	if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 	{
 		return OwnerBlackboardComponent->GetValueAsBool(InBooleanKey.SelectedKeyName);
 	}

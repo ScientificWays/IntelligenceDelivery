@@ -38,7 +38,7 @@ FString UBTT_LookAt::GetStaticDescription() const // UBTNode
 	}
 	if (!Offset.IsNearlyZero())
 	{
-		OffsetDescription = FString::Printf(TEXT(" (with offset [P: %s, Y: %s, R: %s])"), *FString::SanitizeFloat(Offset.Pitch), *FString::SanitizeFloat(Offset.Yaw), *FString::SanitizeFloat(Offset.Roll));
+		OffsetDescription = FString::Printf(TEXT(" (with offset [P: %.1f, Y: %.1f, R: %.1f])"), Offset.Pitch, Offset.Yaw, Offset.Roll);
 	}
 	return FString::Printf(TEXT("%s: %s%s"), *ActionDescription, *TargetDescription, *OffsetDescription);
 }
@@ -84,7 +84,7 @@ EBTNodeResult::Type UBTT_LookAt::Common_SetFocalPoint(UBTNode& InNode, UBehavior
 
 			if (!InBlackboardKey.IsSet())
 			{
-				FocusLocation += InOffset.Vector() * 100.0f; // 100 cm should be enough in any case
+				FocusLocation += InOffset.Vector() * 1000.0f; // Rare case, but provide at least this kind of focus
 			}
 			else 
 			{

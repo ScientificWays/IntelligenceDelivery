@@ -9,13 +9,13 @@ UBTT_RememberCurrentLocation::UBTT_RememberCurrentLocation()
 	OutLocationKey.AllowNoneAsValue(true);
 }
 
-EBTNodeResult::Type UBTT_RememberCurrentLocation::ExecuteTask(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory)
+EBTNodeResult::Type UBTT_RememberCurrentLocation::ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory)
 {
-	if (AAIController* AIController = InOwnerComp.GetAIOwner())
+	if (AAIController* AIController = InOwnerTree.GetAIOwner())
 	{
 		if (APawn* OwnerPawn = AIController->GetPawn())
 		{
-			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 			{
 				OwnerBlackboardComponent->SetValueAsVector(OutLocationKey.SelectedKeyName, OwnerPawn->GetActorLocation());
 			}

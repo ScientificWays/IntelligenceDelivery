@@ -18,9 +18,9 @@ void UBTD_Tickable::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
 	bNotifyTick = CheckRate > 0.0f;
 }
 
-void UBTD_Tickable::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
+void UBTD_Tickable::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
 {
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 	ConditionalFlowAbort(InOwnerTree, EBTDecoratorAbortRequest::ConditionResultChanged);
 	SetNextTickTime(InNodeMemory, CheckRate);
 }

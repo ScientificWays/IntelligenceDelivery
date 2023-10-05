@@ -22,6 +22,27 @@ UBTT_GetRandomReachablePointInRadius::UBTT_GetRandomReachablePointInRadius()
 }
 
 //~ Begin Task
+FString UBTT_GetRandomReachablePointInRadius::GetStaticDescription() const // UBTNode
+{
+	FString ActionDescription = Super::GetStaticDescription();
+	FString CenterDescription = TEXT("(invalid)");
+	FString RadiusDescription = TEXT("(invalid)");
+
+	if (!CenterKey.IsNone())
+	{
+		CenterDescription = CenterKey.SelectedKeyName.ToString();
+	}
+	if (RadiusKey.IsSet())
+	{
+		RadiusDescription = RadiusKey.SelectedKeyName.ToString();
+	}
+	else
+	{
+		RadiusDescription = FString::Printf(TEXT("%.1f"), Radius);
+	}
+	return FString::Printf(TEXT("%s;\nCenter: %s; Radius %s"), *ActionDescription, *CenterDescription, *RadiusDescription);
+}
+
 void UBTT_GetRandomReachablePointInRadius::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
 {
 	Super::InitializeFromAsset(InTreeAsset);

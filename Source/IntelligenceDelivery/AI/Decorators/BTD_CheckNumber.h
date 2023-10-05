@@ -30,7 +30,7 @@ public:
 
 protected:
 
-	bool CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) const override;
+	bool CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const override;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	float ConditionalValue = 0.0f;

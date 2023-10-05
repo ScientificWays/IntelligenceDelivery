@@ -93,7 +93,7 @@ void UIDAssetManager::InitializeAbilitySystem()
 {
 	//SCOPED_BOOT_TIMING("UIDAssetManager::InitializeAbilitySystem");
 
-	FIDGameplayTags::InitializeNativeTags();
+	//FIDGameplayTags::InitializeNativeTags();
 
 	UAbilitySystemGlobals::Get().InitGlobalData();
 }

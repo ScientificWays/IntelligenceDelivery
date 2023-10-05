@@ -20,6 +20,7 @@ public:
 
 //~ Begin Task
 protected:
+	virtual FString GetStaticDescription() const; // UBTNode
 	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UBTNode
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTask
 public:

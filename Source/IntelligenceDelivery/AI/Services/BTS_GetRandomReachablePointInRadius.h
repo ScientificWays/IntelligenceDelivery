@@ -22,8 +22,9 @@ public:
 	
 //~ Begin Service
 protected:
+	virtual FString GetStaticDescription() const; // UBTNode
 	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UBTNode
-	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTAuxiliaryNode
+	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTAuxiliaryNode
 //~ End Service
 	
 //~ Begin Settings

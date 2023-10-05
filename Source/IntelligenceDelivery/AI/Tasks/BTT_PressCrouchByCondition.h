@@ -20,7 +20,7 @@ public:
 
 protected:
 
-	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) override;
+	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override;
 
 	UPROPERTY(Category = "Conditions", EditAnywhere)
 	bool bCrouchIfBlackboardKeyIsSet = true;

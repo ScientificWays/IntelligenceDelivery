@@ -128,12 +128,8 @@ void AIDCharacter_Base::PostInitializeComponents() // AActor
 	AddFirstPersonComponent(GetFirstPersonMesh());
 	AddThirdPersonComponent(GetThirdPersonMesh());
 
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Stumbled, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnStumbledTagChanged);
-
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Captured, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnCapturedTagChanged);
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().State_Capturing, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnCapturingTagChanged);
-
-	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::Get().MovementMode, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::State_Capturing, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnCapturingTagChanged);
+	CharacterASC->RegisterGameplayTagEvent(FIDGameplayTags::MovementMode, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnMovementModeTagChanged);
 }
 
 void AIDCharacter_Base::OnConstruction(const FTransform& InTransform) // AActor
@@ -400,16 +396,9 @@ UIDASC_Character* AIDCharacter_Base::GetCharacterASC() const
 	return CharacterASC;
 }
 
-void AIDCharacter_Base::OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
-{
-	check(CharacterASC);
-	CharacterASC->UpdateInventoryDisabledState();
-}
-
 void AIDCharacter_Base::OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	check(CharacterASC);
-	CharacterASC->UpdateInventoryDisabledState();
+	
 }
 
 void AIDCharacter_Base::OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
@@ -520,11 +509,11 @@ void AIDCharacter_Base::HandleDeath()
 {
 	check(HasAuthority());
 
-	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Dead))
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Dead))
 	{
 		return;
 	}
-	CharacterASC->SetLooseGameplayTagCount(FIDGameplayTags::Get().State_Dead, 1);
+	CharacterASC->SetLooseGameplayTagCount(FIDGameplayTags::State_Dead, 1);
 	//ApplyRagdollEffect();
 
 	CharacterASC->RemoveItems(NAME_None, INDEX_NONE, true);
@@ -578,39 +567,39 @@ void AIDCharacter_Base::OnMovementModeTagChanged(const FGameplayTag InCallbackTa
 
 void AIDCharacter_Base::UpdateCharacterMovementMode()
 {
-	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_None))
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::MovementMode_None))
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_None);
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Walking))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::MovementMode_Walking))
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_Walking);
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_NavWalking))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::MovementMode_NavWalking))
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_NavWalking);
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Falling))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::MovementMode_Falling))
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_Falling);
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Swimming))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::MovementMode_Swimming))
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_Swimming);
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Flying))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::MovementMode_Flying))
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_Flying);
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Custom_Ladder))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::MovementMode_Custom_Ladder))
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_Custom, static_cast<uint8>(EIDCustomMovementMode::Ladder));
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Custom_Cling))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::MovementMode_Custom_Cling))
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_Custom, static_cast<uint8>(EIDCustomMovementMode::Cling));
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Custom_InVehicle))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::MovementMode_Custom_InVehicle))
 	{
 		BaseCMC->SetMovementMode(EMovementMode::MOVE_Custom, static_cast<uint8>(EIDCustomMovementMode::InVehicle));
 	}
@@ -763,7 +752,7 @@ void AIDCharacter_Base::OnThirdPersonMeshAnimInstanceInitialize()
 //~ Begin Ragdoll
 bool AIDCharacter_Base::IsRagdoll() const
 {
-	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Ragdoll);
+	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Ragdoll);
 }
 	
 void AIDCharacter_Base::ApplyRagdollEffect()
@@ -1028,11 +1017,11 @@ bool AIDCharacter_Base::TryJumpOffClingSurface()
 //~ Begin Collision
 void AIDCharacter_Base::UpdateCapsuleCollisionProfile()
 {
-	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().State_Capturing))
+	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Capturing))
 	{
 		GetCapsuleComponent()->SetCollisionProfileName(CapturingCapsuleCollisionProfile);
 	}
-	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Get().MovementMode_Custom_InVehicle))
+	else if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::MovementMode_Custom_InVehicle))
 	{
 		GetCapsuleComponent()->SetCollisionProfileName(InVehicleCapsuleCollisionProfile);
 	}

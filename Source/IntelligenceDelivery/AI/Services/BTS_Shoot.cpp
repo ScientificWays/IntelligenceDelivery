@@ -19,33 +19,33 @@ UBTS_Shoot::UBTS_Shoot()
 	TargetLocationKey.AllowNoneAsValue(true);
 }
 
-void UBTS_Shoot::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
+void UBTS_Shoot::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
 {
 	if (!bEnabled)
 	{
-		Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+		Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 		return;
 	}
-	AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerComp.GetAIOwner());
+	AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner());
 
 	if (OwnerController == nullptr)
 	{
-		Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+		Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 		return;
 	}
-	UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent();
+	UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent();
 	APawn* OwnerPawn = OwnerController->GetPawn();
 
 	if (OwnerBlackboardComponent == nullptr || OwnerPawn == nullptr)
 	{
-		Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+		Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 		return;
 	}
 	UIDASC_Base* OwnerASC = Cast<UIDASC_Base>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(OwnerPawn));
 
 	if (OwnerASC == nullptr)
 	{
-		Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+		Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 		return;
 	}
 	OwnerASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
@@ -63,7 +63,7 @@ void UBTS_Shoot::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemo
 		}
 		if (ShootWhenTargetToTraceCloserThan < FMath::PointDistToLine(TargetLocation, OwnerController->GetControlRotation().Vector(), OwnerPawn->GetActorLocation()))
 		{
-			Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+			Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 			return;
 		}
 		if (OutMagazineAmmo == 0)
@@ -108,5 +108,5 @@ void UBTS_Shoot::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemo
 			}
 		}
 	}
-	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }

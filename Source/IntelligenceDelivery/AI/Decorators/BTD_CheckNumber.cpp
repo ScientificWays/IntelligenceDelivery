@@ -10,11 +10,11 @@ UBTD_CheckNumber::UBTD_CheckNumber()
 	InNumberToCheckKey.AllowNoneAsValue(true);
 }
 
-bool UBTD_CheckNumber::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) const
+bool UBTD_CheckNumber::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const
 {
-	if (AAIController* OwnerController = InOwnerComp.GetAIOwner())
+	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
-		if (UBlackboardComponent* BlackboardComponent = InOwnerComp.GetBlackboardComponent())
+		if (UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
 			float NumberToCheck = BlackboardComponent->GetValueAsFloat(InNumberToCheckKey.SelectedKeyName);
 

@@ -13,11 +13,11 @@ UBTD_IsInCover::UBTD_IsInCover()
 	InEnemyPotentialEmergencePointKey.AllowNoneAsValue(true);
 }
 
-bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory) const
+bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const
 {
-	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
-		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
 			if (APawn* OwnerPawn = IDAIController->GetPawn())
 			{

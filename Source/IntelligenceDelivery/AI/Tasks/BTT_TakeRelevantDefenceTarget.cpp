@@ -15,13 +15,13 @@ UBTT_TakeRelevantDefenceTarget::UBTT_TakeRelevantDefenceTarget()
 	OutRelevantDefenceHintKey.AllowNoneAsValue(true);
 }
 
-EBTNodeResult::Type UBTT_TakeRelevantDefenceTarget::ExecuteTask(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory)
+EBTNodeResult::Type UBTT_TakeRelevantDefenceTarget::ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory)
 {
-	if (AAIController* OwnerController = InOwnerComp.GetAIOwner())
+	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
 		if (APawn* OwnerPawn = OwnerController->GetPawn())
 		{
-			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+			if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 			{
 				if (AAnalyst* Analyst = GetWorld()->GetAuthGameMode<AIDGameMode>()->GetAnalyst())
 				{

@@ -17,11 +17,11 @@ UBTS_GetEnemyPotentialEmergencePoint::UBTS_GetEnemyPotentialEmergencePoint()
 	OutEnemyPotentialEmergencePointKey.AllowNoneAsValue(true);
 }
 
-void UBTS_GetEnemyPotentialEmergencePoint::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds)
+void UBTS_GetEnemyPotentialEmergencePoint::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
 {
-	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
-		if (UBlackboardComponent* BlackboardComponent = InOwnerComp.GetBlackboardComponent())
+		if (UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
 			if (APawn* OwnerPawn = IDAIController->GetPawn())
 			{
@@ -70,15 +70,15 @@ void UBTS_GetEnemyPotentialEmergencePoint::TickNode(UBehaviorTreeComponent& InOw
 
 					if (bDrawDebug)
 					{
-						DrawDebugLine(GetWorld(), OwnerPawn->GetPawnViewLocation(), OutPoint + FVector(0, 0, -90), FColor(245, 66, 197) /*Pink*/, false, InDeltaSeconds, 0, 5);
+						DrawDebugLine(GetWorld(), OwnerPawn->GetPawnViewLocation(), OutPoint + FVector(0, 0, -90), FColor(245, 66, 197) /*Pink*/, false, InDeltaTime, 0, 5);
 
-						DrawDebugBox(GetWorld(), OutPoint + FVector(0, 0, -90), FVector(10, 10, 10), FColor(245, 66, 197) /*Pink*/, false, InDeltaSeconds, 0, 5.0f);
+						DrawDebugBox(GetWorld(), OutPoint + FVector(0, 0, -90), FVector(10, 10, 10), FColor(245, 66, 197) /*Pink*/, false, InDeltaTime, 0, 5.0f);
 
-						DrawDebugString(GetWorld(), OutPoint + FVector(0, 0, -90), TEXT("Enemy Potential Emergence Point"), 0, FColor(245, 66, 197) /*Pink*/, InDeltaSeconds, false, 1);
+						DrawDebugString(GetWorld(), OutPoint + FVector(0, 0, -90), TEXT("Enemy Potential Emergence Point"), 0, FColor(245, 66, 197) /*Pink*/, InDeltaTime, false, 1);
 					}
 				}
 			}
 		}
 	}
-	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }

@@ -4,7 +4,6 @@
 
 #include "Async/Async.h"
 
-#include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 #include "Gameplay/Characters/NonPlayerCharacter.h"
 #include "AI/IDAIController.h"
@@ -357,14 +356,7 @@ void AAnalyst::SetAnalysisPathData(TArray<APathNode*> InUnsortedPathNodeArray)
 
 float AAnalyst::GetAnalysisPathPercentageForActor(const AActor* InActor) const
 {
-	if (SortedPathNodeArray.Num())
-	{
-		return UGameplayFunctionLibrary::GetPathNodeWeightedFraction(this, InActor->GetActorLocation(), SortedPathNodeArray);
-	}
-	else
-	{
-		return -1.0f;
-	}
+	return APathNode::GetPathNodeWeightedPercentage(SortedPathNodeArray, InActor->GetActorLocation());
 }
 
 void AAnalyst::GetAnalysisPathPercentageForActorArray(const TArray<AActor*>& InActorArray, TArray<float>& OutPathPercentageArray) const

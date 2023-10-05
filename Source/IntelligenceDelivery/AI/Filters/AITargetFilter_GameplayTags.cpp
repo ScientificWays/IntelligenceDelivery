@@ -8,10 +8,10 @@ UAITargetFilter_GameplayTags::UAITargetFilter_GameplayTags()
 {
 	Cost = EFilterCost::Low;
 
-	IgnoreActorsWithTags.AddTag(FIDGameplayTags::Get().State_Dead);
-	IgnoreActorsWithTags.AddTag(FIDGameplayTags::Get().State_Ghost);
-	IgnoreActorsWithTags.AddTag(FIDGameplayTags::Get().State_Invisible);
-	IgnoreActorsWithTags.AddTag(FIDGameplayTags::Get().Cheat_NoTarget);
+	IgnoreActorsWithTags.AddTag(FIDGameplayTags::State_Dead);
+	IgnoreActorsWithTags.AddTag(FIDGameplayTags::State_Ghost);
+	IgnoreActorsWithTags.AddTag(FIDGameplayTags::State_Invisible);
+	IgnoreActorsWithTags.AddTag(FIDGameplayTags::Cheat_NoTarget);
 
 	IgnoreTagsMatchType = EGameplayContainerMatchType::Any;
 	RequiredTagsMatchType = EGameplayContainerMatchType::Any;

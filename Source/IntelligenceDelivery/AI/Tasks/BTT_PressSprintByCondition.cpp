@@ -14,11 +14,11 @@ UBTT_PressSprintByCondition::UBTT_PressSprintByCondition()
 	TargetLocationKey.AllowNoneAsValue(true);
 }
 
-EBTNodeResult::Type UBTT_PressSprintByCondition::ExecuteTask(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory)
+EBTNodeResult::Type UBTT_PressSprintByCondition::ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory)
 {
-	if (AAIController* OwnerController = InOwnerComp.GetAIOwner())
+	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
-		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerComp.GetBlackboardComponent())
+		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
 			if (APawn* OwnerPawn = OwnerController->GetPawn())
 			{
