@@ -2,11 +2,9 @@
 
 #include "AI/Services/BTS_GetPerceptionTarget.h"
 
-//#include "AI/IDCrowdManager.h"
-//#include "AI/IDAIController.h"
+#include "AI/Types_AI.h"
 #include "AI/Filters/AITargetFilter_Base.h"
-
-#include "GAS/IDGameplayTags.h"
+#include "AI/Estimators/AITargetEstimator_Base.h"
 
 #include "BehaviorTree/Blackboard/BlackboardKeyType_Vector.h"
 
@@ -14,12 +12,17 @@ UBTS_GetPerceptionTarget::UBTS_GetPerceptionTarget()
 {
 	NodeName = TEXT("Get Perception Target");
 
+	INIT_SERVICE_NODE_NOTIFY_FLAGS();
+
+	bOnlyCurrentlyPerceivedActors = true;
 	bUseSightSense = true;
 	bUseHearingSense = false;
 	bUseDamageSense = false;
 
+	OutRelevantTargetKey.AllowNoneAsValue(false);
 	OutRelevantTargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, OutRelevantTargetKey));
 	OutRelevantTargetKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, OutRelevantTargetKey), AActor::StaticClass());
+	OutRelevantTargetKey.SelectedKeyName = FIDBlackboard::KeyTargetActor;
 }
 
 //~ Begin Editor
@@ -28,16 +31,24 @@ void UBTS_GetPerceptionTarget::PostEditChangeProperty(FPropertyChangedEvent& InP
 {
 	Super::PostEditChangeProperty(InPropertyChangedEvent);
 
-	if (InPropertyChangedEvent.Property)
+	if (InPropertyChangedEvent.Property && InPropertyChangedEvent.MemberProperty)
 	{
 		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+		const FName& MemberPropertyName = InPropertyChangedEvent.MemberProperty->GetFName();
 		const EPropertyChangeType::Type& ChangeType = InPropertyChangedEvent.ChangeType;
 
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, TargetFilterArray) && ChangeType == EPropertyChangeType::ValueSet)
+		if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, TargetFilterArray) && ChangeType == EPropertyChangeType::ValueSet)
 		{
 			TargetFilterArray.Sort([](const TObjectPtr<UAITargetFilter_Base>& InA, const TObjectPtr<UAITargetFilter_Base>& InB)
 			{
-				return InA && InB && InA->GetCostValue() < InB->GetCostValue();
+				return InA && InB && InA->GetCostValue() <= InB->GetCostValue();
+			});
+		}
+		else if (MemberPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, TargetEstimatorArray) && ChangeType == EPropertyChangeType::ValueSet)
+		{
+			TargetEstimatorArray.Sort([](const TObjectPtr<UAITargetEstimator_Base>& InA, const TObjectPtr<UAITargetEstimator_Base>& InB)
+			{
+				return InA && InB && InA->GetCostValue() <= InB->GetCostValue();
 			});
 		}
 	}
@@ -56,7 +67,10 @@ void UBTS_GetPerceptionTarget::InitializeFromAsset(UBehaviorTree& InTreeAsset) /
 
 		for (const TObjectPtr<UAITargetFilter_Base>& SampleFilter : TargetFilterArray)
 		{
-			SampleFilter->InitializeFromAsset(InTreeAsset);
+			if (SampleFilter)
+			{
+				SampleFilter->InitializeFromAsset(InTreeAsset);
+			}
 		}
 	}
 }
@@ -77,48 +91,89 @@ void UBTS_GetPerceptionTarget::TickNode(UBehaviorTreeComponent& InOwnerTree, uin
 					if (bUseSightSense)
 					{
 						TArray<AActor*> SightSenseActors;
-						PerceptionComponent->GetCurrentlyPerceivedActors(UAISense_Sight::StaticClass(), SightSenseActors);
+						bOnlyCurrentlyPerceivedActors
+							? PerceptionComponent->GetCurrentlyPerceivedActors(UAISense_Sight::StaticClass(), SightSenseActors)
+							: PerceptionComponent->GetKnownPerceivedActors(UAISense_Sight::StaticClass(), SightSenseActors);
 						PerceivedActorArray.Append(SightSenseActors);
 					}
 					if (bUseHearingSense)
 					{
 						TArray<AActor*> HearingSenseActors;
-						PerceptionComponent->GetCurrentlyPerceivedActors(UAISense_Hearing::StaticClass(), HearingSenseActors);
+						bOnlyCurrentlyPerceivedActors
+							? PerceptionComponent->GetCurrentlyPerceivedActors(UAISense_Hearing::StaticClass(), HearingSenseActors)
+							: PerceptionComponent->GetKnownPerceivedActors(UAISense_Hearing::StaticClass(), HearingSenseActors);
 						PerceivedActorArray.Append(HearingSenseActors);
 					}
 					if (bUseDamageSense)
 					{
 						TArray<AActor*> DamageSenseActors;
-						PerceptionComponent->GetCurrentlyPerceivedActors(UAISense_Damage::StaticClass(), DamageSenseActors);
+						bOnlyCurrentlyPerceivedActors
+							? PerceptionComponent->GetCurrentlyPerceivedActors(UAISense_Damage::StaticClass(), DamageSenseActors)
+							: PerceptionComponent->GetKnownPerceivedActors(UAISense_Damage::StaticClass(), DamageSenseActors);
 						PerceivedActorArray.Append(DamageSenseActors);
 					}
-					for (const TObjectPtr<UAITargetFilter_Base>& SampleFilter : TargetFilterArray)
+					if (PerceivedActorArray.IsEmpty())
 					{
-						SampleFilter->FilterActors(InOwnerTree, PerceivedActorArray);
-					}
-					AActor* TargetActor = PerceivedActorArray.Num() > 0 ? PerceivedActorArray[0] : nullptr;
-
-					/*if (OwnerController->CrowdManager)
-					{
-						if (APawn* TargetEnemyPawn = Cast<APawn>(TargetActor))
-						{
-							OwnerController->CrowdManager->TryUpdateCrowdTeamContactData(OwnerPawn, TargetEnemyPawn);
-						}
-					}*/
-					if (OutRelevantTargetKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
-					{
-						if (TargetActor)
-						{
-							BlackboardComponent->SetValueAsVector(OutRelevantTargetKey.SelectedKeyName, TargetActor->GetActorLocation());
-						}
-						else
-						{
-							BlackboardComponent->ClearValue(OutRelevantTargetKey.SelectedKeyName);
-						}
+						BlackboardComponent->ClearValue(OutRelevantTargetKey.SelectedKeyName);
 					}
 					else
 					{
-						BlackboardComponent->SetValueAsObject(OutRelevantTargetKey.SelectedKeyName, TargetActor);
+						for (const TObjectPtr<UAITargetFilter_Base>& SampleFilter : TargetFilterArray)
+						{
+							if (SampleFilter)
+							{
+								SampleFilter->FilterActors(InOwnerTree, PerceivedActorArray);
+							}
+						}
+						AActor* TargetActor = nullptr;
+						if (PerceivedActorArray.Num() > 0)
+						{
+							TArray<FAITargetSortData> ActorCostArray;
+							for (AActor* PerceivedActor : PerceivedActorArray)
+							{
+								ActorCostArray.Add({ PerceivedActor, 0 });
+							}
+							for (const TObjectPtr<UAITargetEstimator_Base>& SampleEstimator : TargetEstimatorArray)
+							{
+								if (SampleEstimator)
+								{
+									SampleEstimator->EstimateActors(InOwnerTree, ActorCostArray);
+								}
+							}
+							TargetActor = FMath::Max(ActorCostArray).Actor;
+						}
+						/*if (OwnerController->CrowdManager)
+						{
+							if (APawn* TargetEnemyPawn = Cast<APawn>(TargetActor))
+							{
+								OwnerController->CrowdManager->TryUpdateCrowdTeamContactData(OwnerPawn, TargetEnemyPawn);
+							}
+						}*/
+						if (OutRelevantTargetKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
+						{
+							if (TargetActor)
+							{
+								FVector TargetLocation = FAISystem::InvalidLocation;
+
+								if (bOnlyCurrentlyPerceivedActors)
+								{
+									TargetLocation = TargetActor->GetActorLocation();
+								}
+								else if (const FActorPerceptionInfo* ActorInfo = PerceptionComponent->GetActorInfo(*TargetActor))
+								{
+									TargetLocation = ActorInfo->GetLastStimulusLocation();
+								}
+								BlackboardComponent->SetValueAsVector(OutRelevantTargetKey.SelectedKeyName, TargetLocation);
+							}
+							else
+							{
+								BlackboardComponent->ClearValue(OutRelevantTargetKey.SelectedKeyName);
+							}
+						}
+						else
+						{
+							BlackboardComponent->SetValueAsObject(OutRelevantTargetKey.SelectedKeyName, TargetActor);
+						}
 					}
 				}
 			}
@@ -126,4 +181,4 @@ void UBTS_GetPerceptionTarget::TickNode(UBehaviorTreeComponent& InOwnerTree, uin
 	}
 	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }
-//~ End Servince
+//~ End Service

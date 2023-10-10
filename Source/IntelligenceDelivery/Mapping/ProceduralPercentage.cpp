@@ -74,6 +74,10 @@ void AProceduralPercentage::UpdatePercentage()
 			{
 				continue;
 			}
+			if (!Settings.OptionalFilterTag.IsNone() && !SampleActor->ActorHasTag(Settings.OptionalFilterTag))
+			{
+				continue;
+			}
 			if (SampleActor->Implements<UPercentageInterface>()
 				&& !IPercentageInterface::Execute_K2_SkipForProcedural(*SampleActor)
 				&& SampleActor->Modify())

@@ -6,7 +6,7 @@
 
 UBTD_CanActivateAbility::UBTD_CanActivateAbility()
 {
-	NodeName = TEXT("Can Activate Ability");
+	NodeName = TEXT("Can activate ability");
 
 	//bNotifyBecomeRelevant = true;
 
@@ -28,7 +28,7 @@ FString UBTD_CanActivateAbility::GetStaticDescription() const // UBTNode
 
 	if (AbilityClassKey.IsSet())
 	{
-		AbilityData += AbilityClassKey.SelectedKeyName.ToString() + TEXT(" input");
+		AbilityData += (AbilityClassKey.SelectedKeyName.ToString() + TEXT(" input"));
 	}
 	else
 	{

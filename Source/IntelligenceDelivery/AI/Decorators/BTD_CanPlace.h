@@ -24,14 +24,16 @@ protected:
 	virtual void OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTDecorator
 	virtual void OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTDecorator
 	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const override; // UBTDecorator
-	void NotifyOnPreviewActorStateChanged();
+
+	UFUNCTION()
+	void OnPreviewActorStateChangedCallback();
 //~ End Decorator
 
 //~ Begin Settings
 public:
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
-	bool bNotifyObserverOnStateChange;
+	bool bNotifyObserverOnStateChanged;
 //~ End Settings
 
 //~ Begin Instance

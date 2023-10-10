@@ -22,10 +22,20 @@ class INTELLIGENCEDELIVERY_API UBTS_LookAt : public UBTService_BlackboardBase
 public:
 
 	UBTS_LookAt();
+	
+//~ Begin Editor
+#if WITH_EDITOR
+protected:
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+#endif // WITH_EDITOR	
+//~ End Editor
 
 //~ Begin Service
 protected:
 	virtual FString GetStaticDescription() const; // UBTNode
+	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UBTNode
+	virtual void OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTAuxiliaryNode
+	virtual void OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTAuxiliaryNode
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTAuxiliaryNode
 //~ End Service
 
@@ -36,13 +46,16 @@ protected:
 	EIDAIFocusPriority FocusPriority;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
-	bool bClearAllFocuses;
+	bool bClearFocusOnCeaseRelevant;
 
-	UPROPERTY(Category = "Settings", EditAnywhere)
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "!bFocusOnActor"))
 	FRotator Offset;
 
-	UPROPERTY(Category = "Settings", EditAnywhere)
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "!bFocusOnActor"))
 	bool bLookAtPawnViewLocation;
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bFocusOnActor;
 
 #if WITH_EDITORONLY_DATA
 	UPROPERTY(Category = "Settings", EditAnywhere)

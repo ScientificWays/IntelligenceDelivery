@@ -52,7 +52,7 @@ void AIDVehicle::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AIDVehicle::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AIDVehicle::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
 	if (!bCanReceiveInteract)
 	{

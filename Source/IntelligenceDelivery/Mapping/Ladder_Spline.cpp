@@ -134,7 +134,7 @@ bool ALadder_Spline::CanCharacterInteractWithLadder(AIDCharacter_Base* InCharact
 	return false;
 }
 
-bool ALadder_Spline::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool ALadder_Spline::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
 	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{

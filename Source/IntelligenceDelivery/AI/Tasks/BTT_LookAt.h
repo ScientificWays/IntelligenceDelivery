@@ -28,7 +28,7 @@ protected:
 	virtual FString GetStaticDescription() const; // UBTNode
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTaskNode
 public:
-	static EBTNodeResult::Type Common_SetFocalPoint(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, const FBlackboardKeySelector& InBlackboardKey, const EIDAIFocusPriority InFocusPriority, const bool bInClearAllFocuses, const FRotator& InOffset, const bool bInLookAtPawnViewLocation, const bool bInDrawDebug = false);
+	static EBTNodeResult::Type Common_SetFocalPoint(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, const FBlackboardKeySelector& InBlackboardKey, const EIDAIFocusPriority InFocusPriority, const FRotator& InOffset, const bool bInLookAtPawnViewLocation, const bool bInDrawDebug = false);
 //~ End Task
 
 //~ Begin Settings
@@ -37,14 +37,14 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	EIDAIFocusPriority FocusPriority;
 
-	UPROPERTY(Category = "Settings", EditAnywhere)
-	bool bClearAllFocuses;
-
-	UPROPERTY(Category = "Settings", EditAnywhere)
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "!bFocusOnActor"))
 	FRotator Offset;
 
-	UPROPERTY(Category = "Settings", EditAnywhere)
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "!bFocusOnActor"))
 	bool bLookAtPawnViewLocation;
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bFocusOnActor;
 
 #if WITH_EDITORONLY_DATA
 	UPROPERTY(Category = "Settings", EditAnywhere)

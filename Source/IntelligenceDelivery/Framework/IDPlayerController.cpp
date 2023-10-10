@@ -94,8 +94,6 @@ void AIDPlayerController::PostInitializeComponents() // AActor
 
 void AIDPlayerController::BeginPlay() // AActor
 {
-	Super::BeginPlay();
-
 	if (IsLocalController())
 	{
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
@@ -109,6 +107,7 @@ void AIDPlayerController::BeginPlay() // AActor
 		OnGameCommonInputBlockWidgetNumUpdate();
 		OnCharacterInputBlockWidgetNumUpdate();
 	}
+	Super::BeginPlay();
 }
 //~ End Initialize
 
@@ -579,7 +578,7 @@ void AIDPlayerController::InteractFocusUpdate()
 			{
 				float InteractDuration = 0.0f;
 
-				if (InteractTarget->CanHaveLocalFocus() && InteractTarget->TryReceiveInteractFrom(InteractInterface, InteractDuration))
+				if (InteractTarget->CanHaveLocalFocus() && InteractTarget->CanReceiveInteractFrom(InteractInterface, InteractDuration))
 				{
 					if (InteractTarget != InteractLocalFocusTarget)
 					{

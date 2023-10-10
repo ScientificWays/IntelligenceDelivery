@@ -28,16 +28,16 @@ public:
 //~ Begin Settings
 protected:
 
-	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere)
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	FGameplayTagContainer IgnoreActorsWithTags;
 
-	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere)
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	EGameplayContainerMatchType IgnoreTagsMatchType;
 
-	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere)
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	FGameplayTagContainer RequiredActorTags;
 
-	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere)
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	EGameplayContainerMatchType RequiredTagsMatchType;
 //~ End Settings
 };

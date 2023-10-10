@@ -2,21 +2,21 @@
 
 #include "AI/Tasks/BTT_LookAt.h"
 
-#include "AI/IDAIController.h"
+#include "AI/Types_AI.h"
 
 #include "BehaviorTree/Blackboard/BlackboardKeyType_Vector.h"
 #include "BehaviorTree/Blackboard/BlackboardKeyType_Object.h"
 
 UBTT_LookAt::UBTT_LookAt()
 {
-	NodeName = "Look At";
+	NodeName = "Look at";
 
-	BlackboardKey.AllowNoneAsValue(true);
+	BlackboardKey.AllowNoneAsValue(false);
 	BlackboardKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey));
 	BlackboardKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey), AActor::StaticClass());
+	BlackboardKey.SelectedKeyName = FIDBlackboard::KeyTargetActor;
 
 	FocusPriority = EIDAIFocusPriority::Gameplay;
-	bClearAllFocuses = false;
 	Offset = FRotator::ZeroRotator;
 	bLookAtPawnViewLocation = false;
 
@@ -28,38 +28,36 @@ UBTT_LookAt::UBTT_LookAt()
 //~ Begin Task
 FString UBTT_LookAt::GetStaticDescription() const // UBTNode
 {
-	FString ActionDescription = Super::GetStaticDescription();
-	FString TargetDescription = TEXT("invalid target");
-	FString OffsetDescription = TEXT("");
+	FString TargetDescription = BlackboardKey.IsSet() ? BlackboardKey.SelectedKeyName.ToString() : TEXT("invalid target");
+	FString OffsetDescription = (bFocusOnActor || Offset.IsNearlyZero()) ? TEXT("") : FString::Printf(TEXT(" (with offset [P: %.1f, Y: %.1f, R: %.1f])"), Offset.Pitch, Offset.Yaw, Offset.Roll);
 
-	if (BlackboardKey.IsSet())
-	{
-		TargetDescription = BlackboardKey.SelectedKeyName.ToString();
-	}
-	if (!Offset.IsNearlyZero())
-	{
-		OffsetDescription = FString::Printf(TEXT(" (with offset [P: %.1f, Y: %.1f, R: %.1f])"), Offset.Pitch, Offset.Yaw, Offset.Roll);
-	}
-	return FString::Printf(TEXT("%s: %s%s"), *ActionDescription, *TargetDescription, *OffsetDescription);
+	static const UEnum* FocusPriorityEnum = StaticEnum<EIDAIFocusPriority>();
+	FString FocusPriorityName = FocusPriorityEnum->GetNameStringByIndex(static_cast<int32>(FocusPriority));
+
+	return FString::Printf(TEXT("Look at: %s%s\nPriority: %s"), *TargetDescription, *OffsetDescription, *FocusPriorityName);
 }
 
 EBTNodeResult::Type UBTT_LookAt::ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) // UBTTaskNode
 {
-	AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner());
+	AAIController* OwnerController = InOwnerTree.GetAIOwner();
 	UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
 
 	if (OwnerController && BlackboardComponent)
 	{
-		if (APawn* OwnerPawn = OwnerController->GetPawn())
+		if (bFocusOnActor)
 		{
-			if (bClearAllFocuses)
+			if (AActor* TargetActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(BlackboardKey.SelectedKeyName)))
 			{
-				OwnerController->ClearAllFocuses();
+				OwnerController->SetFocus(TargetActor, static_cast<EBTNodeResult::Type>(FocusPriority));
+				return EBTNodeResult::Succeeded;
 			}
+		}
+		else
+		{
 #if WITH_EDITORONLY_DATA
-			return Common_SetFocalPoint(*this, InOwnerTree, InNodeMemory, BlackboardKey, FocusPriority, bClearAllFocuses, Offset, bLookAtPawnViewLocation, bDrawDebug);
+			return Common_SetFocalPoint(*this, InOwnerTree, InNodeMemory, BlackboardKey, FocusPriority, Offset, bLookAtPawnViewLocation, bDrawDebug);
 #else
-			return Common_SetFocalPoint(*this, InOwnerTree, InNodeMemory, BlackboardKey, FocusPriority, bClearAllFocuses, Offset, bLookAtPawnViewLocation);
+			return Common_SetFocalPoint(*this, InOwnerTree, InNodeMemory, BlackboardKey, FocusPriority, Offset, bLookAtPawnViewLocation);
 #endif // WITH_EDITORONLY_DATA
 		}
 	}
@@ -68,7 +66,7 @@ EBTNodeResult::Type UBTT_LookAt::ExecuteTask(UBehaviorTreeComponent& InOwnerTree
 
 //UE_DISABLE_OPTIMIZATION
 
-EBTNodeResult::Type UBTT_LookAt::Common_SetFocalPoint(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, const FBlackboardKeySelector& InBlackboardKey, const EIDAIFocusPriority InFocusPriority, const bool bInClearAllFocuses, const FRotator& InOffset, const bool bInLookAtPawnViewLocation, const bool bInDrawDebug)
+EBTNodeResult::Type UBTT_LookAt::Common_SetFocalPoint(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, const FBlackboardKeySelector& InBlackboardKey, const EIDAIFocusPriority InFocusPriority, const FRotator& InOffset, const bool bInLookAtPawnViewLocation, const bool bInDrawDebug)
 {
 	AAIController* OwnerController = InOwnerTree.GetAIOwner();
 	UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
@@ -94,16 +92,9 @@ EBTNodeResult::Type UBTT_LookAt::Common_SetFocalPoint(UBTNode& InNode, UBehavior
 				}
 				else /*if(InBlackboardKey.SelectedKeyType == UBlackboardKeyType_Object::StaticClass())*/
 				{
-					if (bInLookAtPawnViewLocation)
+					if (APawn* TargetPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(InBlackboardKey.SelectedKeyName)))
 					{
-						if (APawn* TargetPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(InBlackboardKey.SelectedKeyName)))
-						{
-							FocusLocation = TargetPawn->GetPawnViewLocation();
-						}
-						else
-						{
-							return EBTNodeResult::Failed;
-						}
+						FocusLocation = bInLookAtPawnViewLocation ? TargetPawn->GetPawnViewLocation() : TargetPawn->GetActorLocation();
 					}
 					else if (AActor* TargetActor = Cast<AActor>(BlackboardComponent->GetValueAsObject(InBlackboardKey.SelectedKeyName)))
 					{
@@ -122,7 +113,7 @@ EBTNodeResult::Type UBTT_LookAt::Common_SetFocalPoint(UBTNode& InNode, UBehavior
 				DrawDebugLine(InNode.GetWorld(), OwnerViewLocation, FocusLocation, FColor::Red, false, 2.0f, 0, 2.0f);
 			}
 #endif // WITH_EDITORONLY_DATA
-			OwnerController->SetFocalPoint(FocusLocation, static_cast<EBTNodeResult::Type>(InFocusPriority));
+			OwnerController->SetFocalPoint(FocusLocation, static_cast<EAIFocusPriority::Type>(InFocusPriority));
 			return EBTNodeResult::Succeeded;
 		}
 	}

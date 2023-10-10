@@ -43,6 +43,10 @@ protected:
 //~ Begin Settings
 protected:
 
+	// If false, consider all unexpired sense data, not only actively perceived actors
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bOnlyCurrentlyPerceivedActors;
+
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bUseSightSense;
 
@@ -55,6 +59,9 @@ protected:
 	// Filters to apply (from the first to the last) to sensed actors. Array gets sorted in optimal order after setting an element.
 	UPROPERTY(Category = "Settings", EditAnywhere, Instanced)
 	TArray<TObjectPtr<class UAITargetFilter_Base>> TargetFilterArray;
+
+	UPROPERTY(Category = "Settings", EditAnywhere, Instanced)
+	TArray<TObjectPtr<class UAITargetEstimator_Base>> TargetEstimatorArray;
 //~ End Settings
 
 //~ Begin Output

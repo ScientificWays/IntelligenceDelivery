@@ -32,6 +32,11 @@ protected:
 //~ End Initialize
 
 //~ Begin Pawn
+public:
+
+	UPROPERTY(Category = "Pawn", BlueprintReadOnly)
+	TSet<UObject*> ControlRotationBlockSet;
+
 protected:
 	virtual void OnPossess(APawn* InPawn) override; // AController
 	virtual void OnUnPossess() override; // AController

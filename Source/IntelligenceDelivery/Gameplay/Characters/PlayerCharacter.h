@@ -112,7 +112,7 @@ public:
 public:
 	const FInteractData& GetInteractData() const override { return ReplicatedInteractData; } // IInteractInterface
 	void SetInteractData(const FInteractData& InInteractData) override; // IInteractInterface
-	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
+	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 protected:
 	virtual void OnRep_ReplicatedInteractData(const FInteractData& InOldInteractData) override; // AIDCharacter_Base

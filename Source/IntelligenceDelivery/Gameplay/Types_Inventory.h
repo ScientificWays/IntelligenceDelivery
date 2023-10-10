@@ -54,7 +54,7 @@ struct INTELLIGENCEDELIVERY_API FFirearmData : public FTableRowBase
 	float ShootImpactDamage = 1.0f;
 	
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
-	float ShootImpactImpulseScale = 1.0f;
+	float ShootImpactImpulseScale = 0.2f;
 	
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDDamageType_Bullet> ShootImpactDamageType = nullptr;
@@ -226,7 +226,7 @@ struct INTELLIGENCEDELIVERY_API FMeleeData : public FTableRowBase
 	float PostSwingDelay = 0.2f;
 	
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
-	float SwingImpactImpulseScale = 1.0f;
+	float SwingImpactImpulseScale = 0.5f;
 	
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDDamageType_Melee> SwingImpactDamageType = nullptr;
@@ -371,13 +371,13 @@ enum class EInventoryType : uint8
 UENUM(BlueprintType)
 enum class EItemType : uint8
 {
-	Firearm,
-	Melee,
-	Throwable,
-	Consumable,
-	Placeable,
-	Custom,
-	Num				UMETA(Hidden)
+	Firearm = 0u,
+	Melee = 1u,
+	Throwable = 2u,
+	Consumable = 3u,
+	Placeable = 4u,
+	Custom = 5u,
+	Num = 6u			UMETA(Hidden)
 };
 
 UENUM(BlueprintType)
@@ -401,6 +401,10 @@ struct FItemData : public FTableRowBase
 
 	UPROPERTY(Category = "Type", BlueprintReadOnly, EditDefaultsOnly)
 	EItemType ItemType = EItemType::Firearm;
+	
+	// Used by AI to leave for players better items and prefer them in other cases
+	UPROPERTY(Category = "Type", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
+	float ItemQuality = 1.0f;
 	
 	UPROPERTY(Category = "Type", BlueprintReadOnly, EditDefaultsOnly)
 	FName ExtraDataTableRow = NAME_None;

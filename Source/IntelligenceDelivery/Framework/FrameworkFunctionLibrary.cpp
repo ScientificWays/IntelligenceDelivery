@@ -10,7 +10,7 @@
 #include "Framework/IDPlayerController.h"
 #include "Framework/IDGameState_MainMenu.h"
 
-#include "Gameplay/VisibilityComponent.h"
+#include "Gameplay/HiddenInGameManagerComponent.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Mapping/MapPointSpawn.h"
@@ -220,9 +220,9 @@ void UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(AActor* InActor
 {
 	if (bAddSource)
 	{
-		if (UVisibilityComponent* VisibilityComponent = InActor->FindComponentByClass<UVisibilityComponent>())
+		if (UHiddenInGameManagerComponent* HiddenInGameManagerComponent = InActor->FindComponentByClass<UHiddenInGameManagerComponent>())
 		{
-			VisibilityComponent->AddHiddenInGameSource_Local(InSource);
+			HiddenInGameManagerComponent->AddHiddenInGameSource_Local(InSource);
 		}
 		else
 		{
@@ -231,9 +231,9 @@ void UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(AActor* InActor
 	}
 	else
 	{
-		if (UVisibilityComponent* VisibilityComponent = InActor->FindComponentByClass<UVisibilityComponent>())
+		if (UHiddenInGameManagerComponent* HiddenInGameManagerComponent = InActor->FindComponentByClass<UHiddenInGameManagerComponent>())
 		{
-			VisibilityComponent->RemoveHiddenInGameSource_Local(InSource);
+			HiddenInGameManagerComponent->RemoveHiddenInGameSource_Local(InSource);
 		}
 		else
 		{

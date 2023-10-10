@@ -14,37 +14,37 @@ struct FItemSpawnerFilterData
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterItemName;
+	bool bFilterItemName = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	FName ItemName;
+	FName ItemName = NAME_None;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterLocation;
+	bool bFilterLocation = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	FVector Location;
+	FVector Location = FVector::ZeroVector;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	float RadiusSquared;
+	float RadiusSquared = 256.0f * 256.0f;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterPawnVisibility;
+	bool bFilterPawnVisibility = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	mutable TObjectPtr<APawn> VisibilityTestPawn;
+	mutable TObjectPtr<APawn> VisibilityTestPawn = TObjectPtr<APawn>();
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterUnLimitedPickUp;
+	bool bFilterUnLimitedPickUp = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bUnLimitedPickUp;
+	bool bUnLimitedPickUp = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterOccupied;
+	bool bFilterOccupied = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bOccupied;
+	bool bOccupied = false;
 };
 
 /**

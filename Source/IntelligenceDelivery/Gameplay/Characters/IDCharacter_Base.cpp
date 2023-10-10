@@ -15,7 +15,7 @@
 #include "Framework/IDLevelScriptActor.h"
 
 #include "Gameplay/IDVehicle.h"
-#include "Gameplay/VisibilityComponent.h"
+#include "Gameplay/HiddenInGameManagerComponent.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/FirstPersonMeshComponent.h"
@@ -49,7 +49,7 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 	GetThirdPersonMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	GetThirdPersonMesh()->SetupAttachment(ThirdPersonMeshPivot);
 
-	VisibilityComponent = CreateDefaultSubobject<UVisibilityComponent>(TEXT("VisibilityComponent"));
+	HiddenInGameManagerComponent = CreateDefaultSubobject<UHiddenInGameManagerComponent>(TEXT("HiddenInGameManagerComponent"));
 
 	GetCapsuleComponent()->InitCapsuleSize(30.0f, 90.0f);
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
@@ -148,7 +148,8 @@ void AIDCharacter_Base::OnConstruction(const FTransform& InTransform) // AActor
 
 void AIDCharacter_Base::BeginPlay() // AActor
 {
-	Super::BeginPlay();
+	IDGameState = GetWorld()->GetGameState<AIDGameState>();
+	ensure(IDGameState);
 
 	GetThirdPersonMesh()->OnAnimInitialized.AddDynamic(this, &AIDCharacter_Base::OnThirdPersonMeshAnimInstanceInitialize);
 	OnThirdPersonMeshAnimInstanceInitialize();
@@ -156,24 +157,19 @@ void AIDCharacter_Base::BeginPlay() // AActor
 	CharacterASC->InitAbilityActorInfo(GetOwner() ? GetOwner() : this, this);
 	CharacterASC->UpdateLocalThirdPersonAnimationState();
 
-	IDGameState = GetWorld()->GetGameState<AIDGameState>();
-	check(IDGameState);
-
 	if (HasAuthority())
 	{
 		IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 		check(IDGameMode);
 
 		IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-		check(IDCrowdManager);
 
 		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
 		{
-			UIDCrowdManager* IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-			check(IDCrowdManager);
-
-			IDCrowdManager->TryAddCrowdPawn(this);
-
+			if (IDCrowdManager)
+			{
+				IDCrowdManager->TryAddCrowdPawn(this);
+			}
 			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
 			{
 				Analyst->TryAddPawnToMovementAnalysis(this);
@@ -182,6 +178,8 @@ void AIDCharacter_Base::BeginPlay() // AActor
 	}
 	UpdateHealthBasedState();
 	UpdateLocalTeamBasedData();
+
+	Super::BeginPlay();
 }
 
 void AIDCharacter_Base::Tick(float InDeltaTime) // AActor
@@ -199,7 +197,7 @@ void AIDCharacter_Base::Destroyed() // AActor
 	if (HasAuthority())
 	{
 		UWorld* World = GetWorld();
-		if (World && World->IsGameWorld())
+		if (World && World->IsGameWorld() && IDCrowdManager)
 		{
 			IDCrowdManager->RemoveCrowdPawn(this);
 
@@ -220,9 +218,9 @@ UActorComponent* AIDCharacter_Base::FindComponentByClass(const TSubclassOf<UActo
 	{
 		return nullptr;
 	}
-	if (VisibilityComponent && VisibilityComponent->IsA(InComponentClass))
+	if (HiddenInGameManagerComponent && HiddenInGameManagerComponent->IsA(InComponentClass))
 	{
-		return VisibilityComponent;
+		return HiddenInGameManagerComponent;
 	}
 	return Super::FindComponentByClass(InComponentClass);
 }

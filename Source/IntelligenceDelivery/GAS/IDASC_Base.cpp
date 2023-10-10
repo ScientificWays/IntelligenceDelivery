@@ -267,6 +267,8 @@ bool UIDASC_Base::ReceiveDamage(float InDamage, const FReceiveDamageData& InData
 	{
 		return 0.0f;
 	}
+	UAISense_Damage::ReportDamageEvent(this, OwnerPawn, InData.Source, InDamage, InData.HitResult.ImpactPoint, InData.Source->GetActorLocation());
+
 	if (TryBlockDamage(InDamage, InData))
 	{
 		OnDamageBlocked.Broadcast(InDamage, InData);
@@ -488,6 +490,11 @@ void UIDASC_Base::OnShoot()
 {
 	LastFirearmShootTime = GetWorld()->GetTimeSeconds();
 	OnShootDelegate.Broadcast();
+}
+
+void UIDASC_Base::OnCurrentAmmoDepleted()
+{
+	OnCurrentAmmoDepletedDelegate.Broadcast();
 }
 //~ End Firearm
 

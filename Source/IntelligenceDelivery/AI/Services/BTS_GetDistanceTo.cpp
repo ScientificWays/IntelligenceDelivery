@@ -6,7 +6,9 @@
 
 UBTS_GetDistanceTo::UBTS_GetDistanceTo()
 {
-	NodeName = TEXT("Get Distance To");
+	NodeName = TEXT("Get distance to");
+
+	INIT_SERVICE_NODE_NOTIFY_FLAGS();
 
 	FromTargetKey.AllowNoneAsValue(false);
 	FromTargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey));
@@ -21,7 +23,37 @@ UBTS_GetDistanceTo::UBTS_GetDistanceTo()
 
 	bGetSquaredDistance = false;
 	bGetHorizontalDistance = false;
+	bGetVerticalDistance = false;
 }
+
+//~ Begin Editor
+#if WITH_EDITOR
+void UBTS_GetDistanceTo::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, bGetHorizontalDistance))
+		{
+			if (bGetHorizontalDistance)
+			{
+				bGetVerticalDistance = false;
+			}
+		}
+		else if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, bGetVerticalDistance))
+		{
+			if (bGetVerticalDistance)
+			{
+				bGetHorizontalDistance = false;
+			}
+		}
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
 
 //~ Begin Service
 void UBTS_GetDistanceTo::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
@@ -42,8 +74,29 @@ void UBTS_GetDistanceTo::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* In
 
 	if (BlackboardComponent)
 	{
-		float SampleDistance = UIDAIFunctionLibrary::GetDistanceBetweenTwoBlackboardKeys(BlackboardComponent, FromTargetKey, ToTargetKey, bGetSquaredDistance, bGetHorizontalDistance);
-		BlackboardComponent->SetValueAsFloat(OutDistanceKey.SelectedKeyName, SampleDistance);
+		FVector FromLocation, ToLocation;
+
+		if (!BlackboardComponent->GetLocationFromEntry(FromTargetKey.GetSelectedKeyID(), FromLocation)
+			|| !BlackboardComponent->GetLocationFromEntry(ToTargetKey.GetSelectedKeyID(), ToLocation))
+		{
+			return;
+		}
+		FVector DistanceVector = ToLocation - FromLocation;
+		float Distance = -1.0f;
+
+		if (bGetHorizontalDistance)
+		{
+			Distance = bGetSquaredDistance ? DistanceVector.SizeSquared2D() : DistanceVector.Size2D();
+		}
+		else if (bGetVerticalDistance)
+		{
+			Distance = bGetSquaredDistance ? FMath::Square(DistanceVector.Z) : FMath::Abs(DistanceVector.Z);
+		}
+		else
+		{
+			Distance = bGetSquaredDistance ? DistanceVector.SizeSquared() : DistanceVector.Size();
+		}
+		BlackboardComponent->SetValueAsFloat(OutDistanceKey.SelectedKeyName, Distance);
 	}
 	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }

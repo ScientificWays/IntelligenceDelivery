@@ -36,7 +36,6 @@ void AIDAIController::BeginPlay() // AActor
 	Super::BeginPlay();
 
 	CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-	check(CrowdManager);
 }
 
 void AIDAIController::Tick(float InDeltaTime) // AActor
@@ -84,23 +83,27 @@ void AIDAIController::UpdateControlRotation(float InDeltaTime, bool bInUpdatePaw
 	if (OwnerPawn)
 	{
 		FRotator NewControlRotation = GetControlRotation();
-		const FVector FocalPoint = GetFocalPoint();
 
-		if (FAISystem::IsValidLocation(FocalPoint))
+		if (ControlRotationBlockSet.IsEmpty())
 		{
-			FQuat CurrentQuat = GetControlRotation().Quaternion();
-			FQuat TargetQuat = (FocalPoint - OwnerPawn->GetPawnViewLocation()).ToOrientationQuat();
+			const FVector FocalPoint = GetFocalPoint();
 
-			if (!CurrentQuat.Equals(TargetQuat, 1e-3f))
+			if (FAISystem::IsValidLocation(FocalPoint))
 			{
-				NewControlRotation = FQuat::Slerp(CurrentQuat, TargetQuat, FMath::Min(FocusInterpSpeed * InDeltaTime, 1.0f)).Rotator();
+				FQuat CurrentQuat = GetControlRotation().Quaternion();
+				FQuat TargetQuat = (FocalPoint - OwnerPawn->GetPawnViewLocation()).ToOrientationQuat();
+
+				if (!CurrentQuat.Equals(TargetQuat, 1e-3f))
+				{
+					NewControlRotation = FQuat::Slerp(CurrentQuat, TargetQuat, FMath::Min(FocusInterpSpeed * InDeltaTime, 1.0f)).Rotator();
+					SetControlRotation(NewControlRotation);
+				}
+			}
+			else if (bSetControlRotationFromPawnOrientation)
+			{
+				NewControlRotation = OwnerPawn->GetActorRotation();
 				SetControlRotation(NewControlRotation);
 			}
-		}
-		else if (bSetControlRotationFromPawnOrientation)
-		{
-			NewControlRotation = OwnerPawn->GetActorRotation();
-			SetControlRotation(NewControlRotation);
 		}
 		if (bInUpdatePawn)
 		{

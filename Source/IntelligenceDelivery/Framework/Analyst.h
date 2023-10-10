@@ -97,11 +97,18 @@ public:
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (AutoCreateRefTerm = "InHintTag", KeyWords = "HasHintData, ContainsHintData"))
 	bool HasAIHintData(const FName& InHintTag) const;
 
-	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (AutoCreateRefTerm = "InHintTag", KeyWords = "GetHintData"))
+	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (AutoCreateRefTerm = "InHintTag", KeyWords = "GetRelevantHintData"))
 	const FAnalystAIHintData& GetAIHintData(const FName& InHintTag) const;
 
-	UFUNCTION(Category = "Hints", BlueprintNativeEvent, meta = (DisplayName = "GetRelevantAIHintFor"))
-	class AAIHint* K2_GetRelevantAIHintFor(const AAIController* InAIController, const FName& InHintTag) const;
+	/**
+	 *	Get AI Hint for specific AI and specific case tag.
+	 *	Default implementation returns random AI Hint with provided tag.
+	 *	@param	InQuerierController		Querier AI Controller
+	 *	@param	InHintTag			Desired hint type tag
+	 *	@return	Relevant AI Hint actor
+	 */
+	UFUNCTION(Category = "Hints", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InHintTag", DisplayName = "GetAIHintFor"))
+	class AAIHint* K2_GetAIHintFor(const AAIController* InQuerierController, const FName& InHintTag) const;
 
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (KeyWords = "RegisterHint"))
 	void RegisterAIHint(class AAIHint* InHint);
@@ -120,6 +127,34 @@ protected:
 	UPROPERTY()
 	TMap<FName, FAnalystAIHintData> TagToAIHintMap;
 //~ End Hints
+	
+//~ Begin Follow
+public:
+
+	/**
+	 *	Get Follow Target for specific AI and specific case tag.
+	 *	Default implementation supports "Map" tag, which returns Follow Target set by current map.
+	 *	@param	InQuerierController		Querier AI Controller
+	 *	@param	InQueryType				Follow query type
+	 *	@return	Relevant Follow Target actor
+	 */
+	UFUNCTION(Category = "Follow", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InQueryType", DisplayName = "GetRelevantFollowTargetFor"))
+	AActor* K2_GetFollowTargetFor(const AAIController* InQuerierController, const FName& InQueryType) const;
+//~ End Follow
+	
+//~ Begin Interact
+public:
+
+	/**
+	 *	Get Follow Target for specific AI and specific case tag.
+	 *	Default implementation supports "Item" tag, which returns nearest pickable item as Interact Target.
+	 *	@param	InQuerierController		Querier AI Controller
+	 *	@param	InQueryType				Interact query type
+	 *	@return	Relevant Follow Target actor
+	 */
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InQueryType", DisplayName = "GetRelevantInteractTargetFor"))
+	AActor* K2_GetInteractTargetFor(const AAIController* InQuerierController, const FName& InQueryType) const;
+//~ End Interact
 
 //~ Begin NPCs
 public:
@@ -236,10 +271,10 @@ public:
 protected:
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	class AIDGameMode* IDGameMode;
+	TObjectPtr<class AIDGameMode> IDGameMode;
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	class AIDGameState* IDGameState;
+	TObjectPtr<class AIDGameState> IDGameState;
 //~ End Cached
 
 //~ Begin Path
@@ -253,9 +288,15 @@ public:
 
 	UFUNCTION(Category = "Path", BlueprintCallable)
 	void SetAnalysisPathData(TArray<class APathNode*> InUnsortedPathNodeArray);
-	
+
+	UFUNCTION(Category = "Path", BlueprintCallable)
+	float GetAnalysisPathPercentageForLocation(const FVector& InLocation) const;
+
 	UFUNCTION(Category = "Path", BlueprintCallable)
 	float GetAnalysisPathPercentageForActor(const AActor* InActor) const;
+
+	UFUNCTION(Category = "Path", BlueprintCallable)
+	void GetAnalysisPathPercentageForLocationArray(const TArray<FVector>& InLocationArray, TArray<float>& OutPathPercentageArray) const;
 
 	UFUNCTION(Category = "Path", BlueprintCallable)
 	void GetAnalysisPathPercentageForActorArray(const TArray<AActor*>& InActorArray, TArray<float>& OutPathPercentageArray) const;

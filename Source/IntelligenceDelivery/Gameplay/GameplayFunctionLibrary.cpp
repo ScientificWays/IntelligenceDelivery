@@ -200,8 +200,8 @@ bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWCO, bool bM
 
 		FVector TraceEnd;
 		GetTraceEndFromTraceStartAndRotation(InStart, FinalDirection, InMaxRange, TraceEnd);
-
-		if (bMulti)
+		
+		if (bMulti) // BUG: InActorFilterArray does not work?
 		{
 			TArray<FHitResult> TraceHitResultArray;
 			UKismetSystemLibrary::SphereTraceMulti(InWCO, InStart, TraceEnd, InRadius, InTraceTypeQuery, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
@@ -512,7 +512,7 @@ AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWCO, const FInvent
 	return SpawnedItem;
 }
 
-void UGameplayFunctionLibrary::GetItemsInRadius(const UObject* InWCO, const FName& InItemName, TSubclassOf<AIDItem> InFilterItemClass, const FVector& InLocation, float InRadius, TArray<AIDItem*>& OutItemArray)
+void UGameplayFunctionLibrary::GetAllItemsInRadius(const UObject* InWCO, const FVector& InLocation, float InRadius, TSubclassOf<AIDItem> InFilterItemClass, const FName& InFilterItemName, TArray<AIDItem*>& OutItemArray)
 {
 	OutItemArray.Empty();
 
@@ -524,10 +524,11 @@ void UGameplayFunctionLibrary::GetItemsInRadius(const UObject* InWCO, const FNam
 		AIDItem* SampleItem = Cast<AIDItem>(SampleItemActor);
 		check(SampleItem);
 
-		if (SampleItem->GetItem().ItemName == InItemName)
+		if (!InFilterItemName.IsNone() && SampleItem->GetItem().ItemName != InFilterItemName)
 		{
-			OutItemArray.Add(SampleItem);
+			continue;
 		}
+		OutItemArray.Add(SampleItem);
 	}
 }
 
@@ -659,7 +660,7 @@ TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWCO
 	return OutExtraData;
 }
 
-int32 UGameplayFunctionLibrary::GetCharacterItemCount(const FName& InItemName, TArray<AIDCharacter_Base*> InCharacterArray)
+int32 UGameplayFunctionLibrary::GetCharactersItemCount(const FName& InItemName, TArray<AIDCharacter_Base*> InCharacterArray)
 {
 	int32 OutItemCount = 0;
 	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
@@ -885,6 +886,10 @@ void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC
 			{
 				TargetASC->TryApplyGameplayEffectByClass(InFirearmData.ShootTargetEffectClass);
 			}
+			else
+			{
+				return;
+			}
 		}
 		else
 		{
@@ -931,6 +936,10 @@ void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingA
 					TargetASC->TryApplyGameplayEffectByClass(InMeleeData.SwingTargetEffectClass);
 				}
 			}
+			else
+			{
+				return;
+			}
 		}
 		else
 		{
@@ -956,24 +965,61 @@ void UGameplayFunctionLibrary::HandleShoveHit(UIDASC_Character* InShovingASC, co
 		FVector Direction = ShovingCharacter->GetActorLocation() - HitActor->GetActorLocation();
 		Direction.Normalize();
 
-		const bool bBlocked = TargetASC->ReceiveShove(InShoveData.StumbleDuration, { Direction, InHitResult, InShoveData.StumbleEffectClass, InShovingASC });
+		if (TargetASC->ReceiveShove(InShoveData.StumbleDuration, { Direction, InHitResult, InShoveData.StumbleEffectClass, InShovingASC }))
+		{
+
+		}
+		else
+		{
+			return;
+		}
 	}
 	TryApplyHitImpulse(InHitResult, InShoveData.ImpactImpulseScale);
 }
 //~ End Damage
 
 //~ Begin Interact
+TArray<AActor*> UGameplayFunctionLibrary::FilterActorsByCanInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, const TArray<AActor*>& InActorArray, const bool bReverseCondition, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+{
+	if (!InWCO || !InSourceInteractInterface)
+	{
+		return TArray<AActor*>();
+	}
+	TArray<AActor*> OutActorArray;
+
+	for (AActor* SampleActor : InActorArray)
+	{
+		if (TScriptInterface<IInteractInterface> SampleInteractInterface = SampleActor)
+		{
+			float InteractDuration = 0.0f;
+			if (bReverseCondition != SampleInteractInterface->CanReceiveInteractFrom(InSourceInteractInterface, InteractDuration))
+			{
+				OutActorArray.Add(SampleActor);
+
+				if (bInReturnFirstValidActor)
+				{
+					return OutActorArray;
+				}
+			}
+		}
+	}
+	if (bInReturnAllInsteadOfNothing && OutActorArray.Num() <= 0)
+	{
+		return InActorArray;
+	}
+	return OutActorArray;
+}
+
 bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData)
 {
 	OutInteractData = FInteractData();
 
-	if (InSourceInteractInterface == nullptr || InTargetInteractInterface == nullptr)
+	if (InSourceInteractInterface == nullptr || InTargetInteractInterface == nullptr || InSourceInteractInterface == InTargetInteractInterface)
 	{
 		return false;
 	}
 	float InteractDuration = 0.0f;
-
-	if (InTargetInteractInterface->TryReceiveInteractFrom(InSourceInteractInterface, InteractDuration))
+	if (InTargetInteractInterface->CanReceiveInteractFrom(InSourceInteractInterface, InteractDuration))
 	{
 		AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(InWCO));
 		check(IDGameState);
@@ -984,6 +1030,15 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWCO, TScriptInt
 
 		InSourceInteractInterface->SetInteractData(OutInteractData);
 		InTargetInteractInterface->SetInteractData(OutInteractData);
+
+		if (const FDefaultEventSignature* SourceInteractDelegatePtr = InSourceInteractInterface->GetOnInteractStartDelegatePtr())
+		{
+			SourceInteractDelegatePtr->Broadcast();
+		}
+		if (const FDefaultEventSignature* TargetInteractDelegatePtr = InTargetInteractInterface->GetOnInteractStartDelegatePtr())
+		{
+			TargetInteractDelegatePtr->Broadcast();
+		}
 		return true;
 	}
 	return false;
@@ -1013,9 +1068,18 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptIn
 		{
 			InSourceInteractInterface->SetInteractData(FInteractData());
 
+			if (const FDefaultEventSignature* SourceInteractDelegatePtr = InSourceInteractInterface->GetOnInteractFinishDelegatePtr())
+			{
+				SourceInteractDelegatePtr->Broadcast();
+			}
 			if (TargetInteractInterface)
 			{
 				TargetInteractInterface->SetInteractData(FInteractData());
+
+				if (const FDefaultEventSignature* TargetInteractDelegatePtr = TargetInteractInterface->GetOnInteractFinishDelegatePtr())
+				{
+					TargetInteractDelegatePtr->Broadcast();
+				}
 			}
 		}
 		return bFinished;

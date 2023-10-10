@@ -4,19 +4,19 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "VisibilityComponent.generated.h"
+#include "HiddenInGameManagerComponent.generated.h"
 
 /**
  *	Handles multiple sources of "Hidden in Game" state to activate it if any source is present
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UVisibilityComponent : public UActorComponent
+class INTELLIGENCEDELIVERY_API UHiddenInGameManagerComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
 public:
 
-	UVisibilityComponent();
+	UHiddenInGameManagerComponent();
 
 //~ Begin HiddenInGame
 public:

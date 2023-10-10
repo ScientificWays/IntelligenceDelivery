@@ -4,8 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "UObject/NoExportTypes.h"
-
 #include "AITargetFilter_Base.generated.h"
 
 /**
@@ -33,20 +31,19 @@ public:
 //~ Begin Filter
 public:
 	uint8 GetCostValue() const { return static_cast<uint8>(Cost); }
-	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset);
-	virtual void FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const;
+	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) {};
+	virtual void FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const {};
 protected:
 
 	enum EFilterCost : uint8
 	{
 		/** Linearly scaled reading, math operations. */
 		Low,
-		/** Exponentially scaled for actors number or processing data from multiple sources. */
+		/** Exponentially scaled from actors number or when processing data from multiple sources. */
 		Medium,
 		/** Really expensive calls (e.g. visibility traces, pathfinding).  */
 		High
 	};
-
 	EFilterCost Cost;
 //~ End Filter
 };

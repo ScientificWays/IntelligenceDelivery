@@ -8,16 +8,18 @@
 UBTD_CanPlace::UBTD_CanPlace()
 {
 	NodeName = TEXT("Can Place");
+
+	INIT_DECORATOR_NODE_NOTIFY_FLAGS();
+
 	bCreateNodeInstance = true;
-	bNotifyBecomeRelevant = true;
-	bNotifyCeaseRelevant = true;
+
+	bNotifyObserverOnStateChanged = true;
 }
 
 //~ Begin Decorator
 void UBTD_CanPlace::OnInstanceCreated(UBehaviorTreeComponent& InOwnerTree) // UBTNode
 {
 	Super::OnInstanceCreated(InOwnerTree);
-
 	OwnerTree = &InOwnerTree;
 }
 
@@ -25,13 +27,13 @@ void UBTD_CanPlace::OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8*
 {
 	Super::OnBecomeRelevant(InOwnerTree, InNodeMemory);
 
-	if (bNotifyObserverOnStateChange)
+	if (bNotifyObserverOnStateChanged)
 	{
 		if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 		{
 			if (UIDASC_Base* OwnerASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(OwnerController->GetPawn()))
 			{
-				return OwnerASC->OnPreviewActorStateChanged.AddDynamic(this, &UBTD_CanPlace::NotifyOnPreviewActorStateChanged);
+				return OwnerASC->OnPreviewActorStateChanged.AddDynamic(this, &UBTD_CanPlace::OnPreviewActorStateChangedCallback);
 			}
 		}
 	}
@@ -41,11 +43,14 @@ void UBTD_CanPlace::OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* 
 {
 	Super::OnCeaseRelevant(InOwnerTree, InNodeMemory);
 
-	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
+	if (bNotifyObserverOnStateChanged)
 	{
-		if (UIDASC_Base* OwnerASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(OwnerController->GetPawn()))
+		if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 		{
-			return OwnerASC->OnPreviewActorStateChanged.RemoveDynamic(this, &UBTD_CanPlace::NotifyOnPreviewActorStateChanged);
+			if (UIDASC_Base* OwnerASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(OwnerController->GetPawn()))
+			{
+				return OwnerASC->OnPreviewActorStateChanged.RemoveDynamic(this, &UBTD_CanPlace::OnPreviewActorStateChangedCallback);
+			}
 		}
 	}
 }
@@ -62,7 +67,7 @@ bool UBTD_CanPlace::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTr
 	return false;
 }
 
-void UBTD_CanPlace::NotifyOnPreviewActorStateChanged()
+void UBTD_CanPlace::OnPreviewActorStateChangedCallback()
 {
 	check(OwnerTree);
 	OwnerTree->RequestExecution(this);

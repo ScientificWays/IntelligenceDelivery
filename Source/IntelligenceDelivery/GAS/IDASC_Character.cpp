@@ -118,7 +118,7 @@ void UIDASC_Character::BeginPlay() // UActorComponent
 		SetInputAbilities(EIDAbilityInputID::Drop, { GameStateClassData.DropAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Flashlight, { GameStateClassData.FlashlightAbilityClass });
 
-		LadderAbilityHandle = AddInputAbility(static_cast<EIDAbilityInputID>(INDEX_NONE), GameStateClassData.LadderAbilityClass);
+		Server_LadderAbilityHandle = AddInputAbility(static_cast<EIDAbilityInputID>(INDEX_NONE), GameStateClassData.LadderAbilityClass);
 
 		if (IsInventoryBased() && !IsDelayedInventoryInitialize())
 		{
@@ -497,33 +497,6 @@ const FItemCache& UIDASC_Character::GetItemCacheBySlotType(ESlotType InType) con
 	return GetSlotDataBySlotType(InType).ItemCache;
 }
 
-UStaticMeshComponent* UIDASC_Character::GetInactiveItemMeshBySlotIndex(int32 InIndex) const
-{
-	return GetSlotDataBySlotIndex(InIndex).InactiveItemMesh;
-}
-
-UFirstPersonMeshComponent* UIDASC_Character::GetFirstPersonActiveItemMesh() const
-{
-	return InventoryData.FirstPersonActiveItemMesh;
-}
-
-USkeletalMeshComponent* UIDASC_Character::GetThirdPersonActiveItemMesh() const
-{
-	return InventoryData.ThirdPersonActiveItemMesh;
-}
-
-UIDAnimInstance_Item* UIDASC_Character::GetFirstPersonActiveItemAnimInstance() const
-{
-	UFirstPersonMeshComponent* ItemMeshComponent = GetFirstPersonActiveItemMesh();
-	return ItemMeshComponent ? Cast<UIDAnimInstance_Item>(ItemMeshComponent->GetAnimInstance()) : nullptr;
-}
-
-UIDAnimInstance_Item* UIDASC_Character::GetThirdPersonActiveItemAnimInstance() const
-{
-	USkeletalMeshComponent* ItemMeshComponent = GetThirdPersonActiveItemMesh();
-	return ItemMeshComponent ? Cast<UIDAnimInstance_Item>(ItemMeshComponent->GetAnimInstance()) : nullptr;
-}
-
 void UIDASC_Character::SetInventoryItemBySlotType(ESlotType InSlotType, const FInventoryItem& InNewItem)
 {
 	int32 SampleIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
@@ -547,56 +520,27 @@ void UIDASC_Character::SetInventoryItemBySlotIndex_Direct(int32 InSlotIndex, con
 	InventoryData.SlotArray[InSlotIndex].Item = InNewItem;
 }
 
-void UIDASC_Character::GetConsumableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges)
+float UIDASC_Character::GetBestItemQualityByType(EItemType InItemType) const
 {
-	const FInventoryItem& ConsumableItem = GetItemBySlotType(InSlotType);
-	check(!ConsumableItem.ItemName.IsNone());
+	float OutQuality = 0.0f;
 
-	const FConsumableData* ConsumableData = GetItemCacheBySlotType(InSlotType).ConsumableData;
-	check(ConsumableData);
-
-	OutCharges = ConsumableItem.ExtraData[0];
-	OutMaxCharges = ConsumableData->MaxCharges;
+	for (const FInventorySlot& SampleSlot : InventoryData.SlotArray)
+	{
+		if (const FItemData* SampleItemData = SampleSlot.ItemCache.ItemData)
+		{
+			if (SampleItemData->ItemType == InItemType)
+			{
+				OutQuality = FMath::Max(OutQuality, SampleItemData->ItemQuality);
+			}
+		}
+	}
+	return OutQuality;
 }
 
-void UIDASC_Character::SetConsumableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges)
+float UIDASC_Character::GetItemQualityInSlot(ESlotType InSlotType) const
 {
-	int32 TargetSlotIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
-
-	FInventoryItem& ConsumableItem = InventoryData.SlotArray[TargetSlotIndex].Item;
-	int32& Charges = ConsumableItem.ExtraData[0];
-
-	const FConsumableData* ConsumableData = GetItemCacheBySlotType(InSlotType).ConsumableData;
-	check(ConsumableData);
-	Charges = FMath::Clamp(bOverride ? InCharges : Charges + InCharges, 0, ConsumableData->MaxCharges);
-
-	TryUpdateInventoryWidget(TargetSlotIndex);
-}
-
-void UIDASC_Character::GetPlaceableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges)
-{
-	const FInventoryItem& PlaceableItem = GetItemBySlotType(InSlotType);
-	check(!PlaceableItem.ItemName.IsNone());
-
-	const FPlaceableData* PlaceableData = GetItemCacheBySlotType(InSlotType).PlaceableData;
-	check(PlaceableData);
-
-	OutCharges = PlaceableItem.ExtraData[0];
-	OutMaxCharges = PlaceableData->PlaceMaxCharges;
-}
-
-void UIDASC_Character::SetPlaceableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges)
-{
-	int32 TargetSlotIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
-
-	FInventoryItem& PlaceableItem = InventoryData.SlotArray[TargetSlotIndex].Item;
-	int32& Charges = PlaceableItem.ExtraData[0];
-
-	const FPlaceableData* PlaceableData = GetItemCacheBySlotType(InSlotType).PlaceableData;
-	check(PlaceableData);
-	Charges = FMath::Clamp(bOverride ? InCharges : Charges + InCharges, 0, PlaceableData->PlaceMaxCharges);
-
-	TryUpdateInventoryWidget(TargetSlotIndex);
+	const FItemCache& ItemCache = GetItemCacheBySlotType(InSlotType);
+	return ItemCache.ItemData ? ItemCache.ItemData->ItemQuality : 0.0f;
 }
 
 bool UIDASC_Character::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex) const
@@ -749,6 +693,174 @@ int32 UIDASC_Character::RemoveItems(const FName& InItemName, int32 InCount, cons
 	return OutRemovedCount;
 }
 
+void UIDASC_Character::OnRep_InventoryData()
+{
+	UpdateInventoryCacheAndItemMeshData();
+}
+//~ End Inventory | Common
+
+//~ Begin Inventory | Meshes
+UStaticMeshComponent* UIDASC_Character::GetInactiveItemMeshBySlotIndex(int32 InIndex) const
+{
+	return GetSlotDataBySlotIndex(InIndex).InactiveItemMesh;
+}
+
+UFirstPersonMeshComponent* UIDASC_Character::GetFirstPersonActiveItemMesh() const
+{
+	return InventoryData.FirstPersonActiveItemMesh;
+}
+
+USkeletalMeshComponent* UIDASC_Character::GetThirdPersonActiveItemMesh() const
+{
+	return InventoryData.ThirdPersonActiveItemMesh;
+}
+
+UIDAnimInstance_Item* UIDASC_Character::GetFirstPersonActiveItemAnimInstance() const
+{
+	UFirstPersonMeshComponent* ItemMeshComponent = GetFirstPersonActiveItemMesh();
+	return ItemMeshComponent ? Cast<UIDAnimInstance_Item>(ItemMeshComponent->GetAnimInstance()) : nullptr;
+}
+
+UIDAnimInstance_Item* UIDASC_Character::GetThirdPersonActiveItemAnimInstance() const
+{
+	USkeletalMeshComponent* ItemMeshComponent = GetThirdPersonActiveItemMesh();
+	return ItemMeshComponent ? Cast<UIDAnimInstance_Item>(ItemMeshComponent->GetAnimInstance()) : nullptr;
+}
+//~ End Inventory | Meshes
+
+//~ Begin Inventory | Ammo
+bool UIDASC_Character::CheckHasAmmoBySlotIndex(int32 InIndex) const
+{
+	const FInventoryItem& SampleItem = GetItemBySlotIndex(InIndex);
+	
+	if (!SampleItem.ItemName.IsNone())
+	{
+		if (SampleItem.ExtraData.Num() > 1)
+		{
+			return SampleItem.ExtraData[0] > 0 || SampleItem.ExtraData[1] > 0;  // Current or reserve ammo by convention
+		}
+		else if (SampleItem.ExtraData.Num() > 0)
+		{
+			return SampleItem.ExtraData[0] > 0; // Current ammo by convention
+		}
+	}
+	return false;
+}
+
+bool UIDASC_Character::CheckHasAmmoBySlotType(ESlotType InType) const
+{
+	int32 SlotIndex = InType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InType);
+	return CheckHasAmmoBySlotIndex(SlotIndex);
+}
+
+void UIDASC_Character::GetFirearmAmmoBySlotIndex(int32 InIndex, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) const
+{
+	if (const FFirearmData* FirearmData = GetItemCacheBySlotIndex(InIndex).FirearmData)
+	{
+		const FInventoryItem& FirearmItem = GetItemBySlotIndex(InIndex);
+		check(!FirearmItem.ItemName.IsNone());
+
+		OutMagazineAmmo = FirearmItem.ExtraData[0];
+		OutMaxMagazineAmmo = FirearmData->MaxMagazineAmmo;
+		OutReserveAmmo = FirearmItem.ExtraData[1];
+		OutMaxReserveAmmo = FirearmData->MaxReserveAmmo;
+	}
+}
+
+void UIDASC_Character::GetFirearmAmmoBySlotType(ESlotType InType, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) const
+{
+	int32 SlotIndex = InType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InType);
+	GetFirearmAmmoBySlotIndex(SlotIndex, OutMagazineAmmo, OutMaxMagazineAmmo, OutReserveAmmo, OutMaxReserveAmmo);
+}
+
+void UIDASC_Character::SetFirearmAmmoBySlotIndex(int32 InIndex, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp)
+{
+	if (const FFirearmData* FirearmData = GetItemCacheBySlotIndex(InIndex).FirearmData)
+	{
+		FInventoryItem& FirearmItem = InventoryData.SlotArray[InIndex].Item;
+		check(!FirearmItem.ItemName.IsNone());
+
+		int32& MagazineAmmo = FirearmItem.ExtraData[0];
+		int32& ReserveAmmo = FirearmItem.ExtraData[1];
+
+		MagazineAmmo = bMagazineOverride ? InMagazineAmmo : MagazineAmmo + InMagazineAmmo;
+
+		const int32& MaxReserveAmmoAdjusted = FirearmData->MaxReserveAmmo + (FirearmData->MaxMagazineAmmo - MagazineAmmo);
+		ReserveAmmo = bReserveOverride ? InReserveAmmo : ReserveAmmo + InReserveAmmo;
+
+		if (bClamp)
+		{
+			MagazineAmmo = FMath::Clamp(MagazineAmmo, 0, FirearmData->MaxMagazineAmmo);
+			ReserveAmmo = FMath::Clamp(ReserveAmmo, 0, MaxReserveAmmoAdjusted);
+		}
+		TryUpdateInventoryWidget(InIndex);
+	}
+}
+
+void UIDASC_Character::SetFirearmAmmoBySlotType(ESlotType InType, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp)
+{
+	int32 SlotIndex = InType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InType);
+	SetFirearmAmmoBySlotIndex(SlotIndex, bMagazineOverride, InMagazineAmmo, bReserveOverride, InReserveAmmo, bClamp);
+}
+
+void UIDASC_Character::GetConsumableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges) const
+{
+	if (const FConsumableData* ConsumableData = GetItemCacheBySlotType(InSlotType).ConsumableData)
+	{
+		const FInventoryItem& ConsumableItem = GetItemBySlotType(InSlotType);
+		check(!ConsumableItem.ItemName.IsNone());
+
+		OutCharges = ConsumableItem.ExtraData[0];
+		OutMaxCharges = ConsumableData->MaxCharges;
+	}
+}
+
+void UIDASC_Character::SetConsumableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges)
+{
+	int32 TargetSlotIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
+
+	if (const FConsumableData* ConsumableData = GetItemCacheBySlotType(InSlotType).ConsumableData)
+	{
+		FInventoryItem& ConsumableItem = InventoryData.SlotArray[TargetSlotIndex].Item;
+		check(!ConsumableItem.ItemName.IsNone());
+
+		int32& Charges = ConsumableItem.ExtraData[0];
+		Charges = FMath::Clamp(bOverride ? InCharges : Charges + InCharges, 0, ConsumableData->MaxCharges);
+
+		TryUpdateInventoryWidget(TargetSlotIndex);
+	}
+}
+
+void UIDASC_Character::GetPlaceableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges) const
+{
+	if (const FPlaceableData* PlaceableData = GetItemCacheBySlotType(InSlotType).PlaceableData)
+	{
+		const FInventoryItem& PlaceableItem = GetItemBySlotType(InSlotType);
+		check(!PlaceableItem.ItemName.IsNone());
+
+		OutCharges = PlaceableItem.ExtraData[0];
+		OutMaxCharges = PlaceableData->PlaceMaxCharges;
+	}
+}
+
+void UIDASC_Character::SetPlaceableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges)
+{
+	int32 TargetSlotIndex = InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType);
+
+	if (const FPlaceableData* PlaceableData = GetItemCacheBySlotType(InSlotType).PlaceableData)
+	{
+		FInventoryItem& PlaceableItem = InventoryData.SlotArray[TargetSlotIndex].Item;
+		check(!PlaceableItem.ItemName.IsNone());
+
+		int32& Charges = PlaceableItem.ExtraData[0];
+		Charges = FMath::Clamp(bOverride ? InCharges : Charges + InCharges, 0, PlaceableData->PlaceMaxCharges);
+
+		TryUpdateInventoryWidget(TargetSlotIndex);
+	}
+}
+//~ End Inventory | Ammo
+
+//~ Begin Inventory | Widgets
 void UIDASC_Character::TryUpdateInventoryWidget(int32 InTargetSlotIndex)
 {
 	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
@@ -756,12 +868,7 @@ void UIDASC_Character::TryUpdateInventoryWidget(int32 InTargetSlotIndex)
 		IDWidgetSubsystem->OnCharacterInventoryChanged.Broadcast(OwnerCharacter, InTargetSlotIndex);
 	}
 }
-
-void UIDASC_Character::OnRep_InventoryData()
-{
-	UpdateInventoryCacheAndItemMeshData();
-}
-//~ End Inventory | Common
+//~ End Inventory | Widget
 
 //~ Begin Inventory | Cache
 void UIDASC_Character::UpdateInventoryCacheAndItemMeshData()
@@ -1038,12 +1145,24 @@ bool UIDASC_Character::TrySwitchToItemBySlotType(ESlotType InSlotType)
 	return TrySwitchToItemBySlotIndex(InSlotType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InSlotType));
 }
 
-bool UIDASC_Character::TrySwitchToItemByItemType(EItemType InItemType)
+bool UIDASC_Character::TrySwitchToItemByItemType(EItemType InItemType, const bool bSkipDepleted)
 {
 	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
 	{
-		if (InventoryData.SlotArray[SampleIndex].ItemCache.ItemData->ItemType == InItemType)
+		if (const FItemData* SampleItemData = InventoryData.SlotArray[SampleIndex].ItemCache.ItemData)
 		{
+			if (SampleItemData->ItemType != InItemType)
+			{
+				continue;
+			}
+			if (bSkipDepleted && !CheckHasAmmoBySlotIndex(SampleIndex))
+			{
+				continue;
+			}
+			if (SampleIndex == InventoryData.ActiveSlotIndex)
+			{
+				return true;
+			}
 			return HolsterActiveItemAndRequestSwitch(SampleIndex);
 		}
 	}
@@ -1181,7 +1300,7 @@ void UIDASC_Character::OnEquipNewItem()
 		}
 	}
 	ApplyEquipEffectsAndPlayMontages();
-	OnEquipNewItemDelegate.Broadcast();
+	OnActiveItemChangedDelegate.Broadcast();
 }
 
 bool UIDASC_Character::ApplyEquipEffectsAndPlayMontages()
@@ -1256,9 +1375,6 @@ void UIDASC_Character::Local_SetInventoryDisabled(const bool bNewState)
 	}
 }
 //~ End Inventory | Disabled
-
-//~ Begin Aim
-//~ End Aim
 
 //~ Begin Scope
 void UIDASC_Character::UpdateScopeMaterialState()
@@ -1534,55 +1650,6 @@ void UIDASC_Character::SetActiveFirearmAmmo(const bool bMagazineOverride, int32 
 	SetFirearmAmmoBySlotIndex(InventoryData.ActiveSlotIndex, bMagazineOverride, InMagazineAmmo, bReserveOverride, InReserveAmmo, bClamp);
 }
 
-void UIDASC_Character::GetFirearmAmmoBySlotIndex(int32 InIndex, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo)
-{
-	const FInventoryItem& FirearmItem = GetItemBySlotIndex(InIndex);
-	check(!FirearmItem.ItemName.IsNone());
-
-	const FFirearmData* FirearmData = GetItemCacheBySlotIndex(InIndex).FirearmData;
-	check(FirearmData);
-
-	OutMagazineAmmo = FirearmItem.ExtraData[0];
-	OutMaxMagazineAmmo = FirearmData->MaxMagazineAmmo;
-	OutReserveAmmo = FirearmItem.ExtraData[1];
-	OutMaxReserveAmmo = FirearmData->MaxReserveAmmo;
-}
-
-void UIDASC_Character::GetFirearmAmmoBySlotType(ESlotType InType, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo)
-{
-	int32 SlotIndex = InType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InType);
-	GetFirearmAmmoBySlotIndex(SlotIndex, OutMagazineAmmo, OutMaxMagazineAmmo, OutReserveAmmo, OutMaxReserveAmmo);
-}
-
-void UIDASC_Character::SetFirearmAmmoBySlotIndex(int32 InIndex, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp)
-{
-	FInventoryItem& FirearmItem = InventoryData.SlotArray[InIndex].Item;
-
-	int32& MagazineAmmo = FirearmItem.ExtraData[0];
-	int32& ReserveAmmo = FirearmItem.ExtraData[1];
-
-	const FFirearmData* FirearmData = GetItemCacheBySlotIndex(InIndex).FirearmData;
-	check(FirearmData);
-
-	MagazineAmmo = bMagazineOverride ? InMagazineAmmo : MagazineAmmo + InMagazineAmmo;
-
-	const int32& MaxReserveAmmoAdjusted = FirearmData->MaxReserveAmmo + (FirearmData->MaxMagazineAmmo - MagazineAmmo);
-	ReserveAmmo = bReserveOverride ? InReserveAmmo : ReserveAmmo + InReserveAmmo;
-
-	if (bClamp)
-	{
-		MagazineAmmo = FMath::Clamp(MagazineAmmo, 0, FirearmData->MaxMagazineAmmo);
-		ReserveAmmo = FMath::Clamp(ReserveAmmo, 0, MaxReserveAmmoAdjusted);
-	}
-	TryUpdateInventoryWidget(InIndex);
-}
-
-void UIDASC_Character::SetFirearmAmmoBySlotType(ESlotType InType, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp)
-{
-	int32 SlotIndex = InType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InType);
-	SetFirearmAmmoBySlotIndex(SlotIndex, bMagazineOverride, InMagazineAmmo, bReserveOverride, InReserveAmmo, bClamp);
-}
-
 float UIDASC_Character::GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const
 {
 	return UGameplayFunctionLibrary::GetCharacterFirearmSpread(this, OwnerCharacter->GetCharacterMovement(), GetRelevantFirearmData(), bWithLastTimeShootAdditive);
@@ -1604,6 +1671,16 @@ void UIDASC_Character::OnShoot()
 	}
 	FRotator RecoilRotation = FRotator(2.0f, 1.0f, 0.0f) * RecoilScale;
 	UGameplayFunctionLibrary::AddControllerViewRotation(OwnerController, RecoilRotation);
+}
+
+void UIDASC_Character::OnCurrentAmmoDepleted()
+{
+	Super::OnCurrentAmmoDepleted();
+
+	if (bInventoryBased)
+	{
+		TryActivateAbility(Server_ReloadAbilityHandle);
+	}
 }
 
 bool UIDASC_Character::HasFullFirearmAmmo(const TSet<ESlotType>& InSlotTypeFilterSet, const TSet<int32>& InSlotIndexFilterSet)
@@ -1756,9 +1833,9 @@ void UIDASC_Character::OnFlashligtOff()
 //~ Begin Ladder
 bool UIDASC_Character::TryActivateLadderAbility()
 {
-	if (LadderAbilityHandle.IsValid())
+	if (Server_LadderAbilityHandle.IsValid())
 	{
-		return TryActivateAbility(LadderAbilityHandle);
+		return TryActivateAbility(Server_LadderAbilityHandle);
 	}
 	else
 	{
@@ -1768,9 +1845,9 @@ bool UIDASC_Character::TryActivateLadderAbility()
 
 bool UIDASC_Character::TryCancelLadderAbility()
 {
-	if (LadderAbilityHandle.IsValid())
+	if (Server_LadderAbilityHandle.IsValid())
 	{
-		CancelAbilityHandle(LadderAbilityHandle);
+		CancelAbilityHandle(Server_LadderAbilityHandle);
 
 		return true;
 	}

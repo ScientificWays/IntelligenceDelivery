@@ -34,6 +34,7 @@ void UIDAbilitySystemGlobals::DoneAddingNativeTags()
 }
 //~ End Initialize
 
+//~ Begin ASC
 UIDASC_Base* UIDAbilitySystemGlobals::GetBaseASCFromActor(const AActor* InActor, bool bLookForComponent)
 {
 	return Cast<UIDASC_Base>(GetAbilitySystemComponentFromActor(InActor, bLookForComponent));
@@ -43,3 +44,35 @@ UIDASC_Character* UIDAbilitySystemGlobals::GetCharacterASCFromActor(const AActor
 {
 	return Cast<UIDASC_Character>(GetAbilitySystemComponentFromActor(InActor, bLookForComponent));
 }
+//~ End ASC
+
+//~ Begin GameplayTags
+TArray<AActor*> UIDAbilitySystemGlobals::FilterActorsByGameplayTagQuery(const TArray<AActor*>& InActorArray, const FGameplayTagQuery& InQuery, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+{
+	TArray<AActor*> OutActorArray;
+
+	for (AActor* SampleActor : InActorArray)
+	{
+		if (IGameplayTagAssetInterface* SampleTagInterface = Cast<IGameplayTagAssetInterface>(SampleActor))
+		{
+			FGameplayTagContainer SampleTagContainer;
+			SampleTagInterface->GetOwnedGameplayTags(SampleTagContainer);
+
+			if (InQuery.Matches(SampleTagContainer))
+			{
+				OutActorArray.Add(SampleActor);
+
+				if (bInReturnFirstValidActor)
+				{
+					return OutActorArray;
+				}
+			}
+		}
+	}
+	if (bInReturnAllInsteadOfNothing && OutActorArray.Num() <= 0)
+	{
+		return InActorArray;
+	}
+	return OutActorArray;
+}
+//~ End GameplayTags

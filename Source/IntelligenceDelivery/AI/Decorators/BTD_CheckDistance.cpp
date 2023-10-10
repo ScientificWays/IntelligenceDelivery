@@ -2,11 +2,14 @@
 
 #include "AI/Decorators/BTD_CheckDistance.h"
 
+#include "AI/Types_AI.h"
 #include "AI/IDAIFunctionLibrary.h"
 
 UBTD_CheckDistance::UBTD_CheckDistance()
 {
 	NodeName = TEXT("Check Distance");
+
+	INIT_DECORATOR_NODE_NOTIFY_FLAGS();
 
 	FromTargetKey.AllowNoneAsValue(false);
 	FromTargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey));
@@ -16,14 +19,14 @@ UBTD_CheckDistance::UBTD_CheckDistance()
 	ToTargetKey.AllowNoneAsValue(false);
 	ToTargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, ToTargetKey));
 	ToTargetKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, ToTargetKey), AActor::StaticClass());
-	ToTargetKey.SelectedKeyName = FBlackboard::KeySelf;
+	ToTargetKey.SelectedKeyName = FIDBlackboard::KeyTargetActor;
 
 	PassIfLessThanDistance = 500.0f;
-	bHorizontalDistance = false;
-	bVerticalDistance = false;
-
 	PassIfLessThanDistanceKey.AllowNoneAsValue(true);
 	PassIfLessThanDistanceKey.AddFloatFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, PassIfLessThanDistanceKey));
+
+	bHorizontalDistance = false;
+	bVerticalDistance = false;
 }
 
 //~ Begin Editor
@@ -69,7 +72,7 @@ FString UBTD_CheckDistance::GetStaticDescription() const // UBTNode
 	{
 		ToDescription = ToTargetKey.SelectedKeyName.ToString();
 	}
-	FString DistanceDescription = FString::Printf(TEXT("Check distance: %.1f"), PassIfLessThanDistance);
+	FString DistanceDescription = PassIfLessThanDistanceKey.IsSet() ? PassIfLessThanDistanceKey.SelectedKeyName.ToString() : FString::Printf(TEXT("%.1f"), PassIfLessThanDistance);
 	if (bHorizontalDistance)
 	{
 		DistanceDescription += TEXT(" (horizontal)");
@@ -78,7 +81,7 @@ FString UBTD_CheckDistance::GetStaticDescription() const // UBTNode
 	{
 		DistanceDescription += TEXT(" (vertical)");
 	}
-	return FString::Printf(TEXT("%s\nFrom %s to %s\n%s"), *Super::GetStaticDescription(), *FromDescription, *ToDescription, *DistanceDescription);
+	return FString::Printf(TEXT("From %s to %s\nCheck distance: %s"), *FromDescription, *ToDescription, *DistanceDescription);
 }
 
 void UBTD_CheckDistance::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode

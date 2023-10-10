@@ -34,4 +34,11 @@ public:
 	UFUNCTION(Category = "ASC", BlueprintCallable, BlueprintPure)
 	static class UIDASC_Character* GetCharacterASCFromActor(const AActor* InActor, bool bLookForComponent = true);
 //~ End ASC
+	
+//~ Begin GameplayTags
+public:
+
+	UFUNCTION(Category = "GameplayTags", BlueprintCallable, meta = (DeterminesOutputType = "InActorArray"))
+	static TArray<AActor*> FilterActorsByGameplayTagQuery(const TArray<AActor*>& InActorArray, const FGameplayTagQuery& InQuery, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+//~ End GameplayTags
 };

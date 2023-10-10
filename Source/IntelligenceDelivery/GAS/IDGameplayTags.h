@@ -47,7 +47,7 @@ namespace FIDGameplayTags
 
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_Duration);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_Magnitude);
-	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_MoveSpeedMul);
+	//UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_MoveSpeedMul);
 
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cheat_Invulnerable);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cheat_NoTarget);
