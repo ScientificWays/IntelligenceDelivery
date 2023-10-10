@@ -31,11 +31,14 @@ public:
 //~ Begin Task
 protected:
 	virtual uint16 GetInstanceMemorySize() const override; // UBTNode
-	virtual FString GetStaticDescription() const; // UBTNode
+	virtual FString GetStaticDescription() const override; // UBTNode
 	virtual void DescribeRuntimeValues(const UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTDescriptionVerbosity::Type InVerbosity, TArray<FString>& OutValues) const override; // UBTNode
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTaskNode
 	virtual void TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTTaskNode
+	virtual void OnTaskFinished(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTNodeResult::Type InTaskResult) override; // UBTTaskNode
 public:
+	static FString Common_GetStaticDescription(const UBTNode& InNode, const bool bInGetRotationFromTarget, const FBlackboardKeySelector& InBlackboardKey, const FRotator& InOffset, const float InConstantSpeed);
+	static void Common_DescribeRuntimeValues(const UBTNode& InNode, const UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTDescriptionVerbosity::Type InVerbosity, TArray<FString>& OutValues);
 	static bool Common_UpdateTargetRotation(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, const FBlackboardKeySelector& InBlackboardKey, const FRotator& InOffset, const bool bInGetRotationFromTarget, const bool bInTurnToPawnViewLocation);
 	static EBTNodeResult::Type Common_UpdateCurrentRotation(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime, const float InConstantSpeed, const float InGoalTolerance, const bool bInFinishTaskWhenGoalReached, const bool bInDrawDebug = false);
 //~ End Task
@@ -51,9 +54,6 @@ protected:
 
 	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "bFinishTaskWhenGoalReached", ClampMin = "0.001"))
 	float GoalTolerance;
-
-	UPROPERTY(Category = "Settings", EditAnywhere)
-	bool bClearAllFocuses;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bGetRotationFromTarget;

@@ -2,29 +2,32 @@
 
 #include "AI/Tasks/BTT_GetRandomReachablePointInRadius.h"
 
+#include "AI/Types_AI.h"
+
 #include "BehaviorTree/Blackboard/BlackboardKeyType_Vector.h"
 
 UBTT_GetRandomReachablePointInRadius::UBTT_GetRandomReachablePointInRadius()
 {
 	NodeName = TEXT("Get Random Reachable Point in Radius");
 
-	CenterKey.AllowNoneAsValue(true);
+	CenterKey.AllowNoneAsValue(false);
 	CenterKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, CenterKey), AActor::StaticClass());
 	CenterKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, CenterKey));
+	CenterKey.SelectedKeyName = FBlackboard::KeySelf;
 
 	RadiusKey.AllowNoneAsValue(true);
 	RadiusKey.AddFloatFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, RadiusKey));
 
 	Radius = 500.0f;
 
-	OutLocationKey.AllowNoneAsValue(true);
+	OutLocationKey.AllowNoneAsValue(false);
 	OutLocationKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, OutLocationKey));
+	OutLocationKey.SelectedKeyName = FIDBlackboard::KeyTargetLocation;
 }
 
 //~ Begin Task
 FString UBTT_GetRandomReachablePointInRadius::GetStaticDescription() const // UBTNode
 {
-	FString ActionDescription = Super::GetStaticDescription();
 	FString CenterDescription = TEXT("(invalid)");
 	FString RadiusDescription = TEXT("(invalid)");
 
@@ -40,7 +43,7 @@ FString UBTT_GetRandomReachablePointInRadius::GetStaticDescription() const // UB
 	{
 		RadiusDescription = FString::Printf(TEXT("%.1f"), Radius);
 	}
-	return FString::Printf(TEXT("%s;\nCenter: %s; Radius %s"), *ActionDescription, *CenterDescription, *RadiusDescription);
+	return FString::Printf(TEXT("Center: %s; Radius %s"), *CenterDescription, *RadiusDescription);
 }
 
 void UBTT_GetRandomReachablePointInRadius::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode

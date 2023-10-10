@@ -2,6 +2,8 @@
 
 #include "AI/Decorators/BTD_CheckOcclusion.h"
 
+#include "AI/Types_AI.h"
+
 #include "BehaviorTree/Blackboard/BlackboardKeyType_Vector.h"
 
 UBTD_CheckOcclusion::UBTD_CheckOcclusion()
@@ -11,12 +13,14 @@ UBTD_CheckOcclusion::UBTD_CheckOcclusion()
 	FromTargetKey.AllowNoneAsValue(true);
 	FromTargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey));
 	FromTargetKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey), AActor::StaticClass());
+	FromTargetKey.SelectedKeyName = FBlackboard::KeySelf;
 
 	bCheckFromPawnViewLocation = true;
 
 	ToTargetKey.AllowNoneAsValue(true);
 	ToTargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey));
 	ToTargetKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, FromTargetKey), AActor::StaticClass());
+	ToTargetKey.SelectedKeyName = FIDBlackboard::KeyTargetActor;
 
 	bCheckToPawnViewLocation = true;
 

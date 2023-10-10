@@ -19,6 +19,8 @@ UIDCMC_Base::UIDCMC_Base()
 	NetworkSmoothingMode = ENetworkSmoothingMode::Linear;
 	
 //~ Begin Character Movement: Physics Interaction
+	MinLaunchVelocity = 50.0f;
+	IncappedMinLaunchVelocity = 150.0f;
 	RepulsionForce = 2000.0f;
 	RepulsionCharacterScale = 0.1f;
 //~ End Character Movement: Physics Interaction
@@ -79,8 +81,9 @@ void UIDCMC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActor
 //~ Begin Character Movement: Physics Interaction
 void UIDCMC_Base::Launch(const FVector& InVelocity) // UCharacterMovementComponent
 {
-	if (IDCharacterOwner->GetCharacterASC()->HasMatchingGameplayTag(FIDGameplayTags::State_Incapped)
-		&& InVelocity.SizeSquared() < (150.0f * 150.0f))
+	const bool bIncapped = IDCharacterOwner->GetCharacterASC()->HasMatchingGameplayTag(FIDGameplayTags::State_Incapped);
+	float MinLaunchVelocitySquared = FMath::Square(bIncapped ? IncappedMinLaunchVelocity : MinLaunchVelocity);
+	if (InVelocity.SizeSquared() < MinLaunchVelocitySquared)
 	{
 		return;
 	}

@@ -29,7 +29,10 @@ public:
 //~ Begin Service
 protected:
 	virtual uint16 GetInstanceMemorySize() const override; // UBTNode
+	virtual FString GetStaticDescription() const override; // UBTNode
+	virtual void DescribeRuntimeValues(const UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTDescriptionVerbosity::Type InVerbosity, TArray<FString>& OutValues) const override; // UBTNode
 	virtual void OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTAuxiliaryNode
+	virtual void OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTAuxiliaryNode
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTAuxiliaryNode
 //~ End Service
 
@@ -42,11 +45,8 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere, meta = (ClampMin = "-1.0"))
 	float ConstantSpeed;
 
-	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "bFinishTaskWhenGoalReached", ClampMin = "0.001"))
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (ClampMin = "0.001"))
 	float GoalTolerance;
-
-	UPROPERTY(Category = "Settings", EditAnywhere)
-	bool bClearAllFocusesOnBecomeRelevant;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bGetRotationFromTarget;

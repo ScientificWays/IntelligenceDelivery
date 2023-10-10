@@ -16,6 +16,9 @@ struct FPercentageGenerationSettings
 	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere)
 	TSubclassOf<class AActor> TargetClass = nullptr;
 
+	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere)
+	FName OptionalFilterTag = NAME_None;
+
 	UPROPERTY(Category = "Settings", BlueprintReadWrite, EditAnywhere, meta = (ClampMin = "-100.0", ClampMax = "100.0"))
 	float Offset = -20.0f;
 

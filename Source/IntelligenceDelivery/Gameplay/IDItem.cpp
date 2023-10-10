@@ -95,7 +95,7 @@ void AIDItem::Destroyed() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AIDItem::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) // IInteractInterface
+bool AIDItem::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) // IInteractInterface
 {
 	if (AIDCharacter_Base* PickingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
@@ -221,12 +221,12 @@ void AIDItem::UpdateItem()
 	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
 	check(ItemDataTable);
 
-	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(Item.ItemName, FString());
-	check(ItemData);
+	CachedItemData = ItemDataTable->FindRow<FItemData>(Item.ItemName, FString());
+	check(CachedItemData);
 
-	ItemMeshComponent->SetStaticMesh(ItemData->StaticMesh);
-	SetHintWidgetClass(ItemData->HintWidgetClass);
-	SetOutlineData(ItemData->OutlineData);
+	ItemMeshComponent->SetStaticMesh(CachedItemData->StaticMesh);
+	SetHintWidgetClass(CachedItemData->HintWidgetClass);
+	SetOutlineData(CachedItemData->OutlineData);
 }
 
 void AIDItem::OnRep_Item()

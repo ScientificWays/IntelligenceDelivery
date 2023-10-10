@@ -12,12 +12,18 @@ UAITargetFilter_Team::UAITargetFilter_Team()
 
 	ReferenceTeamName = NAME_None;
 
+	ReferenceTeamKey.AllowNoneAsValue(true);
 	ReferenceTeamKey.AddNameFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, ReferenceTeamKey));
 	ReferenceTeamKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, ReferenceTeamKey), UObject::StaticClass());
+	ReferenceTeamKey.SelectedKeyName = FBlackboard::KeySelf;
+
+	bFilterEnemies = false;
+	bFilterNeutrals = true;
+	bFilterFriendlies = true;
 }
 
 //~ Begin Filter
-void UAITargetFilter_Team::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
+void UAITargetFilter_Team::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UAITargetFilter_Base
 {
 	Super::InitializeFromAsset(InTreeAsset);
 
@@ -31,7 +37,7 @@ void UAITargetFilter_Team::FilterActors(UBehaviorTreeComponent& InOwnerTree, TAr
 {
 	FGenericTeamId ReferenceTeamID = GetReferenceTeamID(InOwnerTree.GetBlackboardComponent());
 
-	InOutActorArray.RemoveAll([this, ReferenceTeamID](AActor* InActor)
+	InOutActorArray.RemoveAllSwap([this, ReferenceTeamID](AActor* InActor)
 	{
 		if (IGenericTeamAgentInterface* SampleInterface = Cast<IGenericTeamAgentInterface>(InActor))
 		{

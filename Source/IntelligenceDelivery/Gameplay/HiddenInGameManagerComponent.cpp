@@ -1,27 +1,27 @@
 // Scientific Ways
 
-#include "Gameplay/VisibilityComponent.h"
+#include "Gameplay/HiddenInGameManagerComponent.h"
 
-UVisibilityComponent::UVisibilityComponent()
+UHiddenInGameManagerComponent::UHiddenInGameManagerComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	bAutoActivate = true;
 }
 
 //~ Begin HiddenInGame
-void UVisibilityComponent::AddHiddenInGameSource_Local(const FName& InSource)
+void UHiddenInGameManagerComponent::AddHiddenInGameSource_Local(const FName& InSource)
 {
 	HiddenInGameSourceArray.Add(InSource);
 	UpdateHiddenInGame_Local();
 }
 
-void UVisibilityComponent::RemoveHiddenInGameSource_Local(const FName& InSource)
+void UHiddenInGameManagerComponent::RemoveHiddenInGameSource_Local(const FName& InSource)
 {
 	HiddenInGameSourceArray.Remove(InSource);
 	UpdateHiddenInGame_Local();
 }
 
-void UVisibilityComponent::UpdateHiddenInGame_Local()
+void UHiddenInGameManagerComponent::UpdateHiddenInGame_Local()
 {
 	if (HiddenInGameSourceArray.Num() > 0)
 	{

@@ -105,6 +105,16 @@ protected:
 public:
 	virtual const FInteractData& GetInteractData() const override { return ReplicatedInteractData; } // IInteractInterface
 	virtual void SetInteractData(const FInteractData& InInteractData) override; // IInteractInterface
+
+	const FDefaultEventSignature* GetOnInteractStartDelegatePtr() const { return &OnInteractStartDelegate; };
+	const FDefaultEventSignature* GetOnInteractFinishDelegatePtr() const { return &OnInteractFinishDelegate; };
+
+	UPROPERTY(Category = "Vehicle", BlueprintAssignable)
+	FDefaultEventSignature OnInteractStartDelegate;
+
+	UPROPERTY(Category = "Vehicle", BlueprintAssignable)
+	FDefaultEventSignature OnInteractFinishDelegate;
+
 protected:
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ReplicatedInteractData")
@@ -320,12 +330,12 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Visibility", BlueprintCallable)
-	class UVisibilityComponent* GetVisibilityComponent() const { return VisibilityComponent; }
+	class UHiddenInGameManagerComponent* GetHiddenInGameManagerComponent() const { return HiddenInGameManagerComponent; }
 	
 protected:
 	
 	UPROPERTY(Category = "Visibility", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<class UVisibilityComponent> VisibilityComponent;
+	TObjectPtr<class UHiddenInGameManagerComponent> HiddenInGameManagerComponent;
 //~ End Visibility
 
 //~ Begin AI

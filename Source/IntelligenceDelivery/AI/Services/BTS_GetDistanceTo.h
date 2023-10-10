@@ -17,6 +17,13 @@ class INTELLIGENCEDELIVERY_API UBTS_GetDistanceTo : public UBTService
 public:
 
 	UBTS_GetDistanceTo();
+	
+//~ Begin Editor
+#if WITH_EDITOR
+protected:
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+#endif // WITH_EDITOR	
+//~ End Editor
 
 //~ Begin Service
 protected:
@@ -38,6 +45,9 @@ protected:
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bGetHorizontalDistance;
+
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	bool bGetVerticalDistance;
 //~ End Settings
 
 //~ Begin Output

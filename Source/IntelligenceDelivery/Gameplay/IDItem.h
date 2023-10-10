@@ -77,7 +77,7 @@ protected:
 
 //~ Begin Interact
 protected:
-	virtual bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
+	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
 	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 //~ End Interact
 
@@ -100,6 +100,9 @@ public:
 	const FInventoryItem& GetItem() const { return Item; }
 
 	UFUNCTION(Category = "Item", BlueprintCallable)
+	const FItemData& GetCachedItemData() const { return CachedItemData ? *CachedItemData : FItemData::None; }
+
+	UFUNCTION(Category = "Item", BlueprintCallable)
 	void SetItem(const FInventoryItem& InItem);
 	
 	bool IsUnLimitedPickUp() const { return bUnLimitedPickUp; }
@@ -118,6 +121,7 @@ public:
 	FDefaultEventSignature OnPickUpDelegate;
 
 protected:
+	FItemData* CachedItemData;
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	void ApplyInstigatorDropImpulse();

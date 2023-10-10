@@ -6,6 +6,10 @@
 
 AMapPointSpawn::AMapPointSpawn(const FObjectInitializer& InObjectInitializer)
 {
+	MinPercentage = 0.0f;
+	MaxPercentage = 100.0f;
+	bSkipForProcedural = false;
+
 #if WITH_EDITORONLY_DATA
 	if (!IsRunningCommandlet() && BillboardComponent != nullptr)
 	{

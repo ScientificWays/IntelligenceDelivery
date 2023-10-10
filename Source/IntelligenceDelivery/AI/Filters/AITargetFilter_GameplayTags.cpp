@@ -20,7 +20,9 @@ UAITargetFilter_GameplayTags::UAITargetFilter_GameplayTags()
 //~ Begin Filter
 void UAITargetFilter_GameplayTags::FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const // UAITargetFilter_Base
 {
-	InOutActorArray.RemoveAll([this](AActor* InActor)
+	check(!InOutActorArray.IsEmpty());
+
+	InOutActorArray.RemoveAllSwap([this](AActor* InActor)
 	{
 		if (IGameplayTagAssetInterface* SampleTagActor = Cast<IGameplayTagAssetInterface>(InActor))
 		{

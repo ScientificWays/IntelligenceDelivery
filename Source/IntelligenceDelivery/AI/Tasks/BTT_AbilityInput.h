@@ -18,7 +18,6 @@ class INTELLIGENCEDELIVERY_API UBTT_AbilityInput : public UBTTaskNode
 
 	struct FThisTaskMemory
 	{
-		float ReleaseInputDelayTimeLeft;
 		class UIDASC_Base* OwnerASC;
 	};
 
@@ -33,7 +32,7 @@ protected:
 	virtual void DescribeRuntimeValues(const UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTDescriptionVerbosity::Type InVerbosity, TArray<FString>& OutValues) const override; // UBTNode
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTaskNode
 	virtual void TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTTaskNode
-	virtual void OnTaskFinished(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTNodeResult::Type InTaskResult); // UBTTaskNode
+	virtual void OnTaskFinished(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTNodeResult::Type InTaskResult) override; // UBTTaskNode
 //~ End Task
 
 //~ Begin Settings
@@ -42,16 +41,19 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	EIDAbilityInputID InputID;
 
+	// Press Input on TaskExecute
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bPressInput;
 
+	// Release Input on TaskExecute
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bReleaseInput;
 
+	// Release Input delay after TaskExecute
 	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "bReleaseInput", ClampMin = "0.0"))
 	float ReleaseInputDelay;
 
-	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "bReleaseInput"))
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bForceReleaseInputOnTaskFinished;
 //~ End Settings
 };

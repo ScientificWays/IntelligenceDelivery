@@ -459,7 +459,7 @@ void APlayerCharacter::SetInteractData(const FInteractData& InInteractData)
 	}
 }
 
-bool APlayerCharacter::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool APlayerCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
 	if (IsIncapped() && ReplicatedInteractData.TargetActor != this)
 	{

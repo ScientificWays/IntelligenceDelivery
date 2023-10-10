@@ -377,7 +377,7 @@ void AIDGameState::GetTeamCharacterArray(const TSet<FName>& InTeamSet, TArray<AI
 	}
 }
 
-void AIDGameState::GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly, const bool bSkipIncapped) const
+void AIDGameState::GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly, const bool bSkipIncapped, const bool bOnlyIncapped) const
 {
 	OutPlayerCharacterArray.Empty();
 
@@ -394,6 +394,10 @@ void AIDGameState::GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<A
 			continue;
 		}
 		if (bSkipIncapped && SamplePlayerCharacter->IsIncapped())
+		{
+			continue;
+		}
+		if (bOnlyIncapped && !SamplePlayerCharacter->IsIncapped())
 		{
 			continue;
 		}

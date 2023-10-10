@@ -47,13 +47,13 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "!PassIfLessThanDistanceKey.IsSet()"))
 	float PassIfLessThanDistance;
 
+	UPROPERTY(Category = "Settings", EditAnywhere)
+	FBlackboardKeySelector PassIfLessThanDistanceKey;
+
 	UPROPERTY(Category = "Settings", EditAnywhere/*, meta = (EditCondition = "!bVerticalDistance")*/)
 	bool bHorizontalDistance;
 
 	UPROPERTY(Category = "Settings", EditAnywhere/*, meta = (EditCondition = "!bHorizontalDistance")*/)
 	bool bVerticalDistance;
-
-	UPROPERTY(Category = "Settings", EditAnywhere)
-	FBlackboardKeySelector PassIfLessThanDistanceKey;
 //~ End Settings
 };

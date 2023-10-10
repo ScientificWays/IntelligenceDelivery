@@ -283,8 +283,14 @@ public:
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual void OnShoot();
 
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	virtual void OnCurrentAmmoDepleted();
+
 	UPROPERTY(Category = "Firearm", BlueprintAssignable)
 	FDefaultEventSignature OnShootDelegate;
+
+	UPROPERTY(Category = "Firearm", BlueprintAssignable)
+	FDefaultEventSignature OnCurrentAmmoDepletedDelegate;
 
 protected:
 

@@ -33,16 +33,17 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	FName ReferenceTeamName;
 
+	// Can be team Name or Object with team
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	FBlackboardKeySelector ReferenceTeamKey;
 
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bFilterEnemies;
 
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bFilterNeutrals;
 
-	UPROPERTY(Category = "Settings", EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bFilterFriendlies;
 //~ End Settings
 };

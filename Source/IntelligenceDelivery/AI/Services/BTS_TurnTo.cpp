@@ -2,20 +2,24 @@
 
 #include "AI/Services/BTS_TurnTo.h"
 
+#include "AI/Types_AI.h"
 #include "AI/IDAIController.h"
 #include "AI/Tasks/BTT_TurnTo.h"
 
 UBTS_TurnTo::UBTS_TurnTo()
 {
-	NodeName = "Turn To";
+	NodeName = "Turn to";
+
+	INIT_SERVICE_NODE_NOTIFY_FLAGS();
 
 	Interval = 0.001f;
 	RandomDeviation = 0.0f;
 
-	BlackboardKey.AllowNoneAsValue(true);
+	BlackboardKey.AllowNoneAsValue(false);
 	BlackboardKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey));
 	BlackboardKey.AddRotatorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey));
 	BlackboardKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey), AActor::StaticClass());
+	BlackboardKey.SelectedKeyName = FIDBlackboard::KeyTargetActor;
 
 	Offset = FRotator::ZeroRotator;
 	ConstantSpeed = -1.0f;
@@ -35,24 +39,37 @@ uint16 UBTS_TurnTo::GetInstanceMemorySize() const // UBTNode
 	return sizeof(FThisTaskMemory);
 }
 
+FString UBTS_TurnTo::GetStaticDescription() const // UBTNode
+{
+	return UBTT_TurnTo::Common_GetStaticDescription(*this, bGetRotationFromTarget, BlackboardKey, Offset, ConstantSpeed);
+}
+
+void UBTS_TurnTo::DescribeRuntimeValues(const UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTDescriptionVerbosity::Type InVerbosity, TArray<FString>& OutValues) const // UBTNode
+{
+	Super::DescribeRuntimeValues(InOwnerTree, InNodeMemory, InVerbosity, OutValues);
+	UBTT_TurnTo::Common_DescribeRuntimeValues(*this, InOwnerTree, InNodeMemory, InVerbosity, OutValues);
+}
+
 void UBTS_TurnTo::OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) // UBTAuxiliaryNode
 {
-	AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner());
-	UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
-
-	if (OwnerController && BlackboardComponent)
+	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
-		if (APawn* OwnerPawn = OwnerController->GetPawn())
-		{
-			if (bClearAllFocusesOnBecomeRelevant)
-			{
-				OwnerController->ClearAllFocuses();
-			}
-			FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
-			ThisNodeMemory->UpdateTimeLeft = TargetRotationUpdateRate;
+		OwnerController->ControlRotationBlockSet.Add(this);
 
-			UBTT_TurnTo::Common_UpdateTargetRotation(*this, InOwnerTree, InNodeMemory, BlackboardKey, Offset, bGetRotationFromTarget, bTurnToPawnViewLocation);
-		}
+		FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
+		ThisNodeMemory->UpdateTimeLeft = TargetRotationUpdateRate;
+
+		UBTT_TurnTo::Common_UpdateTargetRotation(*this, InOwnerTree, InNodeMemory, BlackboardKey, Offset, bGetRotationFromTarget, bTurnToPawnViewLocation);
+	}
+}
+
+void UBTS_TurnTo::OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) // UBTAuxiliaryNode
+{
+	Super::OnCeaseRelevant(InOwnerTree, InNodeMemory);
+	
+	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
+	{
+		OwnerController->ControlRotationBlockSet.Remove(this);
 	}
 }
 

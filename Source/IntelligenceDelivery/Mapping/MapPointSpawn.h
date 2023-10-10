@@ -6,13 +6,16 @@
 
 #include "Mapping/MappingActor_Base.h"
 
+#include "Interfaces/PercentageInterface.h"
+
 #include "MapPointSpawn.generated.h"
 
 /**
- * 
+ *	Intelligence Delivery specific actor for spawn points.
+ *	Supports teams, percentage, and some other quality of life features.
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AMapPointSpawn : public AMappingActor_Base
+class INTELLIGENCEDELIVERY_API AMapPointSpawn : public AMappingActor_Base, public IPercentageInterface
 {
 	GENERATED_BODY()
 
@@ -43,7 +46,26 @@ public:
 
 protected:
 
-	UPROPERTY(Category = "Properties | Team", EditAnywhere)
+	UPROPERTY(Category = "Properties", EditAnywhere)
 	TSet<FName> TeamSet;
 //~ End Team
+	
+//~ Begin Properties
+public:
+	virtual float K2_GetPercentageMin_Implementation() const override { return MinPercentage; } // IPercentageInterface
+	virtual float K2_GetPercentageMax_Implementation() const override { return MaxPercentage; } // IPercentageInterface
+	virtual void K2_SetPercentageMin_Implementation(float InValue) override { MinPercentage = InValue; } // IPercentageInterface
+	virtual void K2_SetPercentageMax_Implementation(float InValue) override { MaxPercentage = InValue; } // IPercentageInterface
+	virtual bool K2_SkipForProcedural_Implementation() const override { return bSkipForProcedural; } // IPercentageInterface
+protected:
+	
+	UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	float MinPercentage;
+
+	UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	float MaxPercentage;
+
+	UPROPERTY(Category = "Properties", EditInstanceOnly)
+	bool bSkipForProcedural;
+//~ End Properties
 };

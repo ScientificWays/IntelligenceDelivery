@@ -9,12 +9,13 @@ UBTT_AbilityInput::UBTT_AbilityInput()
 {
 	NodeName = TEXT("Ability Input");
 
+	bTickIntervals = true;
 	INIT_TASK_NODE_NOTIFY_FLAGS();
 
 	bPressInput = true;
 	bReleaseInput = true;
 	ReleaseInputDelay = 0.0f;
-	bForceReleaseInputOnTaskFinished = true;
+	bForceReleaseInputOnTaskFinished = false;
 }
 
 //~ Begin Task
@@ -56,8 +57,8 @@ void UBTT_AbilityInput::DescribeRuntimeValues(const UBehaviorTreeComponent& InOw
 
 	if (const UBlackboardComponent* Blackboard = InOwnerTree.GetBlackboardComponent())
 	{
-		FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
-		OutValues.Add(FString::Printf(TEXT("Release delay: %.1f"), ThisNodeMemory->ReleaseInputDelayTimeLeft));
+		FBTTaskMemory* TaskCommonMemory = GetSpecialNodeMemory<FBTTaskMemory>(InNodeMemory);
+		OutValues.Add(FString::Printf(TEXT("Release delay: %.1f"), TaskCommonMemory->NextTickRemainingTime));
 	}
 }
 
@@ -78,9 +79,9 @@ EBTNodeResult::Type UBTT_AbilityInput::ExecuteTask(UBehaviorTreeComponent& InOwn
 					if (ReleaseInputDelay > 0.0f)
 					{
 						FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
-						ThisNodeMemory->ReleaseInputDelayTimeLeft = ReleaseInputDelay;
 						ThisNodeMemory->OwnerASC = OwnerASC;
 
+						SetNextTickTime(InNodeMemory, ReleaseInputDelay);
 						return EBTNodeResult::InProgress;
 					}
 					else
@@ -97,27 +98,22 @@ EBTNodeResult::Type UBTT_AbilityInput::ExecuteTask(UBehaviorTreeComponent& InOwn
 void UBTT_AbilityInput::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTTaskNode
 {
 	FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
-	ThisNodeMemory->ReleaseInputDelayTimeLeft -= InDeltaTime;
-
-	if (ThisNodeMemory->ReleaseInputDelayTimeLeft <= 0.0f)
+	if (ThisNodeMemory->OwnerASC)
 	{
-		ThisNodeMemory->ReleaseInputDelayTimeLeft = 0.0f;
-
-		if (ThisNodeMemory->OwnerASC)
-		{
-			ThisNodeMemory->OwnerASC->ReleaseInputID(static_cast<int32>(InputID));
-		}
-		FinishLatentTask(InOwnerTree, EBTNodeResult::Succeeded);
+		ThisNodeMemory->OwnerASC->ReleaseInputID(static_cast<int32>(InputID));
 	}
+	FinishLatentTask(InOwnerTree, EBTNodeResult::Succeeded);
 }
 
 void UBTT_AbilityInput::OnTaskFinished(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, EBTNodeResult::Type InTaskResult) // UBTTaskNode
 {
-	FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
-
-	if (ThisNodeMemory->OwnerASC && bForceReleaseInputOnTaskFinished)
+	if (bForceReleaseInputOnTaskFinished)
 	{
-		ThisNodeMemory->OwnerASC->ReleaseInputID(static_cast<int32>(InputID));
+		FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);		
+		if (ThisNodeMemory->OwnerASC)
+		{
+			ThisNodeMemory->OwnerASC->ReleaseInputID(static_cast<int32>(InputID));
+		}
 	}
 	Super::OnTaskFinished(InOwnerTree, InNodeMemory, InTaskResult);
 }

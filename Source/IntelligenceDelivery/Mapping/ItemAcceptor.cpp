@@ -96,7 +96,7 @@ void AItemAcceptor::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AItemAcceptor::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AItemAcceptor::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
 	if (IsLocked())
 	{

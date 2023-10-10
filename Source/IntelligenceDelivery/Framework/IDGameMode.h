@@ -326,7 +326,7 @@ public:
 	UFUNCTION(Category = "Items", BlueprintImplementableEvent, meta = (DisplayName = "PreItemDestroyed"))
 	void K2_PreItemDestroyed(class AIDItem* InItem);
 //~ End Items
-	
+
 //~ Begin NPCs
 public:
 
@@ -456,6 +456,9 @@ public:
 
 	UFUNCTION(Category = "AI", BlueprintCallable)
 	const TArray<TSubclassOf<class AIDTacticMeta>>& GetTacticMetaSubclassArray() { return TacticMetaSubclassArray; };
+
+	UFUNCTION(Category = "Inventory | AI", BlueprintNativeEvent, meta = (DisplayName = "OnIncapped"))
+	bool K2_ShouldAITryPickUpItem(const AAIController* InController, const FInventoryItem& InNewItem) const;
 
 protected:
 

@@ -147,7 +147,7 @@ void AIDSupplyBag::OnRep_CurrentCharges()
 //~ End Charges
 
 //~ Begin Interact
-bool AIDSupplyBag::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AIDSupplyBag::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{

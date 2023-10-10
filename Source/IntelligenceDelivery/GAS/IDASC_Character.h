@@ -164,21 +164,6 @@ public:
 	const FItemCache& GetItemCacheBySlotType(ESlotType InType) const;
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	UStaticMeshComponent* GetInactiveItemMeshBySlotIndex(int32 InIndex) const;
-
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	class UFirstPersonMeshComponent* GetFirstPersonActiveItemMesh() const;
-	
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	USkeletalMeshComponent* GetThirdPersonActiveItemMesh() const;
-	
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	class UIDAnimInstance_Item* GetFirstPersonActiveItemAnimInstance() const;
-	
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	class UIDAnimInstance_Item* GetThirdPersonActiveItemAnimInstance() const;
-	
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	void SetInventoryItemBySlotType(ESlotType InSlotType, const FInventoryItem& InNewItem);
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
@@ -187,17 +172,11 @@ public:
 	void SetInventoryItemBySlotIndex_Direct(int32 InSlotIndex, const FInventoryItem& InNewItem);
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
-	void GetConsumableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges);
+	float GetBestItemQualityByType(EItemType InItemType) const;
 
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	void SetConsumableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges);
-	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
-	void GetPlaceableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges);
+	float GetItemQualityInSlot(ESlotType InSlotType) const;
 
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	void SetPlaceableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges);
-	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
 	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1) const;
 
@@ -221,9 +200,6 @@ public:
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
 	int32 RemoveItems(const FName& InItemName, int32 InCount = -1, const bool bDrop = false);
-
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	void TryUpdateInventoryWidget(int32 InTargetSlotIndex = -1);
 	
 	UPROPERTY(Category = "Inventory | Common", BlueprintAssignable)
 	FOnDropItemSignature OnDropItemDelegate;
@@ -260,6 +236,84 @@ protected:
 	virtual void OnRep_InventoryData();
 //~ End Inventory | Common
 
+//~ Begin Inventory | Meshes
+public:
+
+	UFUNCTION(Category = "Inventory | Meshes", BlueprintCallable)
+	UStaticMeshComponent* GetInactiveItemMeshBySlotIndex(int32 InIndex) const;
+
+	UFUNCTION(Category = "Inventory | Meshes", BlueprintCallable)
+	class UFirstPersonMeshComponent* GetFirstPersonActiveItemMesh() const;
+
+	UFUNCTION(Category = "Inventory | Meshes", BlueprintCallable)
+	USkeletalMeshComponent* GetThirdPersonActiveItemMesh() const;
+
+	UFUNCTION(Category = "Inventory | Meshes", BlueprintCallable)
+	class UIDAnimInstance_Item* GetFirstPersonActiveItemAnimInstance() const;
+
+	UFUNCTION(Category = "Inventory | Meshes", BlueprintCallable)
+	class UIDAnimInstance_Item* GetThirdPersonActiveItemAnimInstance() const;
+//~ End Inventory | Meshes
+
+//~ Begin Inventory | Ammo
+public:
+
+	/**
+	 *	Checks for current or reserve ammo by slot index.
+	 *	Relies on convention of using ExtraData's 0 and 1 slots for ammo.
+	 *	@param	InIndex				Inventory slot index
+	 *	@return	True if has current or reserve ammo
+	 */
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable)
+	bool CheckHasAmmoBySlotIndex(int32 InIndex) const;
+
+	/**
+	 *	Checks for current or reserve ammo by slot type.
+	 *	Relies on convention of using ExtraData's 0 and 1 slots for ammo.
+	 *	@param	InType				Inventory slot type
+	 *	@return	True if has current or reserve ammo
+	 */
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable)
+	bool CheckHasAmmoBySlotType(ESlotType InType) const;
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, BlueprintPure)
+	void GetFirearmAmmoBySlotIndex(int32 InIndex, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) const;
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, BlueprintPure)
+	void GetFirearmAmmoBySlotType(ESlotType InType, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) const;
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable)
+	void SetFirearmAmmoBySlotIndex(int32 InIndex, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp = true);
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable)
+	void SetFirearmAmmoBySlotType(ESlotType InType, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp = true);
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InSlotTypeFilterSet, InSlotIndexFilterSet"))
+	bool HasFullFirearmAmmo(const TSet<ESlotType>& InSlotTypeFilterSet, const TSet<int32>& InSlotIndexFilterSet);
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, meta = (AutoCreateRefTerm = "InSlotTypeFilterSet, InSlotIndexFilterSet"))
+	void RefillFirearmAmmo(const TSet<ESlotType>& InSlotTypeFilterSet, const TSet<int32>& InSlotIndexFilterSet, const float InReservePercentage = 1.0f);
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, BlueprintPure)
+	void GetConsumableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges) const;
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable)
+	void SetConsumableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges);
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, BlueprintPure)
+	void GetPlaceableCharges(ESlotType InSlotType, int32& OutCharges, int32& OutMaxCharges) const;
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable)
+	void SetPlaceableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges);
+//~ End Inventory | Ammo
+
+//~ Begin Inventory | Widgets
+public:
+
+	UFUNCTION(Category = "Inventory | Widgets", BlueprintCallable)
+	void TryUpdateInventoryWidget(int32 InTargetSlotIndex = -1);
+//~ End Inventory | Widgets
+
 //~ Begin Inventory | Cache
 public:
 	
@@ -289,9 +343,15 @@ public:
 	
 	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable, meta = (KeyWords = "SetActiveSlotType"))
 	bool TrySwitchToItemBySlotType(ESlotType InSlotType);
-	
+
+	/**
+	 *	Try to switch to item of provided type. Will also succeed if active item is already valid.
+	 *	@param	InItemType			Item type to look for
+	 *	@param	bSkipDepleted		Skip item if it has no ammo
+	 *	@return	True if successfully switched or active item is already valid
+	 */
 	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable, meta = (KeyWords = "SetActiveItemType"))
-	bool TrySwitchToItemByItemType(EItemType InItemType);
+	bool TrySwitchToItemByItemType(EItemType InItemType, const bool bSkipDepleted);
 	
 	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
 	bool TrySwitchItemScroll(const bool bScrollUp);
@@ -299,8 +359,9 @@ public:
 	UFUNCTION(Category = "Inventory | ItemSwitch", BlueprintCallable)
 	bool CanHolsterActiveItemAndRequestSwitch(int32 InSlotIndex);
 	
-	UPROPERTY(Category = "Inventory | ItemSwitch", BlueprintAssignable)
-	FDefaultEventSignature OnEquipNewItemDelegate;
+	// Called when new active item set
+	UPROPERTY(Category = "Inventory | ItemSwitch", BlueprintAssignable, meta = (KeyWords = "OnSwitchItem, OnItemSwitch"))
+	FDefaultEventSignature OnActiveItemChangedDelegate;
 
 	virtual void InputItemSwitchScroll(const FInputActionInstance& InActionInstance);
 	virtual void InputItemSwitchDirect(const FInputActionInstance& InActionInstance);
@@ -412,27 +473,9 @@ public:
 	virtual void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
 	virtual void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp = true) override; // UIDASC_Base
 	virtual float GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const override; // UIDASC_Base
-	
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
-	void GetFirearmAmmoBySlotIndex(int32 InIndex, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo);
-
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure)
-	void GetFirearmAmmoBySlotType(ESlotType InType, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo);
-	
-	UFUNCTION(Category = "Firearm", BlueprintCallable)
-	void SetFirearmAmmoBySlotIndex(int32 InIndex, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp = true);
-
-	UFUNCTION(Category = "Firearm", BlueprintCallable)
-	void SetFirearmAmmoBySlotType(ESlotType InType, const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp = true);
-	
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InSlotTypeFilterSet, InSlotIndexFilterSet"))
-	bool HasFullFirearmAmmo(const TSet<ESlotType>& InSlotTypeFilterSet, const TSet<int32>& InSlotIndexFilterSet);
-	
-	UFUNCTION(Category = "Firearm", BlueprintCallable, meta = (AutoCreateRefTerm = "InSlotTypeFilterSet, InSlotIndexFilterSet"))
-	void RefillFirearmAmmo(const TSet<ESlotType>& InSlotTypeFilterSet, const TSet<int32>& InSlotIndexFilterSet, const float InReservePercentage = 1.0f);
-	
 protected:
-	void OnShoot() override; // UIDASC_Base
+	virtual void OnShoot() override; // UIDASC_Base
+	virtual void OnCurrentAmmoDepleted() override; // UIDASC_Base
 //~ End Firearm
 	
 //~ Begin Melee
@@ -479,7 +522,7 @@ public:
 	bool TryActivateLadderAbility();
 	bool TryCancelLadderAbility();
 protected:
-	FGameplayAbilitySpecHandle LadderAbilityHandle;
+	FGameplayAbilitySpecHandle Server_LadderAbilityHandle;
 //~ End Ladder
 
 //~ Begin Cached

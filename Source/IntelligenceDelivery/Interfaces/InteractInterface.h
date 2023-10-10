@@ -29,16 +29,22 @@ public:
 	virtual const bool IsInteractTarget() const { return GetInteractData().SourceActor != nullptr; }
 
 	UFUNCTION(Category = "Interact", BlueprintCallable)
+	virtual const bool IsInteractSource() const { return GetInteractData().TargetActor != nullptr; }
+
+	UFUNCTION(Category = "Interact", BlueprintCallable)
+	virtual const bool IsInInteract() const { return IsInteractTarget() || IsInteractSource(); }
+
+	UFUNCTION(Category = "Interact", BlueprintCallable)
 	virtual const FInteractData& GetInteractData() const { return NativeInteractData; }
 
 	UFUNCTION(Category = "Interact", BlueprintCallable)
 	virtual void SetInteractData(const FInteractData& InInteractData) { NativeInteractData = InInteractData; }
 
-	UFUNCTION()
-	virtual bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) { return false; }
-
-	UFUNCTION()
+	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) { return false; }
 	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) { return false; }
+
+	virtual const class FDefaultEventSignature* GetOnInteractStartDelegatePtr() const { return nullptr; }
+	virtual const class FDefaultEventSignature* GetOnInteractFinishDelegatePtr() const { return nullptr; }
 protected:
 	FInteractData NativeInteractData;
 //~ End Interact

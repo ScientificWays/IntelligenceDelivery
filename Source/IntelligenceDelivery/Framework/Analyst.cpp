@@ -2,18 +2,24 @@
 
 #include "Framework/Analyst.h"
 
-#include "Async/Async.h"
-
-#include "Gameplay/Characters/PlayerCharacter.h"
-#include "Gameplay/Characters/NonPlayerCharacter.h"
 #include "AI/IDAIController.h"
 
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
+#include "Gameplay/IDItem.h"
+#include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/Characters/PlayerCharacter.h"
+#include "Gameplay/Characters/NonPlayerCharacter.h"
+
+#include "GAS/IDASC_Character.h"
+#include "GAS/IDAbilitySystemGlobals.h"
+
 #include "Mapping/AIHint.h"
 #include "Mapping/PathNode.h"
 #include "Mapping/SquadHint_Defence.h"
+
+//#include "Async/Async.h"
 
 DEFINE_LOG_CATEGORY(LogAnalyst);
 
@@ -87,13 +93,13 @@ void AAnalyst::PostInitializeComponents() // AActor
 
 void AAnalyst::BeginPlay() // AActor
 {
-	Super::BeginPlay();
-
 	IDGameState = GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState);
 
 	IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 	check(IDGameMode);
+
+	Super::BeginPlay();
 }
 
 // Tick interval is 1.0f
@@ -135,7 +141,7 @@ const FAnalystAIHintData& AAnalyst::GetAIHintData(const FName& InHintTag) const
 	}
 }
 
-AAIHint* AAnalyst::K2_GetRelevantAIHintFor_Implementation(const AAIController* InAIController, const FName& InHintTag) const
+AAIHint* AAnalyst::K2_GetAIHintFor_Implementation(const AAIController* InQuerierController, const FName& InHintTag) const
 {
 	const FAnalystAIHintData& HintData = GetAIHintData(InHintTag);
 	
@@ -169,6 +175,53 @@ void AAnalyst::UnRegisterAIHint(AAIHint* InHint)
 	}
 }
 //~ End Hints
+
+//~ Begin Follow
+AActor* AAnalyst::K2_GetFollowTargetFor_Implementation(const AAIController* InQuerierController, const FName& InQueryType) const
+{
+	if (InQueryType == TEXT("Map"))
+	{
+		// TODO: Map determined follow target
+		return nullptr;
+	}
+	return nullptr;
+}
+//~ End Follow
+	
+//~ Begin Interact
+AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AAIController* InQuerierController, const FName& InQueryType) const
+{
+	if (InQuerierController == nullptr)
+	{
+		return nullptr;
+	}
+	if (InQueryType == TEXT("Item"))
+	{
+		APawn* QuerierPawn = InQuerierController->GetPawn();
+
+		if (UIDASC_Character* QuerierASC = UIDAbilitySystemGlobals::GetCharacterASCFromActor(QuerierPawn))
+		{
+			TArray<AIDItem*> ItemArray;
+			UGameplayFunctionLibrary::GetAllItemsInRadius(this, QuerierPawn->GetActorLocation(), 1000.0f, IDGameState->GetClassData().ItemClass, NAME_None, ItemArray);
+
+			for (AIDItem* SampleItem : ItemArray) // TODO: Also skip items that players might need more
+			{
+				if (!QuerierASC->CanPickUpItem(SampleItem->GetItem()))
+				{
+					continue;
+				}
+				float SampleItemQuality = SampleItem->GetCachedItemData().ItemQuality;
+				float QuerierItemQuality = QuerierASC->GetItemQualityInSlot(SampleItem->GetCachedItemData().SlotType);
+				if (SampleItemQuality > QuerierItemQuality)
+				{
+					return SampleItem;
+				}
+			}
+		}
+	}
+	return nullptr;
+}
+//~ End Interact
 
 //~ Begin NPCs
 void AAnalyst::OnNPCSpawn(ANonPlayerCharacter* InCharacter)
@@ -354,16 +407,32 @@ void AAnalyst::SetAnalysisPathData(TArray<APathNode*> InUnsortedPathNodeArray)
 	});
 }
 
+float AAnalyst::GetAnalysisPathPercentageForLocation(const FVector& InLocation) const
+{
+	return APathNode::GetPathNodeWeightedPercentage(SortedPathNodeArray, InLocation);
+}
+
 float AAnalyst::GetAnalysisPathPercentageForActor(const AActor* InActor) const
 {
-	return APathNode::GetPathNodeWeightedPercentage(SortedPathNodeArray, InActor->GetActorLocation());
+	return GetAnalysisPathPercentageForLocation(InActor->GetActorLocation());
+}
+
+void AAnalyst::GetAnalysisPathPercentageForLocationArray(const TArray<FVector>& InLocationArray, TArray<float>& OutPathPercentageArray) const
+{
+	if (SortedPathNodeArray.Num()) // Early out
+	{
+		for (const FVector& SampleLocation : InLocationArray)
+		{
+			OutPathPercentageArray.Add(GetAnalysisPathPercentageForLocation(SampleLocation));
+		}
+	}
 }
 
 void AAnalyst::GetAnalysisPathPercentageForActorArray(const TArray<AActor*>& InActorArray, TArray<float>& OutPathPercentageArray) const
 {
-	if (SortedPathNodeArray.Num())
+	if (SortedPathNodeArray.Num()) // Early out
 	{
-		for (AActor* SampleActor : InActorArray)
+		for (const AActor* SampleActor : InActorArray)
 		{
 			OutPathPercentageArray.Add(GetAnalysisPathPercentageForActor(SampleActor));
 		}

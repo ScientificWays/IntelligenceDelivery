@@ -2,6 +2,8 @@
 
 #include "AI/Decorators/BTD_CheckVelocity.h"
 
+#include "AI/Types_AI.h"
+
 UBTD_CheckVelocity::UBTD_CheckVelocity()
 {
 	NodeName = TEXT("Check Target Velocity");
@@ -9,6 +11,7 @@ UBTD_CheckVelocity::UBTD_CheckVelocity()
 	TargetKey.AllowNoneAsValue(false);
 	TargetKey.AddVectorFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, TargetKey));
 	TargetKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, TargetKey), AActor::StaticClass());
+	TargetKey.SelectedKeyName = FIDBlackboard::KeyTargetActor;
 
 	MinVelocity = 500.0f;
 

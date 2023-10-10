@@ -54,7 +54,7 @@ public:
 	void SetInteractDuration(float InDuration) { InteractDuration = InDuration; }
 	
 protected:
-	bool TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface // IInteractInterface
+	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface // IInteractInterface
 	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
 	
 	UPROPERTY(Category = "Properties | Interact", EditInstanceOnly)

@@ -130,7 +130,7 @@ void AMeshMovable_Base::Tick(float InDeltaTime) // AActor
 //~ End Tick
 
 //~ Begin Interact
-bool AMeshMovable_Base::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AMeshMovable_Base::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
 	if (bInteractable)
 	{

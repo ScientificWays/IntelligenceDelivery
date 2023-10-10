@@ -9,7 +9,7 @@ UBTS_AbilityInput::UBTS_AbilityInput()
 {
 	NodeName = TEXT("Ability Input");
 
-	INIT_SERVICE_NODE_NOTIFY_FLAGS();
+	INIT_SERVICE_NODE_NOTIFY_FLAGS(); // Will also override some flags in InitializeNofityFlags()
 
 	bOnBecomeRelevantPressInput = false;
 	bOnBecomeRelevantReleaseInput = false;
@@ -18,6 +18,20 @@ UBTS_AbilityInput::UBTS_AbilityInput()
 	bOnTickPressInput = true;
 	bOnTickReleaseInput = true;
 }
+
+//~ Begin Editor
+#if WITH_EDITOR
+void UBTS_AbilityInput::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) // UObject
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.ChangeType != EPropertyChangeType::Interactive)
+	{
+		InitializeNofityFlags();
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
 
 #define SETUP_INPUT_TYPE(InType) FString InType##Description = TEXT(""); \
 	if (b##InType##PressInput && b##InType##ReleaseInput) \
@@ -36,17 +50,32 @@ UBTS_AbilityInput::UBTS_AbilityInput()
 //~ Begin Service
 FString UBTS_AbilityInput::GetStaticDescription() const // UBTNode
 {
+	static const UEnum* AbilityInputEnum = StaticEnum<EIDAbilityInputID>();
+	FString InputName = AbilityInputEnum->GetNameStringByIndex(static_cast<int32>(InputID));
+
+	FString TickDescription = bNotifyTick ? GetStaticTickIntervalDescription() : TEXT("do not tick");
+
 	SETUP_INPUT_TYPE(OnBecomeRelevant);
 	SETUP_INPUT_TYPE(OnTick);
 	SETUP_INPUT_TYPE(OnCeaseRelevant);
 
-	static const UEnum* AbilityInputEnum = StaticEnum<EIDAbilityInputID>();
-	FString InputName = AbilityInputEnum->GetNameStringByIndex(static_cast<int32>(InputID));
-
-	return FString::Printf(TEXT("%s; Input: %s%s%s%s"), *Super::GetStaticDescription(), *InputName, *OnBecomeRelevantDescription, *OnTickDescription, *OnCeaseRelevantDescription);
+	return FString::Printf(TEXT("Input: %s, %s%s%s%s"), *InputName, *TickDescription, *OnBecomeRelevantDescription, *OnTickDescription, *OnCeaseRelevantDescription);
 }
 
 #undef SETUP_INPUT_TYPE
+
+void UBTS_AbilityInput::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTNode
+{
+	Super::InitializeFromAsset(InTreeAsset);
+	InitializeNofityFlags();
+}
+
+void UBTS_AbilityInput::InitializeNofityFlags()
+{
+	bNotifyTick = bOnTickPressInput || bOnTickReleaseInput;
+	bNotifyBecomeRelevant = bOnBecomeRelevantPressInput || bOnBecomeRelevantReleaseInput;
+	bNotifyCeaseRelevant = bOnCeaseRelevantPressInput || bOnCeaseRelevantReleaseInput;
+}
 
 void UBTS_AbilityInput::OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) // UBTAuxiliaryNode
 {

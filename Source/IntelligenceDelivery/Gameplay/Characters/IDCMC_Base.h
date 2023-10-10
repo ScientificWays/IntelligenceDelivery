@@ -70,6 +70,12 @@ protected:
 	virtual void Launch(const FVector& InVelocity) override; // UCharacterMovementComponent
 	virtual void ApplyRepulsionForce(float InDeltaTime) override; // UCharacterMovementComponent
 
+	UPROPERTY(Category = "Character Movement: Physics Interaction", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	float MinLaunchVelocity;
+
+	UPROPERTY(Category = "Character Movement: Physics Interaction", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	float IncappedMinLaunchVelocity;
+
 	UPROPERTY(Category = "Character Movement: Physics Interaction", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
 	float RepulsionCharacterScale;
 //~ End Character Movement: Physics Interaction

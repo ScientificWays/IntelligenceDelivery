@@ -53,9 +53,9 @@ void AAgentCharacter::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AAgentCharacter::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AAgentCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
-	if (Super::TryReceiveInteractFrom(InSourceInteractInterface, OutInteractDuration))
+	if (Super::CanReceiveInteractFrom(InSourceInteractInterface, OutInteractDuration))
 	{
 		return true;
 	}

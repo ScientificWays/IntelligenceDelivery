@@ -50,7 +50,7 @@ namespace FIDGameplayTags
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(SetByCaller_Duration, "SetByCaller.Duration", "SetByCaller tag used by gameplay effects with custom duration.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(SetByCaller_Magnitude, "SetByCaller.Magnitude", "SetByCaller tag used by gameplay effects with custom magnitude.");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(SetByCaller_MoveSpeedMul, "SetByCaller.MoveSpeedMul", "SetByCaller tag used by move speed changing gameplay effects.");
+	//UE_DEFINE_GAMEPLAY_TAG_COMMENT(SetByCaller_MoveSpeedMul, "SetByCaller.MoveSpeedMul", "SetByCaller tag used by move speed changing gameplay effects.");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Cheat_Invulnerable, "Cheat.Invulnerable", "Invulnerable cheat is active on the owner.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Cheat_NoTarget, "Cheat.NoTarget", "NoTarget cheat is active on the owner.");

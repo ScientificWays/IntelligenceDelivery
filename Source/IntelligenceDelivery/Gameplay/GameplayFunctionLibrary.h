@@ -90,7 +90,25 @@ public:
 //~ Begin Trace
 public:
 
-	UFUNCTION(Category = "Trace", BlueprintCallable, meta = (WorldContext = "InWCO"))
+	/**
+	 *	Advanced version of SphereTrace from KismetSystemLibrary.
+	 * @param InWCO						World Context Object
+	 * @param bMulti					Set true to use SphereTraceMulti instead of SphereTraceSingle.
+	 * @param bHitActorOnce				Set true to filter secondary actor hits.
+	 * @param InTraceStart				Trace start location
+	 * @param InBaseDirection			Trace base direction
+	 * @param InTraceTypeQuery			Trace channel to use
+	 * @param InTraceDebugData			Optional debug settings
+	 * @param InTraceNum				Number of traces to perform
+	 * @param InRadius					Trace sphere radius
+	 * @param InMaxSpread				Max trace direction deviation in degrees
+	 * @param InMaxRange				Distance of trace from start location
+	 * @param InActorFilterArray		Actors to ignor during trace. Does not seem to work with multi trace
+	 * @param OutTraceEndLocationArray	A list of all traces end locations
+	 * @param OutHitResultArray			A list of all hits
+	 * @return							True if there was a blocking hit, false otherwise.
+	 */
+	UFUNCTION(Category = "Trace", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InActorFilterArray"))
 	static bool SphereTraceAdvanced(const UObject* InWCO, bool bMulti, bool bHitActorOnce, FVector InTraceStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray);
 	
 	UFUNCTION(Category = "Trace", BlueprintCallable, BlueprintPure)
@@ -134,7 +152,7 @@ public:
 
 	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	static TArray<ACharacter*> FilterCharactersByTeam(const TArray<ACharacter*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam);
-	
+
 	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
 	static void GetCharacterSaveData(class AIDCharacter_Base* InCharacter, struct FCharacterSaveData& OutData);
 
@@ -148,8 +166,8 @@ public:
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
 	static class AIDItem* SpawnItem(const UObject* InWCO, const struct FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, const bool bSimulatePhysics = false, const bool bUnLimitedPickUp = false, const bool bLockPickUp = false, class AIDCharacter_Base* InInstigator = nullptr, float InInstigatorDropImpulseMul = -1.0f);
 	
-	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName, InLocation"))
-	static void GetItemsInRadius(const UObject* InWCO, const FName& InItemName, TSubclassOf<class AIDItem> InFilterItemClass, const FVector& InLocation, float InRadius, TArray<class AIDItem*>& OutItemArray);
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InFilterItemName, InLocation"))
+	static void GetAllItemsInRadius(const UObject* InWCO, const FVector& InLocation, float InRadius, TSubclassOf<class AIDItem> InFilterItemClass, const FName& InFilterItemName, TArray<class AIDItem*>& OutItemArray);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
 	static class AIDItem* GetItemFiltered(const UObject* InWCO, TSubclassOf<class AIDItem> InFilterItemClass, const bool bFindNearest, UPARAM(Ref) struct FItemFilterData& InFilterData);
@@ -161,7 +179,7 @@ public:
 	static TArray<int32> GetExtraDataForItem(const UObject* InWCO, const FName& InItemName);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InItemName"))
-	static int32 GetCharacterItemCount(const FName& InItemName, TArray<class AIDCharacter_Base*> InCharacterArray);
+	static int32 GetCharactersItemCount(const FName& InItemName, TArray<class AIDCharacter_Base*> InCharacterArray);
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName", DeterminesOutputType = "InFilterCharacterClass", DynamicOutputParam = "OutCharacterArray"))
 	static void GetCharactersWithItem(const UObject* InWCO, const FName& InItemName, TSubclassOf<class AIDCharacter_Base> InFilterCharacterClass, TArray<class AIDCharacter_Base*>& OutCharacterArray);
@@ -171,21 +189,21 @@ public:
 
 	/**
 	 *	Removes items iterating over all characters in the world
-	 *	@param	InItemName			target item's name, none means any item
-	 *	@param	InCount				how many items to remove, value less than 0 means no limit
-	 *	@param	InFilterChClass		character's class filter
-	 *	@param	InFilterTeam		character's team filter
+	 *	@param	InItemName			Target item's name, none means any item
+	 *	@param	InCount				How many items to remove, value less than 0 means no limit
+	 *	@param	InFilterChClass		Character's class filter
+	 *	@param	InFilterTeam		Character's team filter
 	 *	@return	How many items were removed
 	 */
 	UFUNCTION(Category = "Items", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName, InFilterTeam", InCount = "-1"))
 	static int32 RemoveItemsFromCharacters(const UObject* InWCO, const FName& InItemName, int32 InCount, const bool bDrop, TSubclassOf<class AIDCharacter_Base> InFilterChClass, const FName& InFilterTeam);
 	
 	/**
-	 * Removes items iterating over all item actors in the world
-	 * @param	InItemName			target item's name
-	 * @param	InCount				how many items to remove, value less than 0 means no limit
-	 * @param	InFilterItemClass	item's class filter
-	 * @return	How many items were removed
+	 *	Removes items iterating over all item actors in the world
+	 *	@param	InItemName			Target item's name
+	 *	@param	InCount				How many items to remove, value less than 0 means no limit
+	 *	@param	InFilterItemClass	Item's class filter
+	 *	@return	How many items were removed
 	 */
 	UFUNCTION(Category = "Items", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName, InFilterTeam", InCount = "-1"))
 	static int32 RemoveItemsInWorld(const UObject* InWCO, const FName& InItemName, int32 InCount, TSubclassOf<class AIDItem> InFilterItemClass, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors);
@@ -247,6 +265,9 @@ public:
 
 //~ Begin Interact
 public:
+
+	UFUNCTION(Category = "Interact", BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InActorArray"))
+	static TArray<AActor*> FilterActorsByCanInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, const TArray<AActor*>& InActorArray, const bool bReverseCondition, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
 
 	UFUNCTION(Category = "Interact", BlueprintCallable, meta = (WorldContext = "InWCO"))
 	static bool TryStartInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, TScriptInterface<IInteractInterface> InTargetInteractInterface, FInteractData& OutInteractData);

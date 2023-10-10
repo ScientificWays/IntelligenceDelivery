@@ -229,19 +229,19 @@ bool AIDGameMode::TryStartGame()
 
 	//TryRespawnAllPlayerCharacters();
 
-	class UIDCrowdManager* CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
-
-	TArray<AActor*> IDCrowdManagerSettingsActorArray;
-
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), AIDCrowdManagerSettings::StaticClass(), IDCrowdManagerSettingsActorArray);
-
-	if (!IDCrowdManagerSettingsActorArray.IsEmpty())
+	if (UIDCrowdManager* IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this)))
 	{
-		CrowdManager->SetSettings(Cast<AIDCrowdManagerSettings>(IDCrowdManagerSettingsActorArray[0]));
-	}
-	for (TSubclassOf<class AIDTacticMeta>& TacticMetaSubclass : TacticMetaSubclassArray)
-	{
-		CrowdManager->AddTactic(TacticMetaSubclass);
+		TArray<AActor*> IDCrowdManagerSettingsActorArray;
+		UGameplayStatics::GetAllActorsOfClass(GetWorld(), AIDCrowdManagerSettings::StaticClass(), IDCrowdManagerSettingsActorArray);
+
+		if (!IDCrowdManagerSettingsActorArray.IsEmpty())
+		{
+			IDCrowdManager->SetSettings(Cast<AIDCrowdManagerSettings>(IDCrowdManagerSettingsActorArray[0]));
+		}
+		for (TSubclassOf<class AIDTacticMeta>& TacticMetaSubclass : TacticMetaSubclassArray)
+		{
+			IDCrowdManager->AddTactic(TacticMetaSubclass);
+		}
 	}
 	return true;
 }
@@ -531,8 +531,11 @@ APlayerCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlayer
 	check(BotPlayerState);
 
 	BotPlayerState->SetPlayerName(InOverrideBotName.IsEmpty() ? NewCharacter->GetPawnBotName() : InOverrideBotName);
-	BotPlayerState->SetTeamIdentity(InTeamIdentity);
 
+	if (!InTeamIdentity.TeamName.IsNone())
+	{
+		BotPlayerState->SetTeamIdentity(InTeamIdentity);
+	}
 	UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::SpawnNewPlayerCharacter() Spawned new player character %s %s"), *NewCharacter->GetName(), *InTeamIdentity.ToString());
 
 	if (InTeamIdentity.UniqueSlotIndex != INDEX_NONE)
@@ -1366,6 +1369,11 @@ void AIDGameMode::SetAIDisabled(bool bDisabled)
 	{
 		SampleController->UpdateAIDisabled();
 	}
+}
+
+bool AIDGameMode::K2_ShouldAITryPickUpItem_Implementation(const AAIController* InController, const FInventoryItem& InNewItem) const
+{
+	return true;
 }
 //~ End AI
 

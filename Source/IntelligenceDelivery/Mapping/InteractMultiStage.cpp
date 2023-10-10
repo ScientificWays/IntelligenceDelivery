@@ -96,7 +96,7 @@ bool AInteractMultiStage::TryFinishInteractSubTask(AIDCharacter_Base* InSourceCh
 	return true;
 }
 
-bool AInteractMultiStage::TryReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AInteractMultiStage::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
 {
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
