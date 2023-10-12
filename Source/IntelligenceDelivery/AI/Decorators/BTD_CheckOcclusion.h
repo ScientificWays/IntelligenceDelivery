@@ -33,11 +33,17 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	FBlackboardKeySelector FromTargetKey;
 
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "FromTargetKey.SelectedKeyName != NAME_None"))
+	FVector FromTargetLocationOffset;
+
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bCheckFromPawnViewLocation;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	FBlackboardKeySelector ToTargetKey;
+
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "ToTargetKey.SelectedKeyName != NAME_None"))
+	FVector ToTargetLocationOffset;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bCheckToPawnViewLocation;

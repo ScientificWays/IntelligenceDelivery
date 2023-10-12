@@ -31,7 +31,7 @@ void FCrowdPawnAndAIGridPointLinkData::SetBattlefieldZoneType(UWorld* InWorld, E
 {
 	if (BattlefieldZoneType != InBattlefieldZoneType)
 	{
-		LastBattlefieldZoneTypeChangeTime = FirstVertex->Vertex->GetWorld()->GetTimeSeconds();
+		LastBattlefieldZoneTypeChangeTime = InWorld->GetTimeSeconds();
 
 		BattlefieldZoneType = InBattlefieldZoneType;
 	}
@@ -1833,21 +1833,31 @@ void UIDCrowdManager::UpdateAIGridPointsCoverageFromCrowdPawns(FLinkDataArrayAsy
 
 	int32 UpdatedCoveredFromsNum = 0;
 
-	APawn* PreviousCrowdPawn = nullptr;
+	//APawn* PreviousCrowdPawn = nullptr;
 
 	for (FCrowdPawnAndAIGridPointLinkData& CrowdPawnAndAIGridPointLinkData : InLinkDataArrayAsyncCopyContainer->LinkArray)
 	{
-		if (PreviousCrowdPawn != CrowdPawnAndAIGridPointLinkData.FirstVertex->Vertex)
+		//ensure(&CrowdPawnAndAIGridPointLinkData);
+
+		//ensure(CrowdPawnAndAIGridPointLinkData.FirstVertex);
+
+		//ensure(CrowdPawnAndAIGridPointLinkData.FirstVertex->Vertex);
+
+		//ensure(CrowdPawnAndAIGridPointLinkData.SecondVertex);
+
+		/*if (CrowdPawnAndAIGridPointLinkData.FirstVertex->Vertex && PreviousCrowdPawn != CrowdPawnAndAIGridPointLinkData.FirstVertex->Vertex)
 		{
 			PreviousCrowdPawn = CrowdPawnAndAIGridPointLinkData.FirstVertex->Vertex;
-
+			
 			CrowdPawnViewLocation = CrowdPawnAndAIGridPointLinkData.FirstVertex->ViewLocation;
 
 			CollisionQueryParams.ClearIgnoredActors();
 
 			CollisionQueryParams.AddIgnoredActor(CrowdPawnAndAIGridPointLinkData.FirstVertex->Vertex);
-		}
-		CrowdPawnAndAIGridPointLinkData.bCoveredFrom = World->LineTraceTestByChannel(CrowdPawnViewLocation, CrowdPawnAndAIGridPointLinkData.SecondVertex->Vertex + FVector(0.0f, 0.0f, 50.f), ECC_OnlyCharacterIgnore, CollisionQueryParams);
+		}*/
+		CrowdPawnViewLocation = CrowdPawnAndAIGridPointLinkData.FirstVertex->ViewLocation;
+
+ 		CrowdPawnAndAIGridPointLinkData.bCoveredFrom = World->LineTraceTestByChannel(CrowdPawnViewLocation, CrowdPawnAndAIGridPointLinkData.SecondVertex->Vertex + FVector(0.0f, 0.0f, 50.f), ECC_OnlyCharacterIgnore, CollisionQueryParams);
 	}
 }
 
