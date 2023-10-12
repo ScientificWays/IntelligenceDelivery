@@ -109,6 +109,8 @@ bool UBTD_CheckOcclusion::CalculateRawConditionValue(UBehaviorTreeComponent& InO
 			{
 				return true;
 			}
+			FromTargetLocation += FromTargetLocationOffset;
+
 			FVector ToTargetLocation = FVector::ZeroVector;
 
 			if (ToTargetKey.IsSet())
@@ -144,14 +146,16 @@ bool UBTD_CheckOcclusion::CalculateRawConditionValue(UBehaviorTreeComponent& InO
 					FQuat OffsetQuat = FQuat(Offset);
 
 					FromTargetRotation = FRotator(FromTargetQuat * OffsetQuat);
+					
+					ToTargetLocation = FromTargetLocation + FromTargetRotation.Vector() * MaxCheckDistance;
 				}
-				ToTargetLocation = FromTargetLocation + FromTargetRotation.Vector() * MaxCheckDistance;
-
-				FHitResult TraceHitResult;
-				const bool bWasHit = UKismetSystemLibrary::LineTraceSingle(this, FromTargetLocation, ToTargetLocation, TraceChannel, false, ActorsToIgnore, DrawDebugTraceType, TraceHitResult, false, FLinearColor::Red, FLinearColor::Green, CheckRate);
-
-				return bWasHit;
 			}
+			ToTargetLocation += ToTargetLocationOffset;
+
+			FHitResult TraceHitResult;
+			const bool bWasHit = UKismetSystemLibrary::LineTraceSingle(this, FromTargetLocation, ToTargetLocation, TraceChannel, false, ActorsToIgnore, DrawDebugTraceType, TraceHitResult, false, FLinearColor::Red, FLinearColor::Green, CheckRate);
+
+			return bWasHit;
 		}
 	}
 	return true;

@@ -16,7 +16,7 @@ enum class EComparisonOperatorType : uint8
 	Greater
 };
 
-/** Pass if value from InNumberToCheckKey <ComparisonOperatorType> than ConditionalValue
+/** Pass if value from InNumberKey <ComparisonOperatorType> than ConditionalValue
  * 
  */
 UCLASS()
@@ -33,11 +33,17 @@ protected:
 	bool CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const override;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
-	float ConditionalValue = 0.0f;
+	bool bUseConditionalValueKey = false;
+
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "!bUseConditionalValueKey"))
+	float ConditionalValue;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	EComparisonOperatorType ComparisonOperatorType;
 
 	UPROPERTY(Category = "Input keys", EditAnywhere)
-	FBlackboardKeySelector InNumberToCheckKey;
+	FBlackboardKeySelector InNumberKey; // int, float
+
+	UPROPERTY(Category = "Input keys", EditAnywhere, meta = (EditCondition = "bUseConditionalValueKey"))
+	FBlackboardKeySelector ConditionalValueKey; // int, float
 };
