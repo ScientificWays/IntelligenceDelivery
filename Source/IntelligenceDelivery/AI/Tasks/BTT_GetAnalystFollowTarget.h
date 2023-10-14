@@ -22,7 +22,7 @@ public:
 
 //~ Begin Task
 protected:
-	virtual FString GetStaticDescription() const; // UBTNode
+	virtual FString GetStaticDescription() const override; // UBTNode
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTask
 public:
 	static EBTNodeResult::Type Common_Execute(UBTNode& InTargetNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, const FName& InQueryType, const FBlackboardKeySelector& InOutHintKey);

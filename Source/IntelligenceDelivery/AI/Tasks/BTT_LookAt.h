@@ -25,7 +25,7 @@ public:
 	
 //~ Begin Task
 protected:
-	virtual FString GetStaticDescription() const; // UBTNode
+	virtual FString GetStaticDescription() const override; // UBTNode
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTTaskNode
 public:
 	static EBTNodeResult::Type Common_SetFocalPoint(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, const FBlackboardKeySelector& InBlackboardKey, const EIDAIFocusPriority InFocusPriority, const FRotator& InOffset, const bool bInLookAtPawnViewLocation, const bool bInDrawDebug = false);

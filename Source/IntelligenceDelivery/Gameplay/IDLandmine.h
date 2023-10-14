@@ -21,6 +21,7 @@ public:
 //~ Begin Initialize
 protected:
 	virtual void BeginPlay() override; // AActor
+	virtual void Destroyed() override; // AActor
 //~ End Initialize
 
 //~ Begin Editor

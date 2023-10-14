@@ -362,7 +362,7 @@ bool AIDGameMode::TryRespawnPlayer(AController* InController)
 					FVector StartLocation = StartSpot->GetActorLocation();
 					if (ACharacter* PlayerCharacter = Cast<AIDCharacter_Base>(PlayerPawn))
 					{
-						StartLocation.Z += PlayerCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+						StartLocation.Z += PlayerCharacter->GetDefaultHalfHeight();
 					}
 					FRotator SpawnRotation = StartSpot->GetActorRotation();
 					SpawnRotation.Roll = 0.0f;
@@ -561,16 +561,17 @@ APlayerCharacter* AIDGameMode::SpawnNewPlayerCharacter(const TSubclassOf<APlayer
 	{
 		StartLocation = InOverrideLocation;
 		StartRotation = InOverrideRotation;
-		UE_LOG(LogGameMode, Log, TEXT("AIDGameMode::SpawnNewPlayerCharacter() Using override location and rotation for new player character %s - %s %s"), *NewCharacter->GetName(), *StartLocation.ToString(), *StartRotation.ToString());
+		UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::SpawnNewPlayerCharacter() Using override location and rotation for new player character %s (before adding CapsuleHalfHeight): [%s] [%s]"), *NewCharacter->GetName(), *StartLocation.ToString(), *StartRotation.ToString());
 	}
 	else
 	{
 		AActor* StartSpot = FindPlayerStart(NewCharacter->GetController());
 		StartLocation = StartSpot->GetActorLocation();
-		StartLocation.Z += NewCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 		StartRotation = FRotator(0.0f, StartSpot->GetActorRotation().Yaw, 0.0f);
-		UE_LOG(LogGameMode, Log, TEXT("AIDGameMode::SpawnNewPlayerCharacter() Found StartSpot %s for new player character %s. Final start location and rotation - %s %s"), *StartSpot->GetName(), *NewCharacter->GetName(), *StartLocation.ToString(), *StartRotation.ToString());
+		UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::SpawnNewPlayerCharacter() Found StartSpot %s for new player character %s. Start location and rotation (before adding CapsuleHalfHeight): [%s] [%s]"), *StartSpot->GetName(), *NewCharacter->GetName(), *StartLocation.ToString(), *StartRotation.ToString());
 	}
+	StartLocation.Z += NewCharacter->GetDefaultHalfHeight();
+
 	NewCharacter->SetActorLocationAndRotation(StartLocation, StartRotation, false, nullptr, ETeleportType::ResetPhysics);
 	NewCharacter->GetController()->SetControlRotation(StartRotation);
 
@@ -851,9 +852,9 @@ ERespawnType AIDGameMode::K2_GetRespawnTypeForPlayer_Implementation(AController*
 	return ERespawnType::Restart;
 }
 
-AActor* AIDGameMode::K2_GetBestTeamSpawnForPlayer_Implementation(AController* InController, const FName& InTeamName, const TArray<AMapPointSpawn*>& InTeamPointSpawnArray) const
+AActor* AIDGameMode::K2_GetBestTeamSpawnForPlayer_Implementation(AController* InController, const FName& InTeamName, const TArray<AMapPointSpawn*>& InTeamSpawnPointArray) const
 {
-	return TArray_Random(InTeamPointSpawnArray);
+	return TArray_Random(InTeamSpawnPointArray);
 }
 
 APawn* AIDGameMode::K2_TryGetExistingPawnForRestartPlayer_Implementation(AIDPlayerController* InPlayerController) const
@@ -1231,9 +1232,8 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 		UE_LOG(LogGameMode, Error, TEXT("AIDGameMode::SpawnNPCSquad() invalid or unknown class %s!"), *InNPCClassName.ToString());
 		return 0;
 	}
-	TArray<AMappingActor_Base*> EnabledSpawnActorArray;
-	UMappingFunctionLibrary::GetMappingActorsOfClass(this, EnabledSpawnActorArray, AMapPointSpawn::StaticClass(), true);
-
+	TArray<AMappingActor_Base*> EnabledSpawnActorArray = UMappingFunctionLibrary::GetMappingActorsOfClass(this, AMapPointSpawn::StaticClass(), true);
+	
 	if (EnabledSpawnActorArray.Num() <= 0)
 	{
 		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors found at all!"));
@@ -1369,11 +1369,6 @@ void AIDGameMode::SetAIDisabled(bool bDisabled)
 	{
 		SampleController->UpdateAIDisabled();
 	}
-}
-
-bool AIDGameMode::K2_ShouldAITryPickUpItem_Implementation(const AAIController* InController, const FInventoryItem& InNewItem) const
-{
-	return true;
 }
 //~ End AI
 

@@ -3,6 +3,7 @@
 #include "AI/Decorators/BTD_CheckActionRequirementLevel.h"
 
 #include "AI/IDAIController.h"
+#include "AI/IDCrowdManager.h"
 
 UBTD_CheckActionRequirementLevel::UBTD_CheckActionRequirementLevel()
 {

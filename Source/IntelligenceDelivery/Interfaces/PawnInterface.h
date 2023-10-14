@@ -35,4 +35,10 @@ public:
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	virtual const FString& GetPawnBotName() const = 0;
 //~ End Info
+
+//~ Begin AI
+public:
+	virtual void NotifyAIStateStart(const FName& InStateName, const bool bFromOwnerChange) = 0;
+	virtual void NotifyAIStateEnd(const FName& InStateName, const bool bFromOwnerChange) = 0;
+//~ End AI
 };

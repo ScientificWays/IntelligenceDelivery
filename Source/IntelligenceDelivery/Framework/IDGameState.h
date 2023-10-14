@@ -453,6 +453,13 @@ public:
 	float K2_GetInteractMaxDistance(const TScriptInterface<IInteractInterface>& InSourceInteractInterface) const;
 //~ End Interact
 
+//~ Begin Items
+public:
+
+	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "GetItemQualityOverrideFor"))
+	float K2_GetItemQualityOverrideFor(const APawn* InPawn, const FName& InItemName, float InDefaultQuality) const;
+//~ End Items
+
 //~ Begin Vehicles
 public:
 

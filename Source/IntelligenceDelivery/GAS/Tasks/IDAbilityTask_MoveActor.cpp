@@ -43,6 +43,11 @@ UIDAbilityTask_MoveActor* UIDAbilityTask_MoveActor::MoveActorWithSpeedPerAxis(UG
 //~ Begin Initialize
 void UIDAbilityTask_MoveActor::Activate() // UGameplayTask
 {
+	if (TargetActor == nullptr)
+	{
+		EndTask();
+		return;
+	}
 	if (TimeOut > 0.0f)
 	{
 		GetWorld()->GetTimerManager().SetTimer(TimeOutTimerHandle, this, &UIDAbilityTask_MoveActor::OnTimeOut, TimeOut, false);
@@ -56,7 +61,9 @@ void UIDAbilityTask_MoveActor::OnDestroy(bool bAbilityIsEnding) // UGameplayTask
 	Super::OnDestroy(bAbilityIsEnding);
 }
 //~ End Initialize
-//#pragma optimize("", off)
+
+//UE_DISABLE_OPTIMIZATION
+
 //~ Begin Tick
 void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
 {
@@ -95,7 +102,9 @@ void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
 	}
 }
 //~ End Tick
-//#pragma optimize("", on)
+
+//UE_ENABLE_OPTIMIZATION
+
 //~ Begin TimeOut
 void UIDAbilityTask_MoveActor::OnTimeOut()
 {

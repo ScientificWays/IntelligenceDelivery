@@ -37,7 +37,10 @@ protected:
 //~ Begin Service
 protected:
 	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UBTNode
-	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTAuxiliaryNode
+	virtual void OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTAuxiliaryNode
+	virtual void OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTAuxiliaryNode
+public:
+	virtual void OnPerceptionUpdatedCallback(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory/*, const TArray<AActor*>& InUpdatedActors*/);
 //~ End Service
 
 //~ Begin Settings

@@ -226,7 +226,7 @@ protected:
 	ERespawnType K2_GetRespawnTypeForPlayer(AController* InController) const;
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InTeamName", DisplayName = "GetBestTeamSpawnForPlayer"))
-	AActor* K2_GetBestTeamSpawnForPlayer(AController* InController, const FName& InTeamName, const TArray<AMapPointSpawn*>& InTeamPointSpawnArray) const;
+	AActor* K2_GetBestTeamSpawnForPlayer(AController* InController, const FName& InTeamName, const TArray<AMapPointSpawn*>& InTeamSpawnPointArray) const;
 
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetClassSelectArrayForRestartPlayer"))
 	bool K2_GetClassSelectArrayForRestartPlayer(class AIDPlayerController* InPlayerController, TArray<FName>& OutClassSelectArray) const;
@@ -455,10 +455,7 @@ public:
 	void SetAIDisabled(bool bDisabled);
 
 	UFUNCTION(Category = "AI", BlueprintCallable)
-	const TArray<TSubclassOf<class AIDTacticMeta>>& GetTacticMetaSubclassArray() { return TacticMetaSubclassArray; };
-
-	UFUNCTION(Category = "Inventory | AI", BlueprintNativeEvent, meta = (DisplayName = "OnIncapped"))
-	bool K2_ShouldAITryPickUpItem(const AAIController* InController, const FInventoryItem& InNewItem) const;
+	const TArray<TSubclassOf<class AIDTacticMeta>>& GetTacticMetaSubclassArray() { return TacticMetaSubclassArray; }
 
 protected:
 

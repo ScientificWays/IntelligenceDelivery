@@ -364,7 +364,7 @@ public:
 public:
 	virtual FVector GetCrowdAgentLocation() const override { return GetActorLocation(); } // ICrowdAgentInterface
 	virtual FVector GetCrowdAgentVelocity() const override { return GetCharacterMovement() ? GetCharacterMovement()->GetLastUpdateVelocity() : FVector::ZeroVector; } // ICrowdAgentInterface
-	virtual void GetCrowdAgentCollisions(float& CylinderRadius, float& CylinderHalfHeight) const override { CylinderRadius = GetCapsuleComponent()->GetScaledCapsuleRadius(); CylinderHalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight(); } // ICrowdAgentInterface
+	virtual void GetCrowdAgentCollisions(float& CylinderRadius, float& CylinderHalfHeight) const override { CylinderRadius = GetCapsuleComponent()->GetScaledCapsuleRadius(); CylinderHalfHeight = GetDefaultHalfHeight(); } // ICrowdAgentInterface
 	virtual float GetCrowdAgentMaxSpeed() const override { return GetCharacterMovement() ? GetCharacterMovement()->GetMaxSpeed() : 0.f; } // ICrowdAgentInterface
 	virtual int32 GetCrowdAgentAvoidanceGroup() const override { return 1; } // ICrowdAgentInterface
 	virtual int32 GetCrowdAgentGroupsToAvoid() const override { return MAX_int32; } // ICrowdAgentInterface

@@ -2,18 +2,24 @@
 
 #include "AI/IDAIController.h"
 
+#include "AI/IDPFC_Base.h"
+#include "AI/IDCrowdManager.h"
 #include "AI/IDAIPerceptionComponent.h"
 
 #include "Framework/IDGameMode.h"
 #include "Framework/IDPlayerState.h"
 
+#include "Interfaces/PawnInterface.h"
+
+#include "Mapping/SquadHint_Defence.h"
+
 AIDAIController::AIDAIController(const FObjectInitializer& InObjectInitializer)
-	: Super(InObjectInitializer.SetDefaultSubobjectClass<UCrowdFollowingComponent>(TEXT("PathFollowingComponent")))
+	: Super(InObjectInitializer.SetDefaultSubobjectClass<UIDPFC_Base>(TEXT("PathFollowingComponent")))
 {
 	bWantsPlayerState = true;
 
-	CrowdFollowingComponent = Cast<UCrowdFollowingComponent>(GetPathFollowingComponent());
-	CrowdFollowingComponent->SetCrowdAvoidanceQuality(ECrowdAvoidanceQuality::Good);
+	BasePFC = Cast<UIDPFC_Base>(GetPathFollowingComponent());
+	BasePFC->SetCrowdAvoidanceQuality(ECrowdAvoidanceQuality::Good);
 
 	IDAIPerceptionComponent = CreateDefaultSubobject<UIDAIPerceptionComponent>("IDAIPerceptionComponent");
 	SetPerceptionComponent(*IDAIPerceptionComponent);
@@ -55,14 +61,27 @@ void AIDAIController::OnPossess(APawn* InPawn) // AController
 		return;
 	}
 	Super::OnPossess(InPawn);
+
+	if (TScriptInterface<IPawnInterface> PawnInterface = GetPawn())
+	{
+		for (const FName& SampleState : StateSet)
+		{
+			PawnInterface->NotifyAIStateStart(SampleState, true);
+		}
+	}
 	IDAIPerceptionComponent->RequestStimuliListenerUpdate();
 }
 
 void AIDAIController::OnUnPossess() // AController
 {
+	if (TScriptInterface<IPawnInterface> PawnInterface = GetPawn())
+	{
+		for (const FName& SampleState : StateSet)
+		{
+			PawnInterface->NotifyAIStateEnd(SampleState, true);
+		}
+	}
 	Super::OnUnPossess();
-
-	
 }
 //~ End Pawn
 
@@ -148,6 +167,31 @@ void AIDAIController::SetTeamIdentity(const FTeamIdentity& InTeamIdentity) // IT
 }
 //~ End Team
 
+//~ Begin State
+void AIDAIController::NotifyAIStateStart(const FName& InStateName)
+{
+	StateSet.Add(InStateName);
+	K2_OnAIStateStart(InStateName);
+
+	if (TScriptInterface<IPawnInterface> PawnInterface = GetPawn())
+	{
+		PawnInterface->NotifyAIStateStart(InStateName, false);
+	}
+}
+
+void AIDAIController::NotifyAIStateEnd(const FName& InStateName)
+{
+	StateSet.Remove(InStateName);
+	K2_OnAIStateEnd(InStateName);
+
+	if (TScriptInterface<IPawnInterface> PawnInterface = GetPawn())
+	{
+		PawnInterface->NotifyAIStateEnd(InStateName, false);
+	}
+}
+//~ End State
+
+//~ Begin Debug
 void AIDAIController::UpdateAIDisabled()
 {
 	if (AIDGameMode* IDGameMode = Cast<AIDGameMode>(UGameplayStatics::GetGameMode(this)))
@@ -175,6 +219,7 @@ void AIDAIController::UpdateAIDisabled()
 		UE_LOG(LogServer, Log, TEXT("AIDAIController::UpdateAIDisabled() IDGameMode is nullptr!"));
 	}
 }
+//~ End Debug
 
 bool AIDAIController::CanShoot()
 {

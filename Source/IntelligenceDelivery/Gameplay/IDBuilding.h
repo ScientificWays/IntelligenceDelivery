@@ -89,10 +89,26 @@ protected:
 	FString BuildingBotName;
 //~ End Info
 
+//~ Begin AI
+public:
+
+	UFUNCTION(Category = "AI", BlueprintCallable)
+	void GetOwnerStateSet(TSet<FName>& OutStateSet) const;
+
+	UFUNCTION(Category = "AI", BlueprintImplementableEvent, meta = (DisplayName = "On AI state start"))
+	void K2_OnAIStateStart(const FName& InStateName, const bool bInFromOwnerChange);
+
+	UFUNCTION(Category = "AI", BlueprintImplementableEvent, meta = (DisplayName = "On AI state end"))
+	void K2_OnAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange);
+
+protected:
+	virtual void NotifyAIStateStart(const FName& InStateName, const bool bInFromOwnerChange) override; // IPawnInterface
+	virtual void NotifyAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange) override; // IPawnInterface
+//~ End AI
+
 //~ Begin AbilitySystem
 public:
-	UAbilitySystemComponent* GetAbilitySystemComponent() const override; // IAbilitySystemInterface
-	
+	UAbilitySystemComponent* GetAbilitySystemComponent() const override; // IAbilitySystemInterface	
 protected:
 
 	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)

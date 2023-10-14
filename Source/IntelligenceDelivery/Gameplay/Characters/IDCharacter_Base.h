@@ -15,8 +15,6 @@
 #include "Interfaces/TeamInterface.h"
 #include "Interfaces/InteractInterface.h"
 
-#include "AI/Tactics/IDTacticMeta.h"
-
 #include "IDCharacter_Base.generated.h"
 
 /**
@@ -344,7 +342,18 @@ public:
 	UFUNCTION(Category = "AI", BlueprintCallable)
 	UBehaviorTree* GetDefaultBehaviorTree() const { return DefaultBehaviorTree; }
 
+	UFUNCTION(Category = "AI", BlueprintCallable)
+	void GetOwnerStateSet(TSet<FName>& OutStateSet) const;
+
+	UFUNCTION(Category = "AI", BlueprintImplementableEvent, meta = (DisplayName = "On AI state start"))
+	void K2_OnAIStateStart(const FName& InStateName, const bool bInFromOwnerChange);
+
+	UFUNCTION(Category = "AI", BlueprintImplementableEvent, meta = (DisplayName = "On AI state end"))
+	void K2_OnAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange);
+
 protected:
+	virtual void NotifyAIStateStart(const FName& InStateName, const bool bInFromOwnerChange) override; // IPawnInterface
+	virtual void NotifyAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange) override; // IPawnInterface
 	
 	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UNavigationInvokerComponent> NavigationInvokerComponent;
@@ -365,6 +374,12 @@ public:
 public:
 	virtual USpotLightComponent* GetFlashlightComponent() const { return nullptr; }
 	virtual void SetFlashlightRotateToView(const bool bNewState);
+
+	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintAuthorityOnly)
+	bool TryActivateFlashlight();
+
+	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintAuthorityOnly)
+	bool TryDeactivateFlashlight();
 
 protected:
 	virtual void FlashlightRotateToViewTick(float InDeltaTime);
@@ -454,7 +469,7 @@ public:
 	bool TryEnterVehicle(class AIDVehicle* InVehicle);
 
 	UFUNCTION(Category = "Vehicle", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TryLeaveVehicle();
+	bool TryLeaveActiveVehicle(const bool bInForce = false);
 
 	UPROPERTY(Category = "Vehicle", BlueprintAssignable)
 	FDefaultEventSignature OnActiveVehicleChangedDelegate;
@@ -476,7 +491,7 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Ladder", BlueprintCallable)
-	class ALadder_Spline* GetActiveLadder() const { return ActiveLadder; }
+	FORCEINLINE class ALadder_Spline* GetActiveLadder() const { return ActiveLadder; }
 	
 	UFUNCTION(Category = "Ladder", BlueprintCallable)
 	bool IsOnLadder() const;
@@ -485,7 +500,7 @@ public:
 	bool TryEnterLadder(class ALadder_Spline* InLadder);
 
 	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "TryLeaveLadder"))
-	bool TryLeaveActiveLadder();
+	bool TryLeaveActiveLadder(const bool bInForce = false);
 
 	UPROPERTY(Category = "Vehicle", BlueprintAssignable)
 	FDefaultEventSignature OnActiveLadderChangedDelegate;
@@ -493,13 +508,7 @@ public:
 	UPROPERTY(Category = "Ladder", BlueprintAssignable)
 	FDefaultEventSignature OnHitLadderEndDelegate;
 	
-	FORCEINLINE const FVector& GetCurrentLadderOffset() const { return CurrentLadderOffset; }
-	FORCEINLINE void SetCurrentLadderOffset(const FVector& InOffset) { CurrentLadderOffset = InOffset; }
 protected:
-	void HandleEnterLadder(class ALadder_Spline* InLadder);
-	void HandleLeaveLadder(class ALadder_Spline* InLadder);
-
-	FVector CurrentLadderOffset;
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ActiveLadder")
 	TObjectPtr<class ALadder_Spline> ActiveLadder;
@@ -552,7 +561,7 @@ protected:
 public:
 
 	UFUNCTION(Category = "Combat properties", BlueprintCallable)
-	const AIDTacticMeta* GetForcedTactic() { return ForcedTactic; }
+	const class AIDTacticMeta* GetForcedTactic() { return ForcedTactic; }
 
 protected:
 

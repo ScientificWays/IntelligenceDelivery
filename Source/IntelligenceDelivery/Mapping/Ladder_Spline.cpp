@@ -2,8 +2,11 @@
 
 #include "Mapping/Ladder_Spline.h"
 
+#include "AI/IDNavLinkCustomComponent.h"
+
 #include "Framework/IDGameState.h"
 
+#include "Gameplay/Characters/IDCMC_Base.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
 #include "Mapping/IDSplineComponent.h"
@@ -31,6 +34,16 @@ ALadder_Spline::ALadder_Spline(const FObjectInitializer& InObjectInitializer)
 	PathSplineComponent->Mobility = EComponentMobility::Movable;
 	PathSplineComponent->SetupAttachment(RootComponent);
 
+	CustomLinkComponent = CreateDefaultSubobject<UIDNavLinkCustomComponent>(TEXT("CustomLinkComponent"));
+	CustomLinkComponent->SetNavigationRelevancy(true);
+	CustomLinkComponent->SetMoveReachedLink(this, &ALadder_Spline::NotifyCustomLinkReached);
+	CustomLinkComponent->SetMoveFinishedLink(this, &ALadder_Spline::NotifyCustomLinkFinished);
+
+#if WITH_EDITORONLY_DATA
+	CustomLinkRenderComponent = CreateDefaultSubobject<UNavLinkRenderingComponent>(TEXT("CustomLinkRenderComponent"));
+	CustomLinkRenderComponent->SetupAttachment(RootComponent);
+#endif // WITH_EDITORONLY_DATA
+
 #if WITH_EDITORONLY_DATA
 	if (!IsRunningCommandlet())
 	{
@@ -50,7 +63,7 @@ ALadder_Spline::ALadder_Spline(const FObjectInitializer& InObjectInitializer)
 	bFilterOnlyForTeams = true;
 
 	CharacterCapsuleSize = { 30.0f, 90.0f };
-	ClimbVelocityMul = FVector2D::UnitVector;
+	ClimbSpeedMul = 1.0f;
 }
 
 //~ Begin Editor
@@ -218,27 +231,92 @@ FVector ALadder_Spline::GetCharacterSplineLocation(AIDCharacter_Base* InCharacte
 	return PathSplineComponent->FindLocationClosestToWorldLocation(InCharacter->GetActorLocation(), ESplineCoordinateSpace::World);
 }
 
-FVector ALadder_Spline::ProcessCharacterLocation(AIDCharacter_Base* InCharacter, float InDeltaTime, float InForwardVelocity, float InRightVelocity)
+bool ALadder_Spline::TryGetCharacterLeaveLocation(AIDCharacter_Base* InCharacter, FVector& OutLocation)/* const*/
 {
-	InForwardVelocity *= ClimbVelocityMul.X;
-	InRightVelocity *= ClimbVelocityMul.Y;
+	FVector CharacterOffset = FVector(0.0f, 0.0f, InCharacter->GetDefaultHalfHeight());
+	FVector FeetLocation = InCharacter->GetBaseCMC()->GetActorFeetLocation();
 
-	UCapsuleComponent* CapsuleComponent = InCharacter->GetCapsuleComponent();
+	if (InCharacter->IsBotControlled())
+	{
+		check(HasAuthority());
 
-	float CurrentKey = PathSplineComponent->FindInputKeyClosestToWorldLocation(CapsuleComponent->GetComponentLocation() - InCharacter->GetCurrentLadderOffset());
+		FVector StartPoint = CustomLinkComponent->GetStartPoint();
+		FVector EndPoint = CustomLinkComponent->GetEndPoint();
+
+		const float DistanceSquaredToLinkStart = (FeetLocation - StartPoint).SizeSquared();
+		const float DistanceSquaredToLinkEnd = (FeetLocation - EndPoint).SizeSquared();
+
+		const float MaxDistanceSquared = FMath::Square(CharacterCapsuleSize.Y + CharacterCapsuleSize.X);
+		if (DistanceSquaredToLinkStart < MaxDistanceSquared || DistanceSquaredToLinkEnd < MaxDistanceSquared)
+		{
+			OutLocation = (DistanceSquaredToLinkStart < DistanceSquaredToLinkEnd ? StartPoint : EndPoint) + CharacterOffset;
+			return true;
+		}
+	}
+	else
+	{
+		FVector Velocity = InCharacter->GetVelocity();
+		Velocity.Z = 0.0f;
+		FVector LeaveLocation = InCharacter->GetActorLocation()
+			+ (Velocity.SizeSquared() > UE_KINDA_SMALL_NUMBER ? Velocity.GetSafeNormal() : InCharacter->GetActorForwardVector())
+			* CharacterCapsuleSize.X;
+		LeaveLocation.Z += 5.0f;
+
+		UCapsuleComponent* CapsuleComponent = InCharacter->GetCapsuleComponent();
+		TArray<FOverlapResult> Overlaps;
+		FCollisionQueryParams QueryParams = FCollisionQueryParams::DefaultQueryParam;
+		QueryParams.bIgnoreBlocks = false;
+		QueryParams.bIgnoreTouches = true;
+
+		if (!GetWorld()->OverlapMultiByProfile(
+			Overlaps,
+			LeaveLocation,
+			FQuat::Identity,
+			CapsuleComponent->GetCollisionProfileName(),
+			FCollisionShape::MakeCapsule(CapsuleComponent->GetScaledCapsuleRadius(), CapsuleComponent->GetScaledCapsuleHalfHeight()),
+			QueryParams
+		))
+		{
+			OutLocation = LeaveLocation;
+			return true;
+		}
+	}
+	return false;
+}
+
+FVector ALadder_Spline::GetLadderDirectionAtLocation(const FVector& InLocation)
+{
+	float CurrentKey = PathSplineComponent->FindInputKeyClosestToWorldLocation(InLocation);
+	return PathSplineComponent->GetDirectionAtSplineInputKey(CurrentKey, ESplineCoordinateSpace::World);
+}
+
+FVector ALadder_Spline::GetLadderFrontAtLocation(const FVector& InLocation)
+{
+	float CurrentKey = PathSplineComponent->FindInputKeyClosestToWorldLocation(InLocation);
+	return PathSplineComponent->GetUpVectorAtSplineInputKey(CurrentKey, ESplineCoordinateSpace::World);
+}
+
+FVector ALadder_Spline::GetVelocityMovedAlongLadderLocation(const FVector& InLocation, float InDeltaTime, FVector InVelocity, bool& bOutHitEnd)
+{
+	float CurrentKey = PathSplineComponent->FindInputKeyClosestToWorldLocation(InLocation);
 	float CurrentDistance = PathSplineComponent->GetDistanceAlongSplineAtSplineInputKey(CurrentKey);
 
-	FVector LadderForwardDirection = PathSplineComponent->GetDirectionAtSplineInputKey(CurrentKey, ESplineCoordinateSpace::World);
-	FVector CharacterLookDirection = InCharacter->GetViewRotation().Vector();
+	FVector LadderUpDirection = PathSplineComponent->GetDirectionAtSplineInputKey(CurrentKey, ESplineCoordinateSpace::World);
+	FVector VelocityDirection = InVelocity.GetSafeNormal();
 
-	float RelativeForwardValueMultiplier = FMath::Clamp((FVector::DotProduct(CharacterLookDirection, LadderForwardDirection) + 0.5f) * 4.0f, -1.0f, 1.0f);
-	float RelativeForwardVelocity = RelativeForwardValueMultiplier * InForwardVelocity;
+	float VelocityDirectionMul = VelocityDirection | LadderUpDirection;
 
-	if ((CurrentKey == 0.0f && RelativeForwardVelocity < 0.0f) || (CurrentKey == LadderSplineKeyMax && RelativeForwardVelocity > 0.0f))
+	if (ClimbAngleSpeedMulCurve)
 	{
-		InCharacter->OnHitLadderEndDelegate.Broadcast();
+		VelocityDirectionMul = ClimbAngleSpeedMulCurve->GetFloatValue(VelocityDirectionMul);
 	}
-	return PathSplineComponent->GetLocationAtDistanceAlongSpline(CurrentDistance + RelativeForwardVelocity * InDeltaTime, ESplineCoordinateSpace::World);
+	float DeltaDistance = InVelocity.Size() * VelocityDirectionMul * ClimbSpeedMul * InDeltaTime;
+
+	if ((CurrentKey == 0.0f && DeltaDistance < 0.0f) || (CurrentKey == LadderSplineKeyMax && DeltaDistance > 0.0f))
+	{
+		bOutHitEnd = true;
+	}
+	return PathSplineComponent->GetLocationAtDistanceAlongSpline(CurrentDistance + DeltaDistance, ESplineCoordinateSpace::World);
 }
 
 void ALadder_Spline::NotifyActorBeginOverlap(AActor* InOtherActor) // AActor
@@ -270,6 +348,81 @@ void ALadder_Spline::OnUpdateSplineData()
 #endif // WITH_EDITORONLY_DATA
 }
 //~ End Ladder
+
+//~ Begin AI
+bool ALadder_Spline::GetNavigationLinksClasses(TArray<TSubclassOf<UNavLinkDefinition>>& OutClasses) const
+{
+	return false;
+}
+
+bool ALadder_Spline::GetNavigationLinksArray(TArray<FNavigationLink>& OutLinks, TArray<FNavigationSegmentLink>& OutSegments) const
+{
+	const bool bIsSmartLinkActive = (CustomLinkComponent && CustomLinkComponent->IsNavigationRelevant());
+	if (bIsSmartLinkActive)
+	{
+		OutLinks.Add(CustomLinkComponent->GetLinkModifier());
+	}
+	return bIsSmartLinkActive;
+}
+
+void ALadder_Spline::ResumePathFollowing(AController* InController)
+{
+	if (InController == nullptr)
+	{
+		return;
+	}
+	if (UPathFollowingComponent* PathFollowingComponent = InController->FindComponentByClass<UPathFollowingComponent>())
+	{
+		PathFollowingComponent->FinishUsingCustomLink(CustomLinkComponent);
+	}
+}
+
+void ALadder_Spline::UpdateLadderMovementDirectionForAI(AIDCharacter_Base* InControlledCharacter)
+{
+	if (UIDCMC_Base* BaseCMC = InControlledCharacter->GetBaseCMC())
+	{
+		FVector StartPoint = CustomLinkComponent->GetStartPoint();
+		FVector EndPoint = CustomLinkComponent->GetEndPoint();
+		FVector FeetLocation = InControlledCharacter->GetBaseCMC()->GetActorFeetLocation();
+
+		const float DistanceSquaredToLinkStart = (FeetLocation - StartPoint).SizeSquared();
+		const float DistanceSquaredToLinkEnd = (FeetLocation - EndPoint).SizeSquared();
+
+		BaseCMC->SetLadderMovementDirectionForAI(DistanceSquaredToLinkStart < DistanceSquaredToLinkEnd);
+	}
+}
+
+void ALadder_Spline::NotifyCustomLinkReached(UNavLinkCustomComponent* InLinkComponent, UObject* InPathingAgent, const FVector& InDestinationPoint)
+{
+	if (UPathFollowingComponent* PathFollowingComponent = Cast<UPathFollowingComponent>(InPathingAgent))
+	{
+		if (AController* PathingController = Cast<AController>(PathFollowingComponent->GetOwner()))
+		{
+			if (AIDCharacter_Base* PathingCharacter = PathingController->GetPawn<AIDCharacter_Base>())
+			{
+				PathingCharacter->TryEnterLadder(this);
+			}
+		}
+	}
+}
+
+void ALadder_Spline::NotifyCustomLinkFinished(UIDNavLinkCustomComponent* InLinkComponent, UObject* InPathingAgent)
+{
+	if (UPathFollowingComponent* PathFollowingComponent = Cast<UPathFollowingComponent>(InPathingAgent))
+	{
+		if (AController* PathingController = Cast<AController>(PathFollowingComponent->GetOwner()))
+		{
+			if (AIDCharacter_Base* PathingCharacter = PathingController->GetPawn<AIDCharacter_Base>())
+			{
+				if (PathingCharacter->GetActiveLadder() == this)
+				{
+					PathingCharacter->TryLeaveActiveLadder();
+				}
+			}
+		}
+	}
+}
+//~ End AI
 
 //~ Begin Debug
 #if WITH_EDITORONLY_DATA

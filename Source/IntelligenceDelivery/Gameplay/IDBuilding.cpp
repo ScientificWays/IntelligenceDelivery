@@ -131,6 +131,26 @@ void AIDBuilding::PossessedBy(AController* InController) // APawn
 }
 //~ End Controller
 
+//~ Begin AI
+void AIDBuilding::GetOwnerStateSet(TSet<FName>& OutStateSet) const
+{
+	if (AIDAIController* OwnerController = GetController<AIDAIController>())
+	{
+		OutStateSet = OwnerController->GetStateSet();
+	}
+}
+
+void AIDBuilding::NotifyAIStateStart(const FName& InStateName, const bool bInFromOwnerChange) // IPawnInterface
+{
+	K2_OnAIStateStart(InStateName, bInFromOwnerChange);
+}
+
+void AIDBuilding::NotifyAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange) // IPawnInterface
+{
+	K2_OnAIStateEnd(InStateName, bInFromOwnerChange);
+}
+//~ End AI
+
 //~ Begin AbilitySystem
 UAbilitySystemComponent* AIDBuilding::GetAbilitySystemComponent() const // IAbilitySystemInterface
 {

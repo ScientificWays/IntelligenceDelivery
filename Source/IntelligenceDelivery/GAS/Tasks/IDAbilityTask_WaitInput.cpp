@@ -91,7 +91,7 @@ void UIDAbilityTask_WaitInput::Activate() // UGameplayTask
 
 	if (BaseASC)
 	{
-		if (bCheckOnActivate && (bWaitRelease != BaseASC->IsInputPressed(InputID)))
+		if (bCheckOnActivate && (bWaitRelease != BaseASC->IsInputIDPressed(InputID)))
 		{
 			OnInputTriggerCallback(InputID);
 		}

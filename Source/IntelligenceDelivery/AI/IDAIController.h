@@ -4,11 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Mapping/SquadHint_Defence.h"
-
 #include "Interfaces/TeamInterface.h"
-
-#include "AI/IDCrowdManager.h"
 
 #include "IDAIController.generated.h"
 
@@ -42,6 +38,13 @@ protected:
 	virtual void OnUnPossess() override; // AController
 //~ End Pawn
 
+//~ Begin Path
+protected:
+
+	UPROPERTY(Category = "Path", BlueprintReadOnly, VisibleAnywhere)
+	TObjectPtr<class UIDPFC_Base> BasePFC;
+//~ End Path
+
 //~ Begin View
 public:
 
@@ -70,22 +73,41 @@ protected:
 	TObjectPtr<class UIDAIPerceptionComponent> IDAIPerceptionComponent;
 //~ End Perception
 
+//~ Begin State
 public:
 
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(Category = "State", BlueprintCallable)
+	const TSet<FName>& GetStateSet() const { return StateSet; }
+
+	UFUNCTION(Category = "State", BlueprintImplementableEvent, meta = (DisplayName = "On AI state start"))
+	void K2_OnAIStateStart(const FName& InStateName);
+
+	UFUNCTION(Category = "State", BlueprintImplementableEvent, meta = (DisplayName = "On AI state end"))
+	void K2_OnAIStateEnd(const FName& InStateName);
+
+	virtual void NotifyAIStateStart(const FName& InStateName);
+	virtual void NotifyAIStateEnd(const FName& InStateName);
+protected:
+
+	UPROPERTY()
+	TSet<FName> StateSet;
+//~ End State
+
+//~ Begin Debug
+public:
+
+	UFUNCTION(Category = "Debug", BlueprintCallable)
 	bool IsAIDisabled() const { return bAIDisabled; }
 
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(Category = "Debug", BlueprintCallable)
 	void UpdateAIDisabled();
+//~ End Debug
 
 	UFUNCTION(BlueprintCallable)
 	bool CanShoot();
 
 	UPROPERTY(BlueprintReadWrite)
 	TObjectPtr<class UIDCrowdManager> CrowdManager;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Components")
-	TObjectPtr<class UCrowdFollowingComponent> CrowdFollowingComponent;
 
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<class ASquadHint_Defence> StoredDefenceTarget;

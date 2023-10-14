@@ -4,6 +4,8 @@
 
 #include "AI/IDAIController.h"
 
+#include "Mapping/SquadHint_Defence.h"
+
 UBTD_IsInDefenceRequiredRadius::UBTD_IsInDefenceRequiredRadius()
 {
 	NodeName = TEXT("Is in defence required radius");

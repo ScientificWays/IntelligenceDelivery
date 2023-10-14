@@ -42,8 +42,13 @@ void AIDLandmine::BeginPlay()
 		}), InitialActivateDelay, false);
 	}
 	TriggerCollision->OnComponentBeginOverlap.AddDynamic(this, &AIDLandmine::OnTriggerBeginOverlap);
-
 	TriggerCollision->OnComponentEndOverlap.AddDynamic(this, &AIDLandmine::OnTriggerEndOverlap);
+}
+
+void AIDLandmine::Destroyed() // AActor
+{
+	GetWorldTimerManager().ClearTimer(InitialActivateDelayHandle);
+	Super::Destroyed();
 }
 //~ End Initialize
 

@@ -56,7 +56,7 @@ struct FSpawnedFromPreviewActorsData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite)
-	UClass* ActorClass;
+	TObjectPtr<UClass> ActorClass;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite)
 	TArray<TObjectPtr<AActor>> ActorArray;
@@ -361,9 +361,16 @@ protected:
 	UPROPERTY()
 	TMap<const UGameplayAbility*, float> AbilityPostEndCooldownTimeLeftMap;
 
+	//UPROPERTY(Category = "Abilities", BlueprintReadOnly)
 	FGameplayAbilitySpecHandle Server_UsePrimaryAbilityHandle;
+
+	//UPROPERTY(Category = "Abilities", BlueprintReadOnly)
 	FGameplayAbilitySpecHandle Server_UseSecondaryAbilityHandle;
+
+	//UPROPERTY(Category = "Abilities", BlueprintReadOnly)
 	FGameplayAbilitySpecHandle Server_ReloadAbilityHandle;
+
+	//UPROPERTY(Category = "Abilities", BlueprintReadOnly)
 	FGameplayAbilitySpecHandle Server_ShoveAbilityHandle;
 //~ End Abilities
 
@@ -389,8 +396,17 @@ public:
 public:
 	
 	UFUNCTION(Category = "Input", BlueprintCallable)
-	bool IsInputPressed(int32 InInputID) const;
-	
+	bool IsInputIDPressed(int32 InInputID) const;
+
+	UFUNCTION(Category = "Input", BlueprintCallable, meta = (DisplayName = "Is Input ID Pressed (Enum)"))
+	bool IsInputIDPressedByEnum(EIDAbilityInputID InInputID) const;
+
+	UFUNCTION(Category = "Input", BlueprintCallable, meta = (DisplayName = "Press Input ID (Enum)"))
+	void PressInputIDByEnum(EIDAbilityInputID InInputID);
+
+	UFUNCTION(Category = "Input", BlueprintCallable, meta = (DisplayName = "Press Input ID (Enum)"))
+	void ReleaseInputIDByEnum(EIDAbilityInputID InInputID);
+
 	/**
 	*	Direct Input state replication.
 	*	These will be called if bReplicateInputDirectly is true on the WaitInput task's owner ability
@@ -413,7 +429,7 @@ protected:
 	void AbilityLocalInputReleased(int32 InInputID) override; // UAbilitySystemComponent
 	
 	UPROPERTY()
-	TSet<int32> PressedInputSet;
+	TSet<int32> PressedInputIDSet;
 //~ End Input
 
 //~ Begin Preview
@@ -449,7 +465,7 @@ protected:
 	UPROPERTY(Category = "Preview", Replicated, BlueprintReadOnly)
 	TObjectPtr<class AIDPreview> PreviewActor;
 
-	UPROPERTY()
+	UPROPERTY(Replicated)
 	TArray<FSpawnedFromPreviewActorsData> SpawnedFromPreviewActorsDataArray;
 //~ End Preview
 

@@ -2,13 +2,16 @@
 
 #include "Gameplay/Characters/InterceptorCharacter.h"
 
+#include "AI/IDAIController.h"
+
+#include "Gameplay/Characters/IDCMC_Base.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
+
 #include "GAS/IDGA_Base.h"
 #include "GAS/IDASC_Character.h"
 
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
-#include "AI/IDAIController.h"
 #include "Framework/IDPlayerController.h"
 #include "Framework/FrameworkFunctionLibrary.h"
 
@@ -22,6 +25,8 @@ AInterceptorCharacter::AInterceptorCharacter()
 
 	CharacterType = TEXT("Interceptor");
 	DefaultTeamIdentity = FDefaultTeamNames::Interceptors;
+
+	BaseCMC->MaxLadderMovementSpeed = 500.0f;
 
 	NightvisionComponent = CreateDefaultSubobject<UPointLightComponent>(TEXT("NightvisionComponent"));
 	NightvisionComponent->SetVisibility(false);
