@@ -2,10 +2,7 @@
 
 #include "AI/IDAIPerceptionComponent.h"
 
-//#include "Gameplay/Characters/InterceptorCharacter.h"
-
-//#include "GAS/IDASC_Character.h"
-//#include "GAS/IDGameplayTags.h"
+#include "AI/Services/BTS_GetPerceptionTarget.h"
 
 UIDAIPerceptionComponent::UIDAIPerceptionComponent()
 {
@@ -21,7 +18,7 @@ UIDAIPerceptionComponent::UIDAIPerceptionComponent()
 	SightConfig->AutoSuccessRangeFromLastSeenLocation = -1.0f;
 	SightConfig->PointOfViewBackwardOffset = 50.0f;
 	SightConfig->NearClippingRadius = 50.0f;
-	SightConfig->SetMaxAge(5.0f);
+	SightConfig->SetMaxAge(10.0f);
 
 	DominantSense = *SightConfig->GetSenseImplementation();
 
@@ -29,7 +26,7 @@ UIDAIPerceptionComponent::UIDAIPerceptionComponent()
 	SensesConfig.Add(HearingConfig);
 
 	HearingConfig->HearingRange = 10000.f;
-	HearingConfig->SetMaxAge(5.0f);
+	HearingConfig->SetMaxAge(15.0f);
 
 	HearingConfig->DetectionByAffiliation.bDetectEnemies = true;
 	HearingConfig->DetectionByAffiliation.bDetectNeutrals = false;
@@ -38,5 +35,49 @@ UIDAIPerceptionComponent::UIDAIPerceptionComponent()
 	UAISenseConfig_Damage* DamageConfig = CreateDefaultSubobject<UAISenseConfig_Damage>(TEXT("Damage Config"));
 	SensesConfig.Add(DamageConfig);
 
-	DamageConfig->SetMaxAge(5.0f);
+	DamageConfig->SetMaxAge(10.0f);
 }
+
+//~ Begin Initialize
+void UIDAIPerceptionComponent::BeginPlay() // UActorComponent
+{
+	Super::BeginPlay();
+	OnPerceptionUpdated.AddDynamic(this, &UIDAIPerceptionComponent::OnPerceptionUpdatedCallback);
+}
+//~ End Initialize
+
+//~ Begin Services
+void UIDAIPerceptionComponent::RegisterGetPerceptionTargetService(UBTS_GetPerceptionTarget& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory)
+{
+	FPerceptionTargetServiceData NewData = { &InNode, &InOwnerTree, InNodeMemory };
+	check(!PerceptionTargetServiceDataArray.Contains(NewData));
+	PerceptionTargetServiceDataArray.Add(NewData);
+}
+
+void UIDAIPerceptionComponent::UnRegisterGetPerceptionTargetService(uint8* InNodeMemory)
+{
+	FPerceptionTargetServiceData RemoveData = { nullptr, nullptr, InNodeMemory };
+	check(PerceptionTargetServiceDataArray.Contains(RemoveData));
+	PerceptionTargetServiceDataArray.RemoveSwap(RemoveData);
+}
+//~ End Services
+
+//~ Begin Update
+void UIDAIPerceptionComponent::OnPerceptionUpdatedCallback(const TArray<AActor*>& InUpdatedActors)
+{
+	GetWorld()->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
+	{
+		if (this == nullptr)
+		{
+			return;
+		}
+		for (const FPerceptionTargetServiceData& SampleData : PerceptionTargetServiceDataArray)
+		{
+			if (SampleData.Node && SampleData.OwnerTree && SampleData.NodeMemory)
+			{
+				SampleData.Node->OnPerceptionUpdatedCallback(*SampleData.OwnerTree, SampleData.NodeMemory/*, InUpdatedActors*/);
+			}
+		}
+	}));
+}
+//~ End Update

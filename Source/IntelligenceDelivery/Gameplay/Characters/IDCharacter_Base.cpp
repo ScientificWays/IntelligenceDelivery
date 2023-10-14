@@ -4,6 +4,7 @@
 
 #include "AI/IDAIController.h"
 #include "AI/IDCrowdManager.h"
+#include "AI/Tactics/IDTacticMeta.h"
 
 #include "Animation/AnimationFunctionLibrary.h"
 #include "Animation/IDAnimInstance_FirstPerson.h"
@@ -645,6 +646,26 @@ float AIDCharacter_Base::GetThirdPersonMeshRotationDeltaYaw() const
 }
 //~ End Meshes
 
+//~ Begin AI
+void AIDCharacter_Base::GetOwnerStateSet(TSet<FName>& OutStateSet) const
+{
+	if (AIDAIController* OwnerController = GetController<AIDAIController>())
+	{
+		OutStateSet = OwnerController->GetStateSet();
+	}
+}
+
+void AIDCharacter_Base::NotifyAIStateStart(const FName& InStateName, const bool bInFromOwnerChange) // IPawnInterface
+{
+	K2_OnAIStateStart(InStateName, bInFromOwnerChange);
+}
+
+void AIDCharacter_Base::NotifyAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange) // IPawnInterface
+{
+	K2_OnAIStateEnd(InStateName, bInFromOwnerChange);
+}
+//~ End AI
+
 //~ Begin Flash
 void AIDCharacter_Base::ApplyFlash(float InDuration)
 {
@@ -672,6 +693,18 @@ void AIDCharacter_Base::SetFlashlightRotateToView(const bool bNewState)
 			FlashlightComponent->SetRelativeRotation(FRotator::ZeroRotator);
 		}
 	}
+}
+
+bool AIDCharacter_Base::TryActivateFlashlight()
+{
+	check(CharacterASC && HasAuthority());
+	return CharacterASC->TryActivateFlashlightAbility();
+}
+
+bool AIDCharacter_Base::TryDeactivateFlashlight()
+{
+	check(CharacterASC && HasAuthority());
+	return CharacterASC->TryCancelFlashlightAbility();
 }
 
 void AIDCharacter_Base::FlashlightRotateToViewTick(float InDeltaTime)
@@ -825,17 +858,17 @@ bool AIDCharacter_Base::TryEnterVehicle(AIDVehicle* InVehicle)
 	return true;
 }
 
-bool AIDCharacter_Base::TryLeaveVehicle()
+bool AIDCharacter_Base::TryLeaveActiveVehicle(const bool bInForce)
 {
 	check(HasAuthority());
 	check(IDGameMode && IDGameState);
 
 	if (!ActiveVehicle)
 	{
-		UE_LOG(LogServer, Warning, TEXT("AIDCharacter_Base::TryLeaveVehicle() %s can't leave vehicle because there's no vehicle"), *GetName());
+		UE_LOG(LogServer, Warning, TEXT("AIDCharacter_Base::TryLeaveActiveVehicle() %s can't leave vehicle because there's no vehicle"), *GetName());
 		return false;
 	}
-	if (!IDGameState->K2_CanCharacterLeaveVehicle(this, ActiveVehicle))
+	if (!bInForce && !IDGameState->K2_CanCharacterLeaveVehicle(this, ActiveVehicle))
 	{
 		UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryEnterVehicle() %s can't leave vehicle %s because gamemode prevents"), *GetName(), *ActiveVehicle->GetName());
 		return false;
@@ -843,7 +876,7 @@ bool AIDCharacter_Base::TryLeaveVehicle()
 	HandleLeaveVehicle();
 	IDGameMode->K2_PostCharacterLeaveVehicle(this, ActiveVehicle);
 
-	UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryLeaveVehicle() %s successfully left vehicle %s"), *GetName(), *ActiveVehicle->GetName());
+	UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryLeaveActiveVehicle() %s successfully left vehicle %s"), *GetName(), *ActiveVehicle->GetName());
 	ActiveVehicle = nullptr;
 
 	OnActiveVehicleChangedDelegate.Broadcast();
@@ -868,7 +901,7 @@ void AIDCharacter_Base::HandleEnterVehicle()
 
 	const FName& AttachmentSocket = ActiveVehicle->GetDriverSeatData().AttachmentSocket;
 	AttachToActor(ActiveVehicle, FAttachmentTransformRules::SnapToTargetNotIncludingScale, AttachmentSocket);
-	SetActorLocation(ActiveVehicle->GetDriverAttachmentTransform().GetTranslation() + FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+	SetActorLocation(ActiveVehicle->GetDriverAttachmentTransform().GetTranslation() + FVector(0.0f, 0.0f, GetDefaultHalfHeight()));
 }
 
 void AIDCharacter_Base::HandleLeaveVehicle()
@@ -887,7 +920,7 @@ void AIDCharacter_Base::HandleLeaveVehicle()
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 
 	FTransform LeaveTeleportTransform = ActiveVehicle->GetLeaveTeleportTransform();
-	FVector TeleportLocation = LeaveTeleportTransform.GetLocation() + FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	FVector TeleportLocation = LeaveTeleportTransform.GetLocation() + FVector(0.0f, 0.0f, GetDefaultHalfHeight());
 	FRotator TeleportRotation = LeaveTeleportTransform.Rotator();
 
 	TeleportRotation.Pitch = 0.0f;
@@ -920,9 +953,13 @@ bool AIDCharacter_Base::TryEnterLadder(ALadder_Spline* InLadder)
 {
 	check(HasAuthority());
 
+	if (BaseCMC->IsLadderOnCooldown())
+	{
+		return false;
+	}
 	if (ActiveLadder)
 	{
-		if (!TryLeaveActiveLadder())
+		if (ActiveLadder == InLadder || !TryLeaveActiveLadder())
 		{
 			return false;
 		}
@@ -931,23 +968,43 @@ bool AIDCharacter_Base::TryEnterLadder(ALadder_Spline* InLadder)
 	{
 		ActiveLadder = InLadder;
 
-		HandleEnterLadder(ActiveLadder);
-		OnActiveLadderChangedDelegate.Broadcast();
+		if (BotController && IsBotControlled())
+		{
+			ActiveLadder->UpdateLadderMovementDirectionForAI(this);
+		}
+		if (CharacterASC->TryActivateLadderAbility())
+		{
+			ActiveLadder->OnEnterDelegate.Broadcast(this);
+			OnActiveLadderChangedDelegate.Broadcast();
+			return true;
+		}
+		else
+		{
+			ActiveLadder = nullptr;
+		}
 	}
 	return false;
 }
 
-bool AIDCharacter_Base::TryLeaveActiveLadder()
+bool AIDCharacter_Base::TryLeaveActiveLadder(const bool bInForce)
 {
 	check(HasAuthority());
 
 	if (ActiveLadder)
 	{
-		if (IDGameState->K2_CanCharacterLeaveLadder(this, ActiveLadder))
+		if (bInForce || IDGameState->K2_CanCharacterLeaveLadder(this, ActiveLadder))
 		{
-			HandleLeaveLadder(ActiveLadder);
+			ALadder_Spline* OldLadder = ActiveLadder;
 			ActiveLadder = nullptr;
 
+			BaseCMC->ActivateLadderCooldown();
+			CharacterASC->TryCancelLadderAbility();
+			
+			if (BotController && IsBotControlled())
+			{
+				OldLadder->ResumePathFollowing(BotController);
+			}
+			OldLadder->OnLeaveDelegate.Broadcast(this);
 			OnActiveLadderChangedDelegate.Broadcast();
 			return true;
 		}
@@ -955,36 +1012,20 @@ bool AIDCharacter_Base::TryLeaveActiveLadder()
 	return false;
 }
 
-void AIDCharacter_Base::HandleEnterLadder(ALadder_Spline* InLadder)
-{
-	if (InLadder)
-	{
-		if (GetLocalRole() != ENetRole::ROLE_SimulatedProxy)
-		{
-			CharacterASC->TryActivateLadderAbility();
-		}
-		InLadder->OnEnterDelegate.Broadcast(this);
-	}
-}
-
-void AIDCharacter_Base::HandleLeaveLadder(ALadder_Spline* InLadder)
-{
-	if (InLadder)
-	{
-		if (GetLocalRole() != ENetRole::ROLE_SimulatedProxy)
-		{
-			CharacterASC->TryCancelLadderAbility();
-			BaseCMC->SetLadderInput_Replicated(0.0f, 0.0f);
-		}
-		InLadder->OnLeaveDelegate.Broadcast(this);
-	}
-}
-
 void AIDCharacter_Base::OnRep_ActiveLadder(ALadder_Spline* InOldLadder)
 {
-	HandleLeaveLadder(InOldLadder);
-	HandleEnterLadder(ActiveLadder);
-	
+	if (InOldLadder)
+	{
+		if (GetLocalRole() == ENetRole::ROLE_AutonomousProxy)
+		{
+			BaseCMC->ActivateLadderCooldown();
+		}
+		InOldLadder->OnLeaveDelegate.Broadcast(this);
+	}
+	if (ActiveLadder)
+	{
+		ActiveLadder->OnEnterDelegate.Broadcast(this);
+	}
 	OnActiveLadderChangedDelegate.Broadcast();
 }
 //~ End Ladder

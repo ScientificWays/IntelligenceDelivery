@@ -20,19 +20,22 @@ class INTELLIGENCEDELIVERY_API UMappingFunctionLibrary : public UBlueprintFuncti
 public:
 
 	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InMappingActorClass"))
-	static void GetMappingActorsOfClass(const UObject* InWCO, TArray<class AMappingActor_Base*>& OutMappingActorArray, TSubclassOf<class AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly);
+	static TArray<class AMappingActor_Base*> GetMappingActorsOfClass(const UObject* InWCO, TSubclassOf<class AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly);
 
-	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InMappingActorArray"))
-	static TArray<class AMappingActor_Base*> FilterMappingActorsByEnabledState(const UObject* InWCO, const TArray<class AMappingActor_Base*>& InMappingActorArray, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+	UFUNCTION(BlueprintCallable, meta = (DeterminesOutputType = "InMappingActorArray"))
+	static TArray<class AMappingActor_Base*> FilterMappingActorsByEnabledState(const TArray<class AMappingActor_Base*>& InMappingActorArray, const bool bInEnabled, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
 
-	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InTag", DeterminesOutputType = "InActorArray"))
-	static TArray<AActor*> FilterActorsByTag(const UObject* InWCO, const TArray<AActor*>& InActorArray, const FName& InTag, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+	UFUNCTION(BlueprintCallable, meta = (DeterminesOutputType = "InMappingActorArray"))
+	static TArray<class AMapPointSpawn*> FilterSpawnPointsByTeam(const TArray<class AMapPointSpawn*>& InSpawnPointArray, const TSet<FName>& InTeamSet, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidSpawnPoint = false);
 
-	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InActorArray"))
-	static TArray<AActor*> FilterActorsByDistance(const UObject* InWCO, const TArray<AActor*>& InActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+	UFUNCTION(BlueprintCallable, meta = (AutoCreateRefTerm = "InTag", DeterminesOutputType = "InActorArray"))
+	static TArray<AActor*> FilterActorsByTag(const TArray<AActor*>& InActorArray, const FName& InTag, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
 
-	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InActorArray"))
-	static TArray<AActor*> FilterActorsByVisibility(const UObject* InWCO, const TArray<AActor*>& InActorArray, const TArray<APawn*>& InVisibilityFilterPawnArray, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+	UFUNCTION(BlueprintCallable, meta = (DeterminesOutputType = "InActorArray"))
+	static TArray<AActor*> FilterActorsByDistance(const TArray<AActor*>& InActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+
+	UFUNCTION(BlueprintCallable, meta = (DeterminesOutputType = "InActorArray"))
+	static TArray<AActor*> FilterActorsByVisibility(const TArray<AActor*>& InActorArray, const TArray<APawn*>& InVisibilityFilterPawnArray, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
 
 	/**
 	 *	Filters actors by percentage from IPercentageInterface.
@@ -44,8 +47,8 @@ public:
 	 *	@param	bInReturnFirstValidActor		when an actor passes filter, stop checking others and return single element array
 	 *	@return	Array after filtering
 	 */
-	UFUNCTION(Category = "Percentage", BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InActorArray"))
-	static TArray<AActor*> FilterActorsByPercentage(const UObject* InWCO, const TArray<AActor*>& InActorArray, const float InPercetageMin = 0.0f, const float InPercetageMax = 100.0f, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
+	UFUNCTION(Category = "Percentage", BlueprintCallable, meta = (DeterminesOutputType = "InActorArray"))
+	static TArray<AActor*> FilterActorsByPercentage(const TArray<AActor*>& InActorArray, const float InPercetageMin = 0.0f, const float InPercetageMax = 100.0f, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
 
 	/**
 	 *	Filters actors by percentage from IPercentageInterface.
@@ -71,7 +74,7 @@ public:
 	 *	@param	bInReturnFirstValidActor		when an actor passes filter, stop checking others and return single element array
 	 *	@return	Array after filtering
 	 */
-	UFUNCTION(Category = "Percentage", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "FromLocation", DeterminesOutputType = "InActorArray", KeyWords = "FilterActorsByNavigationPathExistance", AdvancedDisplay = "InPathQueryType, InFilterClass"))
+	UFUNCTION(Category = "Percentage", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "FromLocation", DeterminesOutputType = "InActorArray", KeyWords = "FilterActorsByNavigationPathExistance, CanNavigate", AdvancedDisplay = "InPathQueryType, InFilterClass"))
 	static TArray<AActor*> FilterActorsByPathExistance(const UObject* InWCO, const TArray<AActor*>& InActorArray, const AAIController* ForController, const FVector& FromLocation, TEnumAsByte<EPathExistanceQueryType::Type> InPathQueryType = EPathExistanceQueryType::HierarchicalQuery, TSubclassOf<UNavigationQueryFilter> InFilterClass = nullptr, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
 //~ End Filter
 

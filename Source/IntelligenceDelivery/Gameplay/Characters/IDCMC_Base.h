@@ -58,6 +58,7 @@ public:
 protected:
 	virtual void OnRegister() override; // UActorComponent
 	virtual void BeginPlay() override; // UActorComponent
+	virtual void EndPlay(const EEndPlayReason::Type InReason); // UActorComponent
 //~ End Initialize
 	
 //~ Begin Tick
@@ -80,11 +81,16 @@ protected:
 	float RepulsionCharacterScale;
 //~ End Character Movement: Physics Interaction
 
-//~ Begin Movement
+//~ Begin Character Movement: Movement Modes
+public:
+	FVector GetCurrentCustomMovementModeVelocityForAI(float InDeltaTime) const;
 protected:
+	virtual float GetMaxSpeed() const override; // UMovementComponent
+	virtual float GetMaxBrakingDeceleration() const override; // UCharacterMovementComponent
 	virtual void OnMovementModeChanged(EMovementMode InPreviousMovementMode, uint8 InPreviousCustomMode) override; // UCharacterMovementComponent
-	//virtual void PerformMovement(float InDeltaTime) override; // UCharacterMovementComponent
-//~ End Movement
+	virtual void ControlledCharacterMove(const FVector& InInputVector, float InDeltaTime) override; // UCharacterMovementComponent
+	virtual void PhysCustom(float InDeltaTime, int32 InIterations) override; // UCharacterMovementComponent
+//~ End Character Movement: Movement Modes
 
 //~ Begin Jump
 protected:
@@ -121,6 +127,12 @@ protected:
 	//float CurrentCustomBrakingDeceleration;
 //~ End Velocity
 
+//~ Begin Navigation
+public:
+	virtual void RequestPathMove(const FVector& InInput) override; // UNavMovementComponent
+	virtual void RequestDirectMove(const FVector& InInput, bool bInForceMaxSpeed) override; // UNavMovementComponent
+//~ Begin Navigation
+
 //~ Begin Vehicle
 public:
 
@@ -133,36 +145,30 @@ public:
 	
 	UFUNCTION(Category = "Ladder", BlueprintCallable)
 	bool IsOnLadder() const;
-	
-	//UFUNCTION(Category = "Ladder", BlueprintCallable)
-	//float GetLadderInputForwardValue() const { return LadderInputForwardValue; }
-	
-	//UFUNCTION(Category = "Ladder", BlueprintCallable)
-	//float GetLadderInputRightValue() const { return LadderInputRightValue; }
-	
-	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ForceUnits = "cm/s"))
-	float LadderMovementVerticalSpeed; // Units/sec
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	bool IsLadderOnCooldown() const { return bLadderOnCooldown; }
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	void ActivateLadderCooldown();
 
 	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", ForceUnits = "cm/s"))
-	float LadderMovementHorizontalSpeed; // Units/sec
+	float MaxLadderMovementSpeed; // Units/sec
+
+	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float BrakingDecelerationLadder;
 
 	UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
-	float LadderJumpOffVelocity;
+	float LadderCooldown;
 
-	//UPROPERTY(Category = "Ladder", EditAnywhere, BlueprintReadWrite)
-	//float LadderEnterCooldown;
-	
-	virtual void SetLadderInput_Replicated(float InForwardValue, float InRightValue);
-
+	void SetLadderMovementDirectionForAI(const bool bInForward) { bLadderMovementForwardForAI = bInForward; }
+	virtual FVector GetCurrentLadderMovementVelocityForAI(float InDeltaTime) const;
 protected:
+	virtual void PhysLadder(float InDeltaTime, int32 InIterations);
 
-	UFUNCTION(Server, Reliable)
-	void Server_SetLadderInput(float InForwardValue, float InRightValue);
-
-	virtual void ProcessLadder(float InDeltaTime);
-
-	float LadderInputForwardValue;
-	float LadderInputRightValue;
+	uint8 bLadderMovementForwardForAI:1;
+	uint8 bLadderOnCooldown:1;
+	FTimerHandle LadderCooldownHandle;
 //~ End Ladder
 
 //~ Begin Cling
@@ -188,6 +194,8 @@ public:
 	
 	virtual void SetClingInput(float InForwardValue, float InRightValue);
 protected:
+	virtual void PhysCling(float InDeltaTime, int32 InIterations);
+
 	// @return true, if found obstacle close ahead
 	// @return false, if haven't obstacle close ahead
 	UFUNCTION()

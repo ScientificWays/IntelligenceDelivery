@@ -10,13 +10,16 @@
 
 #include "Mapping/MappingActor_Base.h"
 
+#include "NavLinkHostInterface.h"
+#include "NavLinkRenderingComponent.h"
+
 #include "Ladder_Spline.generated.h"
 
 /**
 *
 */
 UCLASS()
-class INTELLIGENCEDELIVERY_API ALadder_Spline : public AMappingActor_Base, public IInteractInterface
+class INTELLIGENCEDELIVERY_API ALadder_Spline : public AMappingActor_Base, public IInteractInterface, public INavLinkHostInterface
 {
 	GENERATED_BODY()
 	
@@ -28,7 +31,7 @@ public:
 #if WITH_EDITOR
 protected:
 	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
-#endif // WITH_EDITOR	
+#endif // WITH_EDITOR
 //~ End Editor
 
 //~ Begin Initialize
@@ -37,6 +40,25 @@ protected:
 	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void BeginPlay() override; // AActor
 //~ End Initialize
+	
+//~ Begin AI
+public:
+	virtual bool GetNavigationLinksClasses(TArray<TSubclassOf<UNavLinkDefinition>>& OutClasses) const override; // INavLinkHostInterface
+	virtual bool GetNavigationLinksArray(TArray<FNavigationLink>& OutLinks, TArray<FNavigationSegmentLink>& OutSegments) const override; // INavLinkHostInterface
+	virtual void ResumePathFollowing(AController* InController);
+	void UpdateLadderMovementDirectionForAI(class AIDCharacter_Base* InControlledCharacter);
+protected:
+	virtual void NotifyCustomLinkReached(class UNavLinkCustomComponent* InLinkComponent, UObject* InPathingAgent, const FVector& InDestinationPoint);
+	virtual void NotifyCustomLinkFinished(class UIDNavLinkCustomComponent* InLinkComponent, UObject* InPathingAgent);
+
+	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<class UIDNavLinkCustomComponent> CustomLinkComponent;
+
+#if WITH_EDITORONLY_DATA
+	UPROPERTY()
+	TObjectPtr<UNavLinkRenderingComponent> CustomLinkRenderComponent;
+#endif // WITH_EDITORONLY_DATA
+//~ End AI
 
 //~ Begin Components
 protected:
@@ -100,26 +122,36 @@ public:
 	
 	UFUNCTION(Category = "Ladder", BlueprintCallable, meta = (KeyWords = "GetCharacterAttachLocation"))
 	FVector GetCharacterSplineLocation(class AIDCharacter_Base* InCharacter) const;
-	
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	bool TryGetCharacterLeaveLocation(class AIDCharacter_Base* InCharacter, FVector& OutLocation)/* const*/;
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	FVector GetLadderDirectionAtLocation(const FVector& InLocation);
+
+	UFUNCTION(Category = "Ladder", BlueprintCallable)
+	FVector GetLadderFrontAtLocation(const FVector& InLocation);
+
 	UPROPERTY(Category = "Ladder", BlueprintAssignable, meta = (DisplayName = "On Enter"))
 	FCharacterSignature OnEnterDelegate;
 	
 	UPROPERTY(Category = "Ladder", BlueprintAssignable, meta = (DisplayName = "On Leave"))
 	FCharacterSignature OnLeaveDelegate;
-	
-	UPROPERTY(Category = "Properties | Ladder", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.001"))
-	FVector2D CharacterCapsuleSize;
-	
-	UPROPERTY(Category = "Properties | Ladder", EditAnywhere, BlueprintReadWrite)
-	FVector2D ClimbVelocityMul;
-	
-	FVector ProcessCharacterLocation(class AIDCharacter_Base* InCharacter, float InDeltaTime, float InForwardVelocity, float InRightVelocity);
-protected:
 
+	FVector GetVelocityMovedAlongLadderLocation(const FVector& InLocation, float InDeltaTime, FVector InVelocity, bool& bOutHitEnd);
+protected:
 	virtual void NotifyActorBeginOverlap(AActor* InOtherActor) override; // AActor
 	virtual void NotifyActorEndOverlap(AActor* InOtherActor) override; // AActor
-
 	void OnUpdateSplineData();
+
+	UPROPERTY(Category = "Properties | Ladder", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.001"))
+	FVector2D CharacterCapsuleSize;
+
+	UPROPERTY(Category = "Properties | Ladder", EditAnywhere, BlueprintReadWrite)
+	float ClimbSpeedMul;
+
+	UPROPERTY(Category = "Properties | Ladder", EditAnywhere, BlueprintReadWrite, meta = (ClampMin = "0.001"))
+	TObjectPtr<UCurveFloat> ClimbAngleSpeedMulCurve;
 
 	float LadderSplineKeyMax;
 //~ End Ladder

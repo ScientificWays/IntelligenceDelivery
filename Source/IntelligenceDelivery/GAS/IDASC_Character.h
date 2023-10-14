@@ -172,12 +172,6 @@ public:
 	void SetInventoryItemBySlotIndex_Direct(int32 InSlotIndex, const FInventoryItem& InNewItem);
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
-	float GetBestItemQualityByType(EItemType InItemType) const;
-
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
-	float GetItemQualityInSlot(ESlotType InSlotType) const;
-
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
 	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1) const;
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
@@ -306,6 +300,16 @@ public:
 	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable)
 	void SetPlaceableCharges(ESlotType InSlotType, const bool bOverride, int32 InCharges);
 //~ End Inventory | Ammo
+
+//~ Begin Inventory | Quality
+public:
+
+	UFUNCTION(Category = "Inventory | Quality", BlueprintCallable, BlueprintPure)
+	float GetBestItemQualityByType(EItemType InItemType) const;
+
+	UFUNCTION(Category = "Inventory | Quality", BlueprintCallable, BlueprintPure)
+	float GetItemQualityInSlot(ESlotType InSlotType) const;
+//~ End Inventory | Quality
 
 //~ Begin Inventory | Widgets
 public:
@@ -498,12 +502,14 @@ public:
 //~ Begin Flashlight
 public:
 
-	UFUNCTION(Category = "Flashlight", BlueprintCallable, meta = (KeyWords = "IsFlashlightOn"))
+	UFUNCTION(Category = "Flashlight", BlueprintCallable, meta = (KeyWords = "IsFlashlightEnabled, IsFlashlightActivated"))
 	bool IsFlashlightOn() const { return bFlashlightOn; }
 
 	UFUNCTION(Category = "Flashlight", BlueprintCallable)
 	virtual void UpdateFlashlightAttachment();
 
+	bool TryActivateFlashlightAbility();
+	bool TryCancelFlashlightAbility();
 protected:
 	virtual void OnFlashlightOnTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 
@@ -515,6 +521,9 @@ protected:
 
 	UPROPERTY()
 	bool bFlashlightOn;
+
+	//UPROPERTY(Category = "Flashlight", BlueprintReadOnly)
+	FGameplayAbilitySpecHandle Server_FlashlightAbilityHandle;
 //~ End Flashlight
 
 //~ Begin Ladder
@@ -522,6 +531,8 @@ public:
 	bool TryActivateLadderAbility();
 	bool TryCancelLadderAbility();
 protected:
+
+	//UPROPERTY(Category = "Ladder", BlueprintReadOnly)
 	FGameplayAbilitySpecHandle Server_LadderAbilityHandle;
 //~ End Ladder
 

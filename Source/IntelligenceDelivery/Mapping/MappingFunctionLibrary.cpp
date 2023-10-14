@@ -5,17 +5,20 @@
 #include "Gameplay/GameplayFunctionLibrary.h"
 
 #include "Mapping/ItemSpawner.h"
+#include "Mapping/MapPointSpawn.h"
 #include "Mapping/DebugPointTeleport.h"
 
 #include "Interfaces/PercentageInterface.h"
 
 //~ Begin Filter
-void UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWCO, TArray<AMappingActor_Base*>& OutMappingActorArray, TSubclassOf<AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly)
+TArray<AMappingActor_Base*> UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWCO, TSubclassOf<AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly)
 {
 	if (!InWCO || !InWCO->GetWorld())
 	{
-		return;
+		return TArray<AMappingActor_Base*>();
 	}
+	TArray<AMappingActor_Base*> OutMappingActorArray;
+
 	for (TActorIterator<AMappingActor_Base> SampleMappingActor(InWCO->GetWorld(), InMappingActorClass); SampleMappingActor; ++SampleMappingActor)
 	{
 		if (bEnabledOnly && !SampleMappingActor->IsEnabled())
@@ -24,14 +27,11 @@ void UMappingFunctionLibrary::GetMappingActorsOfClass(const UObject* InWCO, TArr
 		}
 		OutMappingActorArray.Add(*SampleMappingActor);
 	}
+	return OutMappingActorArray;
 }
 
-TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByEnabledState(const UObject* InWCO, const TArray<AMappingActor_Base*>& InMappingActorArray, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByEnabledState(const TArray<AMappingActor_Base*>& InMappingActorArray, const bool bInEnabled, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
 {
-	/*if (!InWCO || !InWCO->GetWorld())
-	{
-		return TArray<AActor*>();
-	}*/
 	TArray<AMappingActor_Base*> OutMappingActorArray;
 
 	for (AMappingActor_Base* SampleMappingActor : InMappingActorArray)
@@ -39,7 +39,6 @@ TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByEnable
 		if (SampleMappingActor->IsEnabled())
 		{
 			OutMappingActorArray.Add(SampleMappingActor);
-
 			if (bInReturnFirstValidActor)
 			{
 				return OutMappingActorArray;
@@ -53,12 +52,30 @@ TArray<AMappingActor_Base*> UMappingFunctionLibrary::FilterMappingActorsByEnable
 	return OutMappingActorArray;
 }
 
-TArray<AActor*> UMappingFunctionLibrary::FilterActorsByTag(const UObject* InWCO, const TArray<AActor*>& InActorArray, const FName& InTag, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+TArray<AMapPointSpawn*> UMappingFunctionLibrary::FilterSpawnPointsByTeam(const TArray<AMapPointSpawn*>& InSpawnPointArray, const TSet<FName>& InTeamSet, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidSpawnPoint)
 {
-	/*if (!InWCO || !InWCO->GetWorld())
+	TArray<AMapPointSpawn*> OutSpawnPointArray;
+
+	for (AMapPointSpawn* SampleSpawnPoint : InSpawnPointArray)
 	{
-		return TArray<AActor*>();
-	}*/
+		if (SampleSpawnPoint->GetTeamSet().Includes(InTeamSet))
+		{
+			OutSpawnPointArray.Add(SampleSpawnPoint);
+			if (bInReturnFirstValidSpawnPoint)
+			{
+				return OutSpawnPointArray;
+			}
+		}
+	}
+	if (bInReturnAllInsteadOfNothing && OutSpawnPointArray.Num() <= 0)
+	{
+		return InSpawnPointArray;
+	}
+	return OutSpawnPointArray;
+}
+
+TArray<AActor*> UMappingFunctionLibrary::FilterActorsByTag(const TArray<AActor*>& InActorArray, const FName& InTag, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+{
 	TArray<AActor*> OutActorArray;
 
 	for (AActor* SampleActor : InActorArray)
@@ -66,7 +83,6 @@ TArray<AActor*> UMappingFunctionLibrary::FilterActorsByTag(const UObject* InWCO,
 		if (SampleActor->ActorHasTag(InTag))
 		{
 			OutActorArray.Add(SampleActor);
-
 			if (bInReturnFirstValidActor)
 			{
 				return OutActorArray;
@@ -80,12 +96,8 @@ TArray<AActor*> UMappingFunctionLibrary::FilterActorsByTag(const UObject* InWCO,
 	return OutActorArray;
 }
 
-TArray<AActor*> UMappingFunctionLibrary::FilterActorsByDistance(const UObject* InWCO, const TArray<AActor*>& InActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+TArray<AActor*> UMappingFunctionLibrary::FilterActorsByDistance(const TArray<AActor*>& InActorArray, const FVector& InRadiusCenterLocation, const float InRadiusMin, const float InRadiusMax, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
 {
-	/*if (!InWCO || !InWCO->GetWorld())
-	{
-		return TArray<AActor*>();
-	}*/
 	TArray<AActor*> OutActorArray;
 
 	const float RadiusMinSquared = InRadiusMin * InRadiusMin;
@@ -98,7 +110,6 @@ TArray<AActor*> UMappingFunctionLibrary::FilterActorsByDistance(const UObject* I
 		if (RadiusMinSquared <= SampleDistanceSquared && SampleDistanceSquared <= RadiusMaxSquared)
 		{
 			OutActorArray.Add(SampleActor);
-
 			if (bInReturnFirstValidActor)
 			{
 				return OutActorArray;
@@ -112,12 +123,8 @@ TArray<AActor*> UMappingFunctionLibrary::FilterActorsByDistance(const UObject* I
 	return OutActorArray;
 }
 
-TArray<AActor*> UMappingFunctionLibrary::FilterActorsByVisibility(const UObject* InWCO, const TArray<AActor*>& InActorArray, const TArray<APawn*>& InVisibilityFilterPawnArray, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+TArray<AActor*> UMappingFunctionLibrary::FilterActorsByVisibility(const TArray<AActor*>& InActorArray, const TArray<APawn*>& InVisibilityFilterPawnArray, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
 {
-	/*if (!InWCO || !InWCO->GetWorld())
-	{
-		return TArray<AActor*>();
-	}*/
 	TArray<AActor*> OutActorArray;
 
 	for (AActor* SampleActor : InActorArray)
@@ -135,7 +142,6 @@ TArray<AActor*> UMappingFunctionLibrary::FilterActorsByVisibility(const UObject*
 		if (!bVisible)
 		{
 			OutActorArray.Add(SampleActor);
-
 			if (bInReturnFirstValidActor)
 			{
 				return OutActorArray;
@@ -149,12 +155,8 @@ TArray<AActor*> UMappingFunctionLibrary::FilterActorsByVisibility(const UObject*
 	return OutActorArray;
 }
 
-TArray<AActor*> UMappingFunctionLibrary::FilterActorsByPercentage(const UObject* InWCO, const TArray<AActor*>& InActorArray, const float InPercetageMin, const float InPercetageMax, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
+TArray<AActor*> UMappingFunctionLibrary::FilterActorsByPercentage(const TArray<AActor*>& InActorArray, const float InPercetageMin, const float InPercetageMax, const bool bInReturnAllInsteadOfNothing, const bool bInReturnFirstValidActor)
 {
-	/*if (!InWCO || !InWCO->GetWorld())
-	{
-		return TArray<AActor*>();
-	}*/
 	TArray<AActor*> OutActorArray;
 
 	for (AActor* SampleActor : InActorArray)
@@ -173,7 +175,6 @@ TArray<AActor*> UMappingFunctionLibrary::FilterActorsByPercentage(const UObject*
 				continue;
 			}
 			OutActorArray.Add(SampleActor);
-
 			if (bInReturnFirstValidActor)
 			{
 				return OutActorArray;
@@ -205,7 +206,6 @@ TArray<AActor*> UMappingFunctionLibrary::FilterActorsByBoxOcclusion(const UObjec
 		if (!bHit)
 		{
 			OutActorArray.Add(SampleActor);
-
 			if (bInReturnFirstValidActor)
 			{
 				return OutActorArray;
@@ -252,7 +252,6 @@ TArray<AActor*> UMappingFunctionLibrary::FilterActorsByPathExistance(const UObje
 				if (bHasPath)
 				{
 					OutActorArray.Add(SampleActor);
-
 					if (bInReturnFirstValidActor)
 					{
 						return OutActorArray;
@@ -302,7 +301,7 @@ void UMappingFunctionLibrary::TeleportPawnToPointActor(const UObject* InWCO, APa
 	InPawn->TeleportTo(SpawnTransform.GetLocation(), SpawnTransform.Rotator(), false, true);
 
 	InPawn->GetController()->SetControlRotation(SpawnTransform.Rotator());
-	//InCharacter->AddActorWorldOffset({0.0f, 0.0f, InCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()});
+	//InCharacter->AddActorWorldOffset({0.0f, 0.0f, InCharacter->GetDefaultHalfHeight()});
 }
 //~ End Teleport
 
@@ -346,7 +345,6 @@ AItemSpawner* UMappingFunctionLibrary::GetItemSpawnerFiltered(const UObject* InW
 		if (SampleItemSpawner->CheckPassesFilters(InFilterData))
 		{
 			FilteredItemSpawner = *SampleItemSpawner;
-
 			if (bFindNearest)
 			{
 				NearestDistanceSquared = SampleDistanceSquared;

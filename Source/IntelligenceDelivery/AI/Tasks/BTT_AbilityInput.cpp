@@ -7,7 +7,7 @@
 
 UBTT_AbilityInput::UBTT_AbilityInput()
 {
-	NodeName = TEXT("Ability Input");
+	NodeName = TEXT("Ability input");
 
 	bTickIntervals = true;
 	INIT_TASK_NODE_NOTIFY_FLAGS();
@@ -55,11 +55,8 @@ void UBTT_AbilityInput::DescribeRuntimeValues(const UBehaviorTreeComponent& InOw
 {
 	Super::DescribeRuntimeValues(InOwnerTree, InNodeMemory, InVerbosity, OutValues);
 
-	if (const UBlackboardComponent* Blackboard = InOwnerTree.GetBlackboardComponent())
-	{
-		FBTTaskMemory* TaskCommonMemory = GetSpecialNodeMemory<FBTTaskMemory>(InNodeMemory);
-		OutValues.Add(FString::Printf(TEXT("Release delay: %.1f"), TaskCommonMemory->NextTickRemainingTime));
-	}
+	FBTTaskMemory* TaskCommonMemory = GetSpecialNodeMemory<FBTTaskMemory>(InNodeMemory);
+	OutValues.Add(FString::Printf(TEXT("Release delay: %.1f"), TaskCommonMemory->NextTickRemainingTime));
 }
 
 EBTNodeResult::Type UBTT_AbilityInput::ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) // UBTTaskNode

@@ -204,17 +204,32 @@ AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AAIController* In
 			TArray<AIDItem*> ItemArray;
 			UGameplayFunctionLibrary::GetAllItemsInRadius(this, QuerierPawn->GetActorLocation(), 1000.0f, IDGameState->GetClassData().ItemClass, NAME_None, ItemArray);
 
-			for (AIDItem* SampleItem : ItemArray) // TODO: Also skip items that players might need more
+			UNavigationSystemV1* NavigationSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem());
+			check(NavigationSystem);
+
+			const ANavigationData* NavigationData = NavigationSystem->GetNavDataForProps(InQuerierController->GetNavAgentPropertiesRef(), InQuerierController->GetNavAgentLocation());
+			check(NavigationData);
+
+			FSharedConstNavQueryFilter QueryFilter = UNavigationQueryFilter::GetQueryFilter(*NavigationData, InQuerierController, nullptr);
+
+			for (AIDItem* SampleItem : ItemArray) // TODO: Skip items that players might need more
 			{
-				if (!QuerierASC->CanPickUpItem(SampleItem->GetItem()))
+				const FInventoryItem& InventoryItem = SampleItem->GetItem();
+
+				if (!QuerierASC->CanPickUpItem(InventoryItem))
 				{
 					continue;
 				}
-				float SampleItemQuality = SampleItem->GetCachedItemData().ItemQuality;
-				float QuerierItemQuality = QuerierASC->GetItemQualityInSlot(SampleItem->GetCachedItemData().SlotType);
+				const FItemData& ItemData = SampleItem->GetCachedItemData();
+
+				float SampleItemQuality = IDGameState->K2_GetItemQualityOverrideFor(QuerierPawn, InventoryItem.ItemName, ItemData.DefaultItemQuality);
+				float QuerierItemQuality = QuerierASC->GetItemQualityInSlot(ItemData.SlotType);
 				if (SampleItemQuality > QuerierItemQuality)
 				{
-					return SampleItem;
+					if (NavigationSystem->TestPathSync(FPathFindingQuery(InQuerierController, *NavigationData, QuerierPawn->GetActorLocation(), SampleItem->GetActorLocation(), QueryFilter), EPathFindingMode::Hierarchical))
+					{
+						return SampleItem;
+					}
 				}
 			}
 		}

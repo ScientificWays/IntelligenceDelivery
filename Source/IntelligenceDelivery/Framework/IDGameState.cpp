@@ -1212,7 +1212,7 @@ void AIDGameState::TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharact
 	FRotator StepRotation = CharacterMesh->GetSocketRotation(InSocketName);
 
 	UCapsuleComponent* CharacterCapsuleComponent = InCharacter->GetCapsuleComponent();
-	StepLocation.Z = CharacterCapsuleComponent->GetComponentLocation().Z - CharacterCapsuleComponent->GetScaledCapsuleHalfHeight();
+	StepLocation.Z = CharacterCapsuleComponent->GetComponentLocation().Z - InCharacter->GetDefaultHalfHeight();
 
 	const FName& CharacterCollisionProfileName = CharacterCapsuleComponent->GetCollisionProfileName();
 
@@ -1257,6 +1257,13 @@ float AIDGameState::K2_GetInteractMaxDistance_Implementation(const TScriptInterf
 	return 250.0f;
 }
 //~ End Interact
+
+//~ Begin Items
+float AIDGameState::K2_GetItemQualityOverrideFor_Implementation(const APawn* InPawn, const FName& InItemName, float InDefaultQuality) const
+{
+	return InDefaultQuality;
+}
+//~ End Items
 
 //~ Begin Vehicles
 bool AIDGameState::K2_CanCharacterEnterVehicle_Implementation(AIDCharacter_Base* InCharacter, AIDVehicle* InVehicle) const

@@ -855,11 +855,11 @@ void APlayerCharacter::InputHorizontalMovement(const FInputActionInstance& InAct
 	}
 	else if (IsOnLadder())
 	{
-		BaseCMC->SetLadderInput_Replicated(MoveForwardValue, MoveRightValue);
+		AddMovementInput(GetControlRotation().Vector() * MoveForwardValue + GetActorRightVector() * MoveRightValue);
 	}
 	else if (IsClinging())
 	{
-		BaseCMC->SetClingInput(MoveForwardValue, MoveRightValue);
+		AddMovementInput(GetControlRotation().Vector() * MoveForwardValue + GetActorRightVector() * MoveRightValue);
 	}
 	else
 	{

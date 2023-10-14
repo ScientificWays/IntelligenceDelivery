@@ -4,8 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/Types_Teams.h"
-
 #include "IDAIPerceptionComponent.generated.h"
 
 /**
@@ -20,7 +18,33 @@ public:
 
 	UIDAIPerceptionComponent();
 	
-	//void GetDesiredPerceivedActors(TArray<AActor*>& OutActorArray, FIDAIPerceptionParams& InIDAIPerceptionParams);
+//~ Begin Initialize
+protected:
+	virtual void BeginPlay() override; // UActorComponent
+//~ End Initialize
+	
+//~ Begin Services
+public:
+	void RegisterGetPerceptionTargetService(class UBTS_GetPerceptionTarget& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory);
+	void UnRegisterGetPerceptionTargetService(uint8* InNodeMemory);
+protected:
 
-	//AActor* GetNearestDesiredPerceivedActor(FIDAIPerceptionParams& InIDAIPerceptionParams);
+	struct FPerceptionTargetServiceData
+	{
+		class UBTS_GetPerceptionTarget* Node;
+		UBehaviorTreeComponent* OwnerTree;
+		uint8* NodeMemory;
+
+		FORCEINLINE bool operator==(const FPerceptionTargetServiceData& InOther) const { return NodeMemory == InOther.NodeMemory; }
+		FORCEINLINE bool operator!=(const FPerceptionTargetServiceData& InOther) const { return !(*this == InOther); }
+	};
+	TArray<FPerceptionTargetServiceData> PerceptionTargetServiceDataArray;
+//~ End Services
+
+//~ Begin Update
+protected:
+
+	UFUNCTION()
+	void OnPerceptionUpdatedCallback(const TArray<AActor*>& InUpdatedActors);
+//~ End Update
 };

@@ -20,7 +20,7 @@ public:
 
 //~ Begin Decorator
 protected:
-	virtual FString GetStaticDescription() const; // UBTNode
+	virtual FString GetStaticDescription() const override; // UBTNode
 	virtual void OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTAuxiliaryNode
 	virtual void OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTAuxiliaryNode
 	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const override; // UBTDecorator

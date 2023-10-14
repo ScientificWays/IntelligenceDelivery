@@ -109,16 +109,14 @@ void UIDASC_Character::BeginPlay() // UActorComponent
 	if (IsOwnerActorAuthoritative())
 	{
 		const FGameStateClassData& GameStateClassData = IDGameState->GetClassData();
-
 		SetInputAbilities(EIDAbilityInputID::Interact, { GameStateClassData.InteractAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Walk, { GameStateClassData.WalkAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Sprint, { GameStateClassData.SprintAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Jump, { GameStateClassData.JumpAbilityClass, GameStateClassData.ClingAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Crouch, { GameStateClassData.CrouchAbilityClass });
 		SetInputAbilities(EIDAbilityInputID::Drop, { GameStateClassData.DropAbilityClass });
-		SetInputAbilities(EIDAbilityInputID::Flashlight, { GameStateClassData.FlashlightAbilityClass });
-
-		Server_LadderAbilityHandle = AddInputAbility(static_cast<EIDAbilityInputID>(INDEX_NONE), GameStateClassData.LadderAbilityClass);
+		Server_FlashlightAbilityHandle = AddInputAbility(EIDAbilityInputID::Flashlight, GameStateClassData.FlashlightAbilityClass);
+		Server_LadderAbilityHandle = GiveAbility(BuildAbilitySpecFromClass(GameStateClassData.LadderAbilityClass));
 
 		if (IsInventoryBased() && !IsDelayedInventoryInitialize())
 		{
@@ -520,29 +518,6 @@ void UIDASC_Character::SetInventoryItemBySlotIndex_Direct(int32 InSlotIndex, con
 	InventoryData.SlotArray[InSlotIndex].Item = InNewItem;
 }
 
-float UIDASC_Character::GetBestItemQualityByType(EItemType InItemType) const
-{
-	float OutQuality = 0.0f;
-
-	for (const FInventorySlot& SampleSlot : InventoryData.SlotArray)
-	{
-		if (const FItemData* SampleItemData = SampleSlot.ItemCache.ItemData)
-		{
-			if (SampleItemData->ItemType == InItemType)
-			{
-				OutQuality = FMath::Max(OutQuality, SampleItemData->ItemQuality);
-			}
-		}
-	}
-	return OutQuality;
-}
-
-float UIDASC_Character::GetItemQualityInSlot(ESlotType InSlotType) const
-{
-	const FItemCache& ItemCache = GetItemCacheBySlotType(InSlotType);
-	return ItemCache.ItemData ? ItemCache.ItemData->ItemQuality : 0.0f;
-}
-
 bool UIDASC_Character::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex) const
 {
 	if (InTargetSlotIndex == INDEX_NONE)
@@ -859,6 +834,31 @@ void UIDASC_Character::SetPlaceableCharges(ESlotType InSlotType, const bool bOve
 	}
 }
 //~ End Inventory | Ammo
+
+//~ Begin Inventory | Quality
+float UIDASC_Character::GetBestItemQualityByType(EItemType InItemType) const
+{
+	float OutQuality = 0.0f;
+
+	for (const FInventorySlot& SampleSlot : InventoryData.SlotArray)
+	{
+		if (const FItemData* SampleItemData = SampleSlot.ItemCache.ItemData)
+		{
+			if (SampleItemData->ItemType == InItemType)
+			{
+				OutQuality = FMath::Max(OutQuality, IDGameState->K2_GetItemQualityOverrideFor(OwnerPawn, SampleSlot.Item.ItemName, SampleItemData->DefaultItemQuality));
+			}
+		}
+	}
+	return OutQuality;
+}
+
+float UIDASC_Character::GetItemQualityInSlot(ESlotType InSlotType) const
+{
+	const FItemCache& ItemCache = GetItemCacheBySlotType(InSlotType);
+	return ItemCache.ItemData ? IDGameState->K2_GetItemQualityOverrideFor(OwnerPawn, ItemCache.ItemName, ItemCache.ItemData->DefaultItemQuality) : 0.0f;
+}
+//~ End Inventory | Quality
 
 //~ Begin Inventory | Widgets
 void UIDASC_Character::TryUpdateInventoryWidget(int32 InTargetSlotIndex)
@@ -1790,6 +1790,31 @@ void UIDASC_Character::UpdateFlashlightAttachment()
 	FlashlightComponent->AttachToComponent(AttachmentComponent, FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("FlashlightAttachment"));
 }
 
+bool UIDASC_Character::TryActivateFlashlightAbility()
+{
+	if (Server_FlashlightAbilityHandle.IsValid())
+	{
+		return TryActivateAbility(Server_FlashlightAbilityHandle);
+	}
+	else
+	{
+		return false;
+	}
+}
+
+bool UIDASC_Character::TryCancelFlashlightAbility()
+{
+	if (Server_FlashlightAbilityHandle.IsValid())
+	{
+		CancelAbilityHandle(Server_FlashlightAbilityHandle);
+		return true;
+	}
+	else
+	{
+		return false;
+	}
+}
+
 void UIDASC_Character::OnFlashlightOnTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
 	const bool bNewFlashlightOn = InNewCount > 0;
@@ -1848,7 +1873,6 @@ bool UIDASC_Character::TryCancelLadderAbility()
 	if (Server_LadderAbilityHandle.IsValid())
 	{
 		CancelAbilityHandle(Server_LadderAbilityHandle);
-
 		return true;
 	}
 	else

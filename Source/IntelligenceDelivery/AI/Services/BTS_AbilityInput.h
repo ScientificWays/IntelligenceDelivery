@@ -29,7 +29,7 @@ protected:
 
 //~ Begin Service
 protected:
-	virtual FString GetStaticDescription() const; // UBTNode
+	virtual FString GetStaticDescription() const override; // UBTNode
 	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UBTNode
 	void InitializeNofityFlags();
 	virtual void OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) override; // UBTAuxiliaryNode

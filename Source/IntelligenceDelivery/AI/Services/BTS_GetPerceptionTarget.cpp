@@ -3,6 +3,7 @@
 #include "AI/Services/BTS_GetPerceptionTarget.h"
 
 #include "AI/Types_AI.h"
+#include "AI/IDAIPerceptionComponent.h"
 #include "AI/Filters/AITargetFilter_Base.h"
 #include "AI/Estimators/AITargetEstimator_Base.h"
 
@@ -75,9 +76,37 @@ void UBTS_GetPerceptionTarget::InitializeFromAsset(UBehaviorTree& InTreeAsset) /
 	}
 }
 
-void UBTS_GetPerceptionTarget::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
+void UBTS_GetPerceptionTarget::OnBecomeRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) // UBTAuxiliaryNode
 {
-	//if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
+	Super::OnBecomeRelevant(InOwnerTree, InNodeMemory);
+
+	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
+	{
+		if (UIDAIPerceptionComponent* IDPerceptionComponent = Cast<UIDAIPerceptionComponent>(OwnerController->GetPerceptionComponent()))
+		{
+			IDPerceptionComponent->RegisterGetPerceptionTargetService(*this, InOwnerTree, InNodeMemory);
+		}
+	}
+	OnPerceptionUpdatedCallback(InOwnerTree, InNodeMemory);
+}
+
+void UBTS_GetPerceptionTarget::OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) // UBTAuxiliaryNode
+{
+	Super::OnCeaseRelevant(InOwnerTree, InNodeMemory);
+
+	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
+	{
+		if (UIDAIPerceptionComponent* IDPerceptionComponent = Cast<UIDAIPerceptionComponent>(OwnerController->GetPerceptionComponent()))
+		{
+			IDPerceptionComponent->UnRegisterGetPerceptionTargetService(InNodeMemory);
+		}
+	}
+}
+
+//UE_DISABLE_OPTIMIZATION
+
+void UBTS_GetPerceptionTarget::OnPerceptionUpdatedCallback(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory/*, const TArray<AActor*>& InUpdatedActors*/)
+{
 	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
 		if (UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent())
@@ -142,13 +171,6 @@ void UBTS_GetPerceptionTarget::TickNode(UBehaviorTreeComponent& InOwnerTree, uin
 							}
 							TargetActor = FMath::Max(ActorCostArray).Actor;
 						}
-						/*if (OwnerController->CrowdManager)
-						{
-							if (APawn* TargetEnemyPawn = Cast<APawn>(TargetActor))
-							{
-								OwnerController->CrowdManager->TryUpdateCrowdTeamContactData(OwnerPawn, TargetEnemyPawn);
-							}
-						}*/
 						if (OutRelevantTargetKey.SelectedKeyType == UBlackboardKeyType_Vector::StaticClass())
 						{
 							if (TargetActor)
@@ -179,6 +201,7 @@ void UBTS_GetPerceptionTarget::TickNode(UBehaviorTreeComponent& InOwnerTree, uin
 			}
 		}
 	}
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
 }
 //~ End Service
+
+//UE_ENABLE_OPTIMIZATION

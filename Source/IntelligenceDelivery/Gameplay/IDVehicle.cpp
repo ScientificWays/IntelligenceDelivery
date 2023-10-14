@@ -93,7 +93,7 @@ bool AIDVehicle::TryFinishReceiveInteract(const bool bWasCancelled)
 		{
 			if (SourceCharacter->GetActiveVehicle() == this)
 			{
-				SourceCharacter->TryLeaveVehicle();
+				SourceCharacter->TryLeaveActiveVehicle();
 			}
 			else
 			{

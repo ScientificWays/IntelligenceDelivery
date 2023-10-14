@@ -402,9 +402,13 @@ struct FItemData : public FTableRowBase
 	UPROPERTY(Category = "Type", BlueprintReadOnly, EditDefaultsOnly)
 	EItemType ItemType = EItemType::Firearm;
 	
-	// Used by AI to leave for players better items and prefer them in other cases
+	/**
+	 *	Used for several different things:
+	 *	1) Make AI pick up better item if teammate player doesn't need it
+	 *	2) Make character cosmetic reaction (e.g. voice acting) which depends quality
+	 */
 	UPROPERTY(Category = "Type", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
-	float ItemQuality = 1.0f;
+	float DefaultItemQuality = 1.0f;
 	
 	UPROPERTY(Category = "Type", BlueprintReadOnly, EditDefaultsOnly)
 	FName ExtraDataTableRow = NAME_None;
@@ -503,7 +507,7 @@ struct FItemCache
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Item", BlueprintReadOnly)
+	UPROPERTY(/*Category = "Item", BlueprintReadOnly*/)
 	FName ItemName = NAME_None;
 
 	const FItemData* ItemData = nullptr;

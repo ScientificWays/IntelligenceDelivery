@@ -7,9 +7,9 @@
 
 UBTS_AbilityInput::UBTS_AbilityInput()
 {
-	NodeName = TEXT("Ability Input");
+	NodeName = TEXT("Ability input");
 
-	INIT_SERVICE_NODE_NOTIFY_FLAGS(); // Will also override some flags in InitializeNofityFlags()
+	INIT_SERVICE_NODE_NOTIFY_FLAGS(); // Some flags set in InitializeNofityFlags()
 
 	bOnBecomeRelevantPressInput = false;
 	bOnBecomeRelevantReleaseInput = false;

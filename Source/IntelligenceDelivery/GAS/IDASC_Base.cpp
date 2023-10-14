@@ -592,7 +592,6 @@ FGameplayAbilitySpecHandle UIDASC_Base::AddInputAbility(const EIDAbilityInputID 
 	if (InAbilityClass)
 	{
 		FGameplayAbilitySpec AbilitySpec = BuildAbilitySpecFromClass(InAbilityClass, 1, static_cast<int32>(InInputID));
-
 		return GiveAbility(AbilitySpec);
 	}
 	return FGameplayAbilitySpecHandle();
@@ -726,9 +725,24 @@ bool UIDASC_Base::IsInGhostMode() const
 //~ End GhostMode
 
 //~ Begin Input
-bool UIDASC_Base::IsInputPressed(int32 InInputID) const
+bool UIDASC_Base::IsInputIDPressed(int32 InInputID) const
 {
-	return PressedInputSet.Contains(InInputID);
+	return PressedInputIDSet.Contains(InInputID);
+}
+
+bool UIDASC_Base::IsInputIDPressedByEnum(EIDAbilityInputID InInputID) const
+{
+	return PressedInputIDSet.Contains(static_cast<int32>(InInputID));
+}
+
+void UIDASC_Base::PressInputIDByEnum(EIDAbilityInputID InInputID)
+{
+	PressInputID(static_cast<int32>(InInputID));
+}
+
+void UIDASC_Base::ReleaseInputIDByEnum(EIDAbilityInputID InInputID)
+{
+	ReleaseInputID(static_cast<int32>(InInputID));
 }
 
 bool UIDASC_Base::Server_SetInputPressedFromWaitInputTask_Validate(int32 InInputID)
@@ -753,7 +767,7 @@ void UIDASC_Base::Server_SetInputReleasedFromWaitInputTask_Implementation(int32 
 
 void UIDASC_Base::AbilityLocalInputPressed(int32 InInputID) // UAbilitySystemComponent
 {
-	PressedInputSet.Add(InInputID);
+	PressedInputIDSet.Add(InInputID);
 	OnInputPressedDelegate.Broadcast(InInputID);
 
 	if (InInputID == static_cast<int32>(EIDAbilityInputID::Reload))
@@ -765,7 +779,7 @@ void UIDASC_Base::AbilityLocalInputPressed(int32 InInputID) // UAbilitySystemCom
 
 void UIDASC_Base::AbilityLocalInputReleased(int32 InInputID) // UAbilitySystemComponent
 {
-	PressedInputSet.Remove(InInputID);
+	PressedInputIDSet.Remove(InInputID);
 	OnInputReleasedDelegate.Broadcast(InInputID);
 
 	Super::AbilityLocalInputReleased(InInputID);
