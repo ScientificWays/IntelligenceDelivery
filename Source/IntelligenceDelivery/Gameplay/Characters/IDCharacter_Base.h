@@ -48,7 +48,7 @@ protected:
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void BeginPlay() override; // AActor
-	virtual void Tick(float InDeltaTime) override; // AActor
+	virtual void Tick(float InDeltaSeconds) override; // AActor
 	virtual void Destroyed() override; // AActor
 //~ End Initialize
 
@@ -113,6 +113,7 @@ public:
 	UPROPERTY(Category = "Vehicle", BlueprintAssignable)
 	FDefaultEventSignature OnInteractFinishDelegate;
 
+	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override { return true; } // IInteractInterface
 protected:
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ReplicatedInteractData")
@@ -382,7 +383,7 @@ public:
 	bool TryDeactivateFlashlight();
 
 protected:
-	virtual void FlashlightRotateToViewTick(float InDeltaTime);
+	virtual void FlashlightRotateToViewTick(float InDeltaSeconds);
 
 	UPROPERTY(Category = "Flashlight", BlueprintReadOnly)
 	bool bFlashlightRotateToView;

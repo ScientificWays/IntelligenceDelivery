@@ -52,15 +52,15 @@ void AIDVehicle::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AIDVehicle::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AIDVehicle::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const
 {
 	if (!bCanReceiveInteract)
 	{
 		return false;
 	}
-	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	if (const AIDCharacter_Base* SourceCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		if (AIDVehicle* CharacterActiveVehicle = SourceCharacter->GetActiveVehicle()) // Leave vehicle
+		if (const AIDVehicle* CharacterActiveVehicle = SourceCharacter->GetActiveVehicle()) // Leave vehicle
 		{
 			if (IDGameState->K2_CanCharacterLeaveVehicle(SourceCharacter, this))
 			{
@@ -83,7 +83,7 @@ bool AIDVehicle::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 	return false;
 }
 
-bool AIDVehicle::TryFinishReceiveInteract(const bool bWasCancelled)
+bool AIDVehicle::OnReceiveInteractFinish(const bool bWasCancelled)
 {
 	check(bCanReceiveInteract);
 	

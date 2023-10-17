@@ -27,9 +27,9 @@ FString UBTS_GetAnalystInteractTarget::GetStaticDescription() const // UBTNode
 	return FString::Printf(TEXT("%s\nTag: \"%s\"\nAssign to: %s"), *TickDescription, *TagDescription, *KeyDescription);
 }
 
-void UBTS_GetAnalystInteractTarget::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
+void UBTS_GetAnalystInteractTarget::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
 {
 	UBTT_GetAnalystInteractTarget::Common_Execute(*this, InOwnerTree, InNodeMemory, QueryType, BlackboardKey);
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }
 //~ End Service

@@ -86,7 +86,7 @@ const FName& AMapRandomCase_Base::PickRandom()
 		{
 			AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 			check(IDGameMode);
-			FinalSeed += IDGameMode->K2_GetSessionSeed();
+			FinalSeed += IDGameMode->GetSessionSeed();
 		}
 		RandomStream.Initialize(FinalSeed);
 	}

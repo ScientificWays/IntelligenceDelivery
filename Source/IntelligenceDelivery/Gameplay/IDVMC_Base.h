@@ -31,7 +31,7 @@ protected:
 	
 //~ Begin Tick
 protected:
-	virtual void TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) override; // UActorComponent
+	virtual void TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) override; // UActorComponent
 //~ End Tick
 	
 //~ Begin Input

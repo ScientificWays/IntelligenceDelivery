@@ -30,7 +30,7 @@ public:
 	virtual bool IsFull() const = 0;
 
 	UFUNCTION(Category = "State", BlueprintCallable)
-	virtual float GetLocationUpdateDeltaTime() const = 0;
+	virtual float GetLocationUpdateDeltaSeconds() const = 0;
 
 	UFUNCTION(Category = "Properties", BlueprintCallable)
 	virtual int32 GetMaxSurroundingPawnsNum() const = 0; // Recommended to set: (DesiredRadius / 130.0) or less

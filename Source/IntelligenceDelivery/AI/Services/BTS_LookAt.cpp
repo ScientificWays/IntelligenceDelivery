@@ -5,6 +5,8 @@
 #include "AI/Types_AI.h"
 #include "AI/Tasks/BTT_LookAt.h"
 
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Vector.h"
+
 UBTS_LookAt::UBTS_LookAt()
 {
 	NodeName = TEXT("Look at");
@@ -16,7 +18,7 @@ UBTS_LookAt::UBTS_LookAt()
 	BlackboardKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey), AActor::StaticClass());
 	BlackboardKey.SelectedKeyName = FIDBlackboard::KeyTargetActor;
 
-	FocusPriority = EIDAIFocusPriority::Gameplay;
+	FocusPriority = EIDAIFocusPriority::Gameplay3;
 	bClearFocusOnCeaseRelevant = true;
 	Offset = FRotator::ZeroRotator;
 	bLookAtPawnViewLocation = true;
@@ -97,13 +99,13 @@ void UBTS_LookAt::OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* In
 	}
 }
 
-void UBTS_LookAt::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
+void UBTS_LookAt::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
 {
 #if WITH_EDITORONLY_DATA
 	UBTT_LookAt::Common_SetFocalPoint(*this, InOwnerTree, InNodeMemory, BlackboardKey, FocusPriority, Offset, bLookAtPawnViewLocation, bDrawDebug);
 #else
 	UBTT_LookAt::Common_SetFocalPoint(*this, InOwnerTree, InNodeMemory, BlackboardKey, FocusPriority, Offset, bLookAtPawnViewLocation);
 #endif // WITH_EDITORONLY_DATA
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }
 //~ End Service

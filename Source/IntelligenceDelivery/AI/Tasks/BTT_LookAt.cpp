@@ -5,7 +5,6 @@
 #include "AI/Types_AI.h"
 
 #include "BehaviorTree/Blackboard/BlackboardKeyType_Vector.h"
-#include "BehaviorTree/Blackboard/BlackboardKeyType_Object.h"
 
 UBTT_LookAt::UBTT_LookAt()
 {
@@ -16,7 +15,7 @@ UBTT_LookAt::UBTT_LookAt()
 	BlackboardKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey), AActor::StaticClass());
 	BlackboardKey.SelectedKeyName = FIDBlackboard::KeyTargetActor;
 
-	FocusPriority = EIDAIFocusPriority::Gameplay;
+	FocusPriority = EIDAIFocusPriority::Gameplay3;
 	Offset = FRotator::ZeroRotator;
 	bLookAtPawnViewLocation = false;
 
@@ -78,11 +77,11 @@ EBTNodeResult::Type UBTT_LookAt::Common_SetFocalPoint(UBTNode& InNode, UBehavior
 			FVector OwnerViewLocation = OwnerPawn->GetPawnViewLocation();
 			FRotator OwnerViewRotation = OwnerController->GetControlRotation();
 
-			FVector FocusLocation = OwnerViewLocation;
+			FVector FocusLocation = FAISystem::InvalidLocation;
 
 			if (!InBlackboardKey.IsSet())
 			{
-				FocusLocation += InOffset.Vector() * 1000.0f; // Rare case, but provide at least this kind of focus
+				FocusLocation = OwnerViewLocation + InOffset.Vector() * 1000.0f; // Rare case, but provide at least this kind of focus
 			}
 			else 
 			{
@@ -90,7 +89,7 @@ EBTNodeResult::Type UBTT_LookAt::Common_SetFocalPoint(UBTNode& InNode, UBehavior
 				{
 					FocusLocation = BlackboardComponent->GetValueAsVector(InBlackboardKey.SelectedKeyName);
 				}
-				else /*if(InBlackboardKey.SelectedKeyType == UBlackboardKeyType_Object::StaticClass())*/
+				else
 				{
 					if (APawn* TargetPawn = Cast<APawn>(BlackboardComponent->GetValueAsObject(InBlackboardKey.SelectedKeyName)))
 					{
@@ -100,12 +99,11 @@ EBTNodeResult::Type UBTT_LookAt::Common_SetFocalPoint(UBTNode& InNode, UBehavior
 					{
 						FocusLocation = TargetActor->GetActorLocation();
 					}
-					else
-					{
-						return EBTNodeResult::Failed;
-					}
 				}
-				FocusLocation = OwnerViewLocation + InOffset.RotateVector(FocusLocation - OwnerViewLocation);
+				if (FocusLocation != FAISystem::InvalidLocation)
+				{
+					FocusLocation = OwnerViewLocation + InOffset.RotateVector(FocusLocation - OwnerViewLocation);
+				}
 			}
 #if WITH_EDITORONLY_DATA
 			if (bInDrawDebug)
@@ -114,7 +112,7 @@ EBTNodeResult::Type UBTT_LookAt::Common_SetFocalPoint(UBTNode& InNode, UBehavior
 			}
 #endif // WITH_EDITORONLY_DATA
 			OwnerController->SetFocalPoint(FocusLocation, static_cast<EAIFocusPriority::Type>(InFocusPriority));
-			return EBTNodeResult::Succeeded;
+			return FocusLocation == FAISystem::InvalidLocation ? EBTNodeResult::Failed : EBTNodeResult::Succeeded;
 		}
 	}
 	return EBTNodeResult::Failed;

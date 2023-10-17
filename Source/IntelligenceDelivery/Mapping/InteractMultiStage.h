@@ -54,7 +54,7 @@ public:
 public:
 	
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanInteract"))
-	bool K2_CanInteract(class AIDCharacter_Base* InSourceCharacter) const;
+	bool K2_CanInteract(const class AIDCharacter_Base* InSourceCharacter) const;
 	
 	UFUNCTION(Category = "Interact", BlueprintCallable)
 	bool TryFinishInteractSubTask(class AIDCharacter_Base* InSourceCharacter);
@@ -72,8 +72,8 @@ public:
 	FDefaultEventSignature OnAllStagesFinishDelegate;
 	
 protected:
-	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
-	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
+	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
+	bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
 
 	UPROPERTY(Category = "Interact", BlueprintReadOnly)
 	int32 InteractCurrentStage;

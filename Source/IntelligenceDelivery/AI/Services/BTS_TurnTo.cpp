@@ -73,15 +73,15 @@ void UBTS_TurnTo::OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uint8* In
 	}
 }
 
-void UBTS_TurnTo::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
+void UBTS_TurnTo::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
 {
 	if (TargetRotationUpdateRate > 0.0f)
 	{
 		FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
 
-		if (ThisNodeMemory->UpdateTimeLeft > InDeltaTime)
+		if (ThisNodeMemory->UpdateTimeLeft > InDeltaSeconds)
 		{
-			ThisNodeMemory->UpdateTimeLeft -= InDeltaTime;
+			ThisNodeMemory->UpdateTimeLeft -= InDeltaSeconds;
 		}
 		else
 		{
@@ -92,10 +92,10 @@ void UBTS_TurnTo::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMem
 		}
 	}
 #if WITH_EDITORONLY_DATA
-	UBTT_TurnTo::Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaTime, ConstantSpeed, GoalTolerance, false, bDrawDebug);
+	UBTT_TurnTo::Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaSeconds, ConstantSpeed, GoalTolerance, false, bDrawDebug);
 #else
-	UBTT_TurnTo::Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaTime, ConstantSpeed, GoalTolerance, false);
+	UBTT_TurnTo::Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaSeconds, ConstantSpeed, GoalTolerance, false);
 #endif // WITH_EDITORONLY_DATA
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }
 //~ End Service

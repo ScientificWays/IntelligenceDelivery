@@ -114,13 +114,13 @@ void AMeshMovable_Base::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Tick
-void AMeshMovable_Base::Tick(float InDeltaTime) // AActor
+void AMeshMovable_Base::Tick(float InDeltaSeconds) // AActor
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
 	if (IsMoving())
 	{
-		MoveTick(InDeltaTime);
+		MoveTick(InDeltaSeconds);
 	}
 	else
 	{
@@ -130,22 +130,18 @@ void AMeshMovable_Base::Tick(float InDeltaTime) // AActor
 //~ End Tick
 
 //~ Begin Interact
-bool AMeshMovable_Base::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AMeshMovable_Base::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const // IInteractInterface
 {
 	if (bInteractable)
 	{
-		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+		if (const AIDCharacter_Base* SourceCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 		{
 			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 			check(IDGameState);
 
 			if (IDGameState->K2_CanCharacterUseMovableMesh(SourceCharacter, this))
 			{
-				if (bIsLocked)
-				{
-					MulticastOnStartLocked();
-				}
-				else
+				if (!bIsLocked)
 				{
 					OutInteractDuration = InteractDuration;
 					return true;
@@ -156,7 +152,19 @@ bool AMeshMovable_Base::CanReceiveInteractFrom(TScriptInterface<IInteractInterfa
 	return false;
 }
 
-bool AMeshMovable_Base::TryFinishReceiveInteract(const bool bWasCancelled)
+bool AMeshMovable_Base::OnReceiveInteractFailed(TScriptInterface<IInteractInterface> InSourceInteractInterface) // IInteractInterface
+{
+	if (HasAuthority())
+	{
+		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+		{
+			NetMulticast_OnUseLocked(SourceCharacter);
+		}
+	}
+	return true;
+}
+
+bool AMeshMovable_Base::OnReceiveInteractFinish(const bool bWasCancelled) // IInteractInterface
 {
 	if (bInteractable)
 	{
@@ -192,8 +200,7 @@ void AMeshMovable_Base::StartMove(const EMoveDirection InMoveDirection)
 
 	if (bIsLocked)
 	{
-		MulticastOnStartLocked();
-
+		NetMulticast_OnUseLocked();
 		return;
 	}
 	if (AllowedMoveDirection != EMoveDirection::Any && InMoveDirection != AllowedMoveDirection)
@@ -309,7 +316,7 @@ void AMeshMovable_Base::SetCurrentFraction(float InFraction, const bool bSweep, 
 	ForceNetUpdate();
 }
 
-void AMeshMovable_Base::MoveTick(float InDeltaTime)
+void AMeshMovable_Base::MoveTick(float InDeltaSeconds)
 {
 	check(HasAuthority());
 
@@ -317,7 +324,7 @@ void AMeshMovable_Base::MoveTick(float InDeltaTime)
 	{
 		return;
 	}
-	float DeltaFraction = InDeltaTime / MoveTime;
+	float DeltaFraction = InDeltaSeconds / MoveTime;
 
 	if (!bMoveForward)
 	{
@@ -406,9 +413,9 @@ void AMeshMovable_Base::SetIsLocked(const bool bNewIsLocked)
 	}
 }
 
-void AMeshMovable_Base::MulticastOnStartLocked_Implementation()
+void AMeshMovable_Base::NetMulticast_OnUseLocked_Implementation(AIDCharacter_Base* InUsedCharacter)
 {
-	OnStartLocked.Broadcast();
+	OnUseLockedDelegate.Broadcast(InUsedCharacter);
 }
 
 void AMeshMovable_Base::OnRep_IsLocked()

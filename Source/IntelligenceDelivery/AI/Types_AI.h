@@ -11,7 +11,9 @@ enum class EIDAIFocusPriority : uint8
 {
 	Default = 0u,
 	Move = 1u,
-	Gameplay = 2u
+	Gameplay1 = 2u,
+	Gameplay2 = 3u,
+	Gameplay3 = 4u
 };
 
 namespace FIDBlackboard

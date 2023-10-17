@@ -95,9 +95,9 @@ void AIDPlayerCameraManager::LimitViewRotation(FRotator& InOutViewRotation)
 	LimitViewRoll(InOutViewRotation, ViewRollMin, ViewRollMax);
 }
 
-void AIDPlayerCameraManager::ProcessViewRotation(float InDeltaTime, FRotator& InOutViewRotation, FRotator& InOutDeltaRotation)
+void AIDPlayerCameraManager::ProcessViewRotation(float InDeltaSeconds, FRotator& InOutViewRotation, FRotator& InOutDeltaRotation)
 {
-	Super::ProcessViewRotation(InDeltaTime, InOutViewRotation, InOutDeltaRotation);
+	Super::ProcessViewRotation(InDeltaSeconds, InOutViewRotation, InOutDeltaRotation);
 
 	if (bIncappedView)
 	{

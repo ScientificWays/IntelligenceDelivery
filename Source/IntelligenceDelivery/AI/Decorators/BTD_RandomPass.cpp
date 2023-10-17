@@ -10,7 +10,7 @@ UBTD_RandomPass::UBTD_RandomPass()
 //~ Begin Decorator
 FString UBTD_RandomPass::GetStaticDescription() const // UBTNode
 {
-	return FString::Printf(TEXT("%s\nPass with %.1f chance"), *Super::GetStaticDescription(), PassProbability);
+	return FString::Printf(TEXT("%s\nPass with %.2f chance"), *Super::GetStaticDescription(), PassProbability);
 }
 
 bool UBTD_RandomPass::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const

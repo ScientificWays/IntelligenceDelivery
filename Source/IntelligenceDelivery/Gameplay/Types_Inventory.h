@@ -31,6 +31,9 @@ struct FFirearmBulletData
 
 	UPROPERTY(Category = "Caliber", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.001"))
 	float CaliberRadius = 0.45f;
+
+	UPROPERTY(Category = "AI", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
+	float HitMaxHearingRange = 500.0f;
 };
 
 USTRUCT(BlueprintType)
@@ -41,9 +44,6 @@ struct INTELLIGENCEDELIVERY_API FFirearmData : public FTableRowBase
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
 	FCharacterMontageData ShootMontageData = FCharacterMontageData();
 
-	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1"))
-	int32 MaxMagazineAmmo = 1;
-	
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1"))
 	int32 ShootBulletCount = 1;
 	
@@ -82,6 +82,9 @@ struct INTELLIGENCEDELIVERY_API FFirearmData : public FTableRowBase
 
 	UPROPERTY(Category = "Shoot", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> ShootTargetEffectClass = nullptr;
+
+	UPROPERTY(Category = "AI", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
+	float ShootMaxHearingRange = 3500.0f;
 	
 	UPROPERTY(Category = "Reload", BlueprintReadOnly, EditDefaultsOnly)
 	bool bCanReload = false;
@@ -103,6 +106,9 @@ struct INTELLIGENCEDELIVERY_API FFirearmData : public FTableRowBase
 	
 	UPROPERTY(Category = "Ammo", BlueprintReadOnly, EditDefaultsOnly)
 	bool bInfiniteReserveAmmo = false;
+
+	UPROPERTY(Category = "Ammo", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1"))
+	int32 MaxMagazineAmmo = 1;
 
 	UPROPERTY(Category = "Ammo", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "!bInfiniteReserveAmmo", ClampMin = "0"))
 	int32 MaxReserveAmmo = 0;
@@ -249,6 +255,9 @@ struct INTELLIGENCEDELIVERY_API FMeleeData : public FTableRowBase
 	UPROPERTY(Category = "Block", BlueprintReadOnly, EditDefaultsOnly)
 	FMeleeBlockData BlockData = FMeleeBlockData();
 
+	UPROPERTY(Category = "AI", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
+	float SwingHitMaxHearingRange = 300.0f;
+
 	FMeleeData();
 
 	static const FMeleeData None;
@@ -357,6 +366,9 @@ struct FShoveData
 	
 	UPROPERTY(Category = "Stumble", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> StumbleEffectClass = nullptr;
+
+	UPROPERTY(Category = "AI", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
+	float ShoveHitMaxHearingRange = 150.0f;
 };
 
 UENUM(BlueprintType)
@@ -442,6 +454,9 @@ struct FItemData : public FTableRowBase
 
 	UPROPERTY(Category = "Appearance", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UTexture2D> Thumbnail = nullptr;
+
+	UPROPERTY(Category = "Appearance", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1.0", UIMin = "64.0", UIMax = "256", Delta = "1.0"))
+	FVector2D SlotSize = FVector2D(64.0f, 64.0f);
 
 	UPROPERTY(Category = "Appearance", BlueprintReadOnly, EditDefaultsOnly)
 	FWidgetTransform ThumbnailTransform = FWidgetTransform();

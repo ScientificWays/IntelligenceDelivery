@@ -95,9 +95,9 @@ void AIDItem::Destroyed() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AIDItem::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) // IInteractInterface
+bool AIDItem::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const // IInteractInterface
 {
-	if (AIDCharacter_Base* PickingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	if (const AIDCharacter_Base* PickingCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
@@ -114,7 +114,7 @@ bool AIDItem::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSour
 	return false;
 }
 
-bool AIDItem::TryFinishReceiveInteract(const bool bWasCancelled) // IInteractInterface
+bool AIDItem::OnReceiveInteractFinish(const bool bWasCancelled) // IInteractInterface
 {
 	if (AIDCharacter_Base* PickingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{

@@ -21,7 +21,7 @@ public:
 //~ Begin Decorator
 protected:
 	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UBTNode
-	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTAuxiliaryNode
+	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTAuxiliaryNode
 //~ End Decorator
 
 //~ Begin Settings

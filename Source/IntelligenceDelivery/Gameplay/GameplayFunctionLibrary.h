@@ -93,8 +93,8 @@ public:
 	/**
 	 *	Advanced version of SphereTrace from KismetSystemLibrary.
 	 * @param InWCO						World Context Object
-	 * @param bMulti					Set true to use SphereTraceMulti instead of SphereTraceSingle.
-	 * @param bHitActorOnce				Set true to filter secondary actor hits.
+	 * @param bMulti					Set to true to use SphereTraceMulti instead of SphereTraceSingle.
+	 * @param bHitActorOnce				Set to true to filter secondary actor hits.
 	 * @param InTraceStart				Trace start location
 	 * @param InBaseDirection			Trace base direction
 	 * @param InTraceTypeQuery			Trace channel to use
@@ -142,16 +142,13 @@ public:
 	static bool IsVolumeOverlappingAllCharactersOfTeam(const AVolume* InVolume, const FName& InTeamName);
 
 	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
-	static bool IsCharacterInsideWall(ACharacter* InCharacter);
+	static bool IsCharacterInsideWall(class AIDCharacter_Base* InCharacter);
 	
-	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (WorldContext = "InWCO"))
-	static TArray<ACharacter*> GetAllCharactersInRadius(const UObject* InWCO, const FVector& InSearchLocation, const float InRadius, TSubclassOf<AIDCharacter_Base> InFilterCharacterClass);
+	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InCharacterArray"))
+	static TArray<class AIDCharacter_Base*> FilterCharactersByVisibility(const UObject* InWCO, const TArray<class AIDCharacter_Base*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible);
 
-	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (WorldContext = "InWCO"))
-	static TArray<ACharacter*> FilterCharactersByVisibility(const UObject* InWCO, const TArray<ACharacter*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible);
-
-	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	static TArray<ACharacter*> FilterCharactersByTeam(const TArray<ACharacter*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam);
+	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", DeterminesOutputType = "InCharacterArray"))
+	static TArray<class AIDCharacter_Base*> FilterCharactersByTeam(const TArray<class AIDCharacter_Base*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam);
 
 	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
 	static void GetCharacterSaveData(class AIDCharacter_Base* InCharacter, struct FCharacterSaveData& OutData);

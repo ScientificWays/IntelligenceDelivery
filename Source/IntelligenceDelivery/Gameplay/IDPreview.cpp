@@ -76,10 +76,8 @@ void AIDPreview::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	OwnerPawn = GetOwner<APawn>();
-	check(OwnerPawn);
-
-	InFrontTraceDownDistance = OwnerPawn->GetDefaultHalfHeight() * 2.0f;
+	check(GetInstigator());
+	InFrontTraceDownDistance = GetInstigator()->GetDefaultHalfHeight() * 2.0f;
 
 	GetWorldTimerManager().SetTimer(UpdatePreviewStateHandle, this, &AIDPreview::UpdatePreviewState, 0.1f, true);
 	bCanBePlaced = false;
@@ -99,17 +97,17 @@ void AIDPreview::Destroyed() // AActor
 //~ End Initialize
 
 //~ Begin Tick
-void AIDPreview::Tick(float InDeltaTime)
+void AIDPreview::Tick(float InDeltaSeconds)
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
-	PreviewTransformLerp(InDeltaTime);
+	PreviewTransformLerp(InDeltaSeconds);
 }
 
-void AIDPreview::PreviewTransformLerp(float InDeltaTime)
+void AIDPreview::PreviewTransformLerp(float InDeltaSeconds)
 {
 	FTransform LerpTransform;
-	LerpTransform.Blend(GetActorTransform(), PreviewTransform, 5.0f * InDeltaTime);
+	LerpTransform.Blend(GetActorTransform(), PreviewTransform, 5.0f * InDeltaSeconds);
 	SetActorTransform(LerpTransform);
 }
 //~ End Tick
@@ -117,8 +115,10 @@ void AIDPreview::PreviewTransformLerp(float InDeltaTime)
 //~ Begin Transform
 void AIDPreview::UpdatePreviewTransform()
 {
-	FRotator TraceRotation = OwnerPawn->GetBaseAimRotation();
-	FVector TraceStart = OwnerPawn->GetPawnViewLocation();
+	check(GetInstigator());
+
+	FRotator TraceRotation = GetInstigator()->GetBaseAimRotation();
+	FVector TraceStart = GetInstigator()->GetPawnViewLocation();
 	FVector TraceEnd = TraceStart;
 
 	if (bInFrontPlacement)
@@ -133,7 +133,7 @@ void AIDPreview::UpdatePreviewTransform()
 	EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::None;
 	FHitResult TraceHitResult;
 
-	const bool bBlockingHit = UKismetSystemLibrary::SphereTraceSingle(OwnerPawn, TraceStart, TraceEnd, 32.0f, TraceTypeQuery_Interact, false, { this, OwnerPawn }, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Yellow, FLinearColor::Green, 1.0f);
+	const bool bBlockingHit = UKismetSystemLibrary::SphereTraceSingle(this, TraceStart, TraceEnd, 32.0f, TraceTypeQuery_Interact, false, { this, GetInstigator() }, DrawDebugTraceType, TraceHitResult, true, FLinearColor::Yellow, FLinearColor::Green, 1.0f);
 	FQuat OutQuat = FQuat(FRotator(0.0f, bUsingControllerYaw ? TraceRotation.Yaw : 0.0f, 0.0f) + PreviewRotationOffset);
 
 	FVector OutLocation = TraceEnd;
@@ -181,7 +181,7 @@ void AIDPreview::SetValidFloorZ(float InValidFloorZ)
 //~ Begin State
 void AIDPreview::UpdatePreviewState()
 {
-	check(OwnerPawn);
+	check(GetInstigator());
 
 	bool bOldCanBePlaced = bCanBePlaced;
 	UpdatePreviewTransform();
@@ -200,7 +200,7 @@ void AIDPreview::UpdateCanBePlacedState()
 	UMaterialInterface* NewMaterial = bCanBePlaced ? PreviewMeshMaterial : PreviewBlockedMeshMaterial;
 	UGameplayFunctionLibrary::SetActorAllMaterials(this, NewMaterial);
 
-	if (UIDASC_Base* OwnerASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(OwnerPawn))
+	if (UIDASC_Base* OwnerASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(GetInstigator()))
 	{
 		OwnerASC->OnPreviewActorStateChanged.Broadcast();
 	}

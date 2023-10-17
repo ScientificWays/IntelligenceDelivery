@@ -19,9 +19,9 @@ void UFirstPersonMeshSpringArmComponent::OnRegister() // UActorComponent
 //~ End Initialize
 
 //~ Begin Update
-void UFirstPersonMeshSpringArmComponent::UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float InDeltaTime) // USpringArmComponent
+void UFirstPersonMeshSpringArmComponent::UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float InDeltaSeconds) // USpringArmComponent
 {
-	Super::UpdateDesiredArmLocation(bDoTrace, bDoLocationLag, bDoRotationLag, InDeltaTime);
+	Super::UpdateDesiredArmLocation(bDoTrace, bDoLocationLag, bDoRotationLag, InDeltaSeconds);
 
 
 }

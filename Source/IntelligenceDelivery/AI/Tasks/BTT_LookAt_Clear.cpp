@@ -9,7 +9,7 @@ UBTT_LookAt_Clear::UBTT_LookAt_Clear()
 {
 	NodeName = "Clear look at";
 
-	FocusPriorityToClear = EIDAIFocusPriority::Gameplay;
+	FocusPriorityToClear = EIDAIFocusPriority::Gameplay3;
 	bClearAllFocuses = false;
 }
 

@@ -44,9 +44,9 @@ void ANonPlayerCharacter::BeginPlay() // AActor
 	check(IDGameState && IDGameMode);
 }
 
-void ANonPlayerCharacter::Tick(float InDeltaTime) // AActor
+void ANonPlayerCharacter::Tick(float InDeltaSeconds) // AActor
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
 	
 }

@@ -19,6 +19,7 @@
 
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
+#include "Framework/IDPlayerState.h"
 #include "Framework/IDPlayerController.h"
 
 #include "Widgets/IDWidgetSubsystem.h"
@@ -275,8 +276,16 @@ void UIDASC_Character::OnStumbledTagChanged(const FGameplayTag InCallbackTag, in
 
 void UIDASC_Character::OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	Super::OnStumbledTagChanged(InCallbackTag, InNewCount);
+	Super::OnCapturedTagChanged(InCallbackTag, InNewCount);
 	UpdateInventoryDisabledState();
+
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		if (AIDPlayerState* OwnerPlayerState = OwnerCharacter->GetPlayerState<AIDPlayerState>())
+		{
+			IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(OwnerPlayerState);
+		}
+	}
 }
 
 void UIDASC_Character::OnIncappedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
@@ -284,6 +293,13 @@ void UIDASC_Character::OnIncappedTagChanged(const FGameplayTag InCallbackTag, in
 	if (InNewCount > 0)
 	{
 		CancelAbilities(&FIDGameplayTags::Ability_CancelBy_Incapped.GetTag().GetSingleTagContainer());
+	}
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		if (AIDPlayerState* OwnerPlayerState = OwnerCharacter->GetPlayerState<AIDPlayerState>())
+		{
+			IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(OwnerPlayerState);
+		}
 	}
 }
 

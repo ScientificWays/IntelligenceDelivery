@@ -65,7 +65,7 @@ void UIDAbilityTask_MoveActor::OnDestroy(bool bAbilityIsEnding) // UGameplayTask
 //UE_DISABLE_OPTIMIZATION
 
 //~ Begin Tick
-void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
+void UIDAbilityTask_MoveActor::TickTask(float InDeltaSeconds) // UGameplayTask
 {
 	if (!IsValid(TargetActor))
 	{
@@ -78,7 +78,7 @@ void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
 
 	if (bUsePerAxisSpeed)
 	{
-		FVector MoveDistancePerAxis = MoveSpeedPerAxis * InDeltaTime;
+		FVector MoveDistancePerAxis = MoveSpeedPerAxis * InDeltaSeconds;
 		MoveDistancePerAxis.X = DistanceVector.X < 0.0f ? -FMath::Max(MoveDistancePerAxis.X, DistanceVector.X) : FMath::Min(MoveDistancePerAxis.X, DistanceVector.X);
 		MoveDistancePerAxis.Y = DistanceVector.Y < 0.0f ? -FMath::Max(MoveDistancePerAxis.Y, DistanceVector.Y) : FMath::Min(MoveDistancePerAxis.Y, DistanceVector.Y);
 		MoveDistancePerAxis.Z = DistanceVector.Z < 0.0f ? -FMath::Max(MoveDistancePerAxis.Z, DistanceVector.Z) : FMath::Min(MoveDistancePerAxis.Z, DistanceVector.Z);
@@ -86,7 +86,7 @@ void UIDAbilityTask_MoveActor::TickTask(float InDeltaTime) // UGameplayTask
 	}
 	else
 	{
-		float MoveDistance = MoveSpeed * InDeltaTime;
+		float MoveDistance = MoveSpeed * InDeltaSeconds;
 		float DistanceLeft = DistanceVector.Size();
 
 		FVector MoveDirection = DistanceVector;

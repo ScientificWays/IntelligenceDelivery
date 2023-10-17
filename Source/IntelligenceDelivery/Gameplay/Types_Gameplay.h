@@ -112,3 +112,15 @@ struct FIDGameplayAbilityActorInfo : public FGameplayAbilityActorInfo
 
 	virtual void InitFromActor(AActor* InOwnerActor, AActor* InAvatarActor, UAbilitySystemComponent* InAbilitySystemComponent) override;
 };
+
+USTRUCT(BlueprintType)
+struct FGameModeGameplayDebugData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "Debug", BlueprintReadWrite, EditAnywhere)
+	FLinearColor TextColor = FLinearColor::White;
+
+	UPROPERTY(Category = "Debug", BlueprintReadWrite, EditAnywhere)
+	FString Text = FString();
+};

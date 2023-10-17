@@ -135,7 +135,7 @@ void AIDSupplyBag::SetCurrentCharges(int32 InCharges)
 	}
 }
 
-bool AIDSupplyBag::K2_CanCharacterUse_Implementation(AIDCharacter_Base* InCharacter)
+bool AIDSupplyBag::K2_CanCharacterUse_Implementation(const AIDCharacter_Base* InCharacter) const
 {
 	return true;
 }
@@ -147,9 +147,9 @@ void AIDSupplyBag::OnRep_CurrentCharges()
 //~ End Charges
 
 //~ Begin Interact
-bool AIDSupplyBag::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AIDSupplyBag::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const
 {
-	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	if (const AIDCharacter_Base* UsingCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
@@ -163,7 +163,7 @@ bool AIDSupplyBag::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> I
 	return false;
 }
 
-bool AIDSupplyBag::TryFinishReceiveInteract(const bool bWasCancelled)
+bool AIDSupplyBag::OnReceiveInteractFinish(const bool bWasCancelled)
 {
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{

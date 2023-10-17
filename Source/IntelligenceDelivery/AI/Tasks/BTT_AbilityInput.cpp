@@ -92,7 +92,7 @@ EBTNodeResult::Type UBTT_AbilityInput::ExecuteTask(UBehaviorTreeComponent& InOwn
 	return EBTNodeResult::Succeeded;
 }
 
-void UBTT_AbilityInput::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTTaskNode
+void UBTT_AbilityInput::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTTaskNode
 {
 	FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
 	if (ThisNodeMemory->OwnerASC)

@@ -75,9 +75,9 @@ void UIDAbilityTask_WaitClosenessToPoint::OnDestroy(bool bAbilityIsEnding)
 	Super::OnDestroy(bAbilityIsEnding);
 }
 
-void UIDAbilityTask_WaitClosenessToPoint::TickTask(float InDeltaTime)
+void UIDAbilityTask_WaitClosenessToPoint::TickTask(float InDeltaSeconds)
 {
-	Super::TickTask(InDeltaTime);
+	Super::TickTask(InDeltaSeconds);
 
 	switch (CheckedDistanceType)
 	{
@@ -115,12 +115,12 @@ void UIDAbilityTask_WaitClosenessToPoint::TickTask(float InDeltaTime)
 			{
 				FVector PointLocationRelativeToCapsule = UKismetMathLibrary::InverseTransformLocation(OwnerCharacter->GetActorTransform(), PointLocation);
 
-				DrawDebugBox(GetWorld(), PointLocation, FVector(5, 5, 5), FColor::Red, false, InDeltaTime, 0, 5.f);
-				DrawDebugBox(GetWorld(), OwnerCharacter->GetActorLocation(), FVector(5, 5, 5), FColor::Red, false, InDeltaTime, 0, 5.f);
+				DrawDebugBox(GetWorld(), PointLocation, FVector(5, 5, 5), FColor::Red, false, InDeltaSeconds, 0, 5.f);
+				DrawDebugBox(GetWorld(), OwnerCharacter->GetActorLocation(), FVector(5, 5, 5), FColor::Red, false, InDeltaSeconds, 0, 5.f);
 
-				GEngine->AddOnScreenDebugMessage(1, InDeltaTime, FColor::Red, FString::Printf(TEXT("X = %f"), PointLocationRelativeToCapsule.X));
-				GEngine->AddOnScreenDebugMessage(2, InDeltaTime, FColor::Red, FString::Printf(TEXT("Y = %f"), PointLocationRelativeToCapsule.Y));
-				GEngine->AddOnScreenDebugMessage(3, InDeltaTime, FColor::Red, FString::Printf(TEXT("Z = %f"), PointLocationRelativeToCapsule.Z));
+				GEngine->AddOnScreenDebugMessage(1, InDeltaSeconds, FColor::Red, FString::Printf(TEXT("X = %f"), PointLocationRelativeToCapsule.X));
+				GEngine->AddOnScreenDebugMessage(2, InDeltaSeconds, FColor::Red, FString::Printf(TEXT("Y = %f"), PointLocationRelativeToCapsule.Y));
+				GEngine->AddOnScreenDebugMessage(3, InDeltaSeconds, FColor::Red, FString::Printf(TEXT("Z = %f"), PointLocationRelativeToCapsule.Z));
 
 				if (abs(PointLocationRelativeToCapsule.X) <= MaxDeltaX && abs(PointLocationRelativeToCapsule.Y) <= MaxDeltaY && abs(PointLocationRelativeToCapsule.Z) <= MaxDeltaZ)
 				{

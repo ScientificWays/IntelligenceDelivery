@@ -67,8 +67,8 @@ public:
 	void SetLeaveDelay(float InDelay) { LeaveDelay = InDelay; }
 
 protected:
-	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
-	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
+	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
+	bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
 
 	UPROPERTY(Category = "Interact", EditAnywhere)
 	bool bCanReceiveInteract;

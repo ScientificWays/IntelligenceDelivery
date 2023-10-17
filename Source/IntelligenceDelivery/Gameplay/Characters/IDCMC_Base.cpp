@@ -73,9 +73,9 @@ void UIDCMC_Base::EndPlay(const EEndPlayReason::Type InReason) // UActorComponen
 //~ End Initialize
 	
 //~ Begin Tick
-void UIDCMC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) // UActorComponent
+void UIDCMC_Base::TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) // UActorComponent
 {
-	Super::TickComponent(InDeltaTime, InTickType, InTickFunction);
+	Super::TickComponent(InDeltaSeconds, InTickType, InTickFunction);
 
 	
 }
@@ -93,7 +93,7 @@ void UIDCMC_Base::Launch(const FVector& InVelocity) // UCharacterMovementCompone
 	Super::Launch(InVelocity);
 }
 
-void UIDCMC_Base::ApplyRepulsionForce(float InDeltaTime) // UCharacterMovementComponent
+void UIDCMC_Base::ApplyRepulsionForce(float InDeltaSeconds) // UCharacterMovementComponent
 {
 	if (UpdatedPrimitive && RepulsionForce > 0.0f && IDCharacterOwner != nullptr)
 	{
@@ -179,7 +179,7 @@ void UIDCMC_Base::ApplyRepulsionForce(float InDeltaTime) // UCharacterMovementCo
 					bIsPenetrating = true;
 				}
 				const float DistanceNow = (HitLoc - BodyLocation).SizeSquared2D();
-				const float DistanceLater = (HitLoc - (BodyLocation + BodyVelocity * InDeltaTime)).SizeSquared2D();
+				const float DistanceLater = (HitLoc - (BodyLocation + BodyVelocity * InDeltaSeconds)).SizeSquared2D();
 
 				if (bHasHit && DistanceNow < StopBodyDistance && !bIsPenetrating)
 				{
@@ -205,14 +205,14 @@ void UIDCMC_Base::ApplyRepulsionForce(float InDeltaTime) // UCharacterMovementCo
 //~ End Character Movement: Physics Interaction
 
 //~ Begin Character Movement: Movement Modes
-FVector UIDCMC_Base::GetCurrentCustomMovementModeVelocityForAI(float InDeltaTime) const
+FVector UIDCMC_Base::GetCurrentCustomMovementModeVelocityForAI(float InDeltaSeconds) const
 {
 	if (MovementMode == MOVE_Custom)
 	{
 		switch (static_cast<EIDCustomMovementMode>(CustomMovementMode))
 		{
 			case EIDCustomMovementMode::Ladder:
-				return GetCurrentLadderMovementVelocityForAI(InDeltaTime);
+				return GetCurrentLadderMovementVelocityForAI(InDeltaSeconds);
 			case EIDCustomMovementMode::Cling:
 				return FVector::ZeroVector;
 			default:
@@ -287,16 +287,16 @@ void UIDCMC_Base::OnMovementModeChanged(EMovementMode InPreviousMovementMode, ui
 	}
 }
 
-void UIDCMC_Base::ControlledCharacterMove(const FVector& InInputVector, float InDeltaTime) // UCharacterMovementComponent
+void UIDCMC_Base::ControlledCharacterMove(const FVector& InInputVector, float InDeltaSeconds) // UCharacterMovementComponent
 {
-	Super::ControlledCharacterMove(InInputVector, InDeltaTime);
+	Super::ControlledCharacterMove(InInputVector, InDeltaSeconds);
 
 
 }
 
-void UIDCMC_Base::PhysCustom(float InDeltaTime, int32 InIterations) // UCharacterMovementComponent
+void UIDCMC_Base::PhysCustom(float InDeltaSeconds, int32 InIterations) // UCharacterMovementComponent
 {
-	if (InDeltaTime < MIN_TICK_TIME)
+	if (InDeltaSeconds < MIN_TICK_TIME)
 	{
 		return;
 	}
@@ -308,11 +308,11 @@ void UIDCMC_Base::PhysCustom(float InDeltaTime, int32 InIterations) // UCharacte
 
 	if (IsOnLadder())
 	{
-		PhysLadder(InDeltaTime, InIterations);
+		PhysLadder(InDeltaSeconds, InIterations);
 	}
 	else if (IsClinging())
 	{
-		PhysCling(InDeltaTime, InIterations);
+		PhysCling(InDeltaSeconds, InIterations);
 	}
 }
 //~ End Character Movement: Movement Modes
@@ -384,8 +384,8 @@ void UIDCMC_Base::LerpCapsuleHalfHeightTick()
 
 	check(World);
 
-	float DeltaTime = World->GetTimeSeconds() - LerpCapsuleHalfHeightLastTickTime;
-	float DeltaHalfHeight = DeltaTime * LerpCapsuleHalfHeightSpeed;
+	float DeltaSeconds = World->GetTimeSeconds() - LerpCapsuleHalfHeightLastTickTime;
+	float DeltaHalfHeight = DeltaSeconds * LerpCapsuleHalfHeightSpeed;
 
 	UCapsuleComponent* CapsuleComponent = IDCharacterOwner->GetCapsuleComponent();
 
@@ -431,17 +431,17 @@ void UIDCMC_Base::HandleImpact(const FHitResult& InHitResult, float InTimeSlice,
 //~ End Impact
 
 //~ Begin Velocity
-void UIDCMC_Base::ApplyVelocityBraking(float InDeltaTime, float InFriction, float InBrakingDeceleration)
+void UIDCMC_Base::ApplyVelocityBraking(float InDeltaSeconds, float InFriction, float InBrakingDeceleration)
 {
-	Super::ApplyVelocityBraking(InDeltaTime, InFriction, InBrakingDeceleration);
+	Super::ApplyVelocityBraking(InDeltaSeconds, InFriction, InBrakingDeceleration);
 
 	/*if (MovementMode == EMovementMode::MOVE_Custom)
 	{
-		Super::ApplyVelocityBraking(InDeltaTime, CurrentCustomFriction, InCurrentCustomBrakingDeceleration);
+		Super::ApplyVelocityBraking(InDeltaSeconds, CurrentCustomFriction, InCurrentCustomBrakingDeceleration);
 	}
 	else
 	{
-		Super::ApplyVelocityBraking(InDeltaTime, InFriction, InBrakingDeceleration);
+		Super::ApplyVelocityBraking(InDeltaSeconds, InFriction, InBrakingDeceleration);
 	}*/
 }
 //~ End Velocity
@@ -485,7 +485,7 @@ void UIDCMC_Base::ActivateLadderCooldown()
 	}), LadderCooldown, false);
 }
 
-void UIDCMC_Base::PhysLadder(float InDeltaTime, int32 InIterations)
+void UIDCMC_Base::PhysLadder(float InDeltaSeconds, int32 InIterations)
 {
 	ALadder_Spline* ActiveLadder = IDCharacterOwner->GetActiveLadder();
 
@@ -498,17 +498,17 @@ void UIDCMC_Base::PhysLadder(float InDeltaTime, int32 InIterations)
 	// Apply acceleration
 	if (!HasAnimRootMotion() && !CurrentRootMotion.HasOverrideVelocity())
 	{
-		CalcVelocity(InDeltaTime, 0.0f, false, BrakingDecelerationLadder);
+		CalcVelocity(InDeltaSeconds, 0.0f, false, BrakingDecelerationLadder);
 		checkf(!Velocity.ContainsNaN(), TEXT("PhysLadder: Velocity contains NaN after CalcVelocity (%s)\n%s"), *GetPathNameSafe(this), *Velocity.ToString());
 	}
-	ApplyRootMotionToVelocity(InDeltaTime);
+	ApplyRootMotionToVelocity(InDeltaSeconds);
 
 	if (Velocity.IsNearlyZero(1e-3f))
 	{
 		return;
 	}
 	bool bHitLadderEnd = false;
-	const FVector NewLocation = ActiveLadder->GetVelocityMovedAlongLadderLocation(OldLocation, InDeltaTime, Velocity, bHitLadderEnd);
+	const FVector NewLocation = ActiveLadder->GetVelocityMovedAlongLadderLocation(OldLocation, InDeltaSeconds, Velocity, bHitLadderEnd);
 
 	FHitResult Hit = FHitResult(1.0f);
 	SafeMoveUpdatedComponent(NewLocation - OldLocation, UpdatedComponent->GetComponentQuat(), true, Hit);
@@ -522,7 +522,7 @@ void UIDCMC_Base::PhysLadder(float InDeltaTime, int32 InIterations)
 	}
 }
 
-FVector UIDCMC_Base::GetCurrentLadderMovementVelocityForAI(float InDeltaTime) const
+FVector UIDCMC_Base::GetCurrentLadderMovementVelocityForAI(float InDeltaSeconds) const
 {
 	ALadder_Spline* ActiveLadder = IDCharacterOwner->GetActiveLadder();
 
@@ -605,7 +605,7 @@ void UIDCMC_Base::SetClingInput(float InForwardValue, float InRightValue)
 	ClingInputRightValue = InRightValue;
 }
 
-void UIDCMC_Base::PhysCling(float InDeltaTime, int32 InIterations)
+void UIDCMC_Base::PhysCling(float InDeltaSeconds, int32 InIterations)
 {
 
 }
@@ -722,7 +722,7 @@ bool UIDCMC_Base::GetAheadObstacleData(FAheadObstacleData& OutAheadObstacleData,
 	}
 }
 
-void UIDCMC_Base::ProcessCling(float InDeltaTime)
+void UIDCMC_Base::ProcessCling(float InDeltaSeconds)
 {
 	float RelativeForwardValue = FVector::DotProduct({ ClingInputForwardValue, 0.0f, 0.0f }, UpdatedComponent->GetForwardVector());
 	float RelativeRightValue = FVector::DotProduct({ 0.0f, ClingInputRightValue, 0.0f }, UpdatedComponent->GetRightVector());
@@ -801,7 +801,7 @@ void UIDCMC_Base::ProcessCling(float InDeltaTime)
 
 			if (World->LineTraceTestByChannel(Start, End, ECC_OnlyCharacterIgnore))
 			{
-				NewOwnerLocation = GetActorLocation() + RightVector * RelativeRightValue * ClingedMovementHorizontalSpeed * InDeltaTime;
+				NewOwnerLocation = GetActorLocation() + RightVector * RelativeRightValue * ClingedMovementHorizontalSpeed * InDeltaSeconds;
 			}
 			else
 			{

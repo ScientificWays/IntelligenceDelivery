@@ -108,9 +108,9 @@ void AIDBuilding::Destroyed() // AActor
 //~ End Initialize
 
 //~ Begin Tick
-void AIDBuilding::Tick(float InDeltaTime) // AActor
+void AIDBuilding::Tick(float InDeltaSeconds) // AActor
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
 	
 }

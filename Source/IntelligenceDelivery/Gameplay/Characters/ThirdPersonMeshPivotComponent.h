@@ -35,7 +35,7 @@ protected:
 
 //~ Begin Update
 protected:
-	virtual void TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) override; // UActorComponent
+	virtual void TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) override; // UActorComponent
 	virtual void TryDisableComponentTick();
 
 	virtual void OnOwnerTransformChanged(USceneComponent* InUpdatedComponent, EUpdateTransformFlags InUpdateTransformFlags, ETeleportType InTeleportType);
@@ -85,7 +85,7 @@ public:
 	void DecrementForceDisableRotationCounter() { --ForceDisableRotationCounter; }
 
 protected:
-	virtual void RotationTick(float InDeltaTime);
+	virtual void RotationTick(float InDeltaSeconds);
 	
 	UPROPERTY(Category = "Rotation", BlueprintReadOnly, EditDefaultsOnly)
 	bool bDelayedRotation;

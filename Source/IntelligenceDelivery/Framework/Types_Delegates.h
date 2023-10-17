@@ -13,7 +13,7 @@ UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDefaultEventSignature);
 
 UDELEGATE()
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FMovementInputEventSignature, float, InDeltaTime, float, InForwardValue, float, InRightValue);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FMovementInputEventSignature, float, InDeltaSeconds, float, InForwardValue, float, InRightValue);
 
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPlayerStateSignature, class AIDPlayerState*, InPlayerState);

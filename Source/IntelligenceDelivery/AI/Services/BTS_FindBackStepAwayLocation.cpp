@@ -9,7 +9,7 @@ UBTS_FindBackStepAwayLocation::UBTS_FindBackStepAwayLocation()
 	OutBackStepAwayLocationKey.AllowNoneAsValue(true);
 }
 
-void UBTS_FindBackStepAwayLocation::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
+void UBTS_FindBackStepAwayLocation::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds)
 {
 	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
@@ -49,15 +49,15 @@ void UBTS_FindBackStepAwayLocation::TickNode(UBehaviorTreeComponent& InOwnerTree
 
 					if (bDrawDebug)
 					{
-						DrawDebugLine(GetWorld(), OwnerPawn->GetPawnViewLocation(), OutBackStepAwayLocation, FColor::Blue, false, InDeltaTime, 0, 5);
+						DrawDebugLine(GetWorld(), OwnerPawn->GetPawnViewLocation(), OutBackStepAwayLocation, FColor::Blue, false, InDeltaSeconds, 0, 5);
 
-						DrawDebugBox(GetWorld(), OutBackStepAwayLocation, FVector(25.0f, 25.0f, 10.0f), FColor::Blue, false, InDeltaTime, 0, 5.0f);
+						DrawDebugBox(GetWorld(), OutBackStepAwayLocation, FVector(25.0f, 25.0f, 10.0f), FColor::Blue, false, InDeltaSeconds, 0, 5.0f);
 
-						DrawDebugString(GetWorld(), OutBackStepAwayLocation, TEXT("Back step away location"), 0, FColor::Blue, InDeltaTime, false, 1);
+						DrawDebugString(GetWorld(), OutBackStepAwayLocation, TEXT("Back step away location"), 0, FColor::Blue, InDeltaSeconds, false, 1);
 					}
 				}
 			}
 		}
 	}
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }

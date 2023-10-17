@@ -48,7 +48,7 @@ protected:
 
 //~ Begin Tick
 protected:
-	virtual void Tick(float InDeltaTime) override; // AActor
+	virtual void Tick(float InDeltaSeconds) override; // AActor
 //~ End Tick
 	
 //~ Begin Controller

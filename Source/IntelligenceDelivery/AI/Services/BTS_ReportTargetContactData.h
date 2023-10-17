@@ -28,7 +28,7 @@ protected:
 //~ Begin Service
 protected:
 	void InitializeFromAsset(UBehaviorTree& InTreeAsset);
-	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override; // UBTAuxiliaryNode
+	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTAuxiliaryNode
 //~ End Service
 
 //~ Begin Settings

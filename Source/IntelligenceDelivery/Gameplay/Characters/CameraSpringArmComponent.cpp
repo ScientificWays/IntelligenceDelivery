@@ -25,16 +25,16 @@ void UCameraSpringArmComponent::OnRegister() // UActorComponent
 //~ End Initialize
 
 //~ Begin Update
-void UCameraSpringArmComponent::TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) // UActorComponent
+void UCameraSpringArmComponent::TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) // UActorComponent
 {
-	Super::TickComponent(InDeltaTime, InTickType, InThisTickFunction);
-	RelativeLocationBlendTick(InDeltaTime);
-	ThirdPersonViewBlendTick(InDeltaTime);
+	Super::TickComponent(InDeltaSeconds, InTickType, InThisTickFunction);
+	RelativeLocationBlendTick(InDeltaSeconds);
+	ThirdPersonViewBlendTick(InDeltaSeconds);
 }
 
-void UCameraSpringArmComponent::UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float InDeltaTime) // USpringArmComponent
+void UCameraSpringArmComponent::UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float InDeltaSeconds) // USpringArmComponent
 {
-	Super::UpdateDesiredArmLocation(bDoTrace, bDoLocationLag, bDoRotationLag, InDeltaTime);
+	Super::UpdateDesiredArmLocation(bDoTrace, bDoLocationLag, bDoRotationLag, InDeltaSeconds);
 
 
 }
@@ -57,11 +57,11 @@ void UCameraSpringArmComponent::BlendToRelativeLocation(FVector InLocation, cons
 	CurrentRelativeLocationBlendAlpha = 0.0f;
 }
 
-void UCameraSpringArmComponent::RelativeLocationBlendTick(float InDeltaTime)
+void UCameraSpringArmComponent::RelativeLocationBlendTick(float InDeltaSeconds)
 {
 	if (CurrentRelativeLocationBlendAlpha < 1.0f)
 	{
-		CurrentRelativeLocationBlendAlpha = FMath::Min(CurrentRelativeLocationBlendAlpha + InDeltaTime / RelativeLocationBlendTime, 1.0f);
+		CurrentRelativeLocationBlendAlpha = FMath::Min(CurrentRelativeLocationBlendAlpha + InDeltaSeconds / RelativeLocationBlendTime, 1.0f);
 
 		SetRelativeLocation(FMath::InterpEaseOut(InitialRelativeLocation, TargetRelativeLocation, CurrentRelativeLocationBlendAlpha, RelativeLocationBlendEaseOutExp));
 	}
@@ -101,11 +101,11 @@ bool UCameraSpringArmComponent::TryDisableThirdPersonView(const bool bBlend)
 	return true;
 }
 
-void UCameraSpringArmComponent::ThirdPersonViewBlendTick(float InDeltaTime)
+void UCameraSpringArmComponent::ThirdPersonViewBlendTick(float InDeltaSeconds)
 {
 	if (IsThirdPersonViewActive() && !IsThirdPersonViewFullyEnabled())
 	{
-		UpdateThirdPersonViewBlendAlpha(FMath::Min(CurrentThirdPersonViewBlendAlpha + InDeltaTime / ThirdPersonViewBlendTime, 1.0f));
+		UpdateThirdPersonViewBlendAlpha(FMath::Min(CurrentThirdPersonViewBlendAlpha + InDeltaSeconds / ThirdPersonViewBlendTime, 1.0f));
 
 		if (IsThirdPersonViewFullyEnabled())
 		{
@@ -114,7 +114,7 @@ void UCameraSpringArmComponent::ThirdPersonViewBlendTick(float InDeltaTime)
 	}
 	else if (!IsThirdPersonViewActive() && !IsThirdPersonViewFullyDisabled())
 	{
-		UpdateThirdPersonViewBlendAlpha(FMath::Max(CurrentThirdPersonViewBlendAlpha - InDeltaTime / ThirdPersonViewBlendTime, 0.0f));
+		UpdateThirdPersonViewBlendAlpha(FMath::Max(CurrentThirdPersonViewBlendAlpha - InDeltaSeconds / ThirdPersonViewBlendTime, 0.0f));
 		
 		if (IsThirdPersonViewFullyDisabled())
 		{

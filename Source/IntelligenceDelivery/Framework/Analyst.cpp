@@ -41,11 +41,15 @@ AAnalyst::AAnalyst()
 
 	SetReplicatingMovement(false);
 
+	bAnalyseNPCs = false;
 	NPCCounterResetTime = 30.0f;
 
+	bAnalyseLoudness = false;
 	LoudnessValueResetSpeed = 0.1f;
 	LoudnessValueExcess = 1.0f;
 	MaxLoudnessValue = 2.0f;
+
+	bAnalysePath = false;
 }
 
 AAnalyst* AAnalyst::GetAnalyst(const UObject* InWCO)
@@ -103,25 +107,77 @@ void AAnalyst::BeginPlay() // AActor
 }
 
 // Tick interval is 1.0f
-void AAnalyst::Tick(float InDeltaTime) // AActor
+void AAnalyst::Tick(float InDeltaSeconds) // AActor
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
-	if (bAnalyseNPC)
+	if (bAnalyseNPCs)
 	{
-		AnalyseNPCTick(InDeltaTime);
+		AnalyseNPCsTick(InDeltaSeconds);
 	}
 	if (bAnalyseLoudness)
 	{
-		AnalyseLoudnessTick(InDeltaTime);
+		AnalyseLoudnessTick(InDeltaSeconds);
 	}
 	AnalysePawnMovementTick();
 
-	AnalyseDefenceTargetsTick(InDeltaTime);
+	AnalyseDefenceTargetsTick(InDeltaSeconds);
 
 	AnalysePawnThreatTick();
 }
 //~ End Initialize
+
+//~ Begin Characters
+void AAnalyst::OnCharacterSpawned(AIDCharacter_Base* InCharacter)
+{
+	check(!AliveCharacterArray.Contains(InCharacter));
+	AliveCharacterArray.Add(InCharacter);
+	K2_OnAliveCharacterArrayUpdated(AliveCharacterArray);
+}
+
+void AAnalyst::OnCharacterDied(AIDCharacter_Base* InCharacter)
+{
+	check(AliveCharacterArray.Contains(InCharacter));
+	AliveCharacterArray.RemoveSwap(InCharacter);
+	CapturedCharacterArray.RemoveSwap(InCharacter);
+
+	if (APlayerCharacter* PlayerCharacter = Cast<APlayerCharacter>(InCharacter))
+	{
+		IncappedPlayerCharacterArray.RemoveSwap(PlayerCharacter);
+		K2_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
+	}
+	K2_OnAliveCharacterArrayUpdated(AliveCharacterArray);
+	K2_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
+}
+
+void AAnalyst::OnCharacterCaptured(AIDCharacter_Base* InCharacter)
+{
+	check(!CapturedCharacterArray.Contains(InCharacter));
+	CapturedCharacterArray.Add(InCharacter);
+	K2_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
+}
+
+void AAnalyst::OnCharacterUnCaptured(AIDCharacter_Base* InCharacter)
+{
+	check(CapturedCharacterArray.Contains(InCharacter));
+	CapturedCharacterArray.RemoveSwap(InCharacter);
+	K2_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
+}
+
+void AAnalyst::OnPlayerCharacterIncapped(APlayerCharacter* InPlayerCharacter)
+{
+	check(!IncappedPlayerCharacterArray.Contains(InPlayerCharacter));
+	IncappedPlayerCharacterArray.Add(InPlayerCharacter);
+	K2_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
+}
+
+void AAnalyst::OnPlayerCharacterRevived(APlayerCharacter* InPlayerCharacter)
+{
+	check(IncappedPlayerCharacterArray.Contains(InPlayerCharacter));
+	IncappedPlayerCharacterArray.RemoveSwap(InPlayerCharacter);
+	K2_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
+}
+//~ End Character
 
 //~ Begin Hints
 bool AAnalyst::HasAIHintData(const FName& InHintTag) const
@@ -161,7 +217,7 @@ void AAnalyst::RegisterAIHint(AAIHint* InHint)
 	FAnalystAIHintData& HintData = TagToAIHintMap.FindOrAdd(HintTag);
 	
 	HintData.HintArray.Add(InHint);
-	OnAIHintRegistered.Broadcast(InHint);
+	K2_OnAIHintRegistered(InHint);
 }
 
 void AAnalyst::UnRegisterAIHint(AAIHint* InHint)
@@ -171,7 +227,7 @@ void AAnalyst::UnRegisterAIHint(AAIHint* InHint)
 	if (FAnalystAIHintData* HintData = TagToAIHintMap.Find(HintTag))
 	{
 		HintData->HintArray.Remove(InHint);
-		OnAIHintUnRegistered.Broadcast(InHint);
+		K2_OnAIHintUnRegistered(InHint);
 	}
 }
 //~ End Hints
@@ -249,25 +305,23 @@ void AAnalyst::OnNPCDied(ANonPlayerCharacter* InCharacter)
 	++NPCDiedRecently;
 }
 
-void AAnalyst::AnalyseNPCTick(float InDeltaTime)
+void AAnalyst::AnalyseNPCsTick(float InDeltaSeconds)
 {
-	if (NPCCounterResetTimeLeft < InDeltaTime)
+	if (NPCCounterResetTimeLeft < InDeltaSeconds)
 	{
 		NPCSpawnedRecently = 0;
-
 		NPCDiedRecently = 0;
-
 		NPCCounterResetTimeLeft = NPCCounterResetTime;
 	}
 	else
 	{
-		NPCCounterResetTimeLeft -= InDeltaTime;
+		NPCCounterResetTimeLeft -= InDeltaSeconds;
 	}
 }
 
-void AAnalyst::AnalyseDefenceTargetsTick(float InDeltaTime)
+void AAnalyst::AnalyseDefenceTargetsTick(float InDeltaSeconds)
 {
-	if (DefenceTargetsUpdateTimeLeft < InDeltaTime)
+	if (DefenceTargetsUpdateTimeLeft < InDeltaSeconds)
 	{
 		DefenceTargetsUpdateTimeLeft = DefenceTargetsUpdateTimer;
 
@@ -276,7 +330,7 @@ void AAnalyst::AnalyseDefenceTargetsTick(float InDeltaTime)
 	}
 	else
 	{
-		DefenceTargetsUpdateTimeLeft -= InDeltaTime;
+		DefenceTargetsUpdateTimeLeft -= InDeltaSeconds;
 	}
 }
 
@@ -389,13 +443,13 @@ void AAnalyst::AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType, 
 
 	if (CurrentLoudnessValue >= LoudnessValueExcess)
 	{
-		OnLoudnessExcess.Broadcast(InLoudEventType, InLoudLocation);
+		K2_OnLoudnessExcess(InLoudEventType, InLoudLocation);
 	}
 }
 
-void AAnalyst::AnalyseLoudnessTick(float InDeltaTime)
+void AAnalyst::AnalyseLoudnessTick(float InDeltaSeconds)
 {
-	CurrentLoudnessValue = FMath::Clamp(CurrentLoudnessValue - LoudnessValueResetSpeed * InDeltaTime, 0.0f, MaxLoudnessValue);
+	CurrentLoudnessValue = FMath::Clamp(CurrentLoudnessValue - LoudnessValueResetSpeed * InDeltaSeconds, 0.0f, MaxLoudnessValue);
 }
 //~ End Loudness
 

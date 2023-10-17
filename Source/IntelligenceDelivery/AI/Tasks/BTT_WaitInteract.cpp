@@ -74,7 +74,7 @@ EBTNodeResult::Type UBTT_WaitInteract::ExecuteTask(UBehaviorTreeComponent& InOwn
 	return EBTNodeResult::Failed;
 }
 
-void UBTT_WaitInteract::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTTaskNode
+void UBTT_WaitInteract::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTTaskNode
 {
 	// Using the SetNextTickTime in ExecuteTask we are certain we are only getting ticked when the wait is finished
 	ensure(GetSpecialNodeMemory<FBTTaskMemory>(InNodeMemory)->NextTickRemainingTime <= 0.f);

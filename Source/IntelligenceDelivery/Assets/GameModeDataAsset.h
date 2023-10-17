@@ -32,14 +32,15 @@ public:
 //~ Begin Lobby
 public:
 
+	// Including spectators
 	UPROPERTY(Category = "Lobby", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "1", ClampMax = "128"))
-	int32 MaxPlayers = 10; // Including spectators
+	int32 MaxPlayers = 10;
 //~ End Lobby
 	
 //~ Begin Teams
 public:
 
-	UFUNCTION(Category = "Teams", BlueprintCallable)
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	const FLobbyTeamData& GetLobbyTeamData(const FName& InTeamName) const;
 	
 	UPROPERTY(Category = "Teams", BlueprintReadOnly, EditDefaultsOnly)

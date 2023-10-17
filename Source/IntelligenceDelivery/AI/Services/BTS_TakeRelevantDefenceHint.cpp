@@ -20,7 +20,7 @@ UBTS_TakeRelevantDefenceHint::UBTS_TakeRelevantDefenceHint()
 	OutDefenseTargetDirectionFocalPointKey.AllowNoneAsValue(true);
 }
 
-void UBTS_TakeRelevantDefenceHint::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
+void UBTS_TakeRelevantDefenceHint::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds)
 {
 	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
@@ -46,5 +46,5 @@ void UBTS_TakeRelevantDefenceHint::TickNode(UBehaviorTreeComponent& InOwnerTree,
 			}
 		}
 	}
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }

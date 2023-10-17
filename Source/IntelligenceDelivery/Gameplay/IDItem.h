@@ -77,8 +77,8 @@ protected:
 
 //~ Begin Interact
 protected:
-	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
-	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
+	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
 //~ End Interact
 
 //~ Begin Focus

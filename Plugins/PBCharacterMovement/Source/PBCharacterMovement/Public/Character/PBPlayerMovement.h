@@ -119,22 +119,22 @@ public:
 	UPBPlayerMovement();
 
 	// Overrides for Source-like movement
-	void TickComponent(float DeltaTime, enum ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
-	virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
-	virtual void ApplyVelocityBraking(float DeltaTime, float Friction, float BrakingDeceleration) override;
+	void TickComponent(float DeltaSeconds, enum ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void CalcVelocity(float DeltaSeconds, float Friction, bool bFluid, float BrakingDeceleration) override;
+	virtual void ApplyVelocityBraking(float DeltaSeconds, float Friction, float BrakingDeceleration) override;
 
 	// Overrides for crouch transitions
 	virtual void Crouch(bool bClientSimulation = false) override;
 	virtual void UnCrouch(bool bClientSimulation = false) override;
-	virtual void DoCrouchResize(float TargetTime, float DeltaTime, bool bClientSimulation = false);
-	virtual void DoUnCrouchResize(float TargetTime, float DeltaTime, bool bClientSimulation = false);
+	virtual void DoCrouchResize(float TargetTime, float DeltaSeconds, bool bClientSimulation = false);
+	virtual void DoUnCrouchResize(float TargetTime, float DeltaSeconds, bool bClientSimulation = false);
 
 	// Noclip overrides
 	virtual bool DoJump(bool bClientSimulation) override;
 
 #if MID_AIR_STEP
 	// Step up
-	virtual void PhysFalling(float deltaTime, int32 Iterations) override;
+	virtual void PhysFalling(float DeltaSeconds, int32 Iterations) override;
 	virtual bool CanStepUp(const FHitResult& Hit) const override;
 	virtual bool StepUp(const FVector& GravDir, const FVector& Delta, const FHitResult& Hit,
 						struct UCharacterMovementComponent::FStepDownResult* OutStepDownResult = NULL) override;
@@ -171,9 +171,9 @@ public:
 
 private:
 	/** Plays sound effect according to movement and surface */
-	void PlayMoveSound(float DeltaTime);
+	void PlayMoveSound(float DeltaSeconds);
 
 #if WIP_SURFING
-	void PreemptCollision(float DeltaTime, float SurfaceFriction);
+	void PreemptCollision(float DeltaSeconds, float SurfaceFriction);
 #endif
 };

@@ -39,6 +39,7 @@ AIDGameState::AIDGameState()
 	PhysicsImpactHeavyThreshold = 2000.0f;
 
 	FriendlyFireDamageMultiplier = 0.5f;
+	bAlwaysEvadeDamageFromFriendlyBots = true;
 	HighDamageBoneSet = { TEXT("neck_01"), TEXT("head") };
 	HighDamageBoneMultiplier = 2.5f;
 	LowDamageBoneSet = { TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r") };
@@ -116,7 +117,7 @@ void AIDGameState::HandleBeginPlay() // AGameStateBase
 {
 	Super::HandleBeginPlay();
 
-	K2_OnGameStarted();
+	K2_PostBeginPlay();
 	OnGameStartedDelegate.Broadcast();
 }
 
@@ -159,7 +160,7 @@ void AIDGameState::OnRep_ReplicatedHasBegunPlay() // AGameStateBase
 	{
 		if (bReplicatedHasBegunPlay)
 		{
-			K2_OnGameStarted();
+			K2_PostBeginPlay();
 			OnGameStartedDelegate.Broadcast();
 		}
 	}
@@ -608,7 +609,7 @@ void AIDGameState::FilterTeamsFillPercentage(TArray<FName>& OutTeamNameArray, co
 	}
 }
 
-bool AIDGameState::CanPlayerJoinTeam(AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const
+bool AIDGameState::CanPlayerJoinTeam(const AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const
 {
 	const FTeamData& TeamData = GetTeamData(InTeamIdentity.TeamName);
 
@@ -647,7 +648,7 @@ bool AIDGameState::CanPlayerJoinTeam(AIDPlayerController* InPlayerController, co
 	return true;
 }
 
-bool AIDGameState::K2_CanPlayerJoinTeam_Implementation(AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const
+bool AIDGameState::K2_CanPlayerJoinTeam_Implementation(const AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const
 {
 	return true;
 }
@@ -755,9 +756,9 @@ void AIDGameState::UpdateTeamBasedVisibilityActor(const FTeamBasedVisibilityActo
 //~ End Teams | Visibility
 
 //~ Begin Damage
-float AIDGameState::K2_GetTeamDamageMultiplier_Implementation(const FTeamIdentity& InSourceTeamIdentity, const FTeamIdentity& InTargetTeamIdentity) const
+float AIDGameState::K2_GetTeamDamageMultiplier_Implementation(const FName& InSourceTeam, const FName& InTargetTeam) const
 {
-	return InSourceTeamIdentity.TeamName == InTargetTeamIdentity.TeamName ? FriendlyFireDamageMultiplier : 1.0f;
+	return InSourceTeam == InTargetTeam ? FriendlyFireDamageMultiplier : 1.0f;
 }
 
 float AIDGameState::K2_GetBoneDamageMultiplier_Implementation(const FName& InTargetBoneName) const
@@ -1074,12 +1075,12 @@ void AIDGameState::Local_CreatePhysicsImpactFX(const FVector& InImpactLocation, 
 //~ End Impact
 
 //~ Begin Flashlight
-bool AIDGameState::K2_CanCharacterActivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
+bool AIDGameState::K2_CanCharacterActivateFlashlight_Implementation(const AIDCharacter_Base* InCharacter) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(AIDCharacter_Base* InCharacter) const
+bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(const AIDCharacter_Base* InCharacter) const
 {
 	return true;
 }
@@ -1234,7 +1235,7 @@ void AIDGameState::TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharact
 				TArray<FAudioParameter> ParameterArray = { {"Strength", InStepStrength} };
 				AudioDevice->PlaySoundAtLocation(StepSound, World, 1.0f, 1.0f, 0.0f, StepLocation, StepRotation, nullptr, nullptr, &ParameterArray, nullptr);
 			}
-			float AIMaxHearingRange = 1000.0f;
+			float AIMaxHearingRange = 2000.0f;
 			UAISense_Hearing::ReportNoiseEvent(this, StepLocation, InStepStrength, InCharacter, AIMaxHearingRange);
 		}
 	}
@@ -1242,12 +1243,12 @@ void AIDGameState::TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharact
 //~ End Footsteps
 
 //~ Begin Interact
-bool AIDGameState::K2_CanCharacterPickUpItem_Implementation(AIDCharacter_Base* InCharacter, AIDItem* InItem) const
+bool AIDGameState::K2_CanCharacterPickUpItem_Implementation(const AIDCharacter_Base* InCharacter, const AIDItem* InItem) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterUseSupplyBag_Implementation(AIDCharacter_Base* InCharacter, AIDSupplyBag* InSupplyBag) const
+bool AIDGameState::K2_CanCharacterUseSupplyBag_Implementation(const AIDCharacter_Base* InCharacter, const AIDSupplyBag* InSupplyBag) const
 {
 	return true;
 }
@@ -1266,12 +1267,12 @@ float AIDGameState::K2_GetItemQualityOverrideFor_Implementation(const APawn* InP
 //~ End Items
 
 //~ Begin Vehicles
-bool AIDGameState::K2_CanCharacterEnterVehicle_Implementation(AIDCharacter_Base* InCharacter, AIDVehicle* InVehicle) const
+bool AIDGameState::K2_CanCharacterEnterVehicle_Implementation(const AIDCharacter_Base* InCharacter, const AIDVehicle* InVehicle) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterLeaveVehicle_Implementation(AIDCharacter_Base* InCharacter, AIDVehicle* InVehicle) const
+bool AIDGameState::K2_CanCharacterLeaveVehicle_Implementation(const AIDCharacter_Base* InCharacter, const AIDVehicle* InVehicle) const
 {
 	return true;
 }
@@ -1351,22 +1352,22 @@ void AIDGameState::SetAllCharactersFreeze(const bool bFreeze)
 //~ End Freeze
 
 //~ Begin Mapping
-bool AIDGameState::K2_CanCharacterPressButton_Implementation(AIDCharacter_Base* InCharacter, const AMeshButton* InButton) const
+bool AIDGameState::K2_CanCharacterPressButton_Implementation(const AIDCharacter_Base* InCharacter, const AMeshButton* InButton) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterUseMovableMesh_Implementation(AIDCharacter_Base* InCharacter, const AMeshMovable_Base* InMovableMesh) const
+bool AIDGameState::K2_CanCharacterUseMovableMesh_Implementation(const AIDCharacter_Base* InCharacter, const AMeshMovable_Base* InMovableMesh) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterEnterLadder_Implementation(AIDCharacter_Base* InCharacter, const ALadder_Spline* InLadder) const
+bool AIDGameState::K2_CanCharacterEnterLadder_Implementation(const AIDCharacter_Base* InCharacter, const ALadder_Spline* InLadder) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterLeaveLadder_Implementation(AIDCharacter_Base* InCharacter, const ALadder_Spline* InLadder) const
+bool AIDGameState::K2_CanCharacterLeaveLadder_Implementation(const AIDCharacter_Base* InCharacter, const ALadder_Spline* InLadder) const
 {
 	return true;
 }

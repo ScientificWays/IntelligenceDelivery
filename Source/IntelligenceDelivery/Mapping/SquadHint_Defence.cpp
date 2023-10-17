@@ -101,9 +101,9 @@ void ASquadHint_Defence::PostInitializeComponents()
 //~ End Initialize
 
 //~ Begin Tick
-void ASquadHint_Defence::Tick(float InDeltaTime)
+void ASquadHint_Defence::Tick(float InDeltaSeconds)
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
 	ClearDefenderPawnsIfNeed();
 }
@@ -152,7 +152,7 @@ void ASquadHint_Defence::ClearDefenderPawnsIfNeed()
 {
 	double WorldTime = GetWorld()->GetTimeSeconds();
 
-	if (WorldTime - LastUpdateTime < UpdateDeltaTime) return;
+	if (WorldTime - LastUpdateTime < UpdateDeltaSeconds) return;
 
 	LastUpdateTime = WorldTime;
 

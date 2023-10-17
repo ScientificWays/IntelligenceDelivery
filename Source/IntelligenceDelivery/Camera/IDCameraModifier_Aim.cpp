@@ -10,7 +10,7 @@ UIDCameraModifier_Aim::UIDCameraModifier_Aim()
 }
 
 //~ Begin Modify
-void UIDCameraModifier_Aim::ModifyCamera(float InDeltaTime, FVector InViewLocation, FRotator InViewRotation, float InFOV, FVector& OutViewLocation, FRotator& OutViewRotation, float& OutFOV)
+void UIDCameraModifier_Aim::ModifyCamera(float InDeltaSeconds, FVector InViewLocation, FRotator InViewRotation, float InFOV, FVector& OutViewLocation, FRotator& OutViewRotation, float& OutFOV)
 {
 	InViewRotation.Roll += AimZoomRoll * Alpha;
 
@@ -19,7 +19,7 @@ void UIDCameraModifier_Aim::ModifyCamera(float InDeltaTime, FVector InViewLocati
 	OutFOV = InFOV - (InFOV / 90.0f) * AimZoomMagnification * Alpha;
 }
 
-void UIDCameraModifier_Aim::ModifyPostProcess(float InDeltaTime, float& OutPostProcessBlendWeight, FPostProcessSettings& InOutPostProcessSettings)
+void UIDCameraModifier_Aim::ModifyPostProcess(float InDeltaSeconds, float& OutPostProcessBlendWeight, FPostProcessSettings& InOutPostProcessSettings)
 {
 	OutPostProcessBlendWeight = Alpha;
 

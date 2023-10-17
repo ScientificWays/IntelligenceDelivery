@@ -13,7 +13,7 @@ UBTS_TakeRelevantAIGridPoint::UBTS_TakeRelevantAIGridPoint()
 	//InEnemyActorKey.AllowNoneAsValue(true);
 }
 
-void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
+void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds)
 {
 	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
@@ -31,11 +31,11 @@ void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerTree,
 					{
 						if (bDrawDebug)
 						{
-							DrawDebugBox(GetWorld(), RelevantAIGridPoint, FVector(25, 25, 10), bCovered ? FColor::Red : FColor::Orange, false, InDeltaTime, 1, 10);
+							DrawDebugBox(GetWorld(), RelevantAIGridPoint, FVector(25, 25, 10), bCovered ? FColor::Red : FColor::Orange, false, InDeltaSeconds, 1, 10);
 
-							DrawDebugLine(GetWorld(), RelevantAIGridPoint, OwnerPawn->GetActorLocation(), bCovered ? FColor::Red : FColor::Orange, false, InDeltaTime, 0, 5);
+							DrawDebugLine(GetWorld(), RelevantAIGridPoint, OwnerPawn->GetActorLocation(), bCovered ? FColor::Red : FColor::Orange, false, InDeltaSeconds, 0, 5);
 
-							DrawDebugString(GetWorld(), RelevantAIGridPoint, bCovered ? TEXT("Covered AIGridPoint") : TEXT("Uncovered AIGridPoint"), 0, bCovered ? FColor::Red : FColor::Orange, InDeltaTime, false, 1);
+							DrawDebugString(GetWorld(), RelevantAIGridPoint, bCovered ? TEXT("Covered AIGridPoint") : TEXT("Uncovered AIGridPoint"), 0, bCovered ? FColor::Red : FColor::Orange, InDeltaSeconds, false, 1);
 						}
 						OwnerBlackboardComponent->SetValueAsVector(OutAIGridPointKey.SelectedKeyName, RelevantAIGridPoint);
 					}
@@ -44,5 +44,5 @@ void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerTree,
 			}
 		}
 	}
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }

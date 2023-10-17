@@ -94,9 +94,9 @@ void AMeshButton::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AMeshButton::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AMeshButton::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const
 {
-	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	if (const AIDCharacter_Base* UsingCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
@@ -110,7 +110,7 @@ bool AMeshButton::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> In
 	return false;
 }
 
-bool AMeshButton::TryFinishReceiveInteract(const bool bWasCancelled)
+bool AMeshButton::OnReceiveInteractFinish(const bool bWasCancelled)
 {
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{

@@ -17,6 +17,7 @@ class INTELLIGENCEDELIVERY_API UIDNavLinkCustomComponent : public UNavLinkCustom
 	GENERATED_BODY()
 	
 	DECLARE_DELEGATE_TwoParams(FOnMoveFinishedLink, UIDNavLinkCustomComponent*, UObject*);
+	DECLARE_DELEGATE_RetVal_TwoParams(bool, FLinkFilter, const UIDNavLinkCustomComponent*, const UObject*);
 
 public:
 
@@ -30,15 +31,8 @@ public:
 
 	void SetMoveFinishedLink(FOnMoveFinishedLink const& InDelegate);
 
-	//////////////////////////////////////////////////////////////////////////
-	// Helper functions for setting delegates
 	template<class UserClass>
 	FORCEINLINE void SetMoveFinishedLink(UserClass* InTarget, typename FOnMoveFinishedLink::TMethodPtr<UserClass> InFunction)
-	{
-		SetMoveFinishedLink(FOnMoveFinishedLink::CreateUObject(InTarget, InFunction));
-	}
-	template<class UserClass>
-	FORCEINLINE void SetMoveFinishedLink(UserClass* InTarget, typename FOnMoveFinishedLink::TConstMethodPtr<UserClass> InFunction)
 	{
 		SetMoveFinishedLink(FOnMoveFinishedLink::CreateUObject(InTarget, InFunction));
 	}
@@ -48,4 +42,19 @@ protected:
 
 	FOnMoveFinishedLink OnMoveFinishedLink;
 //~ End Update
+
+//~ Begin Filter
+public:
+	void SetLinkFilter(FLinkFilter const& InDelegate);
+
+	template<class UserClass>
+	FORCEINLINE void SetLinkFilter(UserClass* InTarget, typename FLinkFilter::TConstMethodPtr<UserClass> InFunction)
+	{
+		SetLinkFilter(FLinkFilter::CreateUObject(InTarget, InFunction));
+	}
+protected:
+	virtual bool IsLinkPathfindingAllowed(const UObject* InQuerier) const override; // INavLinkCustomInterface
+
+	FLinkFilter LinkFilter;
+//~ End Filter
 };

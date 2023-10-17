@@ -118,25 +118,25 @@ public:
 	FAIGridParams AIGridParams;
 
 	UPROPERTY(Category = "AIGrid | Regeneration", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float NewAIGridCenterUpdateDeltaTime = 0.5f;
+	float NewAIGridCenterUpdateDeltaSeconds = 0.5f;
 
 	// Center here is center of gravity of all attaking pawns with same mass, is like center of the battle
 	UPROPERTY(Category = "AIGrid | Regeneration", DisplayName = "Min Center Displacement To AIGrid Regeneration", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	float MinCenterDisplacementToAIGridRegeneration = 700.f;
 
 	UPROPERTY(Category = "AIGrid | Regeneration", DisplayName = "AIGrid Regeneration Min Delta Time", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "2.0"))
-	float AIGridRegenerationMinDeltaTime = 3.f;
+	float AIGridRegenerationMinDeltaSeconds = 3.f;
 
 	UPROPERTY(Category = "AIGrid | Regeneration", DisplayName = "AIGrid Regeneration Min Delta Time", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "2.0"))
 	int32 MaxCheckToAddNewAIGridPointsNumPerTick = 30;
 
 	/* X(Time) - straight distance from CrowdPawn to AIGridPoint
 	*  Y(Value) - PathFindingResult update delta time */
-	UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "CrowdPawnAndAIGridPointLinkData Update DeltaTime Depending Distance Float Curve", EditAnywhere, BlueprintReadOnly)
-	UCurveFloat* CrowdPawnAndAIGridPointLinkDataUpdateDeltaTimeDependingDistanceFloatCurve;
+	UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "CrowdPawnAndAIGridPointLinkData Update DeltaSeconds Depending Distance Float Curve", EditAnywhere, BlueprintReadOnly)
+	UCurveFloat* CrowdPawnAndAIGridPointLinkDataUpdateDeltaSecondsDependingDistanceFloatCurve;
 
 	UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "CrowdPawn And AIGridPoint LinkData Update Delta Time", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "1.0"))
-	float CrowdPawnAndAIGridPointLinkDataUpdateDeltaTime = 1.0f;
+	float CrowdPawnAndAIGridPointLinkDataUpdateDeltaSeconds = 1.0f;
 
 	// For filter AIGridPints by straight distance
 	//UPROPERTY(Category = "CrowdPawn And AIGridPoint LinkData", DisplayName = "Find Path If AIGridPoint Closer Than", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "1.0"))
@@ -146,12 +146,12 @@ public:
 	float MaxRadiusForProcessCrowdPawns = 6000.0f;
 
 	UPROPERTY(Category = "CrowdPawns | Validation", DisplayName = "Max Radius For Process Crowd Pawns", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float CrowdPawnsValidationDeltaTime = 5.0f;
+	float CrowdPawnsValidationDeltaSeconds = 5.0f;
 
 	UPROPERTY(Category = "CrowdPawns", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.0"))
-	float TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaTime = 5.0f;
+	float TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaSeconds = 5.0f;
 
-	//// Will be clamped in (Frame delta time...TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaTime) range
+	//// Will be clamped in (Frame delta time...TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaSeconds) range
 	//UPROPERTY(Category = "CrowdPawns", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.0"))
 	//float MaxTimeToUpdateCrowdPawnAndCrowdPawnLinks = 5.0f;
 
@@ -159,10 +159,10 @@ public:
 	float TeamZoneRadiusCoefficient = 1.2f;
 
 	UPROPERTY(Category = "Tactics", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.5"))
-	float TryChangeTacticsForCrowdPawnsDeltaTime = 3.0f;
+	float TryChangeTacticsForCrowdPawnsDeltaSeconds = 3.0f;
 
 	UPROPERTY(Category = "Tactics", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.5"))
-	float GenerateTacticTaskTryDeltaTime = 0.5;
+	float GenerateTacticTaskTryDeltaSeconds = 0.5;
 
 	// Min tactic relevance percentage difference to change current not goal achieved active tactic to new more relevant found
 	//UPROPERTY(Category = "Tactics", EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.01", ClampMax = "0.99"))

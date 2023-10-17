@@ -44,3 +44,22 @@ void UIDNavLinkCustomComponent::OnLinkMoveFinished(UObject* InPathingAgent) // I
 	}
 }
 //~ End Update
+
+//~ Begin Filter
+void UIDNavLinkCustomComponent::SetLinkFilter(FLinkFilter const& InDelegate)
+{
+	LinkFilter = InDelegate;
+}
+
+bool UIDNavLinkCustomComponent::IsLinkPathfindingAllowed(const UObject* InQuerier) const // INavLinkCustomInterface
+{
+	if (LinkFilter.IsBound())
+	{
+		return LinkFilter.Execute(this, InQuerier);
+	}
+	else
+	{
+		return Super::IsLinkPathfindingAllowed(InQuerier);
+	}
+}
+//~ End Filter
