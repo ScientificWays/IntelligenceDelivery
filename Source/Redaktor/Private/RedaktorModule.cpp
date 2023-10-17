@@ -10,7 +10,7 @@
 
 #include "MappingDetails.h"
 #include "GeometryMeshDetails.h"
-#include "GameplayDebuggerCategory_Delivery.h"
+#include "GameplayDebuggerCategory_GameMode.h"
 
 #include "Mapping/Volumes/IDTriggerVolume_Base.h"
 #include "Mapping/MappingActor_Base.h"
@@ -84,9 +84,7 @@ public:
 
 		//If the gameplay debugger is available, register the category and notify the editor about the changes
 		IGameplayDebugger& GameplayDebuggerModule = IGameplayDebugger::Get();
-
-		GameplayDebuggerModule.RegisterCategory("Delivery", IGameplayDebugger::FOnGetCategory::CreateStatic(&FGameplayDebuggerCategory_Delivery::MakeInstance), EGameplayDebuggerCategoryState::Disabled);
-
+		GameplayDebuggerModule.RegisterCategory("Game Mode", IGameplayDebugger::FOnGetCategory::CreateStatic(&FGameplayDebuggerCategory_GameMode::MakeInstance), EGameplayDebuggerCategoryState::Disabled);
 		GameplayDebuggerModule.NotifyCategoriesChanged();
 #endif
 	}

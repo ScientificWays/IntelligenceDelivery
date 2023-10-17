@@ -65,7 +65,7 @@ protected:
 	void SetCurrentCharges(int32 InCharges);
 	
 	UFUNCTION(Category = "Charges", BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUse"))
-	bool K2_CanCharacterUse(class AIDCharacter_Base* InCharacter);
+	bool K2_CanCharacterUse(const class AIDCharacter_Base* InCharacter) const;
 	
 	UFUNCTION(Category = "Charges", BlueprintImplementableEvent, meta = (DisplayName = "OnCharacterUse"))
 	void K2_OnCharacterUse(class AIDCharacter_Base* InCharacter);
@@ -93,8 +93,8 @@ protected:
 public:
 
 protected:
-	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
-	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
+	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
 	
 	UPROPERTY(Category = "Interact", BlueprintReadOnly, EditDefaultsOnly)
 	float InteractDelay;

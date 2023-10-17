@@ -33,9 +33,9 @@ void UIDVMC_Base::BeginPlay() // UActorComponent
 //~ End Initialize
 	
 //~ Begin Tick
-void UIDVMC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) // UActorComponent
+void UIDVMC_Base::TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) // UActorComponent
 {
-	Super::TickComponent(InDeltaTime, InTickType, InTickFunction);
+	Super::TickComponent(InDeltaSeconds, InTickType, InTickFunction);
 
 
 }

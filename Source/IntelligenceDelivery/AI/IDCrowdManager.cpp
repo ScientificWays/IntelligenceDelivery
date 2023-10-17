@@ -477,7 +477,7 @@ UIDCrowdManager::UIDCrowdManager()
 	// CrowdPawn + CrowdPawn // Begin
 	CrowdPawnAndCrowdPawnLinkDataArray.Reserve(10000);
 
-	//if (GetWorld()) Settings->MaxTimeToUpdateCrowdPawnAndCrowdPawnLinks = FMath::Clamp(Settings->MaxTimeToUpdateCrowdPawnAndCrowdPawnLinks, GetWorld()->GetDeltaSeconds(), Settings->TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaTime);
+	//if (GetWorld()) Settings->MaxTimeToUpdateCrowdPawnAndCrowdPawnLinks = FMath::Clamp(Settings->MaxTimeToUpdateCrowdPawnAndCrowdPawnLinks, GetWorld()->GetDeltaSeconds(), Settings->TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaSeconds);
 
 	LastCrowdPawnAndCrowdPawnLinkDataUpdateTime = 0.0f;
 	// CrowdPawn + CrowdPawn // End
@@ -509,9 +509,9 @@ void UIDCrowdManager::OnNavDataRegistered(ANavigationData& InNavData) // UCrowdM
 	// Base // End
 }
 
-void UIDCrowdManager::Tick(float InDeltaTime)
+void UIDCrowdManager::Tick(float InDeltaSeconds)
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
 	TryDrawAIGridDebug();
 
@@ -1222,7 +1222,7 @@ double UIDCrowdManager::GetCrowdPawnAdditionTime(APawn* InPawn)
 //{
 //	float WorldTime = GetWorld()->GetTimeSeconds();
 //
-//	if (WorldTime - LastCrowdPawnsValidationTime < Settings->CrowdPawnsValidationDeltaTime) return;
+//	if (WorldTime - LastCrowdPawnsValidationTime < Settings->CrowdPawnsValidationDeltaSeconds) return;
 //
 //	LastCrowdPawnsValidationTime = WorldTime;
 //
@@ -1316,7 +1316,7 @@ void UIDCrowdManager::TryUpdateNewAIGridCenter()
 {
 	float WorldTime = GetWorld()->GetTimeSeconds();
 
-	if (WorldTime - LastNewAIGridCenterUpdateTime < Settings->NewAIGridCenterUpdateDeltaTime) return;
+	if (WorldTime - LastNewAIGridCenterUpdateTime < Settings->NewAIGridCenterUpdateDeltaSeconds) return;
 
 	LastNewAIGridCenterUpdateTime = WorldTime;
 
@@ -1337,7 +1337,7 @@ void UIDCrowdManager::TryRegenerateAIGrid()
 	{
 		float TimeSeconds = GetWorld()->GetTimeSeconds();
 
-		if ((TimeSeconds - LastAIGridRegenerationTime) < Settings->AIGridRegenerationMinDeltaTime) return;
+		if ((TimeSeconds - LastAIGridRegenerationTime) < Settings->AIGridRegenerationMinDeltaSeconds) return;
 
 		if ((NewAIGridCenter - AIGridCenter).SizeSquared() < FMath::Square(Settings->MinCenterDisplacementToAIGridRegeneration)) return;
 
@@ -1708,7 +1708,7 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 
 	float Distance = NULL;
 
-	float CurrentUpdateDeltaTime = NULL;
+	float CurrentUpdateDeltaSeconds = NULL;
 
 	FLinkDataArrayAsyncCopyContainer<FCrowdPawnAndAIGridPointLinkData, FCrowdPawnData, FAIGridPointData>* LinkDataArrayAsyncCopyContainer = new FLinkDataArrayAsyncCopyContainer<FCrowdPawnAndAIGridPointLinkData, FCrowdPawnData, FAIGridPointData>();
 
@@ -1720,17 +1720,17 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 
 	for (FCrowdPawnAndAIGridPointLinkData* CrowdPawnAndAIGridPointLinkData : CrowdPawnAndAIGridPointLinkDataArray)
 	{
-		if (WorldTime - CrowdPawnAndAIGridPointLinkData->LastUpdateTime < CrowdPawnAndAIGridPointLinkData->LastUpdateDeltaTime * 0.9f) continue;
+		if (WorldTime - CrowdPawnAndAIGridPointLinkData->LastUpdateTime < CrowdPawnAndAIGridPointLinkData->LastUpdateDeltaSeconds * 0.9f) continue;
 
 		Distance = (CrowdPawnAndAIGridPointLinkData->FirstVertex->Location - CrowdPawnAndAIGridPointLinkData->SecondVertex->Vertex).Size();
 
-		CurrentUpdateDeltaTime = Settings->CrowdPawnAndAIGridPointLinkDataUpdateDeltaTimeDependingDistanceFloatCurve->GetFloatValue(Distance);
+		CurrentUpdateDeltaSeconds = Settings->CrowdPawnAndAIGridPointLinkDataUpdateDeltaSecondsDependingDistanceFloatCurve->GetFloatValue(Distance);
 
-		if (WorldTime - CrowdPawnAndAIGridPointLinkData->LastUpdateTime < CurrentUpdateDeltaTime) continue;
+		if (WorldTime - CrowdPawnAndAIGridPointLinkData->LastUpdateTime < CurrentUpdateDeltaSeconds) continue;
 
 		CrowdPawnAndAIGridPointLinkData->LastUpdateTime = WorldTime;
 
-		CrowdPawnAndAIGridPointLinkData->LastUpdateDeltaTime = CurrentUpdateDeltaTime;
+		CrowdPawnAndAIGridPointLinkData->LastUpdateDeltaSeconds = CurrentUpdateDeltaSeconds;
 
 		CrowdPawnAndAIGridPointLinkDataCopy = &LinkDataArrayAsyncCopyContainer->LinkArray[LinkDataArrayAsyncCopyContainer->LinkArray.Add(*CrowdPawnAndAIGridPointLinkData)];
 
@@ -2145,7 +2145,7 @@ void UIDCrowdManager::TryChangeTacticsForCrowdPawns()
 {
 	float WorldTime = GetWorld()->GetTimeSeconds();
 
-	if (WorldTime - LastChangeTacticsForCrowdPawnsTime < Settings->TryChangeTacticsForCrowdPawnsDeltaTime) return;
+	if (WorldTime - LastChangeTacticsForCrowdPawnsTime < Settings->TryChangeTacticsForCrowdPawnsDeltaSeconds) return;
 
 	LastChangeTacticsForCrowdPawnsTime = WorldTime;
 
@@ -2353,7 +2353,7 @@ void UIDCrowdManager::TryGenerateTacticTasks()
 {
 	float WorldTime = GetWorld()->GetTimeSeconds();
 
-	if (WorldTime - LastTryGenerateTacticTaskTime < Settings->GenerateTacticTaskTryDeltaTime) return;
+	if (WorldTime - LastTryGenerateTacticTaskTime < Settings->GenerateTacticTaskTryDeltaSeconds) return;
 
 	LastTryGenerateTacticTaskTime = WorldTime;
 
@@ -2472,7 +2472,7 @@ void UIDCrowdManager::SortCrowdPawnsByDistanceTo(FVector InLocation, TArray<APaw
 //{
 //	float WorldTime = GetWorld()->GetTimeSeconds();
 //
-//	if (WorldTime - LastCrowdPawnAndCrowdPawnLinkDataUpdateTime < Settings->TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaTime) return;
+//	if (WorldTime - LastCrowdPawnAndCrowdPawnLinkDataUpdateTime < Settings->TryUpdateCrowdPawnAndCrowdPawnLinkDataDeltaSeconds) return;
 //
 //	if (bIsCrowdPawnAndAIGridPointLinkDataUpdateInProcess) return;
 //

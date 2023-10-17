@@ -36,7 +36,7 @@ protected:
 
 //~ Begin Tick
 protected:
-	virtual void TickTask(float InDeltaTime) override; // UGameplayTask
+	virtual void TickTask(float InDeltaSeconds) override; // UGameplayTask
 //~ End Tick
 	
 //~ Begin TimeOut

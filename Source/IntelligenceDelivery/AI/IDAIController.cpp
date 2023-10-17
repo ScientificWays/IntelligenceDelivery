@@ -44,9 +44,9 @@ void AIDAIController::BeginPlay() // AActor
 	CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
 }
 
-void AIDAIController::Tick(float InDeltaTime) // AActor
+void AIDAIController::Tick(float InDeltaSeconds) // AActor
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
 
 }
@@ -95,7 +95,7 @@ void AIDAIController::ClearAllFocuses()
 	}
 }
 
-void AIDAIController::UpdateControlRotation(float InDeltaTime, bool bInUpdatePawn) // AAIController
+void AIDAIController::UpdateControlRotation(float InDeltaSeconds, bool bInUpdatePawn) // AAIController
 {
 	APawn* OwnerPawn = GetPawn();
 
@@ -114,7 +114,7 @@ void AIDAIController::UpdateControlRotation(float InDeltaTime, bool bInUpdatePaw
 
 				if (!CurrentQuat.Equals(TargetQuat, 1e-3f))
 				{
-					NewControlRotation = FQuat::Slerp(CurrentQuat, TargetQuat, FMath::Min(FocusInterpSpeed * InDeltaTime, 1.0f)).Rotator();
+					NewControlRotation = FQuat::Slerp(CurrentQuat, TargetQuat, FMath::Min(FocusInterpSpeed * InDeltaSeconds, 1.0f)).Rotator();
 					SetControlRotation(NewControlRotation);
 				}
 			}
@@ -130,7 +130,7 @@ void AIDAIController::UpdateControlRotation(float InDeltaTime, bool bInUpdatePaw
 
 			if (!CurrentPawnRotation.Equals(NewControlRotation, 1e-3f))
 			{
-				OwnerPawn->FaceRotation(NewControlRotation, InDeltaTime);
+				OwnerPawn->FaceRotation(NewControlRotation, InDeltaSeconds);
 			}
 		}
 	}

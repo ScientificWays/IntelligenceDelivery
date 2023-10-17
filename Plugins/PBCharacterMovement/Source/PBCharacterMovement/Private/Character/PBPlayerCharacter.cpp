@@ -41,14 +41,14 @@ void APBPlayerCharacter::BeginPlay()
 	MaxJumpTime = -4.0f * GetCharacterMovement()->JumpZVelocity / (3.0f * GetCharacterMovement()->GetGravityZ());
 }
 
-void APBPlayerCharacter::ClearJumpInput(float DeltaTime)
+void APBPlayerCharacter::ClearJumpInput(float DeltaSeconds)
 {
 	// Don't clear jump input right away if we're auto hopping or noclipping (holding to go up)
 	if (CVarAutoBHop->GetInt() != 0 || bAutoBunnyhop || GetCharacterMovement()->bCheatFlying)
 	{
 		return;
 	}
-	Super::ClearJumpInput(DeltaTime);
+	Super::ClearJumpInput(DeltaSeconds);
 }
 
 void APBPlayerCharacter::OnMovementModeChanged(EMovementMode PrevMovementMode, uint8 PrevCustomMode)

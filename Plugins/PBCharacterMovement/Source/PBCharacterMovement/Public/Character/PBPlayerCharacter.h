@@ -18,7 +18,7 @@ class PBCHARACTERMOVEMENT_API APBPlayerCharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
-	virtual void ClearJumpInput(float DeltaTime) override;
+	virtual void ClearJumpInput(float DeltaSeconds) override;
 	virtual void StopJumping() override;
 	virtual void OnJumped_Implementation() override;
 	virtual bool CanJumpInternal_Implementation() const override;

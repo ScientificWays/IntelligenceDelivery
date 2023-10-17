@@ -20,7 +20,7 @@ public:
 
 protected:
 
-	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override;
+	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override;
 
 	UPROPERTY(EditAnywhere, Category = "Output keys")
 	FBlackboardKeySelector OutRelevantDefenceHintKey;

@@ -20,7 +20,7 @@ public:
 
 protected:
 
-	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override;
+	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override;
 
 	UPROPERTY(Category = "Output keys", EditAnywhere)
 	FBlackboardKeySelector OutSuppressiveFireKey; // bool

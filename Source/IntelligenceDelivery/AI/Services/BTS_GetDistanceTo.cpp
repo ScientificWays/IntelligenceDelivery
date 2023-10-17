@@ -68,7 +68,7 @@ void UBTS_GetDistanceTo::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UBTN
 	}
 }
 
-void UBTS_GetDistanceTo::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
+void UBTS_GetDistanceTo::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
 {
 	UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
 
@@ -98,6 +98,6 @@ void UBTS_GetDistanceTo::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* In
 		}
 		BlackboardComponent->SetValueAsFloat(OutDistanceKey.SelectedKeyName, Distance);
 	}
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }
 //~ End Service

@@ -63,13 +63,13 @@ protected:
 	
 //~ Begin Tick
 protected:
-	virtual void TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) override; // UActorComponent
+	virtual void TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InTickFunction) override; // UActorComponent
 //~ End Tick
 
 //~ Begin Character Movement: Physics Interaction
 protected:
 	virtual void Launch(const FVector& InVelocity) override; // UCharacterMovementComponent
-	virtual void ApplyRepulsionForce(float InDeltaTime) override; // UCharacterMovementComponent
+	virtual void ApplyRepulsionForce(float InDeltaSeconds) override; // UCharacterMovementComponent
 
 	UPROPERTY(Category = "Character Movement: Physics Interaction", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.0"))
 	float MinLaunchVelocity;
@@ -83,13 +83,13 @@ protected:
 
 //~ Begin Character Movement: Movement Modes
 public:
-	FVector GetCurrentCustomMovementModeVelocityForAI(float InDeltaTime) const;
+	FVector GetCurrentCustomMovementModeVelocityForAI(float InDeltaSeconds) const;
 protected:
 	virtual float GetMaxSpeed() const override; // UMovementComponent
 	virtual float GetMaxBrakingDeceleration() const override; // UCharacterMovementComponent
 	virtual void OnMovementModeChanged(EMovementMode InPreviousMovementMode, uint8 InPreviousCustomMode) override; // UCharacterMovementComponent
-	virtual void ControlledCharacterMove(const FVector& InInputVector, float InDeltaTime) override; // UCharacterMovementComponent
-	virtual void PhysCustom(float InDeltaTime, int32 InIterations) override; // UCharacterMovementComponent
+	virtual void ControlledCharacterMove(const FVector& InInputVector, float InDeltaSeconds) override; // UCharacterMovementComponent
+	virtual void PhysCustom(float InDeltaSeconds, int32 InIterations) override; // UCharacterMovementComponent
 //~ End Character Movement: Movement Modes
 
 //~ Begin Jump
@@ -121,7 +121,7 @@ protected:
 
 //~ Begin Velocity
 protected:
-	virtual void ApplyVelocityBraking(float InDeltaTime, float InFriction, float InBrakingDeceleration) override; // UCharacterMovementComponent
+	virtual void ApplyVelocityBraking(float InDeltaSeconds, float InFriction, float InBrakingDeceleration) override; // UCharacterMovementComponent
 
 	//float CurrentCustomFriction;
 	//float CurrentCustomBrakingDeceleration;
@@ -162,9 +162,9 @@ public:
 	float LadderCooldown;
 
 	void SetLadderMovementDirectionForAI(const bool bInForward) { bLadderMovementForwardForAI = bInForward; }
-	virtual FVector GetCurrentLadderMovementVelocityForAI(float InDeltaTime) const;
+	virtual FVector GetCurrentLadderMovementVelocityForAI(float InDeltaSeconds) const;
 protected:
-	virtual void PhysLadder(float InDeltaTime, int32 InIterations);
+	virtual void PhysLadder(float InDeltaSeconds, int32 InIterations);
 
 	uint8 bLadderMovementForwardForAI:1;
 	uint8 bLadderOnCooldown:1;
@@ -194,14 +194,14 @@ public:
 	
 	virtual void SetClingInput(float InForwardValue, float InRightValue);
 protected:
-	virtual void PhysCling(float InDeltaTime, int32 InIterations);
+	virtual void PhysCling(float InDeltaSeconds, int32 InIterations);
 
 	// @return true, if found obstacle close ahead
 	// @return false, if haven't obstacle close ahead
 	UFUNCTION()
 	bool GetAheadObstacleData(FAheadObstacleData& OutAheadObstacleData, float InCharacterToClingedClawsHeight);
 
-	virtual void ProcessCling(float InDeltaTime);
+	virtual void ProcessCling(float InDeltaSeconds);
 
 #if WITH_EDITORONLY_DATA
 	UPROPERTY(Category = "Cling", EditDefaultsOnly)

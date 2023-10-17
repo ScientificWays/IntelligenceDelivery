@@ -10,6 +10,7 @@
 #include "Animation/IDAnimInstance_FirstPerson.h"
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 
+#include "Framework/Analyst.h"
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
@@ -165,15 +166,16 @@ void AIDCharacter_Base::BeginPlay() // AActor
 
 		IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
 
+		if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+		{
+			Analyst->OnCharacterSpawned(this);
+			Analyst->TryAddPawnToMovementAnalysis(this);
+		}
 		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
 		{
 			if (IDCrowdManager)
 			{
 				IDCrowdManager->TryAddCrowdPawn(this);
-			}
-			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
-			{
-				Analyst->TryAddPawnToMovementAnalysis(this);
 			}
 		}));
 	}
@@ -183,13 +185,13 @@ void AIDCharacter_Base::BeginPlay() // AActor
 	Super::BeginPlay();
 }
 
-void AIDCharacter_Base::Tick(float InDeltaTime) // AActor
+void AIDCharacter_Base::Tick(float InDeltaSeconds) // AActor
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
 	if (CharacterASC->IsFlashlightOn() && bFlashlightRotateToView)
 	{
-		FlashlightRotateToViewTick(InDeltaTime);
+		FlashlightRotateToViewTick(InDeltaSeconds);
 	}
 }
 
@@ -201,11 +203,6 @@ void AIDCharacter_Base::Destroyed() // AActor
 		if (World && World->IsGameWorld() && IDCrowdManager)
 		{
 			IDCrowdManager->RemoveCrowdPawn(this);
-
-			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
-			{
-				Analyst->EndPawnMovementAnalysis(this);
-			}
 		}
 	}
 	Super::Destroyed();
@@ -397,7 +394,20 @@ UIDASC_Character* AIDCharacter_Base::GetCharacterASC() const
 
 void AIDCharacter_Base::OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	
+	if (HasAuthority())
+	{
+		if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+		{
+			if (InNewCount > 0)
+			{
+				Analyst->OnCharacterCaptured(this);
+			}
+			else
+			{
+				Analyst->OnCharacterUnCaptured(this);
+			}
+		}
+	}
 }
 
 void AIDCharacter_Base::OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
@@ -519,6 +529,11 @@ void AIDCharacter_Base::HandleDeath()
 	CharacterASC->DestroyActiveState();
 
 	IDGameState->HandlePawnDied(this);
+
+	if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+	{
+		Analyst->OnCharacterDied(this);
+	}
 	CharacterASC->OnDiedDelegate.Broadcast();
 
 	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
@@ -707,7 +722,7 @@ bool AIDCharacter_Base::TryDeactivateFlashlight()
 	return CharacterASC->TryCancelFlashlightAbility();
 }
 
-void AIDCharacter_Base::FlashlightRotateToViewTick(float InDeltaTime)
+void AIDCharacter_Base::FlashlightRotateToViewTick(float InDeltaSeconds)
 {
 	USpotLightComponent* FlashlightComponent = GetFlashlightComponent();
 	check(FlashlightComponent);

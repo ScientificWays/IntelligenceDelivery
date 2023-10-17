@@ -46,7 +46,7 @@ void UIDAbilityTask_AttractForce::OnDestroy(bool bAbilityIsEnding) // UGameplayT
 //~ End Initialize
 
 //~ Begin Tick
-void UIDAbilityTask_AttractForce::TickTask(float InDeltaTime) // UGameplayTask
+void UIDAbilityTask_AttractForce::TickTask(float InDeltaSeconds) // UGameplayTask
 {
 	if (!TargetCharacter)
 	{

@@ -12,7 +12,7 @@ UBTS_CheckThreat::UBTS_CheckThreat()
 	bHasThreatKey.AllowNoneAsValue(true);
 }
 
-void UBTS_CheckThreat::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime)
+void UBTS_CheckThreat::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds)
 {
 	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
@@ -30,12 +30,12 @@ void UBTS_CheckThreat::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNo
 
 						if (bHasThreat)
 						{
-							DrawDebugString(GetWorld(), OwnerPawn->GetActorLocation() + FVector(0.0f, 0.0f, 110.0f), TEXT("Scared"), 0, FColor::Red, InDeltaTime);
+							DrawDebugString(GetWorld(), OwnerPawn->GetActorLocation() + FVector(0.0f, 0.0f, 110.0f), TEXT("Scared"), 0, FColor::Red, InDeltaSeconds);
 						}
 					}
 				}
 			}
 		}
 	}
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }

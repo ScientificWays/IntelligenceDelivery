@@ -7,7 +7,6 @@
 #include "Framework/Types_Framework.h"
 #include "Framework/Types_Delegates.h"
 
-//#include "Gameplay/Types_Gameplay.h"
 #include "AI/Tactics/IDTacticMeta.h"
 
 #include "IDGameMode.generated.h"
@@ -17,7 +16,7 @@ DECLARE_DYNAMIC_DELEGATE_OneParam(FPopUpCloseSignature, const bool, bInteractAcc
 /**
 * 
 */
-UCLASS(Abstract, HideFunctions = "GetDefaultPawnClassForController, StartPlay, HasMatchStarted, HasMatchEnded, HandleStartingNewPlayer, MustSpectate, CanSpectate, ChoosePlayerStart, FindPlayerStart, PlayerCanRestart, SpawnDefaultPawnFor, SpawnDefaultPawnAtTransform, InitStartSpot, InitializeHUDForPlayer")
+UCLASS(Abstract, HideCategories = ("Collision", "Rendering", "Transformation"), meta = (KismetHideOverrides = "ReceiveAnyDamage, ReceivePointDamage, ReceiveRadialDamage, ReceiveActorBeginOverlap, ReceiveActorEndOverlap, ReceiveHit, ReceiveDestroyed, ReceiveActorBeginCursorOver, ReceiveActorEndCursorOver, ReceiveActorOnClicked, ReceiveActorOnReleased, ReceiveActorOnInputTouchBegin, ReceiveActorOnInputTouchEnd, ReceiveActorOnInputTouchEnter, ReceiveActorOnInputTouchLeave"))
 class INTELLIGENCEDELIVERY_API AIDGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
@@ -51,7 +50,7 @@ protected:
 //~ Begin Game
 public:
 	
-	UFUNCTION(Category = "Game", BlueprintNativeEvent, meta = (DisplayName = "On Game Started"))
+	UFUNCTION(Category = "Game", BlueprintNativeEvent, meta = (DisplayName = "Can Start Game "))
 	bool K2_CanStartGame() const;
 	
 	UFUNCTION(Exec, Category = "Game", BlueprintCallable)
@@ -69,13 +68,24 @@ public:
 	UFUNCTION(Category = "Game", BlueprintCallable)
 	bool HasGameEnded() const { return HasMatchEnded(); }
 
+	/**
+	 *	Collect data for Gameplay Debugger's GameMode category.
+	 *	Default implementation shows game mode's and analyst's common info.
+	 *	Add call to parent function in BP if you want to show common info.
+	 * @param InPlayerController		Observing player
+	 * @param InDebugActor				Optional debug target
+	 * @param OutDebugDataArray			Output array with debug data to draw
+	 */
+	UFUNCTION(Category = "Game", BlueprintNativeEvent, meta = (DisplayName = "Collect data for Gameplay Debugger"))
+	void K2_CollectDataForGameplayDebugger(APlayerController* InPlayerController, AActor* InDebugActor, TArray<struct FGameModeGameplayDebugData>& OutDebugDataArray) const;
+
 protected:
 	
-	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "Handle Pre Game Setup"))
+	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "Handle PreGame Setup"))
 	void K2_HandlePreGameSetup();
 
-	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "On Game Started"))
-	void K2_OnGameStarted();
+	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "Post BeginPlay"))
+	void K2_PostBeginPlay();
 	
 	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "On Game Ended"))
 	void K2_OnGameEnded();
@@ -97,12 +107,15 @@ public:
 //~ Begin Session
 public:
 
-	UFUNCTION(Category = "Session", BlueprintNativeEvent, meta = (DisplayName = "Get Session Seed"))
-	int32 K2_GetSessionSeed() const;
+	UFUNCTION(Category = "Session", BlueprintCallable)
+	int32 GetSessionSeed() const { return SessionSeed; }
 
 protected:
 
-	UPROPERTY(Category = "Session", BlueprintReadOnly)
+	UFUNCTION(Category = "Session", BlueprintNativeEvent, meta = (DisplayName = "Init Session Seed"))
+	int32 K2_InitSessionSeed() const;
+
+	UPROPERTY()
 	int32 SessionSeed;
 //~ End Session
 	

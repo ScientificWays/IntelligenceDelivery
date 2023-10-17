@@ -25,7 +25,7 @@ protected:
 
 //~ Begin Update
 protected:
-	virtual void UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float InDeltaTime) override; // USpringArmComponent
+	virtual void UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float InDeltaSeconds) override; // USpringArmComponent
 //~ End Update
 
 //~ Begin Lag

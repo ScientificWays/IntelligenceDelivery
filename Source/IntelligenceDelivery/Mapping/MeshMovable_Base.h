@@ -41,7 +41,7 @@ protected:
 
 //~ Begin Tick
 protected:
-	virtual void Tick(float InDeltaTime) override; // AActor
+	virtual void Tick(float InDeltaSeconds) override; // AActor
 //~ End Tick
 
 //~ Begin Interact
@@ -54,8 +54,9 @@ public:
 	void SetInteractDuration(float InDuration) { InteractDuration = InDuration; }
 	
 protected:
-	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface // IInteractInterface
-	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
+	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
+	virtual bool OnReceiveInteractFailed(TScriptInterface<IInteractInterface> InSourceInteractInterface) override; // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
 	
 	UPROPERTY(Category = "Properties|Interact", EditAnywhere, BlueprintReadWrite)
 	bool bInteractable;
@@ -125,7 +126,7 @@ protected:
 	virtual void UpdatePivotTransform(const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr) {};
 	void PrepareStopFractionArray();
 	void SetCurrentFraction(float InFraction, const bool bSweep = false, FHitResult* OutSweepHitResult = nullptr);
-	void MoveTick(float InDeltaTime);
+	void MoveTick(float InDeltaSeconds);
 	void SetIsMoving(const bool bNewIsMoving);
 	
 	UPROPERTY(Category = "Properties | Move", EditAnywhere, BlueprintReadWrite)
@@ -174,7 +175,7 @@ protected:
 	void SetIsLocked(const bool bNewIsLocked);
 	
 	UFUNCTION(Category = "Lock", NetMulticast, UnReliable, BlueprintCallable, BlueprintCosmetic)
-	void MulticastOnStartLocked();
+	void NetMulticast_OnUseLocked(class AIDCharacter_Base* InUsedCharacter = nullptr);
 	
 	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Lock"))
 	FDefaultEventSignature OnLockDelegate;
@@ -182,8 +183,8 @@ protected:
 	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On UnLock"))
 	FDefaultEventSignature OnUnLockDelegate;
 	
-	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Start Locked"))
-	FDefaultEventSignature OnStartLocked;
+	UPROPERTY(Category = "Lock", BlueprintAssignable, meta = (DisplayName = "On Use Locked"))
+	FCharacterSignature OnUseLockedDelegate;
 	
 	UPROPERTY(Category = "Properties|Lock", EditAnywhere, BlueprintReadOnly, ReplicatedUsing = "OnRep_IsLocked")
 	bool bIsLocked;

@@ -66,8 +66,8 @@ public:
 	float AcceptDuration;
 
 protected:
-	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
-	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
+	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
+	bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
 //~ End Interact
 
 //~ Begin Open

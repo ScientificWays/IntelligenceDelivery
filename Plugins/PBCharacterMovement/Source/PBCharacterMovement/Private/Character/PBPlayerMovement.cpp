@@ -118,12 +118,12 @@ UPBPlayerMovement::UPBPlayerMovement()
 	PBCharacter = Cast<APBPlayerCharacter>(GetOwner());
 }
 
-void UPBPlayerMovement::TickComponent(float DeltaTime, enum ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+void UPBPlayerMovement::TickComponent(float DeltaSeconds, enum ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	bAppliedFriction = false;
 
 	// TODO(mastercoms): HACK: double friction in order to account for insufficient braking on substepping
-	if (DeltaTime > MaxSimulationTimeStep)
+	if (DeltaSeconds > MaxSimulationTimeStep)
 	{
 		BrakingFrictionFactor = 2.0f;
 	}
@@ -132,7 +132,7 @@ void UPBPlayerMovement::TickComponent(float DeltaTime, enum ELevelTick TickType,
 		BrakingFrictionFactor = 1.0f;
 	}
 	
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	Super::TickComponent(DeltaSeconds, TickType, ThisTickFunction);
 
 	// Skip player movement when we're simulating physics (ie ragdoll)
 	if (UpdatedComponent->IsSimulatingPhysics())
@@ -160,23 +160,23 @@ void UPBPlayerMovement::TickComponent(float DeltaTime, enum ELevelTick TickType,
 			if (IsWalking())
 			{
 				// Normal uncrouch
-				DoUnCrouchResize(UncrouchTime, DeltaTime);
+				DoUnCrouchResize(UncrouchTime, DeltaSeconds);
 			}
 			else
 			{
 				// Uncrouch jump
-				DoUnCrouchResize(UncrouchJumpTime, DeltaTime);
+				DoUnCrouchResize(UncrouchJumpTime, DeltaSeconds);
 			}
 		}
 		else
 		{
 			if (IsWalking())
 			{
-				DoCrouchResize(CrouchTime, DeltaTime);
+				DoCrouchResize(CrouchTime, DeltaSeconds);
 			}
 			else
 			{
-				DoCrouchResize(CrouchJumpTime, DeltaTime);
+				DoCrouchResize(CrouchJumpTime, DeltaSeconds);
 			}
 		}
 	}
@@ -190,20 +190,20 @@ bool UPBPlayerMovement::DoJump(bool bClientSimulation)
 }
 
 #if MID_AIR_STEP
-void UPBPlayerMovement::PhysFalling(float deltaTime, int32 Iterations)
+void UPBPlayerMovement::PhysFalling(float DeltaSeconds, int32 Iterations)
 {
 	SCOPE_CYCLE_COUNTER(STAT_CharPhysFalling);
 
-	if (deltaTime < MIN_TICK_TIME)
+	if (DeltaSeconds < MIN_TICK_TIME)
 	{
 		return;
 	}
 
-	FVector FallAcceleration = GetFallingLateralAcceleration(deltaTime);
+	FVector FallAcceleration = GetFallingLateralAcceleration(DeltaSeconds);
 	FallAcceleration.Z = 0.f;
 	const bool bHasAirControl = (FallAcceleration.SizeSquared2D() > 0.f);
 
-	float remainingTime = deltaTime;
+	float remainingTime = DeltaSeconds;
 	while ((remainingTime >= MIN_TICK_TIME) && (Iterations < MaxSimulationIterations))
 	{
 		Iterations++;
@@ -899,10 +899,10 @@ void UPBPlayerMovement::ToggleNoClip()
 	}
 }
 
-void UPBPlayerMovement::ApplyVelocityBraking(float DeltaTime, float Friction, float BrakingDeceleration)
+void UPBPlayerMovement::ApplyVelocityBraking(float DeltaSeconds, float Friction, float BrakingDeceleration)
 {
 	float Speed = Velocity.Size2D();
-	if (Speed <= 0.1f || !HasValidData() || HasAnimRootMotion() || DeltaTime < MIN_TICK_TIME)
+	if (Speed <= 0.1f || !HasValidData() || HasAnimRootMotion() || DeltaSeconds < MIN_TICK_TIME)
 	{
 		return;
 	}
@@ -923,7 +923,7 @@ void UPBPlayerMovement::ApplyVelocityBraking(float DeltaTime, float Friction, fl
 
 	// Decelerate to brake to a stop
 	const FVector RevAccel = Friction * BrakingDeceleration * Velocity.GetSafeNormal();
-	Velocity -= RevAccel * DeltaTime;
+	Velocity -= RevAccel * DeltaSeconds;
 
 	// Don't reverse direction
 	if ((Velocity | OldVel) <= 0.0f)
@@ -940,12 +940,12 @@ void UPBPlayerMovement::ApplyVelocityBraking(float DeltaTime, float Friction, fl
 	}
 }
 
-void UPBPlayerMovement::PlayMoveSound(float DeltaTime)
+void UPBPlayerMovement::PlayMoveSound(float DeltaSeconds)
 {
 	// Count move sound time down if we've got it
 	if (MoveSoundTime > 0)
 	{
-		MoveSoundTime = FMath::Max(0.0f, MoveSoundTime - 1000.0f * DeltaTime);
+		MoveSoundTime = FMath::Max(0.0f, MoveSoundTime - 1000.0f * DeltaSeconds);
 	}
 
 	// Check if it's time to play the sound
@@ -1048,7 +1048,7 @@ void UPBPlayerMovement::PlayMoveSound(float DeltaTime)
 }
 
 #if WIP_SURFING
-void UPBPlayerMovement::PreemptCollision(float DeltaTime, float SurfaceFriction)
+void UPBPlayerMovement::PreemptCollision(float DeltaSeconds, float SurfaceFriction)
 {
 	if (Velocity.IsNearlyZero())
 	{
@@ -1070,7 +1070,7 @@ void UPBPlayerMovement::PreemptCollision(float DeltaTime, float SurfaceFriction)
 			FVector MovementVector(Velocity.X, Velocity.Y, Velocity.Z);
 			// vf = vi + at
 			MovementVector.Z +=
-				(GetCharacterOwner()->GetCapsuleComponent()->GetPhysicsLinearVelocity().Z + GetGravityZ() * DeltaTime * (1.0f - HitResult.ImpactNormal.Z));
+				(GetCharacterOwner()->GetCapsuleComponent()->GetPhysicsLinearVelocity().Z + GetGravityZ() * DeltaSeconds * (1.0f - HitResult.ImpactNormal.Z));
 			float FrictionMult = FMath::Min(0.0f, -2.0f + SurfaceFriction);
 			FVector CollisionVec = HitResult.ImpactNormal;
 			CollisionVec *= FrictionMult;
@@ -1088,13 +1088,13 @@ void UPBPlayerMovement::PreemptCollision(float DeltaTime, float SurfaceFriction)
 }
 #endif // WIP_SURFING
 
-void UPBPlayerMovement::CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration)
+void UPBPlayerMovement::CalcVelocity(float DeltaSeconds, float Friction, bool bFluid, float BrakingDeceleration)
 {
-	PlayMoveSound(DeltaTime);
+	PlayMoveSound(DeltaSeconds);
 
 	// Do not update velocity when using root motion or when SimulatedProxy -
 	// SimulatedProxy are repped their Velocity
-	if (!HasValidData() || HasAnimRootMotion() || DeltaTime < MIN_TICK_TIME ||
+	if (!HasValidData() || HasAnimRootMotion() || DeltaSeconds < MIN_TICK_TIME ||
 		(CharacterOwner && CharacterOwner->GetLocalRole() == ROLE_SimulatedProxy && !bWasSimulatingRootMotion))
 	{
 		return;
@@ -1108,7 +1108,7 @@ void UPBPlayerMovement::CalcVelocity(float DeltaTime, float Friction, bool bFlui
 	bool bZeroRequestedAcceleration = true;
 	FVector RequestedAcceleration = FVector::ZeroVector;
 	float RequestedSpeed = 0.0f;
-	if (ApplyRequestedMove(DeltaTime, MaxAccel, MaxSpeed, Friction, BrakingDeceleration, RequestedAcceleration, RequestedSpeed))
+	if (ApplyRequestedMove(DeltaSeconds, MaxAccel, MaxSpeed, Friction, BrakingDeceleration, RequestedAcceleration, RequestedSpeed))
 	{
 		RequestedAcceleration = RequestedAcceleration.GetClampedToMaxSize(MaxAccel);
 		bZeroRequestedAcceleration = false;
@@ -1151,14 +1151,14 @@ void UPBPlayerMovement::CalcVelocity(float DeltaTime, float Friction, bool bFlui
 	if (bIsGroundMove && !bAppliedFriction)
 	{
 		const float ActualBrakingFriction = (bUseSeparateBrakingFriction ? BrakingFriction : Friction) * SurfaceFriction;
-		ApplyVelocityBraking(DeltaTime, ActualBrakingFriction, BrakingDeceleration);
+		ApplyVelocityBraking(DeltaSeconds, ActualBrakingFriction, BrakingDeceleration);
 		bAppliedFriction = true;
 	}
 
 	// Apply fluid friction
 	if (bFluid)
 	{
-		Velocity = Velocity * (1.0f - FMath::Min(Friction * DeltaTime, 1.0f));
+		Velocity = Velocity * (1.0f - FMath::Min(Friction * DeltaSeconds, 1.0f));
 	}
 
 	// no clip
@@ -1197,7 +1197,7 @@ void UPBPlayerMovement::CalcVelocity(float DeltaTime, float Friction, bool bFlui
 			{
 				// Apply acceleration
 				float AccelerationMultiplier = bIsGroundMove ? GroundAccelerationMultiplier : AirAccelerationMultiplier;
-				Acceleration *= AccelerationMultiplier * SurfaceFriction * DeltaTime;
+				Acceleration *= AccelerationMultiplier * SurfaceFriction * DeltaSeconds;
 				Acceleration = Acceleration.GetClampedToMaxSize2D(AddSpeed);
 				Velocity += Acceleration;
 			}
@@ -1206,12 +1206,12 @@ void UPBPlayerMovement::CalcVelocity(float DeltaTime, float Friction, bool bFlui
 		// Apply additional requested acceleration
 		if (!bZeroRequestedAcceleration)
 		{
-			Velocity += RequestedAcceleration * DeltaTime;
+			Velocity += RequestedAcceleration * DeltaSeconds;
 		}
 
 		// TODO: Surfing
 #if WIP_SURFING
-		PreemptCollision(DeltaTime, SurfaceFriction);
+		PreemptCollision(DeltaSeconds, SurfaceFriction);
 #endif
 
 		Velocity = Velocity.GetClampedToMaxSize2D(13470.4f);
@@ -1247,7 +1247,7 @@ void UPBPlayerMovement::CalcVelocity(float DeltaTime, float Friction, bool bFlui
 
 	if (bUseRVOAvoidance)
 	{
-		CalcAvoidanceVelocity(DeltaTime);
+		CalcAvoidanceVelocity(DeltaSeconds);
 	}
 }
 
@@ -1256,7 +1256,7 @@ void UPBPlayerMovement::Crouch(bool bClientSimulation)
 	bInCrouch = true;
 }
 
-void UPBPlayerMovement::DoCrouchResize(float TargetTime, float DeltaTime, bool bClientSimulation)
+void UPBPlayerMovement::DoCrouchResize(float TargetTime, float DeltaSeconds, bool bClientSimulation)
 {
 	if (!HasValidData() || (!bClientSimulation && !CanCrouchInCurrentState()))
 	{
@@ -1301,7 +1301,7 @@ void UPBPlayerMovement::DoCrouchResize(float TargetTime, float DeltaTime, bool b
 	float TargetAlpha = 1.0f;
 	if (!InstantCrouch)
 	{
-		TargetAlphaDiff = DeltaTime / CrouchTime;
+		TargetAlphaDiff = DeltaSeconds / CrouchTime;
 		TargetAlpha = CurrentAlpha + TargetAlphaDiff;
 	}
 	if (TargetAlpha >= 1.0f || FMath::IsNearlyEqual(TargetAlpha, 1.0f))
@@ -1353,7 +1353,7 @@ void UPBPlayerMovement::UnCrouch(bool bClientSimulation)
 	bInCrouch = true;
 }
 
-void UPBPlayerMovement::DoUnCrouchResize(float TargetTime, float DeltaTime, bool bClientSimulation)
+void UPBPlayerMovement::DoUnCrouchResize(float TargetTime, float DeltaSeconds, bool bClientSimulation)
 {
 	if (!HasValidData())
 	{
@@ -1390,7 +1390,7 @@ void UPBPlayerMovement::DoUnCrouchResize(float TargetTime, float DeltaTime, bool
 	float TargetAlpha = 1.0f;
 	if (!InstantCrouch)
 	{
-		TargetAlphaDiff = DeltaTime / TargetTime;
+		TargetAlphaDiff = DeltaSeconds / TargetTime;
 		TargetAlpha = CurrentAlpha + TargetAlphaDiff;
 	}
 	if (TargetAlpha >= 1.0f || FMath::IsNearlyEqual(TargetAlpha, 1.0f))

@@ -28,7 +28,7 @@ protected:
 	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 	void PostInitializeComponents() override; // AActor
 	void BeginPlay() override; // AActor
-	void Tick(float InDeltaTime) override; // AActor
+	void Tick(float InDeltaSeconds) override; // AActor
 //~ End Initialize
 
 //~ Begin Controller

@@ -89,9 +89,9 @@ void UBTS_AbilityInput::OnCeaseRelevant(UBehaviorTreeComponent& InOwnerTree, uin
 	ToggleInputs(InOwnerTree, InNodeMemory, bOnCeaseRelevantPressInput, bOnCeaseRelevantReleaseInput);
 }
 
-void UBTS_AbilityInput::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTAuxiliaryNode
+void UBTS_AbilityInput::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTAuxiliaryNode
 {
-	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaTime);
+	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 	ToggleInputs(InOwnerTree, InNodeMemory, bOnTickPressInput, bOnTickReleaseInput);
 }
 

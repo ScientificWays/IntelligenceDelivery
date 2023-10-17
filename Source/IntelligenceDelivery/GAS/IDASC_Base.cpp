@@ -119,10 +119,10 @@ bool UIDASC_Base::GetShouldTick() const // UGameplayTasksComponent
 	return Super::GetShouldTick() || AbilityPostEndCooldownTimeLeftMap.Num() > 0;
 }
 
-void UIDASC_Base::TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction)
+void UIDASC_Base::TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction)
 {
-	Super::TickComponent(InDeltaTime, InTickType, InThisTickFunction);
-	AbilityPostEndCooldownTick(InDeltaTime);
+	Super::TickComponent(InDeltaSeconds, InTickType, InThisTickFunction);
+	AbilityPostEndCooldownTick(InDeltaSeconds);
 }
 //~ End Initialize
 
@@ -313,6 +313,23 @@ bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData
 	OwnerPawn->LastHitBy = InData.Instigator;
 	LastHitByDamageType = InData.DamageTypeClass;
 
+	if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
+	{
+		if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InData.Instigator))
+		{
+			const FTeamIdentity& PawnTeam = PawnTeamInterface->GetTeamIdentity();
+			const FTeamIdentity& InstigatorTeam = InstigatorTeamInterface->GetTeamIdentity();
+			InDamage *= IDGameState->K2_GetTeamDamageMultiplier(InstigatorTeam, PawnTeam);
+		}
+	}
+	if (!InData.HitResult.BoneName.IsNone())
+	{
+		InDamage *= IDGameState->K2_GetBoneDamageMultiplier(InData.HitResult.BoneName);
+	}
+	if (InDamage <= 0.0f)
+	{
+		return false;
+	}
 	if (UIDDamageType_Explosion* ExplosionDamageType = Cast<UIDDamageType_Explosion>(InData.DamageTypeClass.GetDefaultObject()))
 	{
 		if (ExplosionDamageType->StumbleEffectClass && ExplosionDamageType->DamageToStumbleDurationCurve)
@@ -361,6 +378,19 @@ bool UIDASC_Base::TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamag
 {
 	check(IsOwnerActorAuthoritative());
 
+	if (IDGameState->ShouldAlwaysEvadeDamageFromFriendlyBots() && InData.Instigator && !InData.Instigator->IsPlayerController())
+	{
+		if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
+		{
+			if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InData.Instigator))
+			{
+				if (PawnTeamInterface->GetTeamIdentity().TeamName == InstigatorTeamInterface->GetTeamIdentity().TeamName)
+				{
+					return true;
+				}
+			}
+		}
+	}
 	const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
 	check(AttributeSet);
 
@@ -488,6 +518,7 @@ float UIDASC_Base::GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive
 
 void UIDASC_Base::OnShoot()
 {
+	UAISense_Hearing::ReportNoiseEvent(this, GetShootLocation(), 1.0f, OwnerPawn, GetRelevantFirearmData().ShootMaxHearingRange);
 	LastFirearmShootTime = GetWorld()->GetTimeSeconds();
 	OnShootDelegate.Broadcast();
 }
@@ -653,7 +684,7 @@ void UIDASC_Base::AppendAbilityInstancesOrCDO(const FGameplayAbilitySpec& InSpec
 	}
 }
 
-void UIDASC_Base::AbilityPostEndCooldownTick(float InDeltaTime)
+void UIDASC_Base::AbilityPostEndCooldownTick(float InDeltaSeconds)
 {
 	if (AbilityPostEndCooldownTimeLeftMap.Num() == 0)
 	{
@@ -666,7 +697,7 @@ void UIDASC_Base::AbilityPostEndCooldownTick(float InDeltaTime)
 	{
 		float& CooldownTimeLeft = *AbilityPostEndCooldownTimeLeftMap.Find(AbilityAndCooldownTimeLeft.Key);
 		
-		CooldownTimeLeft -= InDeltaTime;
+		CooldownTimeLeft -= InDeltaSeconds;
 
 		if (CooldownTimeLeft <= 0.0f)
 		{
@@ -798,16 +829,13 @@ bool UIDASC_Base::SpawnPreviewActor(TSubclassOf<AIDPreview> InPreviewActorClass,
 
 	if (InPreviewActorClass)
 	{
-		FActorSpawnParameters ActorSpawnParams;
-		check(OwnerPawn);
-		ActorSpawnParams.Owner = OwnerPawn;
-		ActorSpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-
-		if (AIDPreview* SpawnedPreviewActor = GetWorld()->SpawnActor<AIDPreview>(InPreviewActorClass, ActorSpawnParams))
+		DestroyPreviewActor();
+		check(OwnerPawn && OwnerController);
+		if (AIDPreview* SpawnedPreviewActor = GetWorld()->SpawnActorDeferred<AIDPreview>(InPreviewActorClass, OwnerPawn->GetActorTransform(), OwnerController, OwnerPawn, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
 		{
-			DestroyPreviewActor();
 			PreviewActor = SpawnedPreviewActor;
 			PreviewActor->SetPreviewRotationOffset({ 0.0f, InInitialYawOffset, 0.0f });
+			PreviewActor->FinishSpawning(FTransform(), true);
 			return true;
 		}
 	}

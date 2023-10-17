@@ -48,6 +48,7 @@ public:
 	virtual void ResumePathFollowing(AController* InController);
 	void UpdateLadderMovementDirectionForAI(class AIDCharacter_Base* InControlledCharacter);
 protected:
+	virtual bool CustomLinkFilter(const class UIDNavLinkCustomComponent* InLinkComponent, const UObject* InQuerier) const;
 	virtual void NotifyCustomLinkReached(class UNavLinkCustomComponent* InLinkComponent, UObject* InPathingAgent, const FVector& InDestinationPoint);
 	virtual void NotifyCustomLinkFinished(class UIDNavLinkCustomComponent* InLinkComponent, UObject* InPathingAgent);
 
@@ -80,22 +81,23 @@ public:
 	void SetInteractDuration(float InDuration) { InteractDuration = InDuration; }
 
 	UFUNCTION(Category = "Interact", BlueprintCallable)
-	bool CanCharacterInteractWithLadder(class AIDCharacter_Base* InCharacter, const bool bCheckEnabledState) const;
+	bool CanCharacterInteractWithLadder(const class AIDCharacter_Base* InCharacter, const bool bCheckEnabledState = true) const;
 
 	UPROPERTY(Category = "Interact", BlueprintAssignable, meta = (DisplayName = "On Use Disabled"))
 	FCharacterSignature OnUseDisabledDelegate;
 	
 protected:
-	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface // IInteractInterface
-	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
+	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
+	virtual bool OnReceiveInteractFailed(TScriptInterface<IInteractInterface> InSourceInteractInterface) override; // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
 
 	UFUNCTION(Category = "Interact", NetMulticast, UnReliable, BlueprintCallable, BlueprintCosmetic)
-	void NetMulticast_OnUseDisabled(class AIDCharacter_Base* InCharacter);
+	void NetMulticast_OnUseDisabled(class AIDCharacter_Base* InUsedCharacter = nullptr);
 	
 	UPROPERTY(Category = "Properties | Interact", BlueprintReadWrite, EditAnywhere, meta = (EditCondition = "bInteractable", ClampMin = "0.0"))
 	float InteractDuration;
 
-	bool CheckTeamFilter(TScriptInterface<class ITeamInterface> InTeamInterface) const;
+	bool CheckTeamFilter(const class AIDCharacter_Base* InCharacter) const;
 	/**
 	* If not empty, only this teams are allowed/not allowed to use the ladder, depending on filter rule
 	* @see bFilterOnlyForTeams
@@ -118,10 +120,10 @@ protected:
 public:
 
 	UFUNCTION(Category = "Ladder", BlueprintCallable, BlueprintNativeEvent)
-	bool CheckOcclusionForCharacter(class AIDCharacter_Base* InCharacter) const;
+	bool CheckOcclusionForCharacter(const class AIDCharacter_Base* InCharacter) const;
 	
 	UFUNCTION(Category = "Ladder", BlueprintCallable, meta = (KeyWords = "GetCharacterAttachLocation"))
-	FVector GetCharacterSplineLocation(class AIDCharacter_Base* InCharacter) const;
+	FVector GetCharacterSplineLocation(const class AIDCharacter_Base* InCharacter) const;
 
 	UFUNCTION(Category = "Ladder", BlueprintCallable)
 	bool TryGetCharacterLeaveLocation(class AIDCharacter_Base* InCharacter, FVector& OutLocation)/* const*/;
@@ -138,7 +140,7 @@ public:
 	UPROPERTY(Category = "Ladder", BlueprintAssignable, meta = (DisplayName = "On Leave"))
 	FCharacterSignature OnLeaveDelegate;
 
-	FVector GetVelocityMovedAlongLadderLocation(const FVector& InLocation, float InDeltaTime, FVector InVelocity, bool& bOutHitEnd);
+	FVector GetVelocityMovedAlongLadderLocation(const FVector& InLocation, float InDeltaSeconds, FVector InVelocity, bool& bOutHitEnd);
 protected:
 	virtual void NotifyActorBeginOverlap(AActor* InOtherActor) override; // AActor
 	virtual void NotifyActorEndOverlap(AActor* InOtherActor) override; // AActor

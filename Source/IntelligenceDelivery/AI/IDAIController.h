@@ -24,7 +24,7 @@ public:
 protected:
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
-	virtual void Tick(float InDeltaTime) override; // AActor
+	virtual void Tick(float InDeltaSeconds) override; // AActor
 //~ End Initialize
 
 //~ Begin Pawn
@@ -55,7 +55,7 @@ public:
 	float FocusInterpSpeed;
 
 protected:
-	virtual void UpdateControlRotation(float InDeltaTime, bool bInUpdatePawn) override; // AAIController
+	virtual void UpdateControlRotation(float InDeltaSeconds, bool bInUpdatePawn) override; // AAIController
 //~ End View
 
 //~ Begin Team

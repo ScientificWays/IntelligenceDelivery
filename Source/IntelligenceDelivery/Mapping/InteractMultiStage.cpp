@@ -74,7 +74,7 @@ void AInteractMultiStage::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AInteractMultiStage::K2_CanInteract_Implementation(AIDCharacter_Base* InSourceCharacter) const
+bool AInteractMultiStage::K2_CanInteract_Implementation(const AIDCharacter_Base* InSourceCharacter) const
 {
 	return true;
 }
@@ -96,9 +96,9 @@ bool AInteractMultiStage::TryFinishInteractSubTask(AIDCharacter_Base* InSourceCh
 	return true;
 }
 
-bool AInteractMultiStage::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AInteractMultiStage::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const
 {
-	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	if (const AIDCharacter_Base* UsingCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		if (InteractCurrentStage < InteractSubTaskNum && K2_CanInteract(UsingCharacter))
 		{
@@ -109,7 +109,7 @@ bool AInteractMultiStage::CanReceiveInteractFrom(TScriptInterface<IInteractInter
 	return false;
 }
 
-bool AInteractMultiStage::TryFinishReceiveInteract(const bool bWasCancelled)
+bool AInteractMultiStage::OnReceiveInteractFinish(const bool bWasCancelled)
 {
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{

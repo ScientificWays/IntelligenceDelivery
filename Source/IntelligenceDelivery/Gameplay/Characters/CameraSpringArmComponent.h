@@ -27,8 +27,8 @@ protected:
 
 //~ Begin Update
 protected:
-	virtual void TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) override; // UActorComponent
-	virtual void UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float InDeltaTime) override; // USpringArmComponent
+	virtual void TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) override; // UActorComponent
+	virtual void UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float InDeltaSeconds) override; // USpringArmComponent
 //~ End Update
 
 //~ Begin Camera
@@ -50,7 +50,7 @@ public:
 	void BlendToRelativeLocation(FVector InLocation, const float InBlendTime, const float InBlendEaseOutExp = 1.0f);
 
 protected:
-	virtual void RelativeLocationBlendTick(float InDeltaTime);
+	virtual void RelativeLocationBlendTick(float InDeltaSeconds);
 
 	FVector InitialRelativeLocation;
 	FVector TargetRelativeLocation;
@@ -89,7 +89,7 @@ public:
 	FDefaultEventSignature OnThirdPersonViewFullyDisabledDelegate;
 	
 protected:
-	virtual void ThirdPersonViewBlendTick(float InDeltaTime);
+	virtual void ThirdPersonViewBlendTick(float InDeltaSeconds);
 	virtual void UpdateThirdPersonViewBlendAlpha(float InAlpha);
 	
 	bool bThirdPersonViewActive;

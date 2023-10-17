@@ -30,8 +30,8 @@ public:
 
 //~ Begin Modify
 protected:
-	void ModifyCamera(float InDeltaTime, FVector InViewLocation, FRotator InViewRotation, float InFOV, FVector& OutViewLocation, FRotator& OutViewRotation, float& OutFOV) override;
-	void ModifyPostProcess(float InDeltaTime, float& OutPostProcessBlendWeight, FPostProcessSettings& InOutPostProcessSettings) override;
+	void ModifyCamera(float InDeltaSeconds, FVector InViewLocation, FRotator InViewRotation, float InFOV, FVector& OutViewLocation, FRotator& OutViewRotation, float& OutFOV) override;
+	void ModifyPostProcess(float InDeltaSeconds, float& OutPostProcessBlendWeight, FPostProcessSettings& InOutPostProcessSettings) override;
 //~ End Modify
 
 //~ Begin Aim

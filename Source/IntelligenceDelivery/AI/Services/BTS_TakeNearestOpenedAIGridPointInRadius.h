@@ -20,7 +20,7 @@ public:
 
 protected:
 
-	void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) override;
+	void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override;
 
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bUseRadiusFromKey = false;

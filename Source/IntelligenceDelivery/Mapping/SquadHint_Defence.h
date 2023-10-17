@@ -39,7 +39,7 @@ protected:
 	
 //~ Begin Tick
 protected:
-	virtual void Tick(float InDeltaTime) override; // AActor
+	virtual void Tick(float InDeltaSeconds) override; // AActor
 //~ End Tick
 
 //~ Begin Cached
@@ -87,7 +87,7 @@ public:
 	bool IsValid() const override; // ICenterActorInterface
 
 	UFUNCTION(Category = "State", BlueprintCallable)
-	float GetLocationUpdateDeltaTime() const override { return LocationUpdateDeltaTime; } // ICenterActorInterface
+	float GetLocationUpdateDeltaSeconds() const override { return LocationUpdateDeltaSeconds; } // ICenterActorInterface
 
 	UFUNCTION(Category = "State", BlueprintCallable)
 	bool IsFull() const override;
@@ -95,7 +95,7 @@ public:
 protected:
 
 	UPROPERTY(Category = "State", EditAnywhere, BlueprintReadWrite)
-	float LocationUpdateDeltaTime = -1.0f;
+	float LocationUpdateDeltaSeconds = -1.0f;
 //~ End State
 
 //~ Begin Defenders
@@ -120,7 +120,7 @@ public:
 protected:
 
 	UPROPERTY(BlueprintReadWrite, Category = "NPCs")
-	float UpdateDeltaTime = 1.f;
+	float UpdateDeltaSeconds = 1.f;
 
 	UPROPERTY(BlueprintReadWrite, Category = "NPCs")
 	double LastUpdateTime = 0.f;

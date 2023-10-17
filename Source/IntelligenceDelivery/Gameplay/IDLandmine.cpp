@@ -21,9 +21,28 @@ AIDLandmine::AIDLandmine()
 	TriggerCollision->SetupAttachment(RootComponent);
 
 	TriggerDelay = 1.0f;
-
 	InitialActivateDelay = 2.0f;
+	bDetonated = false;
 }
+
+//~ Begin Editor
+#if WITH_EDITOR
+void AIDLandmine::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent)
+{
+	Super::PostEditChangeProperty(InPropertyChangedEvent);
+
+	if (InPropertyChangedEvent.Property)
+	{
+		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDLandmine, TriggerDelay))
+		{
+
+		}
+	}
+}
+#endif // WITH_EDITOR
+//~ End Editor
 
 //~ Begin Initialize
 void AIDLandmine::BeginPlay()
@@ -41,8 +60,6 @@ void AIDLandmine::BeginPlay()
 			TriggerCollision->SetGenerateOverlapEvents(true);
 		}), InitialActivateDelay, false);
 	}
-	TriggerCollision->OnComponentBeginOverlap.AddDynamic(this, &AIDLandmine::OnTriggerBeginOverlap);
-	TriggerCollision->OnComponentEndOverlap.AddDynamic(this, &AIDLandmine::OnTriggerEndOverlap);
 }
 
 void AIDLandmine::Destroyed() // AActor
@@ -52,24 +69,41 @@ void AIDLandmine::Destroyed() // AActor
 }
 //~ End Initialize
 
-//~ Begin Editor
-#if WITH_EDITOR
-void AIDLandmine::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent)
+//~ Begin Overlap
+void AIDLandmine::NotifyActorBeginOverlap(AActor* InOtherActor) // AActor
 {
-	Super::PostEditChangeProperty(InPropertyChangedEvent);
+	Super::NotifyActorBeginOverlap(InOtherActor);
 
-	if (InPropertyChangedEvent.Property)
+	if (TriggerCurrentOverlapSet.Contains(InOtherActor) || !K2_CanDetonateFrom(InOtherActor))
 	{
-		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
+		return;
+	}
+	TriggerCurrentOverlapSet.Add(InOtherActor);
 
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDLandmine, TriggerDelay))
-		{
-			
-		}
+	if (TriggerCurrentOverlapSet.Num() == 1)
+	{
+		GetWorld()->GetTimerManager().SetTimer(TriggerDelayHandle, this, &AIDLandmine::ForceDetonate, TriggerDelay);
+		K2_OnBeginDetonate();
 	}
 }
-#endif // WITH_EDITOR
-//~ End Editor
+
+void AIDLandmine::NotifyActorEndOverlap(AActor* InOtherActor) // AActor
+{
+	Super::NotifyActorEndOverlap(InOtherActor);
+
+	if (!TriggerCurrentOverlapSet.Contains(InOtherActor))
+	{
+		return;
+	}
+	TriggerCurrentOverlapSet.Remove(InOtherActor);
+
+	if (TriggerCurrentOverlapSet.Num() == 0)
+	{
+		GetWorld()->GetTimerManager().ClearTimer(TriggerDelayHandle);
+		K2_OnCancelDetonate();
+	}
+}
+//~ End Overlap
 
 //~ Begin Trigger
 void AIDLandmine::SetTriggerRadius(float InRadius)
@@ -84,39 +118,16 @@ void AIDLandmine::SetTriggerDelay(float InDelay)
 
 void AIDLandmine::ForceDetonate()
 {
-	K2_OnDetonate();
-	Destroy();
-}
-
-void AIDLandmine::OnTriggerBeginOverlap(UPrimitiveComponent* InOverlappedComponent, AActor* InOtherActor, UPrimitiveComponent* InOtherComponent, int32 InOtherBodyIndex, bool bFromSweep, const FHitResult& InSweepResult)
-{
-	if (TriggerCurrentOverlapSet.Contains(InOtherActor) || !K2_CanDetonateFrom(InOtherActor, InOtherComponent))
+	if (!bDetonated)
 	{
-		return;
-	}
-	TriggerCurrentOverlapSet.Add(InOtherActor);
-
-	if (TriggerCurrentOverlapSet.Num() == 1)
-	{
-		GetWorld()->GetTimerManager().SetTimer(TriggerDelayHandle, this, &AIDLandmine::ForceDetonate, TriggerDelay);
-
-		K2_OnBeginDetonate();
+		bDetonated = true;
+		K2_OnDetonate();
+		Destroy();
 	}
 }
 
-void AIDLandmine::OnTriggerEndOverlap(UPrimitiveComponent* InOverlappedComponent, AActor* InOtherActor, UPrimitiveComponent* InOtherComponent, int32 InOtherBodyIndex)
+bool AIDLandmine::K2_CanDetonateFrom_Implementation(AActor* InActor)
 {
-	if (!TriggerCurrentOverlapSet.Contains(InOtherActor))
-	{
-		return;
-	}
-	TriggerCurrentOverlapSet.Remove(InOtherActor);
-
-	if (TriggerCurrentOverlapSet.Num() == 0)
-	{
-		GetWorld()->GetTimerManager().ClearTimer(TriggerDelayHandle);
-
-		K2_OnCancelDetonate();
-	}
+	return true;
 }
 //~ End Trigger

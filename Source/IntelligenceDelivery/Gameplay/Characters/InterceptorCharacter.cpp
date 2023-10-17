@@ -67,9 +67,9 @@ void AInterceptorCharacter::BeginPlay() // AActor
 	
 }
 
-void AInterceptorCharacter::Tick(float InDeltaTime) // AActor
+void AInterceptorCharacter::Tick(float InDeltaSeconds) // AActor
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
 	
 }

@@ -67,7 +67,6 @@ void UIDAbilityTask_Capture::OnDestroy(bool bAbilityIsEnding) // UGameplayTask
 		CapturedPlayerCharacter->GetCharacterASC()->RemoveActiveGameplayEffect(CapturedEffectHandle);
 	}
 	CapturingPlayerCharacter->DetachFromActor(FDetachmentTransformRules(EDetachmentRule::KeepWorld, true));
-
 	Super::OnDestroy(bAbilityIsEnding);
 }
 //~ End Initialize

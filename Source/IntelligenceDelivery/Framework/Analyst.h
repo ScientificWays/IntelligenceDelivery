@@ -10,9 +10,6 @@
 
 DECLARE_LOG_CATEGORY_EXTERN(LogAnalyst, Log, All);
 
-DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE_TwoParams(FAnalystOnLoudnessExcessSignature, AAnalyst, OnLoudnessExcess, ELoudEventType, InLoudEventType, const FVector&, InLoudLocation);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAIHintSignature, class AAIHint*, InHint);
-
 USTRUCT(BlueprintType)
 struct FAnalystAIHintData
 {
@@ -66,7 +63,7 @@ struct FPawnMovementData
 /**
  * 
  */
-UCLASS(BlueprintType, Blueprintable)
+UCLASS(BlueprintType, Blueprintable, meta = (PrioritizeCategories = "NPCs, Loudness, Path"))
 class INTELLIGENCEDELIVERY_API AAnalyst : public AInfo
 {
 	GENERATED_BODY()
@@ -88,8 +85,37 @@ public:
 protected:
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
-	virtual void Tick(float InDeltaTime) override; // AActor
+	virtual void Tick(float InDeltaSeconds) override; // AActor
 //~ End Initialize
+
+//~ Begin Characters
+public:
+	void OnCharacterSpawned(class AIDCharacter_Base* InCharacter);
+	void OnCharacterDied(class AIDCharacter_Base* InCharacter);
+	void OnCharacterCaptured(class AIDCharacter_Base* InPlayerCharacter);
+	void OnCharacterUnCaptured(class AIDCharacter_Base* InPlayerCharacter);
+	void OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter);
+	void OnPlayerCharacterRevived(class APlayerCharacter* InPlayerCharacter);
+protected:
+
+	UFUNCTION(Category = "Characters", BlueprintImplementableEvent, meta = (DisplayName = "OnAliveCharacterArrayUpdated"))
+	void K2_OnAliveCharacterArrayUpdated(const TArray<AIDCharacter_Base*>& InArray);
+
+	UFUNCTION(Category = "Characters", BlueprintImplementableEvent, meta = (DisplayName = "OnCapturedCharacterArrayUpdated"))
+	void K2_OnCapturedCharacterArrayUpdated(const TArray<AIDCharacter_Base*>& InArray);
+
+	UFUNCTION(Category = "Characters", BlueprintImplementableEvent, meta = (DisplayName = "OnIncappedPlayerCharacterArrayUpdated"))
+	void K2_OnIncappedPlayerCharacterArrayUpdated(const TArray<APlayerCharacter*>& InArray);
+
+	UPROPERTY(Category = "Characters", BlueprintReadOnly)
+	TArray<AIDCharacter_Base*> AliveCharacterArray;
+
+	UPROPERTY(Category = "Characters", BlueprintReadOnly)
+	TArray<AIDCharacter_Base*> CapturedCharacterArray;
+
+	UPROPERTY(Category = "Characters", BlueprintReadOnly)
+	TArray<APlayerCharacter*> IncappedPlayerCharacterArray;
+//~ End Characters
 
 //~ Begin Hints
 public:
@@ -116,11 +142,11 @@ public:
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (KeyWords = "UnRegisterHint"))
 	void UnRegisterAIHint(class AAIHint* InHint);
 
-	UPROPERTY(Category = "Preview", BlueprintAssignable)
-	FAIHintSignature OnAIHintRegistered;
+	UFUNCTION(Category = "Hints", BlueprintImplementableEvent, meta = (DisplayName = "OnAIHintRegistered"))
+	void K2_OnAIHintRegistered(class AAIHint* InHint);
 
-	UPROPERTY(Category = "Preview", BlueprintAssignable)
-	FAIHintSignature OnAIHintUnRegistered;
+	UFUNCTION(Category = "Hints", BlueprintImplementableEvent, meta = (DisplayName = "OnAIHintUnRegistered"))
+	void K2_OnAIHintUnRegistered(class AAIHint* InHint);
 
 protected:
 
@@ -178,17 +204,17 @@ public:
 	void FreeDefenceTarget(APawn* InInquiringPawn);
 	
 	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite)
-	bool bAnalyseNPC;
+	bool bAnalyseNPCs;
 
 protected:
 
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
-	void AnalyseNPCTick(float InDeltaTime);
+	void AnalyseNPCsTick(float InDeltaSeconds);
 
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
-	void AnalyseDefenceTargetsTick(float InDeltaTime);
+	void AnalyseDefenceTargetsTick(float InDeltaSeconds);
 	
-	UPROPERTY(Category = "NPCs", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "NPCs", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bAnalyseNPCs", ClampMin = "0.001"))
 	float NPCCounterResetTime;
 	
 	UPROPERTY(Category = "NPCs", BlueprintReadOnly)
@@ -219,6 +245,8 @@ public:
 
 //~ Begin Loudness
 public:
+
+	UFUNCTION(Category = "Loudness", BlueprintCallable)
 	float GetCurrentLoudnessValue() const { return CurrentLoudnessValue; }
 
 	UFUNCTION(Category = "Loudness", BlueprintCallable)
@@ -230,30 +258,30 @@ public:
 	UFUNCTION(Category = "Loudness", BlueprintCallable, meta = (AutoCreateRefTerm = "InLoudLocation"))
 	void AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType = ELoudEventType::None, const FVector& InLoudLocation = FVector::ZeroVector);
 
-	UPROPERTY(Category = "Loudness", BlueprintAssignable)
-	FAnalystOnLoudnessExcessSignature OnLoudnessExcess;
-	
+	UFUNCTION(Category = "Loudness", BlueprintImplementableEvent, meta = (DisplayName = "OnLoudnessExcess"))
+	void K2_OnLoudnessExcess(ELoudEventType InLoudEventType, const FVector& InLoudLocation);
+
 	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite)
 	bool bAnalyseLoudness;
 
 protected:
 	
 	UFUNCTION(Category = "Loudness", BlueprintCallable)
-	void AnalyseLoudnessTick(float InDeltaTime);
+	void AnalyseLoudnessTick(float InDeltaSeconds);
 	
-	UFUNCTION(Category = "Loudness", BlueprintImplementableEvent, meta = (DisplayName = "ShouldSupressLoudEvents"))
+	UFUNCTION(Category = "Loudness", BlueprintImplementableEvent, meta = (DisplayName = "ShouldSupressLoudEvent"))
 	bool K2_ShouldSupressLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier) const;
 
-	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite, meta = (EditCondition = "bAnalyseLoudness", ClampMin = "0.0"))
 	float LoudnessValueResetSpeed;
 
-	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite, meta = (EditCondition = "bAnalyseLoudness", ClampMin = "0.001"))
 	float LoudnessValueExcess;
 
-	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.001"))
+	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite, meta = (EditCondition = "bAnalyseLoudness", ClampMin = "0.001"))
 	float MaxLoudnessValue;
 
-	UPROPERTY(Category = "Loudness", BlueprintReadOnly)
+	UPROPERTY()
 	float CurrentLoudnessValue;
 
 	UPROPERTY()
@@ -267,19 +295,9 @@ public:
 	float GetCurrentItemSpawnBonus() const;
 //~ End Items
 	
-//~ Begin Cached
-protected:
-
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	TObjectPtr<class AIDGameMode> IDGameMode;
-
-	UPROPERTY(Category = "Cached", BlueprintReadOnly)
-	TObjectPtr<class AIDGameState> IDGameState;
-//~ End Cached
-
 //~ Begin Path
 public:
-	
+
 	UFUNCTION(Category = "Path", BlueprintCallable)
 	float GetCurrentPathPercentage() const { return CurrentPathPercentage; }
 
@@ -311,8 +329,11 @@ public:
 	UFUNCTION(Category = "Path", BlueprintCallable)
 	FVector GetCurrentGroupMovingDirection(const TArray<APlayerCharacter*>& InGroupActorArray);
 
+	UPROPERTY(Category = "Path", EditDefaultsOnly, BlueprintReadWrite)
+	bool bAnalysePath;
+
 protected:
-	
+
 	UPROPERTY()
 	float CurrentPathPercentage;
 
@@ -376,4 +397,14 @@ protected:
 	UPROPERTY()
 	float ThreatenedPawnStorageTime = 5.0f;
 //~ End Threat
+	
+//~ Begin Cached
+protected:
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class AIDGameMode> IDGameMode;
+
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class AIDGameState> IDGameState;
+//~ End Cached
 };

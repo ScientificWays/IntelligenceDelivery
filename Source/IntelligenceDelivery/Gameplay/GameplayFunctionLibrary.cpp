@@ -374,7 +374,7 @@ bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharactersOfTeam(const AVol
 	return IsVolumeOverlappingAllCharacters(InVolume, TeamCharacterArray);
 }
 
-bool UGameplayFunctionLibrary::IsCharacterInsideWall(ACharacter* InCharacter)
+bool UGameplayFunctionLibrary::IsCharacterInsideWall(AIDCharacter_Base* InCharacter)
 {
 	const FVector& CharacterLocation = InCharacter->GetActorLocation();
 	const UCapsuleComponent* CapsuleComponent = InCharacter->GetCapsuleComponent();
@@ -386,36 +386,17 @@ bool UGameplayFunctionLibrary::IsCharacterInsideWall(ACharacter* InCharacter)
 	return bBlockingHit;
 }
 
-TArray<ACharacter*> UGameplayFunctionLibrary::GetAllCharactersInRadius(const UObject* InWCO, const FVector& InSearchLocation, const float InRadius, TSubclassOf<AIDCharacter_Base> InFilterCharacterClass)
-{
-	float RadiusSquared = InRadius * InRadius;
-
-	TArray<ACharacter*> OutCharacterArray;
-
-	for (TActorIterator<ACharacter> SampleCharacter(InWCO->GetWorld(), InFilterCharacterClass ? *InFilterCharacterClass : AIDCharacter_Base::StaticClass()); SampleCharacter; ++SampleCharacter)
-	{
-		float DistanceSquared = (InSearchLocation - SampleCharacter->GetActorLocation()).SizeSquared();
-
-		if (DistanceSquared > RadiusSquared)
-		{
-			continue;
-		}
-		OutCharacterArray.Add(*SampleCharacter);
-	}
-	return OutCharacterArray;
-}
-
-TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByVisibility(const UObject* InWCO, const TArray<ACharacter*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible)
+TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByVisibility(const UObject* InWCO, const TArray<AIDCharacter_Base*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible)
 {
 	UWorld* World = InWCO->GetWorld();
 	check(World);
 
-	TArray<ACharacter*> OutCharacterArray;
+	TArray<AIDCharacter_Base*> OutCharacterArray;
 
-	for (ACharacter* SampleCharacter : InCharacterArray)
+	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
 	{
+		
 		const bool bHasLOS = !World->LineTraceTestByChannel(SampleCharacter->GetPawnViewLocation(), InCheckLocation, ECollisionChannel::ECC_Visibility);
-
 		if (bExcludeVisible ? bHasLOS : !bHasLOS)
 		{
 			continue;
@@ -425,22 +406,19 @@ TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByVisibility(const
 	return OutCharacterArray;
 }
 
-TArray<ACharacter*> UGameplayFunctionLibrary::FilterCharactersByTeam(const TArray<ACharacter*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam)
+TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByTeam(const TArray<AIDCharacter_Base*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam)
 {
-	TArray<ACharacter*> OutCharacterArray;
+	TArray<AIDCharacter_Base*> OutCharacterArray;
 
-	for (ACharacter* SampleCharacter : InCharacterArray)
+	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
 	{
-		if (TScriptInterface<ITeamInterface> SampleTeamInterface = SampleCharacter)
-		{
-			const FName& SampleTeam = SampleTeamInterface->GetTeamIdentity().TeamName;
+		const FName& SampleTeam = SampleCharacter->GetTeamIdentity().TeamName;
 
-			if (bExcludeTeam ? SampleTeam == InTeamName : SampleTeam != InTeamName)
-			{
-				continue;
-			}
-			OutCharacterArray.Add(SampleCharacter);
+		if (bExcludeTeam ? SampleTeam == InTeamName : SampleTeam != InTeamName)
+		{
+			continue;
 		}
+		OutCharacterArray.Add(SampleCharacter);
 	}
 	return OutCharacterArray;
 }
@@ -897,6 +875,7 @@ void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC
 		}
 		TryApplyHitImpulse(InHitResult, InFirearmData.ShootImpactImpulseScale);
 	}
+	UAISense_Hearing::ReportNoiseEvent(InShootingASC, InHitResult.ImpactPoint, 1.0f, InShootingASC->GetOwnerPawn(), InFirearmData.BulletData.HitMaxHearingRange);
 }
 
 void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData)
@@ -947,6 +926,7 @@ void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingA
 		}
 		TryApplyHitImpulse(InHitResult, InMeleeData.SwingImpactImpulseScale);
 	}
+	UAISense_Hearing::ReportNoiseEvent(InSwingingASC, InHitResult.ImpactPoint, 1.0f, InSwingingASC->GetOwnerPawn(), InMeleeData.SwingHitMaxHearingRange);
 }
 
 void UGameplayFunctionLibrary::HandleShoveHit(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData)
@@ -975,6 +955,8 @@ void UGameplayFunctionLibrary::HandleShoveHit(UIDASC_Character* InShovingASC, co
 		}
 	}
 	TryApplyHitImpulse(InHitResult, InShoveData.ImpactImpulseScale);
+
+	UAISense_Hearing::ReportNoiseEvent(InShovingASC, InHitResult.ImpactPoint, 1.0f, InShovingASC->GetOwnerPawn(), InShoveData.ShoveHitMaxHearingRange);
 }
 //~ End Damage
 
@@ -1031,6 +1013,8 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWCO, TScriptInt
 		InSourceInteractInterface->SetInteractData(OutInteractData);
 		InTargetInteractInterface->SetInteractData(OutInteractData);
 
+		InTargetInteractInterface->OnReceiveInteractStart(InSourceInteractInterface);
+
 		if (const FDefaultEventSignature* SourceInteractDelegatePtr = InSourceInteractInterface->GetOnInteractStartDelegatePtr())
 		{
 			SourceInteractDelegatePtr->Broadcast();
@@ -1040,6 +1024,10 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWCO, TScriptInt
 			TargetInteractDelegatePtr->Broadcast();
 		}
 		return true;
+	}
+	else
+	{
+		InTargetInteractInterface->OnReceiveInteractFailed(InSourceInteractInterface);
 	}
 	return false;
 }
@@ -1062,27 +1050,24 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptIn
 	if (InteractData.TargetActor && (bForceCancel || TimeSeconds >= InteractData.FinishTime))
 	{
 		TScriptInterface<IInteractInterface> TargetInteractInterface = InteractData.TargetActor;
-		const bool bFinished = TargetInteractInterface->TryFinishReceiveInteract(bForceCancel);
+		TargetInteractInterface->OnReceiveInteractFinish(bForceCancel);
 
-		if (bFinished)
+		InSourceInteractInterface->SetInteractData(FInteractData());
+
+		if (const FDefaultEventSignature* SourceInteractDelegatePtr = InSourceInteractInterface->GetOnInteractFinishDelegatePtr())
 		{
-			InSourceInteractInterface->SetInteractData(FInteractData());
+			SourceInteractDelegatePtr->Broadcast();
+		}
+		if (TargetInteractInterface)
+		{
+			TargetInteractInterface->SetInteractData(FInteractData());
 
-			if (const FDefaultEventSignature* SourceInteractDelegatePtr = InSourceInteractInterface->GetOnInteractFinishDelegatePtr())
+			if (const FDefaultEventSignature* TargetInteractDelegatePtr = TargetInteractInterface->GetOnInteractFinishDelegatePtr())
 			{
-				SourceInteractDelegatePtr->Broadcast();
-			}
-			if (TargetInteractInterface)
-			{
-				TargetInteractInterface->SetInteractData(FInteractData());
-
-				if (const FDefaultEventSignature* TargetInteractDelegatePtr = TargetInteractInterface->GetOnInteractFinishDelegatePtr())
-				{
-					TargetInteractDelegatePtr->Broadcast();
-				}
+				TargetInteractDelegatePtr->Broadcast();
 			}
 		}
-		return bFinished;
+		return true;
 	}
 	return false;
 }
@@ -1179,32 +1164,23 @@ float UGameplayFunctionLibrary::GetCharacterFirearmLastTimeShootSpreadAdditive(c
 void UGameplayFunctionLibrary::AddControllerViewRotation(AController* InController, const FRotator& InDeltaRotation)
 {
 	const FRotator& OldRotation = InController->GetControlRotation();
-
 	/*FRotator NewRotation = FRotator(FQuat(OldRotation) * FQuat(InDeltaRotation));
-
 	NewRotation.Roll = 0.0f;
-
 	InController->SetControlRotation(NewRotation); */
 
 	//FRotator NewRotation = OldRotation + InDeltaRotation;
-
 	//AIDPlayerCameraManager* PlayerCameraManager = GetLocalPlayerCameraManager(InController);
-
 	//check(PlayerCameraManager);
-
 	//PlayerCameraManager->LimitViewRotation(NewRotation);
-
 	InController->SetControlRotation(OldRotation + InDeltaRotation);
 }
 
 void UGameplayFunctionLibrary::TurnControllerViewRotationToLocation(AController* InController, const FVector& InTargetLocation, float InAlpha)
 {
 	FVector CurrentLocation; FRotator CurrentRotation;
-
 	InController->GetActorEyesViewPoint(CurrentLocation, CurrentRotation);
 
 	FQuat NewQuat = FQuat::Slerp(FQuat(CurrentRotation), (InTargetLocation - CurrentLocation).ToOrientationQuat(), InAlpha);
-
 	InController->SetControlRotation(FRotator(NewQuat));
 }
 //~ End Animation
@@ -1212,26 +1188,18 @@ void UGameplayFunctionLibrary::TurnControllerViewRotationToLocation(AController*
 //~ Begin DataTable
 bool UGameplayFunctionLibrary::TryGetItemDataFromItemName(const UObject* InWCO, const FName& InItemName, FItemData& OutItemData)
 {
-	AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>();
-
-	check(IDGameState);
-
-	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
-
-	check(ItemDataTable);
-
-	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItemName, FString());
-
-	if (ItemData)
+	if (AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>())
 	{
-		OutItemData = *ItemData;
-
-		return true;
+		if (const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable)
+		{
+			if (const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItemName, FString()))
+			{
+				OutItemData = *ItemData;
+				return true;
+			}
+		}
 	}
-	else
-	{
-		return false;
-	}
+	return false;
 }
 
 bool UGameplayFunctionLibrary::TryGetItemData(const FItemCache& InItemCache, FItemData& OutItemData)
@@ -1239,7 +1207,6 @@ bool UGameplayFunctionLibrary::TryGetItemData(const FItemCache& InItemCache, FIt
 	if (InItemCache.ItemData)
 	{
 		OutItemData = *InItemCache.ItemData;
-
 		return true;
 	}
 	else
@@ -1253,7 +1220,6 @@ bool UGameplayFunctionLibrary::TryGetFirearmData(const FItemCache& InItemCache, 
 	if (InItemCache.FirearmData)
 	{
 		OutFirearmData = *InItemCache.FirearmData;
-
 		return true;
 	}
 	else
@@ -1267,7 +1233,6 @@ bool UGameplayFunctionLibrary::TryGetMeleeData(const FItemCache& InItemCache, FM
 	if (InItemCache.MeleeData)
 	{
 		OutMeleeData = *InItemCache.MeleeData;
-
 		return true;
 	}
 	else
@@ -1281,7 +1246,6 @@ bool UGameplayFunctionLibrary::TryGetThrowableData(const FItemCache& InItemCache
 	if (InItemCache.ThrowableData)
 	{
 		OutThrowableData = *InItemCache.ThrowableData;
-
 		return true;
 	}
 	else
@@ -1295,7 +1259,6 @@ bool UGameplayFunctionLibrary::TryGetConsumableData(const FItemCache& InItemCach
 	if (InItemCache.ConsumableData)
 	{
 		OutConsumableData = *InItemCache.ConsumableData;
-
 		return true;
 	}
 	else
@@ -1309,7 +1272,6 @@ bool UGameplayFunctionLibrary::TryGetPlaceableData(const FItemCache& InItemCache
 	if (InItemCache.PlaceableData)
 	{
 		OutPlaceableData = *InItemCache.PlaceableData;
-
 		return true;
 	}
 	else
@@ -1331,7 +1293,6 @@ const FCharacterClassData& UGameplayFunctionLibrary::GetCharacterClassData(const
 		}
 	}
 	UE_LOG(LogGameplay, Error, TEXT("GetCharacterClassData() invalid or unknown class %s!"), *InClassName.ToString());
-
 	return FDefaultCharacterClassData::Invalid;
 }
 //~ End DataTable

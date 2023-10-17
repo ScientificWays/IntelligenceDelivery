@@ -61,10 +61,10 @@ void UThirdPersonMeshPivotComponent::BeginPlay() // UActorComponent
 	}
 }
 
-void UThirdPersonMeshPivotComponent::TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) // UActorComponent
+void UThirdPersonMeshPivotComponent::TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) // UActorComponent
 {
-	Super::TickComponent(InDeltaTime, InTickType, InThisTickFunction);
-	RotationTick(InDeltaTime);
+	Super::TickComponent(InDeltaSeconds, InTickType, InThisTickFunction);
+	RotationTick(InDeltaSeconds);
 }
 
 void UThirdPersonMeshPivotComponent::TryDisableComponentTick()
@@ -117,7 +117,7 @@ void UThirdPersonMeshPivotComponent::SetUsingDelayedRotation(const bool bNewValu
 	SetUsingAbsoluteRotation(bDelayedRotation);
 }
 
-void UThirdPersonMeshPivotComponent::RotationTick(float InDeltaTime)
+void UThirdPersonMeshPivotComponent::RotationTick(float InDeltaSeconds)
 {
 	if (ForceUpdateRotationDeltaYawCounter || bDelayedRotation)
 	{
@@ -147,7 +147,7 @@ void UThirdPersonMeshPivotComponent::RotationTick(float InDeltaTime)
 			}
 			else
 			{
-				MeshPivotRotation.Yaw += RotationDeltaYaw * DelayedRotationSpeed * InDeltaTime;
+				MeshPivotRotation.Yaw += RotationDeltaYaw * DelayedRotationSpeed * InDeltaSeconds;
 			}
 			SetRelativeRotation(MeshPivotRotation);
 			FramesUntilDisableTick = 10u;

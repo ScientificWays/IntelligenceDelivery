@@ -161,7 +161,7 @@ void AIDGameMode::InitGame(const FString& InMapName, const FString& InOptions, F
 
 	K2_InitOptions(InOptions);
 
-	SessionSeed = FMath::Rand();
+	SessionSeed = K2_InitSessionSeed();
 
 	UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
 	check(IDGameInstance);
@@ -225,7 +225,7 @@ bool AIDGameMode::TryStartGame()
 	UE_LOG(LogGameMode, Log, TEXT("AIDGameMode::TryStartGame() game starts..."));
 
 	Super::StartPlay(); // GameState->HandleBeginPlay()
-	K2_OnGameStarted();
+	K2_PostBeginPlay();
 
 	//TryRespawnAllPlayerCharacters();
 
@@ -264,12 +264,56 @@ void AIDGameMode::RestartGame(const bool bAbsolute, const FString& InOptions)
 		GetWorld()->ServerTravel("?Restart?" + InOptions, bAbsolute);
 	}
 }
+
+void AIDGameMode::K2_CollectDataForGameplayDebugger_Implementation(APlayerController* InPlayerController, AActor* InDebugActor, TArray<FGameModeGameplayDebugData>& OutDebugDataArray) const
+{
+	OutDebugDataArray.Add({ FColor::White, TEXT("[Common Info]") });
+	if (bProcedural)
+	{
+		OutDebugDataArray.Add({ FColor::White, TEXT("Procedural world") });
+	}
+	OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("Session seed: %i"), SessionSeed) });
+	OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("Registered NPCs: %i"), GetRegisteredNPCNum()) });
+	OutDebugDataArray.Add({ FColor::White, TEXT("Game State:") });
+	if (IDGameState)
+	{
+		OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("Current phase: %s"), *IDGameState->GetCurrentPhase().ToString()) });
+	}
+	else
+	{
+		OutDebugDataArray.Add({ FColor::Red, TEXT("Game State is invalid!") });
+	}
+	OutDebugDataArray.Add({ FColor::White, TEXT("[Analyst]")});
+	if (Analyst)
+	{
+		if (Analyst->bAnalyseNPCs)
+		{
+			OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("(NPCs) Spawned recently: %i"), Analyst->GetNPCSpawnedRecently()) });
+			OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("(NPCs) Died recently: %i"), Analyst->GetNPCDiedRecently()) });
+			OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("(NPCs) Counter reset time left: %.2f"), Analyst->GetNPCCounterResetTimeLeft()) });
+		}
+		if (Analyst->bAnalysePath)
+		{
+			OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("(Path) Percentage: %.2f"), Analyst->GetCurrentPathPercentage()) });
+		}
+		if (Analyst->bAnalyseLoudness)
+		{
+			OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("(Loudness) Value: %.2f"), Analyst->GetCurrentLoudnessValue()) });
+			FVector LastLoudLocation = Analyst->GetLastLoudLocation();
+			OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("(Loudness) Last loud location: (%i, %i, %i)"), LastLoudLocation.X, LastLoudLocation.Y, LastLoudLocation.Z) });
+		}
+	}
+	else
+	{
+		OutDebugDataArray.Add({ FColor::Red, TEXT("Analyst is invalid!") });
+	}
+}
 //~ End Game
 
 //~ Begin Session
-int32 AIDGameMode::K2_GetSessionSeed_Implementation() const
+int32 AIDGameMode::K2_InitSessionSeed_Implementation() const
 {
-	return SessionSeed;
+	return FMath::Rand();
 }
 //~ End Session
 

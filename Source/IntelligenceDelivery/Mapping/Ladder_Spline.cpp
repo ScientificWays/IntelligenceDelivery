@@ -36,6 +36,7 @@ ALadder_Spline::ALadder_Spline(const FObjectInitializer& InObjectInitializer)
 
 	CustomLinkComponent = CreateDefaultSubobject<UIDNavLinkCustomComponent>(TEXT("CustomLinkComponent"));
 	CustomLinkComponent->SetNavigationRelevancy(true);
+	CustomLinkComponent->SetLinkFilter(this, &ALadder_Spline::CustomLinkFilter);
 	CustomLinkComponent->SetMoveReachedLink(this, &ALadder_Spline::NotifyCustomLinkReached);
 	CustomLinkComponent->SetMoveFinishedLink(this, &ALadder_Spline::NotifyCustomLinkFinished);
 
@@ -130,11 +131,11 @@ void ALadder_Spline::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool ALadder_Spline::CanCharacterInteractWithLadder(AIDCharacter_Base* InCharacter, const bool bCheckEnabledState) const
+bool ALadder_Spline::CanCharacterInteractWithLadder(const AIDCharacter_Base* InCharacter, const bool bCheckEnabledState) const
 {
 	if ((!bCheckEnabledState || bEnabled) && CheckTeamFilter(InCharacter) && CheckOcclusionForCharacter(InCharacter))
 	{
-		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+		const AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
 
 		if (InCharacter->GetActiveLadder() == this
@@ -147,31 +148,39 @@ bool ALadder_Spline::CanCharacterInteractWithLadder(AIDCharacter_Base* InCharact
 	return false;
 }
 
-bool ALadder_Spline::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool ALadder_Spline::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const
 {
-	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	if (const AIDCharacter_Base* SourceCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		if (CanCharacterInteractWithLadder(SourceCharacter, false))
+		if (CanCharacterInteractWithLadder(SourceCharacter))
 		{
 			if (bEnabled)
 			{
 				OutInteractDuration = InteractDuration;
 				return true;
 			}
-			else if (HasAuthority())
-			{
-				NetMulticast_OnUseDisabled(SourceCharacter);
-			}
 		}
 	}
 	return false;
 }
 
-bool ALadder_Spline::TryFinishReceiveInteract(const bool bWasCancelled)
+bool ALadder_Spline::OnReceiveInteractFailed(TScriptInterface<IInteractInterface> InSourceInteractInterface) // IInteractInterface
+{
+	if (HasAuthority())
+	{
+		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+		{
+			NetMulticast_OnUseDisabled(SourceCharacter);
+		}
+	}
+	return true;
+}
+
+bool ALadder_Spline::OnReceiveInteractFinish(const bool bWasCancelled)
 {
 	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
-		if (CanCharacterInteractWithLadder(SourceCharacter, true))
+		if (CanCharacterInteractWithLadder(SourceCharacter))
 		{
 			if (!bWasCancelled && HasAuthority())
 			{
@@ -190,20 +199,20 @@ bool ALadder_Spline::TryFinishReceiveInteract(const bool bWasCancelled)
 	return false;
 }
 
-void ALadder_Spline::NetMulticast_OnUseDisabled_Implementation(AIDCharacter_Base* InCharacter)
+void ALadder_Spline::NetMulticast_OnUseDisabled_Implementation(AIDCharacter_Base* InUsedCharacter)
 {
-	OnUseDisabledDelegate.Broadcast(InCharacter);
+	OnUseDisabledDelegate.Broadcast(InUsedCharacter);
 }
 
-bool ALadder_Spline::CheckTeamFilter(TScriptInterface<ITeamInterface> InTeamInterface) const
+bool ALadder_Spline::CheckTeamFilter(const AIDCharacter_Base* InCharacter) const
 {
-	const FName& TeamName = InTeamInterface->GetTeamIdentity().TeamName;
+	const FName& TeamName = InCharacter->GetTeamIdentity().TeamName;
 	return TeamFilterArray.IsEmpty() || bFilterOnlyForTeams == TeamFilterArray.Contains(TeamName);
 }
 //~ End Interact
 
 //~ Begin Ladder
-bool ALadder_Spline::CheckOcclusionForCharacter_Implementation(AIDCharacter_Base* InCharacter) const
+bool ALadder_Spline::CheckOcclusionForCharacter_Implementation(const AIDCharacter_Base* InCharacter) const
 {
 	UCapsuleComponent* CapsuleComponent = InCharacter->GetCapsuleComponent();
 
@@ -223,10 +232,10 @@ bool ALadder_Spline::CheckOcclusionForCharacter_Implementation(AIDCharacter_Base
 	EndLocation -= TraceDirection * CheckRadius;
 
 	FHitResult HitResult;
-	return !UKismetSystemLibrary::SphereTraceSingleByProfile(GetWorld(), StartLocation, EndLocation, CheckRadius, CapsuleComponent->GetCollisionProfileName(), false, { InCharacter }, EDrawDebugTrace::ForDuration, HitResult, false);
+	return !UKismetSystemLibrary::SphereTraceSingleByProfile(GetWorld(), StartLocation, EndLocation, CheckRadius, CapsuleComponent->GetCollisionProfileName(), false, { const_cast<AIDCharacter_Base*>(InCharacter) }, EDrawDebugTrace::None/*EDrawDebugTrace::ForDuration*/, HitResult, false);
 }
 
-FVector ALadder_Spline::GetCharacterSplineLocation(AIDCharacter_Base* InCharacter) const
+FVector ALadder_Spline::GetCharacterSplineLocation(const AIDCharacter_Base* InCharacter) const
 {
 	return PathSplineComponent->FindLocationClosestToWorldLocation(InCharacter->GetActorLocation(), ESplineCoordinateSpace::World);
 }
@@ -296,7 +305,7 @@ FVector ALadder_Spline::GetLadderFrontAtLocation(const FVector& InLocation)
 	return PathSplineComponent->GetUpVectorAtSplineInputKey(CurrentKey, ESplineCoordinateSpace::World);
 }
 
-FVector ALadder_Spline::GetVelocityMovedAlongLadderLocation(const FVector& InLocation, float InDeltaTime, FVector InVelocity, bool& bOutHitEnd)
+FVector ALadder_Spline::GetVelocityMovedAlongLadderLocation(const FVector& InLocation, float InDeltaSeconds, FVector InVelocity, bool& bOutHitEnd)
 {
 	float CurrentKey = PathSplineComponent->FindInputKeyClosestToWorldLocation(InLocation);
 	float CurrentDistance = PathSplineComponent->GetDistanceAlongSplineAtSplineInputKey(CurrentKey);
@@ -310,7 +319,7 @@ FVector ALadder_Spline::GetVelocityMovedAlongLadderLocation(const FVector& InLoc
 	{
 		VelocityDirectionMul = ClimbAngleSpeedMulCurve->GetFloatValue(VelocityDirectionMul);
 	}
-	float DeltaDistance = InVelocity.Size() * VelocityDirectionMul * ClimbSpeedMul * InDeltaTime;
+	float DeltaDistance = InVelocity.Size() * VelocityDirectionMul * ClimbSpeedMul * InDeltaSeconds;
 
 	if ((CurrentKey == 0.0f && DeltaDistance < 0.0f) || (CurrentKey == LadderSplineKeyMax && DeltaDistance > 0.0f))
 	{
@@ -390,6 +399,21 @@ void ALadder_Spline::UpdateLadderMovementDirectionForAI(AIDCharacter_Base* InCon
 
 		BaseCMC->SetLadderMovementDirectionForAI(DistanceSquaredToLinkStart < DistanceSquaredToLinkEnd);
 	}
+}
+
+bool ALadder_Spline::CustomLinkFilter(const UIDNavLinkCustomComponent* InLinkComponent, const UObject* InQuerier) const
+{
+	const AIDCharacter_Base* BaseCharacter = nullptr;
+
+	if (const AAIController* QuerierController = Cast<const AAIController>(InQuerier))
+	{
+		BaseCharacter = QuerierController->GetPawn<const AIDCharacter_Base>();
+	}
+	else
+	{
+		BaseCharacter = Cast<const AIDCharacter_Base>(InQuerier);
+	}
+	return BaseCharacter ? CanCharacterInteractWithLadder(BaseCharacter) : false;
 }
 
 void ALadder_Spline::NotifyCustomLinkReached(UNavLinkCustomComponent* InLinkComponent, UObject* InPathingAgent, const FVector& InDestinationPoint)

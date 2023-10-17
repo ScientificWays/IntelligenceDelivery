@@ -47,19 +47,19 @@ void AAgentCharacter::BeginPlay() // AActor
 
 	if (HasAuthority())
 	{
-		CharacterASC->AddInputAbility(EIDAbilityInputID::Sprint, ScooterAbilityClass);
+		//CharacterASC->AddInputAbility(EIDAbilityInputID::Sprint, ScooterAbilityClass);
 	}
 }
 //~ End Initialize
 
 //~ Begin Interact
-bool AAgentCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AAgentCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const // IInteractInterface
 {
 	if (Super::CanReceiveInteractFrom(InSourceInteractInterface, OutInteractDuration))
 	{
 		return true;
 	}
-	if (AAgentCharacter* AcceptorAgentCharacter = Cast<AAgentCharacter>(InSourceInteractInterface.GetObject()))
+	if (const AAgentCharacter* AcceptorAgentCharacter = Cast<const AAgentCharacter>(InSourceInteractInterface.GetObject()))
 	{
 		if (IsBotControlled() && AcceptorAgentCharacter->CanTakeIntelligenceFromAgent(this))
 		{
@@ -70,9 +70,9 @@ bool AAgentCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterface
 	return false;
 }
 
-bool AAgentCharacter::TryFinishReceiveInteract(const bool bWasCancelled)
+bool AAgentCharacter::OnReceiveInteractFinish(const bool bWasCancelled) // IInteractInterface
 {
-	if (Super::TryFinishReceiveInteract(bWasCancelled))
+	if (Super::OnReceiveInteractFinish(bWasCancelled))
 	{
 		return true;
 	}
@@ -139,7 +139,7 @@ void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
 //~ End Health
 
 //~ Begin Intelligence
-bool AAgentCharacter::CanTakeIntelligenceFromAgent(AAgentCharacter* InAgentCharacter) const
+bool AAgentCharacter::CanTakeIntelligenceFromAgent(const AAgentCharacter* InAgentCharacter) const
 {
 	return IsEqualTeam(InAgentCharacter)
 		&& !CharacterASC->HasItem(FDefaultItemNames::Intelligence)

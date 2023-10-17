@@ -48,7 +48,7 @@ public:
 	void UpdateViewRotationMode();
 	void LimitViewRotation(FRotator& InOutViewRotation);
 protected:
-	virtual void ProcessViewRotation(float InDeltaTime, FRotator& InOutViewRotation, FRotator& InOutDeltaRotation) override; // APlayerCameraManager
+	virtual void ProcessViewRotation(float InDeltaSeconds, FRotator& InOutViewRotation, FRotator& InOutDeltaRotation) override; // APlayerCameraManager
 	
 	UPROPERTY(Category = "Rotation", BlueprintReadWrite, EditAnywhere)
 	float IncappedViewPitchMin;

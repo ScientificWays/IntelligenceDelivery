@@ -40,8 +40,10 @@ public:
 	UFUNCTION(Category = "Interact", BlueprintCallable)
 	virtual void SetInteractData(const FInteractData& InInteractData) { NativeInteractData = InInteractData; }
 
-	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) { return false; }
-	virtual bool TryFinishReceiveInteract(const bool bWasCancelled) { return false; }
+	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const { OutInteractDuration = 1.0f; return true; }
+	virtual bool OnReceiveInteractStart(TScriptInterface<IInteractInterface> InSourceInteractInterface) { return true; }
+	virtual bool OnReceiveInteractFailed(TScriptInterface<IInteractInterface> InSourceInteractInterface) { return true; }
+	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) = 0;
 
 	virtual const class FDefaultEventSignature* GetOnInteractStartDelegatePtr() const { return nullptr; }
 	virtual const class FDefaultEventSignature* GetOnInteractFinishDelegatePtr() const { return nullptr; }

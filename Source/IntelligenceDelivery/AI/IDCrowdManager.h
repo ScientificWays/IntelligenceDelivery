@@ -201,7 +201,7 @@ struct FCrowdPawnAndAIGridPointLinkData : public FLinkData<FCrowdPawnData*, FAIG
 {
 	FCrowdPawnAndAIGridPointLinkData() {}
 
-	FCrowdPawnAndAIGridPointLinkData(FCrowdPawnData* InCrowdPawnData, FAIGridPointData* InAIGridPointData) : FLinkData(InCrowdPawnData, InAIGridPointData), LastUpdateTime(0), LastUpdateDeltaTime(0) {}
+	FCrowdPawnAndAIGridPointLinkData(FCrowdPawnData* InCrowdPawnData, FAIGridPointData* InAIGridPointData) : FLinkData(InCrowdPawnData, InAIGridPointData), LastUpdateTime(0), LastUpdateDeltaSeconds(0) {}
 
 	void SetBattlefieldZoneType(UWorld* InWorld, EBattlefieldZoneType InBattlefieldZoneType);
 
@@ -213,7 +213,7 @@ struct FCrowdPawnAndAIGridPointLinkData : public FLinkData<FCrowdPawnData*, FAIG
 	double LastUpdateTime;
 
 	UPROPERTY()
-	float LastUpdateDeltaTime;
+	float LastUpdateDeltaSeconds;
 
 	UPROPERTY()
 	bool bCoveredFrom; // AIGridPoint Covered From CrowdPawn
@@ -329,7 +329,7 @@ public:
 
 protected:
 	virtual void OnNavDataRegistered(ANavigationData& NavData) override; // UCrowdManagerBase
-	virtual void Tick(float InDeltaTime) override;
+	virtual void Tick(float InDeltaSeconds) override;
 
 	//void TryRecordArrayEditAction(bool bRecord, TArray<FArrayEditAction>& InArrayEditActionArray, FArrayEditAction InArrayEditAction);
 

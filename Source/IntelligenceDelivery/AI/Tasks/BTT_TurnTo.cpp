@@ -82,15 +82,15 @@ EBTNodeResult::Type UBTT_TurnTo::ExecuteTask(UBehaviorTreeComponent& InOwnerTree
 	return EBTNodeResult::Failed;
 }
 
-void UBTT_TurnTo::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime) // UBTTaskNode
+void UBTT_TurnTo::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) // UBTTaskNode
 {
 	if (TargetRotationUpdateRate > 0.0f)
 	{
 		FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
 
-		if (ThisNodeMemory->UpdateTimeLeft > InDeltaTime)
+		if (ThisNodeMemory->UpdateTimeLeft > InDeltaSeconds)
 		{
-			ThisNodeMemory->UpdateTimeLeft -= InDeltaTime;
+			ThisNodeMemory->UpdateTimeLeft -= InDeltaSeconds;
 		}
 		else
 		{
@@ -106,9 +106,9 @@ void UBTT_TurnTo::TickTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMem
 		}
 	}
 #if WITH_EDITORONLY_DATA
-	EBTNodeResult::Type TickResult = Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaTime, ConstantSpeed, GoalTolerance, bFinishTaskWhenGoalReached, bDrawDebug);
+	EBTNodeResult::Type TickResult = Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaSeconds, ConstantSpeed, GoalTolerance, bFinishTaskWhenGoalReached, bDrawDebug);
 #else
-	EBTNodeResult::Type TickResult = Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaTime, ConstantSpeed, GoalTolerance, bFinishTaskWhenGoalReached);
+	EBTNodeResult::Type TickResult = Common_UpdateCurrentRotation(*this, InOwnerTree, InNodeMemory, InDeltaSeconds, ConstantSpeed, GoalTolerance, bFinishTaskWhenGoalReached);
 #endif // WITH_EDITORONLY_DATA
 	if (TickResult != EBTNodeResult::InProgress)
 	{
@@ -224,7 +224,7 @@ bool UBTT_TurnTo::Common_UpdateTargetRotation(UBTNode& InNode, UBehaviorTreeComp
 	return false;
 }
 
-EBTNodeResult::Type UBTT_TurnTo::Common_UpdateCurrentRotation(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaTime, const float InConstantSpeed, const float InGoalTolerance, const bool bInFinishTaskWhenGoalReached, const bool bInDrawDebug)
+EBTNodeResult::Type UBTT_TurnTo::Common_UpdateCurrentRotation(UBTNode& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds, const float InConstantSpeed, const float InGoalTolerance, const bool bInFinishTaskWhenGoalReached, const bool bInDrawDebug)
 {
 	AAIController* OwnerController = InOwnerTree.GetAIOwner();
 	UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
@@ -242,7 +242,7 @@ EBTNodeResult::Type UBTT_TurnTo::Common_UpdateCurrentRotation(UBTNode& InNode, U
 
 			if (InConstantSpeed > 0.0f)
 			{
-				const float D = InConstantSpeed * InDeltaTime;
+				const float D = InConstantSpeed * InDeltaSeconds;
 				Delta.Pitch = FMath::Clamp(Delta.Pitch, -D, D);
 				Delta.Yaw = FMath::Clamp(Delta.Yaw, -D, D);
 				Delta.Roll = FMath::Clamp(Delta.Roll, -D, D);
@@ -259,8 +259,8 @@ EBTNodeResult::Type UBTT_TurnTo::Common_UpdateCurrentRotation(UBTNode& InNode, U
 			if (bInDrawDebug)
 			{
 				FVector OwnerViewLocation = OwnerPawn->GetPawnViewLocation();
-				DrawDebugLine(InNode.GetWorld(), OwnerViewLocation, OwnerViewLocation + NewRotation.Vector() * 500.0f, FColor::Red, false, InDeltaTime * 3.0f);
-				DrawDebugLine(InNode.GetWorld(), OwnerViewLocation, OwnerViewLocation + ThisNodeMemory->TargetRotation.Vector() * 500.0f, FColor::Blue, false, InConstantSpeed ? 2.0f : InDeltaTime * 3.0f, 0, 1.0f);
+				DrawDebugLine(InNode.GetWorld(), OwnerViewLocation, OwnerViewLocation + NewRotation.Vector() * 500.0f, FColor::Red, false, InDeltaSeconds * 3.0f);
+				DrawDebugLine(InNode.GetWorld(), OwnerViewLocation, OwnerViewLocation + ThisNodeMemory->TargetRotation.Vector() * 500.0f, FColor::Blue, false, InConstantSpeed ? 2.0f : InDeltaSeconds * 3.0f, 0, 1.0f);
 			}
 #endif // WITH_EDITORONLY_DATA
 			return (bInFinishTaskWhenGoalReached && NewRotation.Equals(ThisNodeMemory->TargetRotation, InGoalTolerance)) ? EBTNodeResult::Succeeded : EBTNodeResult::InProgress;

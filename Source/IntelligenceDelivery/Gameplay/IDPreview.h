@@ -38,8 +38,8 @@ protected:
 
 //~ Begin Tick
 protected:
-	virtual void Tick(float InDeltaTime) override; // AActor
-	virtual void PreviewTransformLerp(float InDeltaTime);
+	virtual void Tick(float InDeltaSeconds) override; // AActor
+	virtual void PreviewTransformLerp(float InDeltaSeconds);
 //~ End Tick
 
 //~ Begin Components

@@ -53,7 +53,7 @@ protected:
 	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
-	virtual void Tick(float InDeltaTime) override; // AActor
+	virtual void Tick(float InDeltaSeconds) override; // AActor
 	virtual void Destroyed() override; // AActor
 
 	virtual void OnRep_PlayerState() override; // APawn
@@ -110,10 +110,10 @@ public:
 	
 //~ Begin Interact
 public:
-	const FInteractData& GetInteractData() const override { return ReplicatedInteractData; } // IInteractInterface
-	void SetInteractData(const FInteractData& InInteractData) override; // IInteractInterface
-	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) override; // IInteractInterface
-	bool TryFinishReceiveInteract(const bool bWasCancelled) override; // IInteractInterface
+	virtual void SetInteractData(const FInteractData& InInteractData) override; // IInteractInterface
+	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
+	virtual bool OnReceiveInteractStart(TScriptInterface<IInteractInterface> InSourceInteractInterface) override; // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
 protected:
 	virtual void OnRep_ReplicatedInteractData(const FInteractData& InOldInteractData) override; // AIDCharacter_Base
 //~ End Interact
@@ -126,6 +126,11 @@ public:
 //~ Begin Info
 public:
 	bool IsPlayerCharacter() const override { return true; } // AIDCharacter_Base
+	UTexture2D* GetCharacterImageIncapped() const { return CharacterImageIncapped; } // IPawnInterface
+protected:
+
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
+	TObjectPtr<UTexture2D> CharacterImageIncapped;
 //~ End Info
 
 //~ Begin Controller
@@ -160,7 +165,7 @@ protected:
 	void BecomeViewTarget(APlayerController* InPlayerController) override; // AActor
 	void EndViewTarget(APlayerController* InPlayerController) override; // AActor
 
-	virtual void CalcCamera(float InDeltaTime, FMinimalViewInfo& OutResult) override; // AActor
+	virtual void CalcCamera(float InDeltaSeconds, FMinimalViewInfo& OutResult) override; // AActor
 	virtual bool HasActiveCameraComponent() const override; // AActor
 	virtual bool HasActivePawnControlCameraComponent() const override; // AActor
 
@@ -580,7 +585,7 @@ public:
 	virtual USpotLightComponent* GetFlashlightComponent() const override { return FlashlightComponent; } // AIDCharacter_Base
 	virtual void SetFlashlightRotateToView(const bool bNewState);
 protected:
-	virtual void FlashlightRotateToViewTick(float InDeltaTime) override; // AIDCharacter_Base
+	virtual void FlashlightRotateToViewTick(float InDeltaSeconds) override; // AIDCharacter_Base
 
 	UPROPERTY(Category = "Flashlight", VisibleAnywhere)
 	TObjectPtr<USpotLightComponent> FlashlightComponent;
@@ -613,7 +618,7 @@ protected:
 protected:
 
 	UFUNCTION()
-	void FirstPersonSwayTick(float InDeltaTime);
+	void FirstPersonSwayTick(float InDeltaSeconds);
 
 	UPROPERTY(Category = "Sway", EditAnywhere, BlueprintReadOnly)
 	float SwaySpeed;

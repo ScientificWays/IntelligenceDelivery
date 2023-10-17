@@ -45,7 +45,7 @@ protected:
 	//~ Begin UGameplayTask Interface
 	virtual void Activate() override;
 	virtual void OnDestroy(bool bAbilityIsEnding) override;
-	virtual void TickTask(float InDeltaTime) override;
+	virtual void TickTask(float InDeltaSeconds) override;
 	//~ End UGameplayTask Interface
 
 	UFUNCTION()

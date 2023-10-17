@@ -251,13 +251,13 @@ void APlayerCharacter::BeginPlay() // AActor
 	}
 }
 
-void APlayerCharacter::Tick(float InDeltaTime) // AActor
+void APlayerCharacter::Tick(float InDeltaSeconds) // AActor
 {
-	Super::Tick(InDeltaTime);
+	Super::Tick(InDeltaSeconds);
 
 	if (IsLocallyViewedFirstPerson())
 	{
-		//FirstPersonSwayTick(InDeltaTime);
+		//FirstPersonSwayTick(InDeltaSeconds);
 	}
 	if (IsInGhostMode())
 	{
@@ -449,7 +449,7 @@ void APlayerCharacter::Server_DebugTeleport_Implementation(const FName& InTelepo
 //~ End Commands
 
 //~ Begin Interact
-void APlayerCharacter::SetInteractData(const FInteractData& InInteractData)
+void APlayerCharacter::SetInteractData(const FInteractData& InInteractData) // IInteractInterface
 {
 	Super::SetInteractData(InInteractData);
 
@@ -459,11 +459,11 @@ void APlayerCharacter::SetInteractData(const FInteractData& InInteractData)
 	}
 }
 
-bool APlayerCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool APlayerCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const // IInteractInterface
 {
 	if (IsIncapped() && ReplicatedInteractData.TargetActor != this)
 	{
-		if (AActor* RevivingActor = Cast<AActor>(InSourceInteractInterface.GetObject()))
+		if (const AActor* RevivingActor = Cast<const AActor>(InSourceInteractInterface.GetObject()))
 		{
 			if (IsEqualTeam(RevivingActor))
 			{
@@ -475,7 +475,6 @@ bool APlayerCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterfac
 					check(RevivingAttributeSet);
 					OutInteractDuration *= RevivingAttributeSet->GetInteractSpeedMul();
 				}
-				OnReviveStart();
 				return true;
 			}
 		}
@@ -483,7 +482,17 @@ bool APlayerCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterfac
 	return false;
 }
 
-bool APlayerCharacter::TryFinishReceiveInteract(const bool bWasCancelled)
+bool APlayerCharacter::OnReceiveInteractStart(TScriptInterface<IInteractInterface> InSourceInteractInterface) // IInteractInterface
+{
+	if (IsIncapped())
+	{
+		OnReviveStart();
+		return true;
+	}
+	return false;
+}
+
+bool APlayerCharacter::OnReceiveInteractFinish(const bool bWasCancelled) // IInteractInterface
 {
 	if (APlayerCharacter* RevivingPlayerCharacter = Cast<APlayerCharacter>(ReplicatedInteractData.SourceActor))
 	{
@@ -646,13 +655,13 @@ void APlayerCharacter::EndViewTarget(APlayerController* InPlayerController) // A
 	}
 }
 
-void APlayerCharacter::CalcCamera(float InDeltaTime, FMinimalViewInfo& OutResult)
+void APlayerCharacter::CalcCamera(float InDeltaSeconds, FMinimalViewInfo& OutResult)
 {
 	if (CameraComponent->IsActive())
 	{
-		CameraComponent->GetCameraView(InDeltaTime, OutResult);
+		CameraComponent->GetCameraView(InDeltaSeconds, OutResult);
 	}
-	Super::CalcCamera(InDeltaTime, OutResult);
+	Super::CalcCamera(InDeltaSeconds, OutResult);
 }
 
 bool APlayerCharacter::HasActiveCameraComponent() const
@@ -1403,6 +1412,11 @@ void APlayerCharacter::HandleIncappedChanged()
 		if (HasAuthority())
 		{
 			IDGameState->HandlePlayerCharacterIncapped(this);
+
+			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+			{
+				Analyst->OnPlayerCharacterIncapped(this);
+			}
 		}
 	}
 	else
@@ -1425,6 +1439,11 @@ void APlayerCharacter::HandleIncappedChanged()
 				CharacterASC->RemoveActiveGameplayEffect(Server_BeingRevivedEffectHandle);
 			}
 			CharacterASC->TryApplyGameplayEffectByClass(IDGameState->GetClassData().ReviveEffectClass);
+
+			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+			{
+				Analyst->OnPlayerCharacterRevived(this);
+			}
 		}
 		K2_OnRevived();
 		OnRevivedDelegate.Broadcast();
@@ -1588,7 +1607,7 @@ void APlayerCharacter::SetFlashlightRotateToView(const bool bNewState)
 	}
 }
 
-void APlayerCharacter::FlashlightRotateToViewTick(float InDeltaTime)
+void APlayerCharacter::FlashlightRotateToViewTick(float InDeltaSeconds)
 {
 	check(FlashlightComponent);
 
@@ -1660,9 +1679,9 @@ void APlayerCharacter::UpdateCapsuleCollisionProfile()
 	}
 }
 
-void APlayerCharacter::FirstPersonSwayTick(float InDeltaTime)
+void APlayerCharacter::FirstPersonSwayTick(float InDeltaSeconds)
 {
-	float LerpValue = FMath::Clamp(InDeltaTime * SwaySpeed, 0.0f, 1.0f);
+	float LerpValue = FMath::Clamp(InDeltaSeconds * SwaySpeed, 0.0f, 1.0f);
 
 	FRotator CurrentRotation = FirstPersonMesh->GetComponentRotation();
 
@@ -1694,6 +1713,6 @@ void APlayerCharacter::FirstPersonSwayTick(float InDeltaTime)
 
 	CurrentRotation.Pitch = GoalRotation.Pitch;
 
-	FirstPersonMesh->SetWorldRotation(FMath::RInterpTo(CurrentRotation, GoalRotation, InDeltaTime, SwaySpeed + FMath::Abs(DeltaYaw) * SwaySpeedRotationMul));
+	FirstPersonMesh->SetWorldRotation(FMath::RInterpTo(CurrentRotation, GoalRotation, InDeltaSeconds, SwaySpeed + FMath::Abs(DeltaYaw) * SwaySpeedRotationMul));
 }*/
 //~ End Sway

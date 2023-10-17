@@ -100,7 +100,7 @@ protected:
 	virtual void OnRegister() override; // UActorComponent
 	virtual void BeginPlay() override; // UActorComponent
 	virtual bool GetShouldTick() const override; // UGameplayTasksComponent
-	virtual void TickComponent(float InDeltaTime, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) override; // UActorComponent
+	virtual void TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) override; // UActorComponent
 //~ End Initialize
 	
 //~ Begin Team
@@ -343,7 +343,7 @@ protected:
 	template<class T>
 	void AppendAbilityInstancesOrCDO(const FGameplayAbilitySpec& InSpec, TArray<T*>& OutArray) const;
 
-	void AbilityPostEndCooldownTick(float InDeltaTime);
+	void AbilityPostEndCooldownTick(float InDeltaSeconds);
 	void InitializeStaticAbilities();
 	
 	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditAnywhere, meta = (EditCondition = "!bInventoryBased"))

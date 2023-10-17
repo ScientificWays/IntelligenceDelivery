@@ -96,13 +96,13 @@ void AItemAcceptor::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AItemAcceptor::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration)
+bool AItemAcceptor::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const
 {
 	if (IsLocked())
 	{
 		return false;
 	}
-	if (AIDCharacter_Base* GivingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	if (const AIDCharacter_Base* GivingCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		const FInventoryItem& ActiveItem = GivingCharacter->GetCharacterASC()->GetItemBySlotType(ESlotType::Active);
 
@@ -120,7 +120,7 @@ bool AItemAcceptor::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> 
 	return false;
 }
 
-bool AItemAcceptor::TryFinishReceiveInteract(const bool bWasCancelled)
+bool AItemAcceptor::OnReceiveInteractFinish(const bool bWasCancelled)
 {
 	if (IsLocked())
 	{
