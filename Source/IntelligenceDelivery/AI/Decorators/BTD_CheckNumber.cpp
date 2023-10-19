@@ -24,13 +24,23 @@ bool UBTD_CheckNumber::CalculateRawConditionValue(UBehaviorTreeComponent& InOwne
 	{
 		if (UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
-			float Number = BlackboardComponent->GetValueAsFloat(InNumberKey.SelectedKeyName);
+			float Number = NULL;
+
+			if (int32 IntValue = BlackboardComponent->GetValueAsInt(InNumberKey.SelectedKeyName))
+			{
+				Number = static_cast<float>(IntValue);
+			}
+			else Number = BlackboardComponent->GetValueAsFloat(InNumberKey.SelectedKeyName);
 
 			float ConditionalNumber = ConditionalValue;
 
 			if (bUseConditionalValueKey)
 			{
-				ConditionalNumber = BlackboardComponent->GetValueAsFloat(ConditionalValueKey.SelectedKeyName);
+				if (int32 IntConditionalValue = BlackboardComponent->GetValueAsInt(ConditionalValueKey.SelectedKeyName))
+				{
+					ConditionalNumber = static_cast<float>(IntConditionalValue);
+				}
+				else ConditionalNumber = BlackboardComponent->GetValueAsFloat(ConditionalValueKey.SelectedKeyName);
 			}
 			switch (ComparisonOperatorType)
 			{

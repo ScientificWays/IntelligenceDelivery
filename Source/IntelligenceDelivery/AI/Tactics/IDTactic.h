@@ -8,17 +8,17 @@
 
 #include "AI/IDCrowdManager.h"
 
-#include "IDTacticMeta.generated.h"
+#include "IDTactic.generated.h"
 
 struct FTacticStep;
 
 // 
-UCLASS(DisplayName = "ID Tactic Meta", BlueprintType, Blueprintable)
-class INTELLIGENCEDELIVERY_API AIDTacticMeta : public AInfo
+UCLASS(DisplayName = "ID Tactic", BlueprintType, Blueprintable)
+class INTELLIGENCEDELIVERY_API AIDTactic : public AInfo
 {
 	GENERATED_BODY()
 
-	AIDTacticMeta();
+	AIDTactic();
 
 public:
 
@@ -52,13 +52,13 @@ public:
 	int32 GetMaxFollowerPawnsNum();
 
 	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
-	FName GetRelevantEnemyTeamName(FName InQuerierTeamName/*, AIDTacticMeta* InQuerierTacticMeta = nullptr, int32 InQuerierGroupIndex = -1*/);
+	FName GetRelevantEnemyTeamName(FName InQuerierTeamName/*, AIDTactic* InQuerierTactic = nullptr, int32 InQuerierGroupIndex = -1*/);
 
 	// Doesnt guarantee elements order preservatiion of OutGroupedCrowdPawnArray
 	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
 	TArray<FGroupedCrowdPawn> GetCrowdPawnGroupsComposition(UPARAM(ref) TArray<FGroupedCrowdPawn>& OutOneTacticCrowdPawnGroupCompositionArray, const int32 InTacticStepIndex/*, const FName InTeamName*/) const;
 
-	const TArray<FTacticStep*>& GetTacticStepArray() { return TacticStepArray; }
+	const TArray<FTacticStep>& GetTacticStepArray() { return TacticStepArray; }
 
 	const FTacticStep* GetTacticStep(const int32 InTacticStepIndex);
 
@@ -69,7 +69,7 @@ public:
 protected:
 
 	UPROPERTY(Category = "Tactic", EditDefaultsOnly, BlueprintReadOnly)
-	UDataTable* TacticStepsDataTable;
+	TArray<FTacticStep> TacticStepArray;
 
 	UPROPERTY(Category = "Relevance", EditDefaultsOnly, BlueprintReadOnly)
 	TArray<class UCurveFloat*> RelevanceCurveArray;
@@ -82,8 +82,6 @@ protected:
 
 	//UPROPERTY(Category = "Tactic target", EditDefaultsOnly, BlueprintReadOnly)
 	//FName PriorityEnemyTeamName;
-
-	TArray<FTacticStep*> TacticStepArray;
 
 	UPROPERTY(BlueprintReadOnly)
 	class UIDCrowdManager* CrowdManager;

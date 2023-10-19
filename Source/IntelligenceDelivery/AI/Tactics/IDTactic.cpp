@@ -1,17 +1,17 @@
 // Scientific Ways
 
-#include "AI/Tactics/IDTacticMeta.h"
+#include "AI/Tactics/IDTactic.h"
 
 #include "AI/Tactics/TacticSettingTypes.h"
 
 #include "Framework/IDGameMode.h"
 
-AIDTacticMeta::AIDTacticMeta()
+AIDTactic::AIDTactic()
 {
 	
 }
 
-void AIDTacticMeta::BeginPlay()
+void AIDTactic::BeginPlay()
 {
 	Super::BeginPlay();
 
@@ -19,29 +19,25 @@ void AIDTacticMeta::BeginPlay()
 
 	check(CrowdManager);
 
-	if (TacticStepsDataTable)
-	{
-		TacticStepsDataTable->GetAllRows(TEXT(""), TacticStepArray);
-	}
 	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
 	{
 		Analyst = IDGameMode->GetAnalyst();
 	}
 }
 
-bool AIDTacticMeta::IsAllowedFollowerTeam(FName InTeamName)
+bool AIDTactic::IsAllowedFollowerTeam(FName InTeamName)
 {
 	return AllowedTacticFollowerTeamNameArray.Contains(InTeamName);
 }
 
-const FTacticStep* AIDTacticMeta::GetTacticStep(const int32 InTacticStepIndex)
+const FTacticStep* AIDTactic::GetTacticStep(const int32 InTacticStepIndex)
 {
 	if (InTacticStepIndex < 0 || TacticStepArray.Num() <= InTacticStepIndex) return nullptr;
 
-	return TacticStepArray[InTacticStepIndex];
+	return &TacticStepArray[InTacticStepIndex];
 }
 
-const FGroupTacticAction* AIDTacticMeta::GetGroupTacticAction(const int32 InTacticStepIndex, const int32 InGroupIndex)
+const FGroupTacticAction* AIDTactic::GetGroupTacticAction(const int32 InTacticStepIndex, const int32 InGroupIndex)
 {
 	if (const FTacticStep* TacticStep = GetTacticStep(InTacticStepIndex))
 	{

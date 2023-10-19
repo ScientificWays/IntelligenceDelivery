@@ -25,9 +25,9 @@ void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerTree,
 				{
 					//APawn* EnemyActor = Cast<APawn>(OwnerBlackboardComponent->GetValueAsObject(InEnemyActorKey.SelectedKeyName));
 
-					FVector RelevantAIGridPoint = OwnerController->CrowdManager->TakeRelevantAIGridPoint(OwnerPawn, bCovered);
-
-					if (RelevantAIGridPoint != FVector::ZeroVector)
+					FVector RelevantAIGridPoint = FVector::ZeroVector;
+						
+					if (OwnerController->CrowdManager->TryTakeRelevantAIGridPoint(OwnerPawn, bCovered, RelevantAIGridPoint))
 					{
 						if (bDrawDebug)
 						{
@@ -38,6 +38,10 @@ void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerTree,
 							DrawDebugString(GetWorld(), RelevantAIGridPoint, bCovered ? TEXT("Covered AIGridPoint") : TEXT("Uncovered AIGridPoint"), 0, bCovered ? FColor::Red : FColor::Orange, InDeltaSeconds, false, 1);
 						}
 						OwnerBlackboardComponent->SetValueAsVector(OutAIGridPointKey.SelectedKeyName, RelevantAIGridPoint);
+					}
+					else
+					{
+						OwnerBlackboardComponent->SetValueAsVector(OutAIGridPointKey.SelectedKeyName, OwnerPawn->GetActorLocation());
 					}
 				}
 				

@@ -39,7 +39,7 @@ void UBTS_GetRelevantPerceivedEnemyLastLocation::TickNode(UBehaviorTreeComponent
 
 			float LocationAge = NULL;
 
-			IDAIController->CrowdManager->GetRelevantPerceivedEnemyLastLocation(IDAIController->GetPawn(), OutLocation, LocationAge);
+			IDAIController->CrowdManager->TryGetRelevantPerceivedEnemyLastLocation(IDAIController->GetPawn(), OutLocation, LocationAge);
 
 			OutLocation += (bEyeLocation ? FVector(0.0f, 0.0f, IDAIController->GetPawn()->BaseEyeHeight) : FVector::ZeroVector);
 
