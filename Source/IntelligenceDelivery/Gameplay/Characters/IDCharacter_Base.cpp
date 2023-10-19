@@ -4,7 +4,7 @@
 
 #include "AI/IDAIController.h"
 #include "AI/IDCrowdManager.h"
-#include "AI/Tactics/IDTacticMeta.h"
+#include "AI/Tactics/IDTactic.h"
 
 #include "Animation/AnimationFunctionLibrary.h"
 #include "Animation/IDAnimInstance_FirstPerson.h"
@@ -175,7 +175,7 @@ void AIDCharacter_Base::BeginPlay() // AActor
 		{
 			if (IDCrowdManager)
 			{
-				IDCrowdManager->TryAddCrowdPawn(this);
+				IDCrowdManager->RequestAddCrowdPawn(this);
 			}
 		}));
 	}
@@ -202,7 +202,12 @@ void AIDCharacter_Base::Destroyed() // AActor
 		UWorld* World = GetWorld();
 		if (World && World->IsGameWorld() && IDCrowdManager)
 		{
-			IDCrowdManager->RemoveCrowdPawn(this);
+			IDCrowdManager->RequestRemoveCrowdPawn(this);
+
+			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+			{
+				Analyst->EndPawnMovementAnalysis(this);
+			}
 		}
 	}
 	Super::Destroyed();

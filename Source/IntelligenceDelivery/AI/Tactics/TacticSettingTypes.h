@@ -157,11 +157,12 @@ struct FGroupTacticAction
 	FDistanceFilter DistanceFilter;
 };
 
-// Each row (step) is complex of actions for separate groups
-// If GroupTacticActionArray contains 3 objects, it's means, that array contains 3 actions (1 per each group of tactic process)
-// If last step was executed, then tactic continue to play from [0] step 
+/** Each row(step) is complex of actions for separate groups
+* If GroupTacticActionArray contains 3 objects, it's means, that array contains 3 actions (1 per each group of tactic process)
+* If last step was executed, then tactic continue to play from [0] step 
+*/
 USTRUCT(BlueprintType)
-struct FTacticStep : public FTableRowBase
+struct FTacticStep
 {
 	GENERATED_BODY()
 

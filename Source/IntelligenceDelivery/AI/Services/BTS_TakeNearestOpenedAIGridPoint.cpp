@@ -38,7 +38,7 @@ void UBTS_TakeNearestOpenedAIGridPoint::TickNode(UBehaviorTreeComponent& InOwner
 
 					FVector OutAIGridPointLocation = FVector::ZeroVector;
 
-					if (IDAIController->CrowdManager->TakeNearestAIGridPointOpenedFromPoint(Point, ContextPawn, OutAIGridPointLocation))
+					if (IDAIController->CrowdManager->TryTakeNearestAIGridPointOpenedFromPoint(Point, ContextPawn, OutAIGridPointLocation))
 					{
 						OwnerBlackboardComponent->SetValueAsVector(OutAIGridPointLocationKey.SelectedKeyName, OutAIGridPointLocation);
 

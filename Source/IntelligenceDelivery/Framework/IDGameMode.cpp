@@ -238,9 +238,9 @@ bool AIDGameMode::TryStartGame()
 		{
 			IDCrowdManager->SetSettings(Cast<AIDCrowdManagerSettings>(IDCrowdManagerSettingsActorArray[0]));
 		}
-		for (TSubclassOf<class AIDTacticMeta>& TacticMetaSubclass : TacticMetaSubclassArray)
+		for (TSubclassOf<class AIDTactic>& TacticSubclass : TacticSubclassArray)
 		{
-			IDCrowdManager->AddTactic(TacticMetaSubclass);
+			IDCrowdManager->AddTactic(TacticSubclass);
 		}
 	}
 	return true;

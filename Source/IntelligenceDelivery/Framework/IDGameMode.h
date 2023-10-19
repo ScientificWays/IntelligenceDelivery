@@ -7,7 +7,7 @@
 #include "Framework/Types_Framework.h"
 #include "Framework/Types_Delegates.h"
 
-#include "AI/Tactics/IDTacticMeta.h"
+#include "AI/Tactics/IDTactic.h"
 
 #include "IDGameMode.generated.h"
 
@@ -468,7 +468,7 @@ public:
 	void SetAIDisabled(bool bDisabled);
 
 	UFUNCTION(Category = "AI", BlueprintCallable)
-	const TArray<TSubclassOf<class AIDTacticMeta>>& GetTacticMetaSubclassArray() { return TacticMetaSubclassArray; }
+	const TArray<TSubclassOf<class AIDTactic>>& GetTacticSubclassArray() { return TacticSubclassArray; }
 
 protected:
 
@@ -476,7 +476,7 @@ protected:
 	bool bAIDisabled;
 
 	UPROPERTY(Category = "AI", EditDefaultsOnly)
-	TArray<TSubclassOf<class AIDTacticMeta>> TacticMetaSubclassArray;
+	TArray<TSubclassOf<class AIDTactic>> TacticSubclassArray;
 //~ End AI
 
 //~ Begin Widgets

@@ -46,7 +46,7 @@ void UBTS_TakeNearestOpenedAIGridPointInRadius::TickNode(UBehaviorTreeComponent&
 					}
 					FVector OutAIGridPointLocation = FVector::ZeroVector;
 
-					if (IDAIController->CrowdManager->TakeNearestAIGridPointOpenedFromPointInRadius(Point, ContextPawn, CenterLocation, Radius, OutAIGridPointLocation))
+					if (IDAIController->CrowdManager->TryTakeNearestAIGridPointOpenedFromPointInRadius(Point, ContextPawn, CenterLocation, Radius, OutAIGridPointLocation))
 					{
 						OwnerBlackboardComponent->SetValueAsVector(OutAIGridPointLocationKey.SelectedKeyName, OutAIGridPointLocation);
 

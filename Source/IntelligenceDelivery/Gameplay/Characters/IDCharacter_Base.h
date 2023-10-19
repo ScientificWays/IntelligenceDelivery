@@ -562,12 +562,12 @@ protected:
 public:
 
 	UFUNCTION(Category = "Combat properties", BlueprintCallable)
-	const class AIDTacticMeta* GetForcedTactic() { return ForcedTactic; }
+	const class AIDTactic* GetForcedTactic() { return ForcedTactic; }
 
 protected:
 
 	UPROPERTY(Category = "Tactics", EditAnywhere)
-	TObjectPtr<class AIDTacticMeta> ForcedTactic;
+	TObjectPtr<class AIDTactic> ForcedTactic;
 //~ End Tactics
 
 //~ Begin Cached
