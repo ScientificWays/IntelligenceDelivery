@@ -203,7 +203,10 @@ public:
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "ShouldDestroyUnPossessedPawn"))
 	bool K2_ShouldDestroyUnPossessedPawn(class AIDPlayerController* InPlayerController, APawn* InPawn) const;
-	
+
+	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "ShouldDestroyAIControllerWhenPawnDestroyed"))
+	bool K2_ShouldDestroyAIControllerWhenPawnDestroyed(class AIDAIController* InAIController, APawn* InPawn) const;
+
 	UFUNCTION(Category = "Respawn", BlueprintCallable)
 	bool TryRespawnPlayer(AController* InController);
 	
@@ -215,7 +218,14 @@ public:
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", KeyWords = "Create"))
 	void RespawnTeamUniqueSlotPlayerCharacters(const FName& InTeamName, const bool bDeadOnly = false);
-	
+
+	/**
+	 *	Kills all characters of specific team. If bDestroyImmediately is set to true, delayed respawn will not trigger!
+	 *	@param	InItemName				Target team name
+	 *	@param	bDestroyImmediately		Call Destroy() directly instead of normal Kill() path, this means delayed respawn will not trigger!
+	 *	@param	bBotsOnly				Skip human players
+	 *	@param	bSkipUniqueSlots		Skip characters from unique slots
+	 */
 	UFUNCTION(Category = "Respawn", Exec, BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", KeyWords = "Destroy"))
 	void KillTeamCharacters(const FName& InTeamName, const bool bDestroyImmediately = false, const bool bBotsOnly = false, const bool bSkipUniqueSlots = false);
 	
@@ -262,10 +272,13 @@ public:
 	void DisableBlueprintCharacterSpawn(bool bPlayerCharacters, bool bNonPlayerCharacters);
 	
 protected:
-	
+
+	UPROPERTY(Category = "Respawn", EditDefaultsOnly)
+	float DiedPlayerInactiveStateMaxDuration;
+
 	UPROPERTY(/*Category = "Respawn", BlueprintReadOnly*/)
 	TMap<AController*, FTimerHandle> RespawnDelayHandleMap;
-	
+
 	UPROPERTY(Category = "Respawn | Debug", EditDefaultsOnly)
 	bool bDisableBlueprintCharacterSpawn_PlayerCharacters;
 
@@ -311,10 +324,10 @@ public:
 //~ End GhostMode
 
 //~ Begin Skin
-public:
+/*public:
 
 	UFUNCTION(Category = "Skin", BlueprintCallable)
-	void UpdateAllCharactersSkinType();
+	void UpdateAllCharactersSkinType();*/
 //~ End Skin
 
 //~ Begin Incap
@@ -333,11 +346,11 @@ public:
 	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "ShouldSpawnItemDrop"))
 	bool K2_ShouldSpawnItemDrop(const FInventoryItem& InItem, const FVector& InLocation, class AIDCharacter_Base* InSpawnInstigator) const;
 	
-	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "OnItemSpawn"))
-	void K2_OnItemSpawn(class AIDItem* InItem);
+	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "ItemActor: OnSpawn"))
+	void K2_ItemActorOnSpawn(class AIDItem* InItem);
 	
-	UFUNCTION(Category = "Items", BlueprintImplementableEvent, meta = (DisplayName = "PreItemDestroyed"))
-	void K2_PreItemDestroyed(class AIDItem* InItem);
+	UFUNCTION(Category = "Items", BlueprintImplementableEvent, meta = (DisplayName = "ItemActor: PreEndPlay"))
+	void K2_ItemActorPreEndPlay(class AIDItem* InItem);
 //~ End Items
 
 //~ Begin NPCs
@@ -440,7 +453,7 @@ public:
 public:
 	
 	UFUNCTION(Category = "Analyst", BlueprintCallable)
-	class AAnalyst* GetAnalyst() const { return Analyst; }
+	FORCEINLINE class AAnalyst* GetAnalyst() const { return Analyst; }
 
 	UFUNCTION(Category = "Analyst", BlueprintCallable)
 	const TMap<ELoudEventType, float>& GetLoudEventDefaultValues() const { return LoudEventDefaultValues; }
@@ -500,7 +513,6 @@ public:
 
 protected:
 	FPopUpCloseSignature OnPopUpClose;
-
 	FTimerHandle PopUpCloseHandle;
 //~ End PopUp
 
@@ -509,6 +521,9 @@ public:
 
 	UFUNCTION(Category = "Reset", BlueprintCallable)
 	void ResetLevelAdvanced(const bool bResetControllers = true, const bool bResetPlayerStates = true, const bool bResetPawns = true, const bool bResetGameMode = true, const bool bResetOtherActors = true, const bool bCallLevelScriptActorLevelReset = true);
+
+	UFUNCTION(Category = "Reset", BlueprintCallable)
+	void CleanUpActors(const bool bSkipIfInfoActor = true, const bool bSkipIfNotMovableRoot = true, const bool bSkipIfNoPrimitiveComponents = true);
 //~ End Reset
 
 //~ Begin Miscellaneous

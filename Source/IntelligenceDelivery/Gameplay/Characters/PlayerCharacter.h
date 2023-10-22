@@ -54,15 +54,14 @@ protected:
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
 	virtual void Tick(float InDeltaSeconds) override; // AActor
-	virtual void Destroyed() override; // AActor
+	virtual void EndPlay(const EEndPlayReason::Type InReason) override; // AActor
 
 	virtual void OnRep_PlayerState() override; // APawn
 //~ End Initialize
 
 //~ Begin Commands
 private:
-	virtual bool ProcessConsoleExec(const TCHAR* Cmd, FOutputDevice& Ar, UObject* Executor) override; // UObject
-
+	virtual bool ProcessConsoleExec(const TCHAR* InCmd, FOutputDevice& InAr, UObject* InExecutor) override; // UObject
 public:
 
 	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
@@ -119,8 +118,6 @@ protected:
 //~ End Interact
 
 //~ Begin Team
-public:
-	virtual void UpdateLocalTeamBasedData() override; // AIDCharacter_Base
 //~ End Team
 	
 //~ Begin Info
@@ -132,15 +129,22 @@ protected:
 	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UTexture2D> CharacterImageIncapped;
 //~ End Info
-
-//~ Begin Controller
-	virtual void PossessedBy(AController* InController) override; // APawn
-//~ End Controller
-
+	
 //~ Begin Pawn
 protected:
 	virtual void RecalculateBaseEyeHeight() override; // APawn
 //~ End Pawn
+
+//~ Begin Controller
+protected:
+	virtual void PossessedBy(AController* InController) override; // APawn
+	virtual void UnPossessed() override; // APawn
+//~ End Controller
+
+//~ Begin PlayerState
+public:
+	virtual void HandleStateFullUpdate() override; // AIDCharacter_Base
+//~ End PlayerState
 
 //~ Begin View
 public:
@@ -160,6 +164,7 @@ public:
 	TArray<class AIDPlayerController*> GetLocalViewingPlayerArray() const { return LocalViewingPlayerArray; }
 
 	void UpdateViewingPlayerAimingState(class AIDPlayerController* InIDPlayerController);
+	virtual void HandleThirdPersonViewChanged(const bool bInBlend);
 protected:
 	FVector GetPawnViewLocation() const override; // APawn
 	void BecomeViewTarget(APlayerController* InPlayerController) override; // AActor
@@ -170,7 +175,6 @@ protected:
 	virtual bool HasActivePawnControlCameraComponent() const override; // AActor
 
 	virtual void OnThirdPersonViewTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
-	virtual void HandleThirdPersonViewChanged();
 	virtual void UpdateThirdPersonViewMeshes();
 
 	UFUNCTION()
@@ -308,8 +312,8 @@ protected:
 //~ End Health
 	
 //~ Begin Death
-protected:
-	virtual void HandleDeath() override; // AIDCharacter_Base
+public:
+	virtual void Kill() override; // AIDCharacter_Base
 //~ End Death
 
 //~ Begin Jump
@@ -361,8 +365,8 @@ protected:
 //~ End Meshes
 
 //~ Begin Skin
-public:
-	virtual void SetSkinType(ECharacterSkinType InType) override;
+/*public:
+	virtual void SetSkinType(ECharacterSkinType InType) override;*/
 //~ End Skin
 
 //~ Begin AI
@@ -382,7 +386,7 @@ public:
 	UFUNCTION(Category = "Mood", BlueprintCallable)
 	float GetMoodValue() const { return MoodValue; }
 	
-	UPROPERTY(Category = "GhostMode", BlueprintAssignable)
+	UPROPERTY(Category = "Mood", BlueprintAssignable)
 	FDefaultEventSignature OnMoodValueChanged;
 
 protected:
@@ -424,8 +428,8 @@ protected:
 	virtual void HandleGhostModeChanged();
 	virtual void UpdateGhostModeVisibility();
 	
-	UFUNCTION(Category = "GhostMode", BlueprintNativeEvent, BlueprintCallable)
-	void UpdateCanLeaveGhostMode();
+	UFUNCTION(Category = "GhostMode", BlueprintNativeEvent, BlueprintCallable, meta = (DisplayName = "UpdateCanLeaveGhostMode"))
+	void K2_UpdateCanLeaveGhostMode();
 
 	void OnCanLeaveGhostModeChanged();
 
@@ -513,10 +517,10 @@ protected:
 	
 //~ Begin Outline
 protected:
-	void UpdateOcclusionOutlineVisibility();
 	void AddForcedOutline(int32 InID);
 	void RemoveForcedOutline(int32 InID);
-	void UpdateForcedOutline();
+	void UpdateOutline();
+	void UpdateOcclusionOutline();
 
 	UPROPERTY(Category = "Outline", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UMaterialInterface> OcclusionOutlinePostProcessMaterial;

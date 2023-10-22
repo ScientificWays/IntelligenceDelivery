@@ -135,19 +135,22 @@ void AAnalyst::OnCharacterSpawned(AIDCharacter_Base* InCharacter)
 	K2_OnAliveCharacterArrayUpdated(AliveCharacterArray);
 }
 
-void AAnalyst::OnCharacterDied(AIDCharacter_Base* InCharacter)
+void AAnalyst::OnCharacterDiedOrEndedPlay(AIDCharacter_Base* InCharacter)
 {
 	check(AliveCharacterArray.Contains(InCharacter));
-	AliveCharacterArray.RemoveSwap(InCharacter);
-	CapturedCharacterArray.RemoveSwap(InCharacter);
-
+	if (CapturedCharacterArray.RemoveSwap(InCharacter))
+	{
+		K2_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
+	}
 	if (APlayerCharacter* PlayerCharacter = Cast<APlayerCharacter>(InCharacter))
 	{
-		IncappedPlayerCharacterArray.RemoveSwap(PlayerCharacter);
-		K2_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
+		if (IncappedPlayerCharacterArray.RemoveSwap(PlayerCharacter) > 0)
+		{
+			K2_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
+		}
 	}
+	AliveCharacterArray.RemoveSwap(InCharacter);
 	K2_OnAliveCharacterArrayUpdated(AliveCharacterArray);
-	K2_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
 }
 
 void AAnalyst::OnCharacterCaptured(AIDCharacter_Base* InCharacter)
@@ -176,6 +179,20 @@ void AAnalyst::OnPlayerCharacterRevived(APlayerCharacter* InPlayerCharacter)
 	check(IncappedPlayerCharacterArray.Contains(InPlayerCharacter));
 	IncappedPlayerCharacterArray.RemoveSwap(InPlayerCharacter);
 	K2_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
+}
+
+TArray<APawn*> AAnalyst::K2_GetGhostModeCheckPawnsLOSFor_Implementation(APlayerCharacter* InPlayerCharacter) const
+{
+	TArray<APawn*> OutPawnArray;
+
+	for (AIDCharacter_Base* SampleCharacter : AliveCharacterArray)
+	{
+		if (InPlayerCharacter->IsHostile(SampleCharacter))
+		{
+			OutPawnArray.Add(SampleCharacter);
+		}
+	}
+	return OutPawnArray;
 }
 //~ End Character
 

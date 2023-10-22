@@ -7,6 +7,8 @@
 #include "GAS/IDASC_Base.h"
 #include "GAS/IDAbilitySystemGlobals.h"
 
+#include "Net/Core/PushModel/PushModel.h"
+
 AIDPreview::AIDPreview()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -27,7 +29,7 @@ AIDPreview::AIDPreview()
 
 	MaxEmplaceDistance = 500.0f;
 	SetValidFloorAngle(45.0f);
-	bCanBePlaced = true;
+	bCanBePlaced = true; // Set to true to show valid state in editor
 }
 
 //~ Begin Editor
@@ -59,8 +61,11 @@ void AIDPreview::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(ThisClass, PreviewTransform);
-	DOREPLIFETIME(ThisClass, bCanBePlaced);
+	FDoRepLifetimeParams SharedParams;
+	SharedParams.bIsPushBased = true;
+
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, PreviewTransform, SharedParams);
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bCanBePlaced, SharedParams);
 }
 //~ End Replication
 
@@ -80,7 +85,7 @@ void AIDPreview::BeginPlay() // AActor
 	InFrontTraceDownDistance = GetInstigator()->GetDefaultHalfHeight() * 2.0f;
 
 	GetWorldTimerManager().SetTimer(UpdatePreviewStateHandle, this, &AIDPreview::UpdatePreviewState, 0.1f, true);
-	bCanBePlaced = false;
+	bCanBePlaced = false; // Set to false from constructor's true value
 
 	UpdatePreviewState();
 	SetActorTransform(PreviewTransform);
@@ -88,11 +93,10 @@ void AIDPreview::BeginPlay() // AActor
 	UpdateCanBePlacedState();
 }
 
-void AIDPreview::Destroyed() // AActor
+void AIDPreview::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
 	GetWorldTimerManager().ClearTimer(UpdatePreviewStateHandle);
-
-	Super::Destroyed();
+	Super::EndPlay(InReason);
 }
 //~ End Initialize
 
@@ -113,7 +117,7 @@ void AIDPreview::PreviewTransformLerp(float InDeltaSeconds)
 //~ End Tick
 
 //~ Begin Transform
-void AIDPreview::UpdatePreviewTransform()
+void AIDPreview::UpdatePreviewState()
 {
 	check(GetInstigator());
 
@@ -157,7 +161,19 @@ void AIDPreview::UpdatePreviewTransform()
 		bPreviewOverlap = !OverlappingComponentSet.IsEmpty();
 	}
 	PreviewTransform = FTransform(OutQuat, OutLocation);
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, PreviewTransform, this);
+
+	const bool bOldCanBePlaced = bCanBePlaced;
 	bCanBePlaced = bBlockingHit && !bPreviewOverlap && FVector::DotProduct(TraceHitResult.ImpactNormal, FVector::UpVector) > ValidFloorZ;
+
+	if (HasAuthority())
+	{
+		if (bCanBePlaced != bOldCanBePlaced)
+		{
+			UpdateCanBePlacedState();
+			MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bCanBePlaced, this);
+		}
+	}
 }
 //~ End Transform
 
@@ -179,22 +195,6 @@ void AIDPreview::SetValidFloorZ(float InValidFloorZ)
 //~ End Conditions
 
 //~ Begin State
-void AIDPreview::UpdatePreviewState()
-{
-	check(GetInstigator());
-
-	bool bOldCanBePlaced = bCanBePlaced;
-	UpdatePreviewTransform();
-
-	if (HasAuthority())
-	{
-		if (bCanBePlaced != bOldCanBePlaced)
-		{
-			UpdateCanBePlacedState();
-		}
-	}
-}
-
 void AIDPreview::UpdateCanBePlacedState()
 {
 	UMaterialInterface* NewMaterial = bCanBePlaced ? PreviewMeshMaterial : PreviewBlockedMeshMaterial;

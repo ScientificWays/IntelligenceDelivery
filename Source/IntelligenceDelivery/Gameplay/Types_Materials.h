@@ -6,14 +6,14 @@
 
 #include "Types_Materials.generated.h"
 
-UENUM(BlueprintType)
+/*UENUM(BlueprintType)
 enum class ECharacterSkinType : uint8
 {
 	Default,
 	DefaultDirty,
 	Alternative,
 	AlternativeDirty
-};
+};*/
 
 UENUM(BlueprintType)
 enum class EOutlineType : uint8

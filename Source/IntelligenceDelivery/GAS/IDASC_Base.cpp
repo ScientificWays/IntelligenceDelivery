@@ -349,8 +349,8 @@ bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData
 
 		FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(DamageEffectClass, 1.0f, DamageEffectContext);
 		DamageEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::SetByCaller_Magnitude, -InDamage);
-		ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
-		return true;
+		FActiveGameplayEffectHandle EffectHandle = ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
+		return EffectHandle.WasSuccessfullyApplied();
 	}
 	else
 	{
@@ -776,6 +776,24 @@ void UIDASC_Base::ReleaseInputIDByEnum(EIDAbilityInputID InInputID)
 	ReleaseInputID(static_cast<int32>(InInputID));
 }
 
+void UIDASC_Base::ForceReleaseAllInputs()
+{
+	ABILITYLIST_SCOPE_LOCK();
+	for (FGameplayAbilitySpec& SampleSpec : ActivatableAbilities.Items)
+	{
+		SampleSpec.InputPressed = false;
+		if (SampleSpec.Ability && SampleSpec.IsActive())
+		{
+			if (SampleSpec.Ability->bReplicateInputDirectly && IsOwnerActorAuthoritative() == false)
+			{
+				ServerSetInputReleased(SampleSpec.Handle);
+			}
+			AbilitySpecInputReleased(SampleSpec);
+			InvokeReplicatedEvent(EAbilityGenericReplicatedEvent::InputReleased, SampleSpec.Handle, SampleSpec.ActivationInfo.GetActivationPredictionKey());
+		}
+	}
+}
+
 bool UIDASC_Base::Server_SetInputPressedFromWaitInputTask_Validate(int32 InInputID)
 {
 	return true;
@@ -831,7 +849,7 @@ bool UIDASC_Base::SpawnPreviewActor(TSubclassOf<AIDPreview> InPreviewActorClass,
 	{
 		DestroyPreviewActor();
 		check(OwnerPawn && OwnerController);
-		if (AIDPreview* SpawnedPreviewActor = GetWorld()->SpawnActorDeferred<AIDPreview>(InPreviewActorClass, OwnerPawn->GetActorTransform(), OwnerController, OwnerPawn, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
+		if (AIDPreview* SpawnedPreviewActor = GetWorld()->SpawnActorDeferred<AIDPreview>(InPreviewActorClass, OwnerPawn->GetActorTransform(), OwnerController->GetViewTarget(), OwnerPawn, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
 		{
 			PreviewActor = SpawnedPreviewActor;
 			PreviewActor->SetPreviewRotationOffset({ 0.0f, InInitialYawOffset, 0.0f });
@@ -873,27 +891,31 @@ int32 UIDASC_Base::GetSpawnedFromPreviewActorsNum(TSubclassOf<AActor> ForActorCl
 
 void UIDASC_Base::RegisterSpawnedFromPreviewActor(AActor* InActor)
 {
-	int32 TypeIndex = SpawnedFromPreviewActorsDataArray.Contains(FSpawnedFromPreviewActorsData(InActor->GetClass()))
+	check(IsOwnerActorAuthoritative());
+
+	int32 ArrayIndex = SpawnedFromPreviewActorsDataArray.Contains(FSpawnedFromPreviewActorsData(InActor->GetClass()))
 		? SpawnedFromPreviewActorsDataArray.Find(FSpawnedFromPreviewActorsData(InActor->GetClass()))
 		: SpawnedFromPreviewActorsDataArray.AddUnique(FSpawnedFromPreviewActorsData(InActor->GetClass()));
-	check(SpawnedFromPreviewActorsDataArray.IsValidIndex(TypeIndex));
+	check(SpawnedFromPreviewActorsDataArray.IsValidIndex(ArrayIndex));
 
-	SpawnedFromPreviewActorsDataArray[TypeIndex].ActorArray.AddUnique(InActor);
+	SpawnedFromPreviewActorsDataArray[ArrayIndex].ActorArray.AddUnique(InActor);
 	InActor->OnDestroyed.AddDynamic(this, &UIDASC_Base::UnRegisterSpawnedFromPreviewActor);
 }
 
 void UIDASC_Base::UnRegisterSpawnedFromPreviewActor(AActor* InActor)
 {
-	int32 TypeIndex = SpawnedFromPreviewActorsDataArray.Find(FSpawnedFromPreviewActorsData(InActor->GetClass()));
+	check(IsOwnerActorAuthoritative());
 
-	if (SpawnedFromPreviewActorsDataArray.IsValidIndex(TypeIndex))
+	int32 ArrayIndex = SpawnedFromPreviewActorsDataArray.Find(FSpawnedFromPreviewActorsData(InActor->GetClass()));
+
+	if (SpawnedFromPreviewActorsDataArray.IsValidIndex(ArrayIndex))
 	{
 		InActor->OnDestroyed.RemoveDynamic(this, &UIDASC_Base::UnRegisterSpawnedFromPreviewActor);
-		SpawnedFromPreviewActorsDataArray[TypeIndex].ActorArray.Remove(InActor);
+		SpawnedFromPreviewActorsDataArray[ArrayIndex].ActorArray.Remove(InActor);
 
-		if (SpawnedFromPreviewActorsDataArray[TypeIndex].ActorArray.Num() <= 0)
+		if (SpawnedFromPreviewActorsDataArray[ArrayIndex].ActorArray.Num() <= 0)
 		{
-			SpawnedFromPreviewActorsDataArray.RemoveSingleSwap(FSpawnedFromPreviewActorsData(InActor->GetClass()));
+			SpawnedFromPreviewActorsDataArray.RemoveAtSwap(ArrayIndex);
 		}
 	}
 }

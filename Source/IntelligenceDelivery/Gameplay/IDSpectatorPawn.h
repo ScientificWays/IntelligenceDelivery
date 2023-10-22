@@ -18,4 +18,8 @@ public:
 
 	AIDSpectatorPawn();
 
+//~ Begin Input
+protected:
+	virtual void SetupPlayerInputComponent(UInputComponent* InInputComponent) override; // APawn
+//~ End Input
 };

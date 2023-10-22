@@ -54,7 +54,7 @@ void AAreaSquareBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(AAreaSquareBase, SquareInfo);
 }
 
-void AAreaSquareBase::Destroyed()
+void AAreaSquareBase::EndPlay(const EEndPlayReason::Type InReason)
 {
 	UIDNavigationSystem* NavigationSystem = FNavigationSystem::GetCurrent<UIDNavigationSystem>(GetWorld());
 
@@ -69,7 +69,7 @@ void AAreaSquareBase::Destroyed()
 			SquareDetailActor->Destroy();
 		}
 	}
-	Super::Destroyed();
+	Super::EndPlay(InReason);
 }
 
 FBox AAreaSquareBase::GetSquareBounds() const

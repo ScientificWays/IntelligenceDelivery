@@ -12,12 +12,11 @@
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 
-//#include "AI/IDAIController.h"
-//#include "AI/IDAIPerceptionComponent.h"
-
 #include "Camera/IDPlayerCameraManager.h"
 
 #include "Interfaces/InteractInterface.h"
+
+#include "Mapping/MapPointSpawn.h"
 
 #include "Widgets/IDWidget_HUD.h"
 #include "Widgets/IDWidget_Game.h"
@@ -29,25 +28,10 @@ AIDPlayerController::AIDPlayerController()
 	//bAttachToPawn = true;
 
 	CheatClass = UIDCheatManager::StaticClass();
-
 	PlayerCameraManagerClass = AIDPlayerCameraManager::StaticClass();
 
-	//IDAIPerceptionComponent = CreateDefaultSubobject<UIDAIPerceptionComponent>(TEXT("Perception Component"));
-	
-	/*SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("Sight Config"));
-
-	SightConfig->SightRadius = 6000.0f;
-	SightConfig->LoseSightRadius = 6100.0f;
-	SightConfig->PeripheralVisionAngleDegrees = 45.0f; // Cast<APlayerCharacter>(GetCharacter())->GetCameraComponent()->FieldOfView / 2;
-
-	SightConfig->DetectionByAffiliation.bDetectEnemies = true;
-	SightConfig->DetectionByAffiliation.bDetectFriendlies = true;
-	SightConfig->DetectionByAffiliation.bDetectNeutrals = true;
-
-	IDAIPerceptionComponent->SetDominantSense(*SightConfig->GetSenseImplementation());
-	IDAIPerceptionComponent->ConfigureSense(*SightConfig);*/
-
 	bHUDWidgetVisible = true;
+	//SpectatingMode = ESpectatingMode::ThirdPerson;
 }
 
 //~ Begin Replication
@@ -55,13 +39,13 @@ void AIDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	//~ Begin Widgets
+//~ Begin Widgets
 	DOREPLIFETIME(ThisClass, bHUDWidgetVisible);
-	//~ End Widgets
+//~ End Widgets
 
-	//~ Begin ClassSelect
+//~ Begin ClassSelect
 	DOREPLIFETIME(ThisClass, ClassSelectArray);
-	//~ End ClassSelect
+//~ End ClassSelect
 }
 
 void AIDPlayerController::NotifyGameStateReplicated()
@@ -94,36 +78,49 @@ void AIDPlayerController::PostInitializeComponents() // AActor
 
 void AIDPlayerController::BeginPlay() // AActor
 {
+	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+	check(IDGameState);
+
 	if (IsLocalController())
 	{
-		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-		check(IDGameState);
 		IDGameState->AddLocalPlayerController(this);
 		
 		FTimerManager& TimerManager = GetWorldTimerManager();
 		TimerManager.SetTimer(InteractFocusUpdateHandle, this, &AIDPlayerController::InteractFocusUpdate, 0.228f, true);
 
 		OnCursorShowWidgetNumUpdate();
-		OnGameCommonInputBlockWidgetNumUpdate();
-		OnCharacterInputBlockWidgetNumUpdate();
+		UpdateSpectatorInputContext();
+		UpdateGameCommonInputContext();
+		UpdateCharacterInputContext();
+
+		if (IsInState(NAME_Spectating))
+		{
+			ServerCamera(AIDPlayerCameraManager::NAME_SpectatingThirdPerson);
+		}
 	}
 	Super::BeginPlay();
+}
+
+void AIDPlayerController::NotifyLoadedWorld(FName InWorldPackageName, bool bInFinalDest) // APlayerController
+{
+	Super::NotifyLoadedWorld(InWorldPackageName, bInFinalDest);
+
+
 }
 //~ End Initialize
 
 //~ Begin Travel
-void AIDPlayerController::PreClientTravel(const FString& InPendingURL, ETravelType InTravelType, bool bIsSeamlessTravel) // APlayerController
+void AIDPlayerController::PreClientTravel(const FString& InPendingURL, ETravelType InTravelType, bool bInIsSeamlessTravel) // APlayerController
 {
-	Super::PreClientTravel(InPendingURL, InTravelType, bIsSeamlessTravel);
+	Super::PreClientTravel(InPendingURL, InTravelType, bInIsSeamlessTravel);
 
 
 }
 
-void AIDPlayerController::ClientTravelInternal_Implementation(const FString& InURL, ETravelType InTravelType, bool bSeamless, FGuid InMapPackageGuid) // APlayerController
+void AIDPlayerController::ClientTravelInternal_Implementation(const FString& InURL, ETravelType InTravelType, bool bInSeamless, FGuid InMapPackageGuid) // APlayerController
 {
-	UE_LOG(LogServer, Verbose, TEXT("%s AIDPlayerController::ClientTravelInternal_Implementation(InURL = %s, InTravelType = %i, bSeamless = %b, InMapPackageGuid = %s)"), *GetName(), *InURL, static_cast<int32>(InTravelType), bSeamless, *InMapPackageGuid.ToString());
-
-	Super::ClientTravelInternal_Implementation(InURL, InTravelType, bSeamless, InMapPackageGuid);
+	UE_LOG(LogServer, Verbose, TEXT("%s AIDPlayerController::ClientTravelInternal_Implementation(InURL = %s, InTravelType = %i, bInSeamless = %b, InMapPackageGuid = %s)"), *GetName(), *InURL, static_cast<int32>(InTravelType), bInSeamless, *InMapPackageGuid.ToString());
+	Super::ClientTravelInternal_Implementation(InURL, InTravelType, bInSeamless, InMapPackageGuid);
 }
 //~ End Travel
 
@@ -149,6 +146,87 @@ void AIDPlayerController::OnRep_PlayerState() // AController
 	NotifyPlayerStateReplicated();
 }
 //~ End Player
+
+//~ Begin View
+bool AIDPlayerController::IsInDefaultCameraMode() const
+{
+	return PlayerCameraManager && PlayerCameraManager->CameraStyle == AIDPlayerCameraManager::NAME_Default;
+}
+
+bool AIDPlayerController::IsInSpectatingThirdPersonCameraMode() const
+{
+	return PlayerCameraManager && PlayerCameraManager->CameraStyle == AIDPlayerCameraManager::NAME_SpectatingThirdPerson;
+}
+
+bool AIDPlayerController::IsInSpectatingFreeCameraMode() const
+{
+	return PlayerCameraManager && PlayerCameraManager->CameraStyle == AIDPlayerCameraManager::NAME_SpectatingFree;
+}
+
+void AIDPlayerController::ClientSetViewTarget_Implementation(AActor* InViewTarget, FViewTargetTransitionParams InParams) // APlayerController
+{
+	if (InViewTarget && IsInSpectatingFreeCameraMode())
+	{
+		check(GetSpectatorPawn());
+		FVector ViewTargetLocation;
+		FRotator ViewTargetRotation;
+		InViewTarget->GetActorEyesViewPoint(ViewTargetLocation, ViewTargetRotation);
+		GetSpectatorPawn()->TeleportTo(ViewTargetLocation, ViewTargetRotation, false, true);
+	}
+	else
+	{
+		Super::ClientSetViewTarget_Implementation(InViewTarget, InParams);
+	}
+}
+
+void AIDPlayerController::ClientSetCameraMode_Implementation(FName InMode) // APlayerController
+{
+	Super::ClientSetCameraMode_Implementation(InMode);
+
+	if (PlayerCameraManager)
+	{
+		if (IsInSpectatingFreeCameraMode())
+		{
+			if (AActor* ViewTarget = GetViewTarget())
+			{
+				check(GetSpectatorPawn());
+				FVector ViewTargetLocation;
+				FRotator ViewTargetRotation;
+				ViewTarget->GetActorEyesViewPoint(ViewTargetLocation, ViewTargetRotation);
+				GetSpectatorPawn()->TeleportTo(ViewTargetLocation, ViewTargetRotation, false, true);
+			}
+		}
+		if (APlayerCharacter* ViewPlayerCharacter = Cast<APlayerCharacter>(GetViewTarget()))
+		{
+			ViewPlayerCharacter->HandleThirdPersonViewChanged(true);
+		}
+	}
+}
+
+void AIDPlayerController::SetCameraMode(FName InMode) // APlayerController
+{
+	if (PlayerCameraManager)
+	{
+		PlayerCameraManager->CameraStyle = InMode;
+
+		if (!IsInSpectatingFreeCameraMode())
+		{
+			if (AActor* ViewTarget = GetViewTarget())
+			{
+				ClientSetViewTarget(ViewTarget);
+			}
+			else
+			{
+				ViewAPlayer(1);
+			}
+		}
+		if (!IsLocalController())
+		{
+			ClientSetCameraMode(InMode);
+		}
+	}
+}
+//~ End View
 
 //~ Begin Pawn
 void AIDPlayerController::SetControlRotation(const FRotator& InRotation) // AController
@@ -181,7 +259,6 @@ void AIDPlayerController::OnPossess(APawn* InPawn) // AController
 void AIDPlayerController::OnUnPossess() // AController
 {
 	APawn* UnPossessedPawn = GetPawn();
-
 	Super::OnUnPossess();
 
 	if (UnPossessedPawn != nullptr)
@@ -202,12 +279,9 @@ void AIDPlayerController::SetPawn(APawn* InPawn) // AController
 	PlayerCharacter = Cast<APlayerCharacter>(InPawn);
 	Super::SetPawn(InPawn);
 
-	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	if (PlayerCharacter)
 	{
-		IDWidgetSubsystem->OnCharacterGhostModeChanged.Broadcast(PlayerCharacter);
-		IDWidgetSubsystem->OnCharacterInventoryChanged.Broadcast(PlayerCharacter, INDEX_NONE);
-
-		IDWidgetSubsystem->OnCharacterInteractDataChanged.Broadcast(PlayerCharacter, PlayerCharacter ? PlayerCharacter->GetInteractData() : FInteractData::Invalid);
+		PlayerCharacter->HandleStateFullUpdate();
 	}
 }
 
@@ -215,22 +289,26 @@ void AIDPlayerController::PawnPendingDestroy(APawn* InPawn) // AController
 {
 	Super::PawnPendingDestroy(InPawn);
 
-	if (IsLocalController())
+	//if (IsLocalController())
 	{
-		ChangeState(NAME_Spectating);
+		//ChangeState(NAME_Spectating);
+		//ClientGotoState(NAME_Spectating);
 	}
 }
 
-void AIDPlayerController::BeginInactiveState() // AController
+void AIDPlayerController::BeginPlayingState() // AController
 {
-	Super::BeginInactiveState();
+	Super::BeginPlayingState();
 
-
+	if (IsLocalController())
+	{
+		ServerCamera(AIDPlayerCameraManager::NAME_Default);
+	}
 }
 
-void AIDPlayerController::BeginSpectatingState() // APlayerController
+void AIDPlayerController::EndPlayingState() // AController
 {
-	Super::BeginSpectatingState();
+	Super::EndPlayingState();
 
 	
 }
@@ -238,17 +316,16 @@ void AIDPlayerController::BeginSpectatingState() // APlayerController
 void AIDPlayerController::PawnLeavingGame() // APlayerController
 {
 	check(HasAuthority());
-
 	check(PlayerCharacter);
 
 	if (GetTeamIdentity() == FTeamIdentity::Spectators)
 	{
-		UE_LOG(LogServer, Log, TEXT("%s PawnLeavingGame() Spectator %s leaves the game"), *GetName(), *PlayerState->GetPlayerName());
+		UE_LOG(LogServer, Verbose, TEXT("%s PawnLeavingGame() Spectator %s leaves the game"), *GetName(), *PlayerState->GetPlayerName());
 		Super::PawnLeavingGame();
 	}
 	else
 	{
-		UE_LOG(LogServer, Log, TEXT("%s PawnLeavingGame() Non-spectator %s leaves the game"), *GetName(), *PlayerState->GetPlayerName());
+		UE_LOG(LogServer, Verbose, TEXT("%s PawnLeavingGame() Non-spectator %s leaves the game"), *GetName(), *PlayerState->GetPlayerName());
 	}
 }
 
@@ -263,6 +340,99 @@ void AIDPlayerController::OnRep_Pawn() // AController
 	}
 }
 //~ End Pawn
+
+//~ Begin Spectating
+void AIDPlayerController::TogglePersonSpectatingMode()
+{
+	if (PlayerCameraManager == nullptr)
+	{
+		return;
+	}
+	if (PlayerCameraManager->CameraStyle == AIDPlayerCameraManager::NAME_Default)
+	{
+		ServerCamera(AIDPlayerCameraManager::NAME_SpectatingThirdPerson);
+	}
+	else
+	{
+		ServerCamera(AIDPlayerCameraManager::NAME_Default);
+	}
+}
+
+void AIDPlayerController::ToggleFreeSpectatingMode()
+{
+	if (PlayerCameraManager == nullptr)
+	{
+		return;
+	}
+	if (IsInSpectatingFreeCameraMode())
+	{
+		ServerCamera(AIDPlayerCameraManager::NAME_SpectatingThirdPerson);
+	}
+	else
+	{
+		ServerCamera(AIDPlayerCameraManager::NAME_SpectatingFree);
+	}
+}
+
+void AIDPlayerController::SpectateNextTarget()
+{
+	ServerViewNextPlayer();
+}
+
+void AIDPlayerController::SpectatePreviousTarget()
+{
+	ServerViewPrevPlayer();
+}
+
+APawn* AIDPlayerController::GetNextSpectatingPlayerPawn(int32 InSwitchDirection)
+{
+	APlayerState* NextPlayer = GetNextViewablePlayer(InSwitchDirection);
+	return NextPlayer == PlayerState ? nullptr : NextPlayer->GetPawn();
+}
+
+void AIDPlayerController::ViewAPlayer(int32 InSwitchDirection)
+{
+	check(HasAuthority());
+
+	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+	check(IDGameState && PlayerCameraManager);
+	
+	if (AActor* NextViewTarget = IDGameState->K2_GetNextSpectatingViewTargetFor(this, InSwitchDirection))
+	{
+		FViewTargetTransitionParams Params;
+		IDGameState->K2_GetSpectatingViewTargetBlendParams(this, NextViewTarget, Params);
+
+		if (!IsLocalController())
+		{
+			SetViewTarget(NextViewTarget, Params); // Server needs to remember player's viewtarget for later
+		}
+		ClientSetViewTarget(NextViewTarget, Params);
+
+	}
+	else if (!IsInSpectatingFreeCameraMode())
+	{
+		ServerCamera_Implementation(AIDPlayerCameraManager::NAME_SpectatingFree);
+	}
+}
+
+void AIDPlayerController::BeginSpectatingState() // APlayerController
+{
+	Super::BeginSpectatingState(); // UnPossess() and respawn spectator pawn
+
+	if (IsLocalController() && GetSpectatorPawn())
+	{
+		ServerViewNextPlayer();
+		ServerCamera(AIDPlayerCameraManager::NAME_SpectatingThirdPerson);
+	}
+}
+
+void AIDPlayerController::EndSpectatingState() // APlayerController
+{
+	Super::EndSpectatingState();
+
+	
+}
+//~ End Spectating
 
 //~ Begin Aim
 void AIDPlayerController::EnableCameraAimModifier(const FFirearmData& InFirearmData)
@@ -407,7 +577,7 @@ void AIDPlayerController::AddGameCommonInputBlockWidget(UUserWidget* InWidget)
 		return;
 	}
 	GameCommonInputBlockWidgetSet.Add(InWidget);
-	OnGameCommonInputBlockWidgetNumUpdate();
+	UpdateGameCommonInputContext();
 }
 
 void AIDPlayerController::RemoveGameCommonInputBlockWidget(UUserWidget* InWidget)
@@ -417,7 +587,7 @@ void AIDPlayerController::RemoveGameCommonInputBlockWidget(UUserWidget* InWidget
 		return;
 	}
 	GameCommonInputBlockWidgetSet.Remove(InWidget);
-	OnGameCommonInputBlockWidgetNumUpdate();
+	UpdateGameCommonInputContext();
 }
 
 void AIDPlayerController::AddCharacterInputBlockWidget(UUserWidget* InWidget)
@@ -427,7 +597,7 @@ void AIDPlayerController::AddCharacterInputBlockWidget(UUserWidget* InWidget)
 		return;
 	}
 	CharacterInputBlockWidgetSet.Add(InWidget);
-	OnCharacterInputBlockWidgetNumUpdate();
+	UpdateCharacterInputContext();
 }
 
 void AIDPlayerController::RemoveCharacterInputBlockWidget(UUserWidget* InWidget)
@@ -437,7 +607,7 @@ void AIDPlayerController::RemoveCharacterInputBlockWidget(UUserWidget* InWidget)
 		return;
 	}
 	CharacterInputBlockWidgetSet.Remove(InWidget);
-	OnCharacterInputBlockWidgetNumUpdate();
+	UpdateCharacterInputContext();
 }
 
 void AIDPlayerController::OnCursorShowWidgetNumUpdate()
@@ -446,39 +616,13 @@ void AIDPlayerController::OnCursorShowWidgetNumUpdate()
 	{
 		FInputModeGameOnly InputMode;
 		SetInputMode(InputMode);
-
 		SetShowMouseCursor(false);
 	}
 	else
 	{
 		FInputModeGameAndUI InputMode;
 		SetInputMode(InputMode);
-
 		SetShowMouseCursor(true);
-	}
-}
-
-void AIDPlayerController::OnGameCommonInputBlockWidgetNumUpdate()
-{
-	if (GameCommonInputBlockWidgetSet.IsEmpty())
-	{
-		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, GameCommonInputContext, 0);
-	}
-	else
-	{
-		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, GameCommonInputContext);
-	}
-}
-
-void AIDPlayerController::OnCharacterInputBlockWidgetNumUpdate()
-{
-	if (CharacterInputBlockWidgetSet.IsEmpty())
-	{
-		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, CharacterInputContext, 0);
-	}
-	else
-	{
-		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, CharacterInputContext);
 	}
 }
 //~ End Widgets
@@ -530,6 +674,69 @@ void AIDPlayerController::SetupInputComponent()
 	if (OpenChatTeamAction)
 	{
 		EnhancedInputComponent->BindAction(OpenChatTeamAction, ETriggerEvent::Started, this, &AIDPlayerController::OpenChatTeam);
+	}
+	if (SpectatingTogglePersonModeAction)
+	{
+		EnhancedInputComponent->BindAction(SpectatingTogglePersonModeAction, ETriggerEvent::Started, this, &AIDPlayerController::TogglePersonSpectatingMode);
+	}
+	if (SpectatingToggleFreeModeAction)
+	{
+		EnhancedInputComponent->BindAction(SpectatingToggleFreeModeAction, ETriggerEvent::Started, this, &AIDPlayerController::ToggleFreeSpectatingMode);
+	}
+	if (SpectateNextTargetAction)
+	{
+		EnhancedInputComponent->BindAction(SpectateNextTargetAction, ETriggerEvent::Started, this, &AIDPlayerController::SpectateNextTarget);
+	}
+	if (SpectatePreviousTargetAction)
+	{
+		EnhancedInputComponent->BindAction(SpectatePreviousTargetAction, ETriggerEvent::Started, this, &AIDPlayerController::SpectatePreviousTarget);
+	}
+}
+
+void AIDPlayerController::UpdateStateInputComponents() // APlayerController
+{
+	Super::UpdateStateInputComponents(); // Handle InactiveStateInputComponent (do we need it?)
+
+	if (IsLocalController())
+	{
+		UpdateSpectatorInputContext();
+		UpdateCharacterInputContext();
+	}
+}
+
+void AIDPlayerController::UpdateSpectatorInputContext()
+{
+	if (IsInState(NAME_Spectating))
+	{
+		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, SpectatorInputContext, 0);
+	}
+	else
+	{
+		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, SpectatorInputContext);
+	}
+}
+
+void AIDPlayerController::UpdateGameCommonInputContext()
+{
+	if (GameCommonInputBlockWidgetSet.IsEmpty())
+	{
+		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, GameCommonInputContext, 0);
+	}
+	else
+	{
+		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, GameCommonInputContext);
+	}
+}
+
+void AIDPlayerController::UpdateCharacterInputContext()
+{
+	if (CharacterInputBlockWidgetSet.IsEmpty() && IsInState(NAME_Playing))
+	{
+		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, CharacterInputContext, 0);
+	}
+	else
+	{
+		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, CharacterInputContext);
 	}
 }
 //~ End Input

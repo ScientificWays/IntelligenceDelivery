@@ -42,7 +42,7 @@ public:
 	
 //~ Begin Death
 protected:
-	virtual void HandleDeath() override; // AIDCharacter_Base
+	virtual void Kill() override; // AIDCharacter_Base
 //~ End Death
 	
 //~ Begin Input

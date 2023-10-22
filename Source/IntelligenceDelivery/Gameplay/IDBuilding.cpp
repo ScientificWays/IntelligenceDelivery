@@ -99,9 +99,9 @@ void AIDBuilding::BeginPlay() // AActor
 	BuildingASC->InitAbilityActorInfo(GetOwner() ? GetOwner() : this, this);
 }
 
-void AIDBuilding::Destroyed() // AActor
+void AIDBuilding::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
-	Super::Destroyed();
+	Super::EndPlay(InReason);
 
 	
 }

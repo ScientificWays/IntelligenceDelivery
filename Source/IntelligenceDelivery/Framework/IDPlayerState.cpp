@@ -47,7 +47,20 @@ void AIDPlayerState::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerBeginPlay.Broadcast(this);
+	}
+}
+
+void AIDPlayerState::EndPlay(const EEndPlayReason::Type InReason) // AActor
+{
+	Super::EndPlay(InReason);
+
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerEndPlay.Broadcast(this);
+	}
 }
 //~ End Initialize
 
@@ -81,28 +94,6 @@ void AIDPlayerState::SwapProperties(AIDPlayerState* WithIDPlayerState)
 
 	ForceNetUpdate();
 }
-
-void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNewPawn, APawn* InOldPawn)
-{
-	TrySetLastRelevantCharacterClassFromPawn(InNewPawn); // Will not set if InNewPawn is nullptr or not APlayerCharacter
-
-	if (AIDCharacter_Base* NewCharacter = Cast<AIDCharacter_Base>(InNewPawn))
-	{
-		if (IsABot())
-		{
-			if (TeamIdentity == FTeamIdentity::None)
-			{
-				SetTeamIdentity(NewCharacter->GetDefaultTeamIdentity());
-			}
-			SetPlayerName(NewCharacter->GetPawnBotName());
-		}
-		NewCharacter->NotifyPlayerStateChanged(this);
-	}
-	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
-	{
-		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(nullptr);
-	}
-}
 //~ End General
 
 //~ Begin Team
@@ -124,18 +115,15 @@ void AIDPlayerState::OnSetTeamIdentity()
 			}
 			for (TActorIterator<APlayerCharacter> SamplePlayerCharacter(GetWorld()); SamplePlayerCharacter; ++SamplePlayerCharacter)
 			{
-				SamplePlayerCharacter->UpdateLocalTeamBasedData();
+				SamplePlayerCharacter->HandleStateFullUpdate();
 			}
 			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 			check(IDGameState);
 
 			IDGameState->UpdateTeamBasedVisibilityActors();
 			IDGameState->UpdateReplicatedSequenceState();
+			IDGameState->OnTeamDataChanged.Broadcast();
 		}
-	}
-	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
-	{
-		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(nullptr);
 	}
 	ForceNetUpdate();
 }
@@ -182,6 +170,24 @@ void AIDPlayerState::TrySetLastRelevantCharacterClassFromPawn(APawn* InPawn)
 		LastRelevantCharacterClass = PlayerCharacter->GetClass();
 	}
 }
+
+void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNewPawn, APawn* InOldPawn)
+{
+	TrySetLastRelevantCharacterClassFromPawn(InNewPawn); // Will not set if InNewPawn is nullptr or not APlayerCharacter
+
+	if (AIDCharacter_Base* NewCharacter = Cast<AIDCharacter_Base>(InNewPawn))
+	{
+		if (IsABot())
+		{
+			if (TeamIdentity == FTeamIdentity::None)
+			{
+				SetTeamIdentity(NewCharacter->GetDefaultTeamIdentity());
+			}
+			SetPlayerName(NewCharacter->GetPawnBotName());
+		}
+		NewCharacter->NotifyPlayerStateChanged(this);
+	}
+}
 //~ End Pawn
 
 //~ Begin PopUp
@@ -219,6 +225,16 @@ void AIDPlayerState::OnRep_CurrentPopUpInteractState()
 //~ End PopUp
 
 //~ Begin Stats
+void AIDPlayerState::Local_SetStatsWidgetActive(bool bInActive)
+{
+	bStatsWidgetActive = bInActive;
+
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerStatsWidgetActiveStateChanged.Broadcast(this);
+	}
+}
+
 FStatInfo& AIDPlayerState::GetStatInfoRef(const FName& InStatType)
 {
 	for (FStatInfo& SampleStatInfo : PlayerStats)

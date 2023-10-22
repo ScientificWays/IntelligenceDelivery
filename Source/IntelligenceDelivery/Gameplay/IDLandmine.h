@@ -27,7 +27,7 @@ public:
 //~ Begin Initialize
 protected:
 	virtual void BeginPlay() override; // AActor
-	virtual void Destroyed() override; // AActor
+	virtual void EndPlay(const EEndPlayReason::Type InReason) override; // AActor
 //~ End Initialize
 
 //~ Begin Overlap

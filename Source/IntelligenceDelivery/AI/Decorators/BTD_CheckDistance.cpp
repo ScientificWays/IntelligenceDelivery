@@ -72,18 +72,17 @@ FString UBTD_CheckDistance::GetStaticDescription() const // UBTNode
 	{
 		ToDescription = ToTargetKey.SelectedKeyName.ToString();
 	}
-	FString PassIfLessThanDistanceDescription;
+	FString DistanceDescription;
 
 	if (PassIfLessThanDistanceKey.IsNone())
 	{
-		PassIfLessThanDistanceDescription = FString::SanitizeFloat(PassIfLessThanDistance);
+		DistanceDescription = FString::SanitizeFloat(PassIfLessThanDistance);
 	}
 	else
 	{
-		PassIfLessThanDistanceDescription = PassIfLessThanDistanceKey.SelectedKeyName.ToString();
+		DistanceDescription = PassIfLessThanDistanceKey.SelectedKeyName.ToString();
 	}
 
-	FString DistanceDescription = TEXT("Check distance: ") + PassIfLessThanDistanceDescription;
 	if (bHorizontalDistance)
 	{
 		DistanceDescription += TEXT(" (horizontal)");

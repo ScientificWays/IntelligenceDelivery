@@ -70,14 +70,14 @@ void AIDItem::BeginPlay() // AActor
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 		check(IDGameMode);
 
-		IDGameMode->K2_OnItemSpawn(this);
+		IDGameMode->K2_ItemActorOnSpawn(this);
 
 		UE_LOG(LogGameplay, Verbose, TEXT("%s AIDItem::BeginPlay() item spawned"), *GetName());
 	}
 	UpdateItem();
 }
 
-void AIDItem::Destroyed() // AActor
+void AIDItem::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
 	if (GetWorld() && GetWorld()->IsGameWorld())
 	{
@@ -86,11 +86,11 @@ void AIDItem::Destroyed() // AActor
 			AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 			check(IDGameMode);
 
-			IDGameMode->K2_PreItemDestroyed(this);
+			IDGameMode->K2_ItemActorPreEndPlay(this);
 		}
 	}
-	UE_LOG(LogGameplay, Verbose, TEXT("%s AIDItem::Destroyed() item destroyed"), *GetName());
-	Super::Destroyed();
+	UE_LOG(LogGameplay, Verbose, TEXT("%s AIDItem::EndPlay() item EndPlay"), *GetName());
+	Super::EndPlay(InReason);
 }
 //~ End Initialize
 

@@ -62,10 +62,10 @@ void AIDLandmine::BeginPlay()
 	}
 }
 
-void AIDLandmine::Destroyed() // AActor
+void AIDLandmine::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
 	GetWorldTimerManager().ClearTimer(InitialActivateDelayHandle);
-	Super::Destroyed();
+	Super::EndPlay(InReason);
 }
 //~ End Initialize
 

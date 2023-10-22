@@ -67,6 +67,7 @@ namespace FIDGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Invisible, "State.Invisible", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Jumping, "State.Jumping", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Kamikaze_Dash, "State.Kamikaze.Dash", "TODO: Add description");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Preview, "State.Preview", "Preview actor state");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Reloading, "State.Reloading", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Riposting, "State.Riposting", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Sprinting, "State.Sprinting", "TODO: Add description");

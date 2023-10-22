@@ -392,7 +392,7 @@ void UIDASC_Character::NotifyEndViewTarget(APlayerController* InPlayerController
 {
 	if (InPlayerController->IsLocalController())
 	{
-		UpdateInventoryCacheAndItemMeshData();
+		//UpdateInventoryCacheAndItemMeshData();
 	}
 }
 //~ End ViewTarget

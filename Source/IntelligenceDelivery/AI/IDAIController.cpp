@@ -83,6 +83,20 @@ void AIDAIController::OnUnPossess() // AController
 	}
 	Super::OnUnPossess();
 }
+
+void AIDAIController::PawnPendingDestroy(APawn* InPawn) // AController
+{
+	AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
+	
+	if (IDGameMode && IDGameMode->K2_ShouldDestroyAIControllerWhenPawnDestroyed(this, InPawn))
+	{
+		Destroy();
+	}
+	else
+	{
+		Super::PawnPendingDestroy(InPawn);
+	}
+}
 //~ End Pawn
 
 //~ Begin View
@@ -194,7 +208,7 @@ void AIDAIController::NotifyAIStateEnd(const FName& InStateName)
 //~ Begin Debug
 void AIDAIController::UpdateAIDisabled()
 {
-	if (AIDGameMode* IDGameMode = Cast<AIDGameMode>(UGameplayStatics::GetGameMode(this)))
+	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
 	{
 		if (BrainComponent)
 		{

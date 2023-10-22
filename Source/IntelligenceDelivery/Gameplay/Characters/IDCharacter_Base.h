@@ -49,7 +49,7 @@ protected:
 	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void BeginPlay() override; // AActor
 	virtual void Tick(float InDeltaSeconds) override; // AActor
-	virtual void Destroyed() override; // AActor
+	virtual void EndPlay(const EEndPlayReason::Type InReason) override; // AActor
 //~ End Initialize
 
 //~ Begin Components
@@ -127,12 +127,7 @@ protected:
 public:
 	virtual const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
 	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) override; // ITeamInderface
-
 	const FName& GetDefaultTeamIdentity() const { return DefaultTeamIdentity; }
-
-	UFUNCTION(Category = "Team", BlueprintCallable)
-	virtual void UpdateLocalTeamBasedData() {};
-
 protected:
 	
 	UPROPERTY(Category = "Team", EditAnywhere, BlueprintReadWrite)
@@ -171,15 +166,8 @@ protected:
 	FString CharacterBotName;
 //~ End Info
 	
-//~ Begin PlayerState
-public:
-	virtual void NotifyPlayerStateChanged(AIDPlayerState* InIDPlayerState);
-	void OnRep_PlayerState() override; // APawn
-//~ End PlayerState
-
 //~ Begin Controller
 public:
-
 	virtual bool IsLocallyPlayerControlled() const { return IsLocallyControlled() && IsPlayerControlled(); } // APawn
 protected:
 	void PossessedBy(AController* InController) override; // APawn
@@ -188,6 +176,14 @@ protected:
 	UPROPERTY(Category = "Controller", BlueprintReadOnly)
 	TObjectPtr<class AIDAIController> BotController;
 //~ End Controller
+
+//~ Begin PlayerState
+public:
+	virtual void NotifyPlayerStateChanged(AIDPlayerState* InIDPlayerState);
+	virtual void HandleStateFullUpdate() {};
+	virtual void OnRep_PlayerState() override; // APawn
+protected:
+//~ End PlayerState
 
 //~ Begin AbilitySystem
 public:
@@ -256,10 +252,7 @@ protected:
 public:
 
 	UFUNCTION(Category = "Death", BlueprintCallable)
-	void KillCharacter();
-
-protected:
-	virtual void HandleDeath();
+	virtual void Kill();
 //~ End Death
 
 //~ Begin Inventory
@@ -390,7 +383,7 @@ protected:
 //~ End Flashlight
 	
 //~ Start Skin
-public:
+/*public:
 
 	UFUNCTION(Category = "Skin", BlueprintCallable)
 	virtual void SetSkinType(ECharacterSkinType InType);
@@ -407,7 +400,7 @@ protected:
 	ECharacterSkinType SkinType;
 
 	UFUNCTION()
-	virtual void OnRep_SkinType();
+	virtual void OnRep_SkinType();*/
 //~ End Skin
 
 //~ Begin Animation

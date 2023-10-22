@@ -21,10 +21,6 @@ void UIDWidget_GameCommon::NativeOnInitialized() // UUserWidget
 	check(OwnerIDLocalPlayer);
 
 	OwnerIDPlayerController = GetOwningPlayer<AIDPlayerController>();
-	check(OwnerIDPlayerController);
-
-	OwnerIDPlayerState = OwnerIDPlayerController->GetPlayerState<AIDPlayerState>();
-	check(OwnerIDPlayerState);
-
+	OwnerIDPlayerState = OwnerIDPlayerController ? OwnerIDPlayerController->GetPlayerState<AIDPlayerState>() : nullptr;
 	Super::NativeOnInitialized();
 }
