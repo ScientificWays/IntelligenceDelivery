@@ -14,7 +14,7 @@
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
-#include "Framework/IDLevelScriptActor.h"
+//#include "Framework/IDLevelScriptActor.h"
 
 #include "Gameplay/IDVehicle.h"
 #include "Gameplay/HiddenInGameManagerComponent.h"
@@ -27,8 +27,6 @@
 #include "GAS/IDASC_Character.h"
 
 #include "Mapping/Ladder_Spline.h"
-
-#include "Widgets/IDWidgetSubsystem.h"
 
 AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.SetDefaultSubobjectClass<UIDCMC_Base>(ACharacter::CharacterMovementComponentName))
@@ -110,7 +108,7 @@ void AIDCharacter_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 //~ End Ladder
 
 //~ Begin Skin
-	DOREPLIFETIME(ThisClass, SkinType);
+	//DOREPLIFETIME(ThisClass, SkinType);
 //~ End Skin
 }
 //~ End Replication
@@ -180,7 +178,7 @@ void AIDCharacter_Base::BeginPlay() // AActor
 		}));
 	}
 	UpdateHealthBasedState();
-	UpdateLocalTeamBasedData();
+	HandleStateFullUpdate();
 
 	Super::BeginPlay();
 }
@@ -195,22 +193,24 @@ void AIDCharacter_Base::Tick(float InDeltaSeconds) // AActor
 	}
 }
 
-void AIDCharacter_Base::Destroyed() // AActor
+void AIDCharacter_Base::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
 	if (HasAuthority())
 	{
-		UWorld* World = GetWorld();
-		if (World && World->IsGameWorld() && IDCrowdManager)
+		if (IDCrowdManager)
 		{
 			IDCrowdManager->RequestRemoveCrowdPawn(this);
-
-			if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+		}
+		if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+		{
+			if (Analyst->GetAliveCharacterArray().Contains(this)) // If this character did not EndPlay via Kill() path
 			{
-				Analyst->EndPawnMovementAnalysis(this);
+				Analyst->OnCharacterDiedOrEndedPlay(this);
 			}
+			Analyst->EndPawnMovementAnalysis(this);
 		}
 	}
-	Super::Destroyed();
+	Super::EndPlay(InReason);
 }
 //~ End Initialize
 
@@ -324,28 +324,10 @@ bool AIDCharacter_Base::IsAlive() const
 }
 //~ End Info
 
-//~ Begin PlayerState
-void AIDCharacter_Base::NotifyPlayerStateChanged(AIDPlayerState* InIDPlayerState)
-{
-	check(CharacterASC);
-	CharacterASC->InitAbilityActorInfo(InIDPlayerState ? InIDPlayerState : (AActor*)this, this);
-
-	UpdateSkinTypeFromLevelScriptActor();
-	UpdateLocalTeamBasedData();
-}
-
-void AIDCharacter_Base::OnRep_PlayerState() // APawn
-{
-	Super::OnRep_PlayerState();
-
-	
-}
-//~ End PlayerState
-
 //~ Begin Controller
 void AIDCharacter_Base::PossessedBy(AController* InController) // APawn
 {
-	UE_LOG(LogServer, Log, TEXT("%s AIDCharacter_Base::PossessedBy() Controller: %s"), *GetName(), *InController->GetName());
+	UE_LOG(LogServer, Verbose, TEXT("%s AIDCharacter_Base::PossessedBy() Controller: %s"), *GetName(), *InController->GetName());
 
 	Super::PossessedBy(InController);
 	check(InController == GetController());
@@ -369,10 +351,11 @@ void AIDCharacter_Base::PossessedBy(AController* InController) // APawn
 
 void AIDCharacter_Base::UnPossessed()
 {
-	UE_LOG(LogServer, Log, TEXT("%s AIDCharacter_Base::UnPossessed() Controller: %s"), *GetName(), Controller ? *Controller->GetName() : TEXT("nullptr"));
+	UE_LOG(LogServer, Verbose, TEXT("%s AIDCharacter_Base::UnPossessed() Controller: %s"), *GetName(), Controller ? *Controller->GetName() : TEXT("nullptr"));
+
+	CharacterASC->ForceReleaseAllInputs();
 
 	AController* OldController = Controller;
-
 	Super::UnPossessed();
 
 	if (GetWorld()->bIsTearingDown)
@@ -385,6 +368,24 @@ void AIDCharacter_Base::UnPossessed()
 	}
 }
 //~ End Controller
+
+//~ Begin PlayerState
+void AIDCharacter_Base::NotifyPlayerStateChanged(AIDPlayerState* InIDPlayerState)
+{
+	check(CharacterASC);
+	CharacterASC->InitAbilityActorInfo(InIDPlayerState ? InIDPlayerState : (AActor*)this, this);
+
+	//UpdateSkinTypeFromLevelScriptActor();
+	HandleStateFullUpdate();
+}
+
+void AIDCharacter_Base::OnRep_PlayerState() // APawn
+{
+	Super::OnRep_PlayerState();
+
+
+}
+//~ End PlayerState
 
 //~ Begin AbilitySystem
 UAbilitySystemComponent* AIDCharacter_Base::GetAbilitySystemComponent() const // IAbilitySystemInterface
@@ -408,8 +409,11 @@ void AIDCharacter_Base::OnCapturedTagChanged(const FGameplayTag InCallbackTag, i
 				Analyst->OnCharacterCaptured(this);
 			}
 			else
-			{
-				Analyst->OnCharacterUnCaptured(this);
+			{	// Can be false when UnCaptured by OnCharacterDiedOrEndedPlay()
+				if (Analyst->GetCapturedCharacterArray().Contains(this))
+				{
+					Analyst->OnCharacterUnCaptured(this);
+				}
 			}
 		}
 	}
@@ -509,17 +513,12 @@ void AIDCharacter_Base::OnMaxHealthChanged(float InMaxHealth)
 
 void AIDCharacter_Base::OnZeroHealth()
 {
-	KillCharacter();
+	Kill();
 }
 //~ End Health
 
 //~ Begin Death
-void AIDCharacter_Base::KillCharacter()
-{
-	HandleDeath();
-}
-
-void AIDCharacter_Base::HandleDeath()
+void AIDCharacter_Base::Kill()
 {
 	check(HasAuthority());
 
@@ -533,12 +532,11 @@ void AIDCharacter_Base::HandleDeath()
 	CharacterASC->RemoveItems(NAME_None, INDEX_NONE, true);
 	CharacterASC->DestroyActiveState();
 
-	IDGameState->HandlePawnDied(this);
-
 	if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
 	{
-		Analyst->OnCharacterDied(this);
+		Analyst->OnCharacterDiedOrEndedPlay(this);
 	}
+	IDGameState->HandlePawnDied(this);
 	CharacterASC->OnDiedDelegate.Broadcast();
 
 	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
@@ -736,7 +734,7 @@ void AIDCharacter_Base::FlashlightRotateToViewTick(float InDeltaSeconds)
 //~ Begin Flashlight
 
 //~ Begin Skin
-void AIDCharacter_Base::SetSkinType(ECharacterSkinType InType)
+/*void AIDCharacter_Base::SetSkinType(ECharacterSkinType InType)
 {
 	if (const FPrimitiveMaterialData* SkinMaterialData = SkinMaterialDataMap.Find(InType))
 	{
@@ -760,7 +758,7 @@ void AIDCharacter_Base::UpdateSkinTypeFromLevelScriptActor()
 void AIDCharacter_Base::OnRep_SkinType()
 {
 	SetSkinType(SkinType);
-}
+}*/
 //~ End Skin
 
 //~ Begin Animation

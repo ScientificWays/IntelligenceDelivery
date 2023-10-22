@@ -19,9 +19,9 @@ AAIHint::AAIHint()
 }
 
 //~ Begin Initialize
-void AAIHint::PostInitializeComponents() // AActor
+void AAIHint::BeginPlay() // AActor
 {
-	Super::PostInitializeComponents();
+	Super::BeginPlay();
 
 	if (AAnalyst* Analyst = AAnalyst::GetAnalyst(this))
 	{
@@ -29,14 +29,13 @@ void AAIHint::PostInitializeComponents() // AActor
 	}
 }
 
-void AAIHint::Destroyed() // AActor
+void AAIHint::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
-	Super::Destroyed();
-
 	if (AAnalyst* Analyst = AAnalyst::GetAnalyst(this))
 	{
 		Analyst->UnRegisterAIHint(this);
 	}
+	Super::EndPlay(InReason);
 }
 //~ End Initialize
 

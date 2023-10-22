@@ -275,53 +275,36 @@ bool UGameplayFunctionLibrary::CheckPawnHasLineOfSightTo(/*const */APawn* InPawn
 	{
 		const FVector& PawnViewLocation = InPawn->GetPawnViewLocation();
 		FVector TargetLocation = ToActor->GetTargetLocation(InPawn);
-		
+
 		FCollisionQueryParams CollisionParms(SCENE_QUERY_STAT(LineOfSight), true, ToActor);
 		CollisionParms.AddIgnoredActor(InPawn);
 
 		return !InPawn->GetWorld()->LineTraceTestByChannel(PawnViewLocation, TargetLocation, ECC_Visibility, CollisionParms);
 	}
 }
-//~ End Visibility
 
-//~ Begin Teams
-bool UGameplayFunctionLibrary::HasTeamLOS(const UObject* InWCO, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer)
+bool UGameplayFunctionLibrary::CheckPawnArrayHasLineOfSightTo(const TArray<APawn*> InPawnArray, const AActor* ToActor, const bool bCheckAllPawnsHasLOS)
 {
-	UWorld* World = InWCO->GetWorld();
-	check(World);
-
-	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
-	check(IDGameState);
-
-	const TArray<FUniqueSlot>& UniqueSlotArray = IDGameState->GetTeamData(InTeamName).UniqueSlotArray;
-
-	for (const FUniqueSlot& SampleUniqueSlot : UniqueSlotArray)
+	for (APawn* SamplePawn : InPawnArray)
 	{
-		if (!bAliveOnly || SampleUniqueSlot.PlayerCharacter)
+		if (CheckPawnHasLineOfSightTo(SamplePawn, ToActor))
 		{
-			//DrawDebugLine(World, SampleUniqueSlot.Character->GetPawnViewLocation(), InLocation, FColor::Green, false, 15.0f);
-
-			const bool bHasLOS = !World->LineTraceTestByChannel(SampleUniqueSlot.PlayerCharacter->GetViewLocation(), InLocation, ECollisionChannel::ECC_Visibility);
-
-			if (bAnyPlayer)
+			if (!bCheckAllPawnsHasLOS)
 			{
-				if (bHasLOS)
-				{
-					return true;
-				}
+				return true;
 			}
-			else
+		}
+		else
+		{
+			if (bCheckAllPawnsHasLOS)
 			{
-				if (!bHasLOS)
-				{
-					return false;
-				}
+				return false;
 			}
 		}
 	}
-	return false;
+	return bCheckAllPawnsHasLOS;
 }
-//~ End Teams
+//~ End Visibility
 
 //~ Begin Characters
 bool UGameplayFunctionLibrary::IsVolumeOverlappingAnyCharacter(const AVolume* InVolume, TArray<AIDCharacter_Base*> InCharacterArray)

@@ -141,7 +141,7 @@ void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
 //~ Begin Intelligence
 bool AAgentCharacter::CanTakeIntelligenceFromAgent(const AAgentCharacter* InAgentCharacter) const
 {
-	return IsEqualTeam(InAgentCharacter)
+	return IsEqualTeam(const_cast<AAgentCharacter*>(InAgentCharacter))
 		&& !CharacterASC->HasItem(FDefaultItemNames::Intelligence)
 		&& InAgentCharacter->GetCharacterASC()->HasItem(FDefaultItemNames::Intelligence);
 }

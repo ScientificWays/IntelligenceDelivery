@@ -118,16 +118,12 @@ public:
 //~ Begin Visibility
 public:
 
-	UFUNCTION(Category = "Trace", BlueprintCallable)
+	UFUNCTION(Category = "Trace", BlueprintCallable, BlueprintPure)
 	static bool CheckPawnHasLineOfSightTo(/*const */APawn* InPawn, const AActor* ToActor);
+
+	UFUNCTION(Category = "Trace", BlueprintCallable, BlueprintPure)
+	static bool CheckPawnArrayHasLineOfSightTo(const TArray<APawn*> InPawnArray, const AActor* ToActor, const bool bCheckAllPawnsHasLOS = false);
 //~ End Visibility
-
-//~ Begin Teams
-public:
-
-	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InTeamName"))
-	static bool HasTeamLOS(const UObject* InWCO, const FName& InTeamName, const FVector& InLocation, const bool bAliveOnly, const bool bAnyPlayer);
-//~ End Teams
 
 //~ Begin Characters
 public:
@@ -247,7 +243,7 @@ public:
 //~ Begin Damage
 public:
 
-	UFUNCTION(Category = "Damage", BlueprintCallable)
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
 	static float ApplyPointDamage(AActor* InSourceActor, AActor* InTargetActor, float InDamage, const FVector& InHitFromDirection, const FHitResult& InHitResult, AController* InInstigator, TSubclassOf<UDamageType> InDamageTypeClass);
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)

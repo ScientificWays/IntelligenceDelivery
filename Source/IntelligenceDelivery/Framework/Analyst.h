@@ -90,12 +90,26 @@ protected:
 
 //~ Begin Characters
 public:
+	const TArray<AIDCharacter_Base*>& GetAliveCharacterArray() const { return AliveCharacterArray; }
+	const TArray<AIDCharacter_Base*>& GetCapturedCharacterArray() const { return CapturedCharacterArray; }
+	const TArray<APlayerCharacter*>& GetIncappedPlayerCharacterArray() const { return IncappedPlayerCharacterArray; }
 	void OnCharacterSpawned(class AIDCharacter_Base* InCharacter);
-	void OnCharacterDied(class AIDCharacter_Base* InCharacter);
+	void OnCharacterDiedOrEndedPlay(class AIDCharacter_Base* InCharacter);
 	void OnCharacterCaptured(class AIDCharacter_Base* InPlayerCharacter);
 	void OnCharacterUnCaptured(class AIDCharacter_Base* InPlayerCharacter);
 	void OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter);
 	void OnPlayerCharacterRevived(class APlayerCharacter* InPlayerCharacter);
+
+	/**
+	 *	Get Pawn array to check their LOS to target character.
+	 *	Will NOT be called by default if K2_UpdateCanLeaveGhostMode() was overriden in target character!
+	 *	Default implementation gets hostile characters from current AliveCharacterArray.
+	 *	@param		InPlayerCharacter	Target character
+	 *	@return		Pawn array to check LOS from
+	 */
+	UFUNCTION(Category = "Characters", BlueprintNativeEvent, meta = (DisplayName = "GetGhostModeCheckPawnsLOSFor"))
+	TArray<APawn*> K2_GetGhostModeCheckPawnsLOSFor(class APlayerCharacter* InPlayerCharacter) const;
+
 protected:
 
 	UFUNCTION(Category = "Characters", BlueprintImplementableEvent, meta = (DisplayName = "OnAliveCharacterArrayUpdated"))

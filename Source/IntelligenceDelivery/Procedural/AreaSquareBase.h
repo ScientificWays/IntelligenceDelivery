@@ -35,10 +35,10 @@ public:
 
 	AAreaSquareBase();
 
-	//~ Begin AActor Interface
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-	void Destroyed() override;
-	//~ End AActor Interface
+//~ Begin AActor Interface
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+	virtual void EndPlay(const EEndPlayReason::Type InReason) override; // UObject
+//~ End AActor Interface
 
 	UFUNCTION(BlueprintCallable)
 	float GetSquareSize() const

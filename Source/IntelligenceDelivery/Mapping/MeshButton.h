@@ -112,17 +112,17 @@ protected:
 	void K2_OnRelease();
 
 	UPROPERTY(Category = "Properties | Toggle", EditAnywhere)
-	uint32 bToggle:1;
+	uint8 bToggle:1;
+
+	UPROPERTY(Category = "Properties | Toggle", ReplicatedUsing = "OnRep_Pressed", EditAnywhere)
+	uint8 bPressed : 1;
 
 	UPROPERTY(Category = "Properties | Toggle", EditAnywhere)
-	uint32 bAutoRelease:1;
+	uint8 bAutoRelease:1;
 
 	UPROPERTY(Category = "Properties | Toggle", EditAnywhere, meta = (EditCondition = "bAutoRelease", ClampMin = "0.0"))
 	float AutoReleaseDelay;
 	
-	UPROPERTY(ReplicatedUsing = "OnRep_Pressed")
-	uint32 bPressed:1;
-
 	UFUNCTION()
 	virtual void OnRep_Pressed();
 
@@ -157,10 +157,10 @@ protected:
 	void K2_OnUnLock();
 
 	UPROPERTY(Category = "Properties | Lock", EditAnywhere, BlueprintReadOnly)
-	uint32 bStartLocked:1;
+	uint8 bStartLocked:1;
 
 	UPROPERTY(ReplicatedUsing = "OnRep_Locked")
-	uint32 bLocked:1;
+	uint8 bLocked:1;
 
 	UFUNCTION()
 	virtual void OnRep_Locked();

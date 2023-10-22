@@ -54,7 +54,7 @@ public:
 //~ Begin Skin
 public:
 
-	UFUNCTION(Category = "Skin", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetCharacterSkinType"))
-	ECharacterSkinType K2_GetCharacterSkinType(class AIDCharacter_Base* InCharacter);
+	//UFUNCTION(Category = "Skin", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetCharacterSkinType"))
+	//ECharacterSkinType K2_GetCharacterSkinType(class AIDCharacter_Base* InCharacter);
 //~ End Skin
 };

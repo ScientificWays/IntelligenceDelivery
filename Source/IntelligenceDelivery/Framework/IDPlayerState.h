@@ -32,6 +32,7 @@ protected:
 	virtual void ClientInitialize(AController* InController) override; // APlayerState
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
+	virtual void EndPlay(const EEndPlayReason::Type InReason) override; // AActor
 //~ End Initialize
 
 //~ Begin General
@@ -43,9 +44,6 @@ public:
 protected:
 	virtual void CopyProperties(APlayerState* ToPlayerState) override; // APlayerState
 	virtual void SwapProperties(AIDPlayerState* WithIDPlayerState);
-
-	UFUNCTION()
-	void OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNewPawn, APawn* InOldPawn);
 //~ End General
 	
 //~ Begin Team
@@ -85,6 +83,9 @@ public:
 	
 protected:
 
+	UFUNCTION()
+	void OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNewPawn, APawn* InOldPawn);
+
 	UPROPERTY(Transient)
 	TSubclassOf<class APlayerCharacter> LastRelevantCharacterClass;
 //~ End Pawn
@@ -112,7 +113,18 @@ protected:
 	
 //~ Begin Stats
 public:
-	
+
+	UFUNCTION(Category = "Stats", BlueprintCallable)
+	bool IsStatsWidgetActive() const { return bStatsWidgetActive; }
+
+	/**
+	 *	Stats widget calls it by itself
+	 *	Calls IDWidgetSubsystem's OnPlayerStatsWidgetActiveStateChanged delegate
+	 *	@param	bInActive			New bStatsWidgetActive state
+	 */
+	UFUNCTION(Category = "Stats", BlueprintCallable)
+	void Local_SetStatsWidgetActive(bool bInActive);
+
 	UFUNCTION(Category = Stats, BlueprintCallable)
 	const TArray<FStatInfo>& GetPlayerStats() const { return PlayerStats; }
 	
@@ -126,6 +138,9 @@ public:
 	void AddStatValue(const FName& InStatType, const float InValue);
 
 protected:
+
+	UPROPERTY()
+	bool bStatsWidgetActive;
 
 	UPROPERTY(Replicated)
 	TArray<FStatInfo> PlayerStats;

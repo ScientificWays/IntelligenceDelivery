@@ -27,6 +27,8 @@ AMeshButton::AMeshButton(const FObjectInitializer& InObjectInitializer)
 	InteractDuration = 0.2f;
 
 	bToggle = true;
+	bPressed = false;
+	bAutoRelease = false;
 	AutoReleaseDelay = 2.5f;
 }
 

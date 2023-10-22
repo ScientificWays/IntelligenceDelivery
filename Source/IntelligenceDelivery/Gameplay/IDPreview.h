@@ -33,7 +33,7 @@ protected:
 protected:
 	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void BeginPlay() override; // AActor
-	virtual void Destroyed() override; // AActor
+	virtual void EndPlay(const EEndPlayReason::Type InReason) override; // AActor
 //~ End Initialize
 
 //~ Begin Tick
@@ -63,9 +63,6 @@ public:
 	UFUNCTION(Category = "Transform", BlueprintCallable)
 	void SetInFrontPlacement(const bool bNewInFrontPlacement) { bInFrontPlacement = bNewInFrontPlacement; }
 
-	UFUNCTION(Category = "Transform", BlueprintCallable)
-	void UpdatePreviewTransform();
-	 
 protected:
 
 	UPROPERTY(Category = "Transform", EditDefaultsOnly)

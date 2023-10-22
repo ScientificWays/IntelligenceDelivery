@@ -407,6 +407,9 @@ public:
 	UFUNCTION(Category = "Input", BlueprintCallable, meta = (DisplayName = "Press Input ID (Enum)"))
 	void ReleaseInputIDByEnum(EIDAbilityInputID InInputID);
 
+	UFUNCTION(Category = "Input", BlueprintCallable)
+	void ForceReleaseAllInputs();
+
 	/**
 	*	Direct Input state replication.
 	*	These will be called if bReplicateInputDirectly is true on the WaitInput task's owner ability
@@ -451,10 +454,10 @@ public:
 	UFUNCTION(Category = "Preview", BlueprintCallable)
 	int32 GetSpawnedFromPreviewActorsNum(TSubclassOf<AActor> ForActorClass) const;
 
-	UFUNCTION(Category = "Preview", BlueprintCallable)
+	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
 	void RegisterSpawnedFromPreviewActor(AActor* InActor);
 
-	UFUNCTION(Category = "Preview", BlueprintCallable)
+	UFUNCTION(Category = "Preview", BlueprintCallable, BlueprintAuthorityOnly)
 	void UnRegisterSpawnedFromPreviewActor(AActor* InActor);
 
 	UPROPERTY(Category = "Preview", BlueprintAssignable)

@@ -275,11 +275,6 @@ void AIDGameState::RegisterTeams()
 void AIDGameState::OnRep_TeamDataArray()
 {
 	OnTeamDataChanged.Broadcast();
-
-	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
-	{
-		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(nullptr);
-	}
 }
 
 const FLobbyTeamUniqueSlotClassData& AIDGameState::GetTeamUniqueSlotClassData(const FName& InTeamName) const
@@ -887,6 +882,19 @@ void AIDGameState::NetMulticast_OnPawnDied_Implementation(TSubclassOf<APawn> InD
 	OnPawnDiedDelegate.Broadcast(InDiedPawnClass, InLastHitByDamageType, InDiedPlayerState, InInstigatorPawn);
 }
 //~ End Death
+
+//~ Begin Spectating
+AActor* AIDGameState::K2_GetNextSpectatingViewTargetFor_Implementation(AIDPlayerController* InPlayerController, int32 InSwitchDirection)
+{
+	return InPlayerController->GetNextSpectatingPlayerPawn(InSwitchDirection);
+}
+
+void AIDGameState::K2_GetSpectatingViewTargetBlendParams_Implementation(AIDPlayerController* InPlayerController, AActor* InViewTarget, FViewTargetTransitionParams& OutParams)
+{
+	OutParams = FViewTargetTransitionParams();
+	OutParams.BlendTime = 0.2f;
+}
+//~ End Spectating
 
 //~ Begin Incap
 void AIDGameState::HandlePlayerCharacterIncapped(APlayerCharacter* InPlayerCharacter)

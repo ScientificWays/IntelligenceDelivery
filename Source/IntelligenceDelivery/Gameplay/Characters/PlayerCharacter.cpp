@@ -245,41 +245,36 @@ void APlayerCharacter::BeginPlay() // AActor
 			ApplyGhostModeEffect();
 		}
 	}
-	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
-	{
-		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(nullptr);
-	}
+	IDGameState->OnTeamDataChanged.Broadcast();
 }
 
 void APlayerCharacter::Tick(float InDeltaSeconds) // AActor
 {
 	Super::Tick(InDeltaSeconds);
 
-	if (IsLocallyViewedFirstPerson())
+	//if (IsLocallyViewedFirstPerson())
 	{
 		//FirstPersonSwayTick(InDeltaSeconds);
 	}
-	if (IsInGhostMode())
+	if (HasAuthority() && IsInGhostMode())
 	{
 		UWorld* World = GetWorld();
 		check(World);
 
 		float TimeSeconds = World->GetTimeSeconds();
 
-		if (LastCanLeaveGhostModeCheckTime + 1.0f < TimeSeconds)
+		if (LastCanLeaveGhostModeCheckTime + 0.35f < TimeSeconds)
 		{
-			UpdateCanLeaveGhostMode();
-
+			K2_UpdateCanLeaveGhostMode();
 			LastCanLeaveGhostModeCheckTime = TimeSeconds;
 		}
 	}
 }
 
-void APlayerCharacter::Destroyed() // AActor
+void APlayerCharacter::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
-	//GetWorldTimerManager().ClearTimer(RespawnDelayHandle);
-
-	Super::Destroyed();
+	IDGameState->OnTeamDataChanged.Broadcast();
+	Super::EndPlay(InReason);
 }
 
 void APlayerCharacter::OnRep_PlayerState()  // APawn
@@ -465,7 +460,7 @@ bool APlayerCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterfac
 	{
 		if (const AActor* RevivingActor = Cast<const AActor>(InSourceInteractInterface.GetObject()))
 		{
-			if (IsEqualTeam(RevivingActor))
+			if (IsEqualTeam(const_cast<AActor*>(RevivingActor)))
 			{
 				OutInteractDuration = ReviveTime;
 
@@ -524,14 +519,6 @@ void APlayerCharacter::OnRep_ReplicatedInteractData(const FInteractData& InOldIn
 }
 //~ End Interact
 
-//~ Begin Team
-void APlayerCharacter::UpdateLocalTeamBasedData()
-{
-	UpdateGhostModeVisibility();
-	UpdateOcclusionOutlineVisibility();
-}
-//~ End Team
-
 //~ Begin Pawn
 void APlayerCharacter::RecalculateBaseEyeHeight() // APawn
 {
@@ -562,13 +549,58 @@ void APlayerCharacter::PossessedBy(AController* InController) // APawn
 			IDCrowdManager->RegisterAgent(this);
 		}
 	}
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
+		{
+			IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(IDPlayerState);
+		}
+	}
+}
+
+void APlayerCharacter::UnPossessed()
+{
+	Super::UnPossessed();
+
+	
 }
 //~ End Controller
+
+//~ Begin PlayerState
+void APlayerCharacter::HandleStateFullUpdate() // AIDCharacter_Base
+{
+	UpdateGhostModeVisibility();
+	OnCanLeaveGhostModeChanged();
+	UpdateOutline();
+
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
+		{
+			IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(IDPlayerState);
+		}
+		IDWidgetSubsystem->OnCharacterGhostModeChanged.Broadcast(this);
+		IDWidgetSubsystem->OnCharacterInventoryChanged.Broadcast(this, INDEX_NONE);
+		IDWidgetSubsystem->OnCharacterInteractDataChanged.Broadcast(this, ReplicatedInteractData);
+	}
+}
+//~ End PlayerState
 
 //~ Begin View
 bool APlayerCharacter::IsInThirdPersonView() const // AIDCharacter_Base
 {
-	return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Effect_ThirdPersonView);
+	if (LocalViewingPlayerArray.IsEmpty())
+	{
+		return true;
+	}
+	if (LocalViewingPlayerArray[0]->IsInState(NAME_Spectating))
+	{
+		return !LocalViewingPlayerArray[0]->IsInDefaultCameraMode();
+	}
+	else
+	{
+		return CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::Effect_ThirdPersonView);
+	}
 }
 
 void APlayerCharacter::AddFirstPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
@@ -617,6 +649,26 @@ void APlayerCharacter::UpdateViewingPlayerAimingState(AIDPlayerController* InIDP
 	}
 }
 
+void APlayerCharacter::HandleThirdPersonViewChanged(const bool bInBlend)
+{
+	if (!LocalViewingPlayerArray.IsEmpty() && LocalViewingPlayerArray[0]->IsInState(NAME_Playing))
+	{
+		if (IsInThirdPersonView())
+		{
+			CameraSpringArm->TryEnableThirdPersonView(bInBlend);
+			OnThirdPersonViewEnableDelegate.Broadcast();
+		}
+		else
+		{
+			CameraSpringArm->TryDisableThirdPersonView(bInBlend);
+			OnThirdPersonViewDisableDelegate.Broadcast();
+		}
+	}
+	UpdateFirstPersonLegsOffset();
+	UpdateThirdPersonViewMeshes();
+	CharacterASC->UpdateFlashlightAttachment();
+}
+
 FVector APlayerCharacter::GetPawnViewLocation() const // APawn
 {
 	check(CameraSpringArm);
@@ -632,9 +684,8 @@ void APlayerCharacter::BecomeViewTarget(APlayerController* InPlayerController) /
 		if (SampleViewingPlayer->IsLocalController())
 		{
 			LocalViewingPlayerArray.Add(SampleViewingPlayer);
-
 			UpdateViewingPlayerAimingState(SampleViewingPlayer);
-			UpdateFirstPersonLegsOffset();
+			HandleThirdPersonViewChanged(false);
 		}
 	}
 }
@@ -648,9 +699,8 @@ void APlayerCharacter::EndViewTarget(APlayerController* InPlayerController) // A
 		if (SampleViewingPlayer->IsLocalController())
 		{
 			LocalViewingPlayerArray.Remove(SampleViewingPlayer);
-
 			UpdateViewingPlayerAimingState(SampleViewingPlayer);
-			UpdateFirstPersonLegsOffset();
+			HandleThirdPersonViewChanged(false);
 		}
 	}
 }
@@ -684,23 +734,7 @@ bool APlayerCharacter::HasActivePawnControlCameraComponent() const
 
 void APlayerCharacter::OnThirdPersonViewTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	HandleThirdPersonViewChanged();
-}
-
-void APlayerCharacter::HandleThirdPersonViewChanged()
-{
-	if (IsInThirdPersonView())
-	{
-		CameraSpringArm->TryEnableThirdPersonView(true);
-		OnThirdPersonViewEnableDelegate.Broadcast();
-	}
-	else
-	{
-		CameraSpringArm->TryDisableThirdPersonView(true);
-		OnThirdPersonViewDisableDelegate.Broadcast();
-	}
-	UpdateThirdPersonViewMeshes();
-	CharacterASC->UpdateFlashlightAttachment();
+	HandleThirdPersonViewChanged(true);
 }
 
 void APlayerCharacter::UpdateThirdPersonViewMeshes()
@@ -895,14 +929,12 @@ void APlayerCharacter::InputHorizontalMovement(const FInputActionInstance& InAct
 void APlayerCharacter::InputUsePrimaryPressed()
 {
 	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
-
 	CharacterASC->LocalInputConfirm();
 }
 
 void APlayerCharacter::InputUsePrimaryReleased()
 {
 	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::UsePrimary));
-
 	CharacterASC->LocalInputCancel();
 }
 
@@ -1099,7 +1131,10 @@ void APlayerCharacter::OnHealthChanged(float InHealth) // AIDCharacter_Base
 
 	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
-		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(GetPlayerState<AIDPlayerState>());
+		if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
+		{
+			IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(IDPlayerState);
+		}
 	}
 }
 
@@ -1107,7 +1142,7 @@ void APlayerCharacter::OnZeroHealth()
 {
 	if (IsIncapped() || CurrentIncapNum >= IncapMaxNum)
 	{
-		KillCharacter();
+		Kill();
 	}
 	else
 	{
@@ -1117,7 +1152,7 @@ void APlayerCharacter::OnZeroHealth()
 //~ End Health
 
 //~ Begin Death
-void APlayerCharacter::HandleDeath() // AIDCharacter_Base
+void APlayerCharacter::Kill() // AIDCharacter_Base
 {
 	check(HasAuthority() && IDGameMode);
 
@@ -1128,7 +1163,7 @@ void APlayerCharacter::HandleDeath() // AIDCharacter_Base
 	AController* LastController = GetController();
 	IDGameMode->TryStartDelayedPlayerCharacterRespawn(this, LastController);
 
-	Super::HandleDeath();
+	Super::Kill();
 }
 //~ End Death
 
@@ -1174,7 +1209,7 @@ void APlayerCharacter::UpdateFirstPersonLegsOffset()
 {
 	bool bApplyFirstPersonLegsOffset = false;
 
-	if (LocalViewingPlayerArray.Num() > 0 && !IsIncapped())
+	if (!IsInThirdPersonView() && !IsIncapped())
 	{
 		bApplyFirstPersonLegsOffset = true;
 	}
@@ -1189,13 +1224,13 @@ void APlayerCharacter::UpdateFirstPersonLegsOffset()
 //~ End Meshes
 
 //~ Begin Skin
-void APlayerCharacter::SetSkinType(ECharacterSkinType InType)
+/*void APlayerCharacter::SetSkinType(ECharacterSkinType InType)
 {
 	if (!IsInGhostMode())
 	{
 		Super::SetSkinType(InType);
 	}
-}
+}*/
 //~ End Skin
 
 //~ Begin Animation
@@ -1292,7 +1327,7 @@ void APlayerCharacter::HandleGhostModeChanged()
 			CameraComponent->PostProcessSettings.WeightedBlendables.Array[PP_GHOST_MODE_INDEX].Weight = 0.0f;
 		}
 		// Update skin type if it was changed in ghost mode
-		SetSkinType(SkinType);
+		//SetSkinType(SkinType);
 	}
 	UpdateGhostModeVisibility();
 	UpdateCapsuleCollisionProfile();
@@ -1302,7 +1337,6 @@ void APlayerCharacter::HandleGhostModeChanged()
 	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
 		IDWidgetSubsystem->OnCharacterGhostModeChanged.Broadcast(this);
-		//IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(GetPlayerState<AIDPlayerState>());
 	}
 }
 
@@ -1323,25 +1357,27 @@ void APlayerCharacter::UpdateGhostModeVisibility()
 	}
 }
 
-void APlayerCharacter::UpdateCanLeaveGhostMode_Implementation()
+void APlayerCharacter::K2_UpdateCanLeaveGhostMode_Implementation()
 {
 	const bool bOldState = bCanLeaveGhostMode;
-
 	bCanLeaveGhostMode = false;
 
-	if (IsInGhostMode() && !IDGameState->IsGhostModeLocked())
+	if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
 	{
-		if (!UGameplayFunctionLibrary::HasTeamLOS(this, FDefaultTeamNames::Agents, GetActorLocation(), true, true))
+		if (IsInGhostMode() && !IDGameState->IsGhostModeLocked())
 		{
-			if (!UGameplayFunctionLibrary::IsCharacterInsideWall(this))
+			if (!UGameplayFunctionLibrary::CheckPawnArrayHasLineOfSightTo(Analyst->K2_GetGhostModeCheckPawnsLOSFor(this), this))
 			{
-				bCanLeaveGhostMode = true;
+				if (!UGameplayFunctionLibrary::IsCharacterInsideWall(this))
+				{
+					bCanLeaveGhostMode = true;
+				}
 			}
 		}
 	}
 	if (bCanLeaveGhostMode != bOldState)
 	{
-		
+		OnCanLeaveGhostModeChanged();
 	}
 }
 
@@ -1462,7 +1498,10 @@ void APlayerCharacter::HandleIncappedChanged()
 	}
 	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
-		IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(GetPlayerState<AIDPlayerState>());
+		if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
+		{
+			IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(IDPlayerState);
+		}
 	}
 }
 
@@ -1516,7 +1555,33 @@ void APlayerCharacter::HandleBeingRevivedChanged()
 //~ End Incap
 
 //~ Begin Outline
-void APlayerCharacter::UpdateOcclusionOutlineVisibility()
+void APlayerCharacter::AddForcedOutline(int32 InID)
+{
+	ForcedOutlineIDArray.Add(InID);
+	UpdateOutline();
+}
+
+void APlayerCharacter::RemoveForcedOutline(int32 InID)
+{
+	if (ForcedOutlineIDArray.RemoveSingle(InID) > 0)
+	{
+		UpdateOutline();
+	}
+}
+
+void APlayerCharacter::UpdateOutline()
+{
+	if (ForcedOutlineIDArray.Num() > 0)
+	{
+		GetThirdPersonMesh()->SetCustomDepthStencilValue(ForcedOutlineIDArray.Last());
+	}
+	else
+	{
+		UpdateOcclusionOutline();
+	}
+}
+
+void APlayerCharacter::UpdateOcclusionOutline()
 {
 	if (IDGameState == nullptr)
 	{
@@ -1545,32 +1610,6 @@ void APlayerCharacter::UpdateOcclusionOutlineVisibility()
 				GetThirdPersonMesh()->SetRenderCustomDepth(false);
 			}
 		}
-	}
-}
-
-void APlayerCharacter::AddForcedOutline(int32 InID)
-{
-	ForcedOutlineIDArray.Add(InID);
-	UpdateForcedOutline();
-}
-
-void APlayerCharacter::RemoveForcedOutline(int32 InID)
-{
-	if (ForcedOutlineIDArray.RemoveSingle(InID) > 0)
-	{
-		UpdateForcedOutline();
-	}
-}
-
-void APlayerCharacter::UpdateForcedOutline()
-{
-	if (ForcedOutlineIDArray.Num() > 0)
-	{
-		GetThirdPersonMesh()->SetCustomDepthStencilValue(ForcedOutlineIDArray.Last());
-	}
-	else
-	{
-		UpdateOcclusionOutlineVisibility();
 	}
 }
 //~ End Outline

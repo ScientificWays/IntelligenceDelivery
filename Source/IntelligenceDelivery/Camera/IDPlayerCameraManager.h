@@ -18,14 +18,19 @@ public:
 
 	AIDPlayerCameraManager();
 
+	static const FName NAME_Default;
+	static const FName NAME_SpectatingFree;
+	static const FName NAME_SpectatingThirdPerson;
+	
 //~ Begin Initialize
 protected:
 	void PostInitializeComponents() override; // AActor
 //~ End Initialize
 
 //~ Begin ViewTarget
-public:
-	virtual void AssignViewTarget(AActor* InNewTarget, FTViewTarget& InVT, struct FViewTargetTransitionParams InTransitionParams = FViewTargetTransitionParams()) override; // APlayerCameraManager
+protected:
+	virtual void AssignViewTarget(AActor* InNewTarget, FTViewTarget& InVT, FViewTargetTransitionParams InTransitionParams = FViewTargetTransitionParams()) override; // APlayerCameraManager
+	virtual void UpdateViewTarget(FTViewTarget& InOutVT, float InDeltaSeconds) override; // APlayerCameraManager
 //~ End ViewTarget
 
 //~ Begin Aim

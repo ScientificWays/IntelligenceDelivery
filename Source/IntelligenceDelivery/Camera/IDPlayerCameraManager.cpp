@@ -7,6 +7,10 @@
 #include "Gameplay/Characters/PlayerCharacter.h"
 #include "Gameplay/Characters/ThirdPersonMeshPivotComponent.h"
 
+const FName AIDPlayerCameraManager::NAME_Default = FName(TEXT("Default"));
+const FName AIDPlayerCameraManager::NAME_SpectatingFree = FName(TEXT("SpectatingFree"));
+const FName AIDPlayerCameraManager::NAME_SpectatingThirdPerson = FName(TEXT("SpectatingThirdPerson"));
+
 AIDPlayerCameraManager::AIDPlayerCameraManager()
 {
 	DefaultModifiers.Add(UIDCameraModifier_Aim::StaticClass());
@@ -36,6 +40,71 @@ void AIDPlayerCameraManager::AssignViewTarget(AActor* InNewTarget, FTViewTarget&
 	Super::AssignViewTarget(InNewTarget, InVT, InTransitionParams);
 
 	UpdateViewRotationMode();
+}
+
+void AIDPlayerCameraManager::UpdateViewTarget(FTViewTarget& InOutVT, float InDeltaSeconds) // APlayerCameraManager
+{
+	// Don't update outgoing viewtarget during an interpolation 
+	if ((PendingViewTarget.Target != NULL) && BlendParams.bLockOutgoing && InOutVT.Equal(ViewTarget))
+	{
+		return;
+	}
+
+	// Store previous POV, in case we need it later
+	FMinimalViewInfo OrigPOV = InOutVT.POV;
+
+	// Reset the view target POV fully
+	static const FMinimalViewInfo DefaultViewInfo;
+	InOutVT.POV = DefaultViewInfo;
+	InOutVT.POV.FOV = DefaultFOV;
+	InOutVT.POV.OrthoWidth = DefaultOrthoWidth;
+	InOutVT.POV.AspectRatio = DefaultAspectRatio;
+	InOutVT.POV.bConstrainAspectRatio = bDefaultConstrainAspectRatio;
+	InOutVT.POV.ProjectionMode = bIsOrthographic ? ECameraProjectionMode::Orthographic : ECameraProjectionMode::Perspective;
+	InOutVT.POV.PostProcessBlendWeight = 1.0f;
+
+	bool bDoNotApplyModifiers = false;
+
+	/*if (ACameraActor* CameraActor = Cast<ACameraActor>(InOutVT.Target)) // Viewing through a camera actor
+	{
+		CameraActor->GetCameraComponent()->GetCameraView(InDeltaSeconds, InOutVT.POV);
+	}
+	else*/
+	{
+		if (CameraStyle == NAME_Default)
+		{
+			UpdateViewTargetInternal(InOutVT, InDeltaSeconds);
+		}
+		else if (CameraStyle == NAME_SpectatingThirdPerson)
+		{
+			FVector TargetLocation = InOutVT.Target->GetActorLocation();
+			FRotator TargetRotation = PCOwner->GetControlRotation();
+
+			FVector OffsetLocation = TargetLocation + ViewTargetOffset + FRotationMatrix(TargetRotation).TransformVector(FreeCamOffset) - TargetRotation.Vector() * FreeCamDistance;
+			FCollisionQueryParams BoxParams(SCENE_QUERY_STAT(FreeCam), false, this);
+			BoxParams.AddIgnoredActor(InOutVT.Target);
+			FHitResult Result;
+
+			GetWorld()->SweepSingleByChannel(Result, TargetLocation, OffsetLocation, FQuat::Identity, ECC_Camera, FCollisionShape::MakeBox(FVector(12.f)), BoxParams);
+			InOutVT.POV.Location = Result.bBlockingHit ? Result.Location : OffsetLocation;
+			InOutVT.POV.Rotation = TargetRotation;
+		}
+		else if (CameraStyle == NAME_SpectatingFree)
+		{
+			InOutVT.POV.Location = PCOwner->GetFocalLocation();
+			InOutVT.POV.Rotation = PCOwner->GetControlRotation();
+		}
+		else
+		{
+			UpdateViewTargetInternal(InOutVT, InDeltaSeconds);
+		}
+	}
+	if (!bDoNotApplyModifiers || bAlwaysApplyModifiers)
+	{
+		ApplyCameraModifiers(InDeltaSeconds, InOutVT.POV); // Apply camera modifiers at the end (view shakes for example)
+	}
+	SetActorLocationAndRotation(InOutVT.POV.Location, InOutVT.POV.Rotation, false);
+	UpdateCameraLensEffects(InOutVT);
 }
 //~ End ViewTarget
 

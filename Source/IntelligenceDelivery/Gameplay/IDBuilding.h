@@ -43,7 +43,7 @@ protected:
 	//virtual bool IsNetRelevantFor(const AActor* InRealViewer, const AActor* InViewTarget, const FVector& InSourceLocation) const;
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
-	virtual void Destroyed() override; // AActor
+	virtual void EndPlay(const EEndPlayReason::Type InReason) override; // AActor
 //~ End Initialize
 
 //~ Begin Tick

@@ -39,8 +39,7 @@ void ANonPlayerCharacter::PostInitializeComponents() // AActor
 
 void ANonPlayerCharacter::BeginPlay() // AActor
 {
-	Super::BeginPlay();
-	
+	Super::BeginPlay();	
 	check(IDGameState && IDGameMode);
 }
 
@@ -56,7 +55,6 @@ void ANonPlayerCharacter::Tick(float InDeltaSeconds) // AActor
 void ANonPlayerCharacter::SetupPlayerInputComponent(UInputComponent* InInputComponent)
 {
 	check(InInputComponent);
-
 	CharacterASC->BindAbilityActivationToInputComponent(InInputComponent, FGameplayAbilityInputBinds(FString("UsePrimary"), FString("UseSecondary"), FTopLevelAssetPath(FName("/Script/IntelligenceDelivery"), FName("EIDAbilityInputID"))));
 }
 //~ End Input
@@ -74,12 +72,10 @@ void ANonPlayerCharacter::SetTeamIdentity(const FTeamIdentity& InTeamIdentity) /
 //~ End Team
 
 //~ Begin Death
-void ANonPlayerCharacter::HandleDeath() // AIDCharacter_Base
+void ANonPlayerCharacter::Kill() // AIDCharacter_Base
 {
 	check(HasAuthority() && IDGameMode);
-
 	IDGameMode->OnNPCDied(this);
-
-	Super::HandleDeath();
+	Super::Kill();
 }
 //~ End Death

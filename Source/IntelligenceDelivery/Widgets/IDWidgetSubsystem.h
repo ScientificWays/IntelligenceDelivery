@@ -50,10 +50,16 @@ protected:
 public:
 
 	UPROPERTY(Category = "Players", BlueprintAssignable, BlueprintCallable)
-	FDefaultEventSignature OnPlayerStateArrayChanged;
+	FPlayerStateSignature OnPlayerBeginPlay;
+
+	UPROPERTY(Category = "Players", BlueprintAssignable, BlueprintCallable)
+	FPlayerStateSignature OnPlayerEndPlay;
 	
 	UPROPERTY(Category = "Players", BlueprintAssignable, BlueprintCallable)
 	FPlayerStateSignature OnPlayerInfoChanged;
+
+	UPROPERTY(Category = "Players", BlueprintAssignable, BlueprintCallable)
+	FDefaultEventSignature OnPlayerStateArrayChanged;
 //~ End Players
 
 //~ Begin Inventory
@@ -86,6 +92,13 @@ public:
 	UPROPERTY(Category = "ClassSelect | Local", BlueprintAssignable, BlueprintCallable)
 	FPlayerControllerSignature OnPlayerClassSelectArrayChanged;
 //~ End ClassSelect
+	
+//~ Begin Stats
+public:
+
+	UPROPERTY(Category = "Stats | Local", BlueprintAssignable, BlueprintCallable)
+	FPlayerStateSignature OnPlayerStatsWidgetActiveStateChanged;
+//~ End Stats
 
 //~ Begin Cooldown
 public:

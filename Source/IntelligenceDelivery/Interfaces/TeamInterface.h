@@ -52,21 +52,21 @@ public:
 	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) = 0;
 
 	UFUNCTION(Category = "Team", BlueprintCallable, meta = (DisplayName = "GetTeamAttitudeTowards", KeyWords = "Same, Friendly, Enemy, Hostile, Neutral"))
-	virtual ETeamAttitude::Type K2_GetTeamAttitudeTowards(const AActor* InOtherActor) const;
+	virtual ETeamAttitude::Type K2_GetTeamAttitudeTowards(TScriptInterface<ITeamInterface> InOther) const;
 
-	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "Enemy"))
-	virtual bool IsHostile(const AActor* InOtherActor) const { return GetTeamAttitudeTowards(*InOtherActor) == ETeamAttitude::Hostile; }
+	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsEnemyTeam"))
+	virtual bool IsHostile(TScriptInterface<ITeamInterface> InOther) const { return K2_GetTeamAttitudeTowards(InOther) == ETeamAttitude::Hostile; }
 
-	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "NotEnemy, NotHostile"))
-	virtual bool IsFriendly(const AActor* InOtherActor) const { return GetTeamAttitudeTowards(*InOtherActor) == ETeamAttitude::Friendly; }
+	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsNotEnemyTeam, IsNotHostileTeam"))
+	virtual bool IsFriendly(TScriptInterface<ITeamInterface> InOther) const { return K2_GetTeamAttitudeTowards(InOther) == ETeamAttitude::Friendly; }
 
-	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "None"))
-	virtual bool IsNeutral(const AActor* InOtherActor) const { return GetTeamAttitudeTowards(*InOtherActor) == ETeamAttitude::Neutral; }
+	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsNoneTeam"))
+	virtual bool IsNeutral(TScriptInterface<ITeamInterface> InOther) const { return K2_GetTeamAttitudeTowards(InOther) == ETeamAttitude::Neutral; }
 
-	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "None"))
+	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsNoneTeam"))
 	virtual bool IsSpectator() const { return GetTeamIdentity().TeamName == FDefaultTeamNames::Spectators; }
 
-	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "Same"))
-	virtual bool IsEqualTeam(const AActor* InOtherActor) const;
+	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsSameTeam"))
+	virtual bool IsEqualTeam(TScriptInterface<ITeamInterface> InOther) const;
 //~ End Team
 };

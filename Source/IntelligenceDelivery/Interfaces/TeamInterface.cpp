@@ -70,13 +70,12 @@ void ITeamInterface::SetGenericTeamId(const FGenericTeamId& InTeamID) // IGeneri
 	SetTeamIdentity(GetTeamName(InTeamID));
 }
 
-ETeamAttitude::Type ITeamInterface::K2_GetTeamAttitudeTowards(const AActor* InOtherActor) const
+ETeamAttitude::Type ITeamInterface::K2_GetTeamAttitudeTowards(TScriptInterface<ITeamInterface> InOther) const
 {
-	return InOtherActor ? GetTeamAttitudeTowards(*InOtherActor) : ETeamAttitude::Neutral;
+	return InOther ? FGenericTeamId::GetAttitude(GetGenericTeamId(), InOther->GetGenericTeamId()) : ETeamAttitude::Neutral;
 }
 
-bool ITeamInterface::IsEqualTeam(const AActor* InOtherActor) const
+bool ITeamInterface::IsEqualTeam(TScriptInterface<ITeamInterface> InOther) const
 {
-	const IGenericTeamAgentInterface* OtherTeamAgent = Cast<const IGenericTeamAgentInterface>(InOtherActor);
-	return OtherTeamAgent ? GetGenericTeamId() == OtherTeamAgent->GetGenericTeamId() : false;
+	return InOther ? GetTeamIdentity().TeamName == InOther->GetTeamIdentity().TeamName : false;
 }

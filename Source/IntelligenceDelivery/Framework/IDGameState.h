@@ -327,6 +327,16 @@ public:
 	FPawnDiedSignature OnPawnDiedDelegate;
 //~ End Death
 
+//~ Begin Spectating
+public:
+
+	UFUNCTION(Category = "Spectating", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "GetNextSpectatingViewTargetFor"))
+	AActor* K2_GetNextSpectatingViewTargetFor(class AIDPlayerController* InPlayerController, int32 InSwitchDirection);
+
+	UFUNCTION(Category = "Spectating", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "GetSpectatingViewTargetBlendParams"))
+	void K2_GetSpectatingViewTargetBlendParams(class AIDPlayerController* InPlayerController, AActor* InViewTarget, FViewTargetTransitionParams& OutParams);
+//~ End Spectating
+
 //~ Begin Incap
 public:
 	void HandlePlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter);

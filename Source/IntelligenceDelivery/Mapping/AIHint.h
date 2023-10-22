@@ -22,8 +22,8 @@ public:
 
 //~ Begin Initialize
 protected:
-	void PostInitializeComponents() override; // AActor
-	void Destroyed() override; // AActor
+	virtual void BeginPlay() override; // AActor
+	virtual void EndPlay(const EEndPlayReason::Type InReason) override; // AActor
 //~ End Initialize
 
 //~ Begin Properties
