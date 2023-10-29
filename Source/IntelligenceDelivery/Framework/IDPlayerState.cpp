@@ -17,6 +17,29 @@
 AIDPlayerState::AIDPlayerState()
 {
 	TeamIdentity = FTeamIdentity::None;
+
+	bUsePerTeamStats = false;
+	PerTeamValidStatTypesDataMap.Add(
+		NAME_None,
+		{
+			{
+				TEXT("DamageDealt:Enemy"),
+				TEXT("DamageDealt:Friendly"),
+				TEXT("DamageTaken:Total"),
+				TEXT("DamageTaken:Enemy"),
+				TEXT("DamageTaken:Friendly"),
+				TEXT("DamageBlocked:Total"),
+				TEXT("DamageEvaded:Total"),
+				TEXT("Frags:Total"),
+				TEXT("Deaths:Total"),
+				TEXT("Teamkills:Total"),
+				TEXT("Incaps:Self"),
+				TEXT("Incaps:ToTeam"),
+				TEXT("Incaps:ToEnemy"),
+				TEXT("Revives:Total")
+			}
+		}
+	);
 }
 
 //~ Begin Replication
@@ -25,7 +48,7 @@ void AIDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(ThisClass, TeamIdentity);
-	DOREPLIFETIME(ThisClass, PlayerStats);
+	DOREPLIFETIME(ThisClass, StatsDataArray);
 	DOREPLIFETIME(ThisClass, CurrentPopUpInteractState);
 }
 //~ End Replication
@@ -81,7 +104,7 @@ void AIDPlayerState::CopyProperties(APlayerState* ToPlayerState) // APlayerState
 	AIDPlayerState* ToIDPlayerState = Cast<AIDPlayerState>(ToPlayerState);
 
 	ToIDPlayerState->SetTeamIdentity(GetTeamIdentity());
-	ToIDPlayerState->OverridePlayerStats(PlayerStats);
+	ToIDPlayerState->OverrideStatsDataArray(StatsDataArray);
 }
 
 void AIDPlayerState::SwapProperties(AIDPlayerState* WithIDPlayerState)
@@ -90,7 +113,7 @@ void AIDPlayerState::SwapProperties(AIDPlayerState* WithIDPlayerState)
 	OnSetTeamIdentity();
 	WithIDPlayerState->OnSetTeamIdentity();
 
-	Swap(PlayerStats, WithIDPlayerState->PlayerStats);
+	Swap(StatsDataArray, WithIDPlayerState->StatsDataArray);
 
 	ForceNetUpdate();
 }
@@ -105,6 +128,14 @@ void AIDPlayerState::SetTeamIdentity(const FTeamIdentity& InTeamIdentity)
 
 void AIDPlayerState::OnSetTeamIdentity()
 {
+	if (GetPawn())
+	{
+		TrySetLastRelevantCharacterClassFromPawn(GetPawn());
+	}
+	else
+	{
+		LastRelevantCharacterClass = nullptr;
+	}
 	if (AIDPlayerController* IDPlayerController = Cast<AIDPlayerController>(GetOwner()))
 	{
 		if (HasActorBegunPlay() && IDPlayerController->IsLocalController())
@@ -168,7 +199,12 @@ void AIDPlayerState::TrySetLastRelevantCharacterClassFromPawn(APawn* InPawn)
 	if (APlayerCharacter* PlayerCharacter = Cast<APlayerCharacter>(InPawn))
 	{
 		LastRelevantCharacterClass = PlayerCharacter->GetClass();
-	}
+
+		if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+		{
+			IDWidgetSubsystem->OnPlayerInfoChanged.Broadcast(this);
+		}
+	} // Don't set to nullptr - intentional bevahior
 }
 
 void AIDPlayerState::OnPawnSetCallback(APlayerState* InPlayerState, APawn* InNewPawn, APawn* InOldPawn)
@@ -225,38 +261,115 @@ void AIDPlayerState::OnRep_CurrentPopUpInteractState()
 //~ End PopUp
 
 //~ Begin Stats
-void AIDPlayerState::Local_SetStatsWidgetActive(bool bInActive)
+const FPlayerValidStatTypesData& AIDPlayerState::GetValidStatTypesData(const FName& ForOptionalSpecificTeam) const
 {
-	bStatsWidgetActive = bInActive;
-
-	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	if (bUsePerTeamStats)
 	{
-		IDWidgetSubsystem->OnPlayerStatsWidgetActiveStateChanged.Broadcast(this);
+		if (const FPlayerValidStatTypesData* SampleValidStatTypes = PerTeamValidStatTypesDataMap.Find(ForOptionalSpecificTeam.IsNone() ? GetTeamName() : ForOptionalSpecificTeam))
+		{
+			return *SampleValidStatTypes;
+		}
+	}
+	return const_cast<TMap<FName, FPlayerValidStatTypesData>&>(PerTeamValidStatTypesDataMap).FindOrAdd(NAME_None);
+}
+
+/*const FPlayerStatInfo& AIDPlayerState::GetStatInfo(const FName& InStatType, const FName& ForOptionalSpecificTeam) const
+{
+	return (const_cast<AIDPlayerState*>(this))->GetOrAddStatInfo(InStatType, ForOptionalSpecificTeam);
+}*/
+
+const TArray<FPlayerStatInfo>& AIDPlayerState::GetStatInfoArray(const FName& ForOptionalSpecificTeam) const
+{
+	FPlayerPerTeamStatsData& SampleData = (const_cast<AIDPlayerState*>(this))->GetOrAddStatsData(ForOptionalSpecificTeam);
+	return SampleData.StatsArray;
+}
+
+FPlayerPerTeamStatsData& AIDPlayerState::GetOrAddStatsData(const FName& ForOptionalSpecificTeam)
+{
+	if (bUsePerTeamStats)
+	{
+		FName CheckTeamName = ForOptionalSpecificTeam;
+
+		if (CheckTeamName.IsNone())
+		{
+			CheckTeamName = GetTeamName();
+		}
+		for (FPlayerPerTeamStatsData& SampleStatsData : StatsDataArray)
+		{
+			if (SampleStatsData.TeamName == CheckTeamName)
+			{
+				return SampleStatsData;
+			}
+		}
+		return StatsDataArray.Add_GetRef({ CheckTeamName, TArray<FPlayerStatInfo>() });
+	}
+	else
+	{
+		if (StatsDataArray.IsEmpty())
+		{
+			return StatsDataArray[0];
+		}
+		else
+		{
+			return StatsDataArray.Add_GetRef({ NAME_None, TArray<FPlayerStatInfo>() });
+		}
 	}
 }
 
-FStatInfo& AIDPlayerState::GetStatInfoRef(const FName& InStatType)
+FPlayerStatInfo& AIDPlayerState::GetOrAddStatInfo(const FName& InStatType, const FName& ForOptionalSpecificTeam)
 {
-	for (FStatInfo& SampleStatInfo : PlayerStats)
+	FPlayerPerTeamStatsData& RelevantStatsData = GetOrAddStatsData(ForOptionalSpecificTeam);
+	for (FPlayerStatInfo& SampleStatInfo : RelevantStatsData.StatsArray)
 	{
-		if (SampleStatInfo.StatType == InStatType)
+		if (SampleStatInfo.Type == InStatType)
 		{
 			return SampleStatInfo;
 		}
 	}
-	return PlayerStats.Add_GetRef({InStatType, 0.0f});
+	return RelevantStatsData.StatsArray.Add_GetRef({InStatType, 0.0f});
 }
 
-void AIDPlayerState::OverridePlayerStats(const TArray<FStatInfo>& InPlayerStats)
+void AIDPlayerState::OverrideStatsDataArray(const TArray<FPlayerPerTeamStatsData>& InStatsDataArray)
 {
-	PlayerStats = InPlayerStats;
+	StatsDataArray = InStatsDataArray;
 	ForceNetUpdate();
 }
 
-void AIDPlayerState::AddStatValue(const FName& InStatType, const float InValue)
+void AIDPlayerState::AddStatValue(const FName& InStatType, const float InValue, const FName& ForOptionalSpecificTeam)
 {
-	FStatInfo& StatInfo = GetStatInfoRef(InStatType);
-	StatInfo.StatValue += InValue;
+	FPlayerStatInfo& StatInfo = GetOrAddStatInfo(InStatType, ForOptionalSpecificTeam);
+	StatInfo.Value += InValue;
+
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerStatsChanged.Broadcast(this);
+	}
+}
+
+AIDPlayerState* AIDPlayerState::GetPlayerWithMostStat(TArray<AIDPlayerState*> InPlayerStateArray, const FName& InStatType, FPlayerStatInfo& OutStatInfo)
+{
+	AIDPlayerState* OutPlayerState = nullptr;
+	OutStatInfo = { NAME_None, -100000.0f };
+
+	for (AIDPlayerState* SamplePlayerState : InPlayerStateArray)
+	{
+		FPlayerStatInfo& SampleStatInfo = SamplePlayerState->GetOrAddStatInfo(InStatType);
+
+		if (SampleStatInfo.Value > OutStatInfo.Value)
+		{
+			OutPlayerState = SamplePlayerState;
+			OutStatInfo = SampleStatInfo;
+		}
+	}
+	return OutPlayerState;
+}
+
+void AIDPlayerState::OnRep_StatsDataArray()
+{
+	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+	{
+		IDWidgetSubsystem->OnPlayerStatsChanged.Broadcast(this);
+	}
 }
 //~ End Stats
 

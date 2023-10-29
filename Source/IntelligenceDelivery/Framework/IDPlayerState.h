@@ -10,6 +10,15 @@
 
 #include "IDPlayerState.generated.h"
 
+USTRUCT(BlueprintType)
+struct FPlayerValidStatTypesData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "Stats", BlueprintReadOnly, EditDefaultsOnly)
+	TArray<FName> ValidStatsArray = TArray<FName>();
+};
+
 /**
  * 
  */
@@ -114,36 +123,46 @@ protected:
 //~ Begin Stats
 public:
 
-	UFUNCTION(Category = "Stats", BlueprintCallable)
-	bool IsStatsWidgetActive() const { return bStatsWidgetActive; }
+	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "ForOptionalSpecificTeam"))
+	const FPlayerValidStatTypesData& GetValidStatTypesData(const FName& ForOptionalSpecificTeam = NAME_None) const;
 
-	/**
-	 *	Stats widget calls it by itself
-	 *	Calls IDWidgetSubsystem's OnPlayerStatsWidgetActiveStateChanged delegate
-	 *	@param	bInActive			New bStatsWidgetActive state
-	 */
-	UFUNCTION(Category = "Stats", BlueprintCallable)
-	void Local_SetStatsWidgetActive(bool bInActive);
+	//UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "ForOptionalSpecificTeam"))
+	//const FPlayerStatInfo& GetStatInfo(const FName& InStatType, const FName& ForOptionalSpecificTeam = NAME_None) const;
 
-	UFUNCTION(Category = Stats, BlueprintCallable)
-	const TArray<FStatInfo>& GetPlayerStats() const { return PlayerStats; }
+	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "ForOptionalSpecificTeam", KeyWords = "GetStats"))
+	const TArray<FPlayerStatInfo>& GetStatInfoArray(const FName& ForOptionalSpecificTeam = NAME_None) const;
+
+	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "ForOptionalSpecificTeam", KeyWords = "GetStats"))
+	FPlayerPerTeamStatsData& GetOrAddStatsData(const FName& ForOptionalSpecificTeam = NAME_None);
 	
-	UFUNCTION(Category = Stats, BlueprintCallable)
-	FStatInfo& GetStatInfoRef(const FName& InStatType);
+	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "InStatType, ForOptionalSpecificTeam", KeyWords = "GetStatInfo"))
+	FPlayerStatInfo& GetOrAddStatInfo(const FName& InStatType, const FName& ForOptionalSpecificTeam = NAME_None);
 
-	UFUNCTION(Category = Stats, BlueprintCallable)
-	void OverridePlayerStats(const TArray<FStatInfo>& InPlayerStats);
+	UFUNCTION(Category = "Stats", BlueprintCallable)
+	void OverrideStatsDataArray(const TArray<FPlayerPerTeamStatsData>& InStatsDataArray);
 
-	UFUNCTION(Category = Stats, BlueprintCallable)
-	void AddStatValue(const FName& InStatType, const float InValue);
+	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "InStatType, ForOptionalSpecificTeam"))
+	void AddStatValue(const FName& InStatType, const float InValue, const FName& ForOptionalSpecificTeam = NAME_None);
+
+	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "InStatType, ForOptionalSpecificTeam"))
+	static AIDPlayerState* GetPlayerWithMostStat(TArray<AIDPlayerState*> InPlayerStateArray, const FName& InStatType, FPlayerStatInfo& OutStatInfo);
 
 protected:
+
+	UPROPERTY(Category = "Stats", EditDefaultsOnly)
+	bool bUsePerTeamStats;
+
+	UPROPERTY(Category = "Stats", EditDefaultsOnly)
+	TMap<FName, FPlayerValidStatTypesData> PerTeamValidStatTypesDataMap;
 
 	UPROPERTY()
 	bool bStatsWidgetActive;
 
-	UPROPERTY(Replicated)
-	TArray<FStatInfo> PlayerStats;
+	UPROPERTY(ReplicatedUsing = "OnRep_StatsDataArray")
+	TArray<FPlayerPerTeamStatsData> StatsDataArray;
+
+	UFUNCTION()
+	virtual void OnRep_StatsDataArray();
 //~ End Stats
 
 //~ Begin Chat

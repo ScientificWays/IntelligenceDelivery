@@ -384,7 +384,7 @@ bool UIDASC_Base::TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamag
 		{
 			if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InData.Instigator))
 			{
-				if (PawnTeamInterface->GetTeamIdentity().TeamName == InstigatorTeamInterface->GetTeamIdentity().TeamName)
+				if (PawnTeamInterface->GetTeamName() == InstigatorTeamInterface->GetTeamName())
 				{
 					return true;
 				}

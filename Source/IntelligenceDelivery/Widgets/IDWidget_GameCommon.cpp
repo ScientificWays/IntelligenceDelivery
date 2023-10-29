@@ -12,15 +12,20 @@
 void UIDWidget_GameCommon::NativeOnInitialized() // UUserWidget
 {
 	IDGameInstance = GetGameInstance<UIDGameInstance>();
-	check(IDGameInstance);
+	ensure(IDGameInstance);
 
 	IDGameState = GetWorld()->GetGameState<AIDGameState>();
-	check(IDGameState);
+	ensure(IDGameState);
 
 	OwnerIDLocalPlayer = GetOwningLocalPlayer<UIDLocalPlayer>();
-	check(OwnerIDLocalPlayer);
+	ensure(OwnerIDLocalPlayer);
 
 	OwnerIDPlayerController = GetOwningPlayer<AIDPlayerController>();
-	OwnerIDPlayerState = OwnerIDPlayerController ? OwnerIDPlayerController->GetPlayerState<AIDPlayerState>() : nullptr;
+	ensure(OwnerIDPlayerController);
+
+	if (OwnerIDPlayerController)
+	{
+		OwnerIDPlayerState = OwnerIDPlayerController->GetPlayerState<AIDPlayerState>();
+	}
 	Super::NativeOnInitialized();
 }

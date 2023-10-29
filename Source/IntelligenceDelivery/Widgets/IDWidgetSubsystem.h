@@ -12,6 +12,7 @@
 
 #include "IDWidgetSubsystem.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FGenericWidgetEventSignature, UWidget*, InWidget, const FName&, InTag, int32, InExtraData);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FInventoryChangedSignature, class AIDCharacter_Base*, InCharacter, int32, InTargetSlotIndex);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FInteractDataChangedSignature, class AIDCharacter_Base*, InCharacter, const FInteractData&, InInteractData);
 
@@ -34,6 +35,14 @@ protected:
 	virtual void Initialize(FSubsystemCollectionBase& InCollection) override; // USubsystem
 	virtual void Deinitialize() override; // USubsystem
 //~ End Initialize
+	
+//~ Begin Generic
+public:
+
+	// Common use for this is to avoid circular references (e.g. callbacks from child to parent widgets)
+	UPROPERTY(Category = "Generic", BlueprintAssignable, BlueprintCallable, meta = (AutoCreateRefTerm = "InTag", DefaultToSelf = "InWidget"))
+	FGenericWidgetEventSignature OnGenericWidgetEvent;
+//~ End Generic
 
 //~ Begin Viewport
 public:
@@ -57,6 +66,9 @@ public:
 	
 	UPROPERTY(Category = "Players", BlueprintAssignable, BlueprintCallable)
 	FPlayerStateSignature OnPlayerInfoChanged;
+
+	UPROPERTY(Category = "Players", BlueprintAssignable, BlueprintCallable)
+	FPlayerStateSignature OnPlayerStatsChanged;
 
 	UPROPERTY(Category = "Players", BlueprintAssignable, BlueprintCallable)
 	FDefaultEventSignature OnPlayerStateArrayChanged;
@@ -93,13 +105,6 @@ public:
 	FPlayerControllerSignature OnPlayerClassSelectArrayChanged;
 //~ End ClassSelect
 	
-//~ Begin Stats
-public:
-
-	UPROPERTY(Category = "Stats | Local", BlueprintAssignable, BlueprintCallable)
-	FPlayerStateSignature OnPlayerStatsWidgetActiveStateChanged;
-//~ End Stats
-
 //~ Begin Cooldown
 public:
 

@@ -33,7 +33,7 @@ bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerT
 				{
 					if (TScriptInterface<ITeamInterface> OwnerTeamInterface = OwnerPawn)
 					{
-						const FName& OwnerTeamName = OwnerTeamInterface->GetTeamIdentity().TeamName;
+						const FName& OwnerTeamName = OwnerTeamInterface->GetTeamName();
 
 						FVector OwnerLocation = OwnerPawn->GetActorLocation();
 

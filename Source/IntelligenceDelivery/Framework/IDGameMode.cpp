@@ -56,7 +56,7 @@ AIDGameMode::AIDGameMode()
 
 	bDelayedGameStart = false;
 
-	DiedPlayerInactiveStateMaxDuration = 5.0f;
+	DiedPlayerInactiveStateMaxDuration = 2.0f;
 	bDisableBlueprintCharacterSpawn_PlayerCharacters = false;
 	bDisableBlueprintCharacterSpawn_NonPlayerCharacters = false;
 
@@ -255,6 +255,7 @@ bool AIDGameMode::TryEndGame()
 		return false;
 	}
 	IDGameState->HandleEndGame();
+	K2_OnGameEnded();
 	return true;
 }
 
@@ -384,7 +385,7 @@ bool AIDGameMode::K2_ShouldDestroyUnPossessedPawn_Implementation(AIDPlayerContro
 
 bool AIDGameMode::K2_ShouldDestroyAIControllerWhenPawnDestroyed_Implementation(AIDAIController* InAIController, APawn* InPawn) const
 {
-	return InAIController && InAIController->GetTeamIdentity().UniqueSlotIndex == INDEX_NONE;
+	return InAIController && InAIController->GetTeamUniqueSlotIndex() == INDEX_NONE;
 }
 
 bool AIDGameMode::TryRespawnPlayer(AController* InController)
@@ -1009,6 +1010,25 @@ void AIDGameMode::DisableBlueprintCharacterSpawn(bool bPlayerCharacters, bool bN
 	bDisableBlueprintCharacterSpawn_NonPlayerCharacters = bNonPlayerCharacters;
 }
 //~ End Respawn
+
+//~ Begin Spectating
+void AIDGameMode::UpdateAllPlayersSpectatingTargets(const FName& InNewMode, const bool bInSkipSpectatorsWithValidTargets)
+{
+	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	{
+		if (!SamplePlayerController->IsInState(NAME_Spectating))
+		{
+			continue;
+		}
+		if (bInSkipSpectatorsWithValidTargets && IsValid(SamplePlayerController->GetViewTarget()))
+		{
+			continue;
+		}
+		SamplePlayerController->ServerCamera_Implementation(InNewMode);
+		SamplePlayerController->ServerViewNextPlayer_Implementation();
+	}
+}
+//~ End Spectating
 
 //~ Begin Teams
 void AIDGameMode::AddTeamScore(const FName& InTeamName, int32 InScore)

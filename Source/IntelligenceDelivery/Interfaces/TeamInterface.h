@@ -51,6 +51,12 @@ public:
 	UFUNCTION(Category = "Team", BlueprintCallable)
 	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) = 0;
 
+	UFUNCTION(Category = "Team", BlueprintCallable)
+	virtual const FName& GetTeamName() const { return GetTeamIdentity().TeamName; }
+
+	UFUNCTION(Category = "Team", BlueprintCallable)
+	virtual int32 GetTeamUniqueSlotIndex() const { return GetTeamIdentity().UniqueSlotIndex; }
+
 	UFUNCTION(Category = "Team", BlueprintCallable, meta = (DisplayName = "GetTeamAttitudeTowards", KeyWords = "Same, Friendly, Enemy, Hostile, Neutral"))
 	virtual ETeamAttitude::Type K2_GetTeamAttitudeTowards(TScriptInterface<ITeamInterface> InOther) const;
 
@@ -64,7 +70,7 @@ public:
 	virtual bool IsNeutral(TScriptInterface<ITeamInterface> InOther) const { return K2_GetTeamAttitudeTowards(InOther) == ETeamAttitude::Neutral; }
 
 	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsNoneTeam"))
-	virtual bool IsSpectator() const { return GetTeamIdentity().TeamName == FDefaultTeamNames::Spectators; }
+	virtual bool IsSpectator() const { return GetTeamName() == FDefaultTeamNames::Spectators; }
 
 	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsSameTeam"))
 	virtual bool IsEqualTeam(TScriptInterface<ITeamInterface> InOther) const;

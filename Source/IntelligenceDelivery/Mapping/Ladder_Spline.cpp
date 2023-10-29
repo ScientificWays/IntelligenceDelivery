@@ -206,7 +206,7 @@ void ALadder_Spline::NetMulticast_OnUseDisabled_Implementation(AIDCharacter_Base
 
 bool ALadder_Spline::CheckTeamFilter(const AIDCharacter_Base* InCharacter) const
 {
-	const FName& TeamName = InCharacter->GetTeamIdentity().TeamName;
+	const FName& TeamName = InCharacter->GetTeamName();
 	return TeamFilterArray.IsEmpty() || bFilterOnlyForTeams == TeamFilterArray.Contains(TeamName);
 }
 //~ End Interact

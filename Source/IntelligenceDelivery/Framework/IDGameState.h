@@ -38,7 +38,7 @@ struct FTeamBasedVisibilityActorData
 
 	FTeamBasedVisibilityActorData(AActor* InActor = nullptr, const bool bInOnlyVisibleFor = true, TArray<FName> InFilterTeams = {}) : Actor(InActor), bOnlyVisibleFor(bInOnlyVisibleFor), FilterTeams(InFilterTeams) {}
 
-	static FTeamBasedVisibilityActorData Invalid;
+	static const FTeamBasedVisibilityActorData Invalid;
 };
 
 USTRUCT()
@@ -207,8 +207,8 @@ public:
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	void GetTeamPlayerControllerArray(const FName& InTeamName, TArray<class AIDPlayerController*>& OutPlayerControllerArray) const;
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", AdvancedDisplay = "bSkipBotsWithoutPawn, bSkipUniqueSlots"))
-	void GetTeamPlayerStateArray(const FName& InTeamName, TArray<class AIDPlayerState*>& OutArray, const bool bSkipBotsWithoutPawn = true, const bool bSkipUniqueSlots = false) const;
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", AdvancedDisplay = "bHumansOnly, bSkipBotsWithoutPawn, bSkipUniqueSlots"))
+	void GetTeamPlayerStateArray(const FName& InTeamName, TArray<class AIDPlayerState*>& OutArray, const bool bHumansOnly = false, const bool bSkipBotsWithoutPawn = true, const bool bSkipUniqueSlots = false) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", AdvancedDisplay = "bHumansOnly"))
 	void GetTeamUniqueSlotPlayerStateArray(const FName& InTeamName, TArray<class AIDPlayerState*>& OutArray, const bool bHumansOnly = false) const;
@@ -570,7 +570,7 @@ public:
 	bool IsGhostModeLocked() const { return bGhostModeLocked; }
 
 	UFUNCTION(Category = "GhostMode", BlueprintCallable)
-	void SetGhostModeLocked(bool InValue);
+	void SetGhostModeLocked(bool bInLocked);
 	
 protected:
 	
@@ -581,12 +581,14 @@ protected:
 //~ Begin Freeze
 public:
 
-	/**	
-	* Applies MovementModeNoneEffectClass from class data to freeze all characters
-	* When used to unfreeze removes one stack of this effect
-	**/
+	/**
+	 *	Applies MovementModeNoneEffectClass from class data to freeze all characters.
+	 *	When used to unfreeze removes one stack of this effect
+	 *	Add call to parent function in BP if you want to show common info.
+	 *	@param bInFreeze			Whether to freeze or unfreeze characters
+	 */
 	UFUNCTION(Category = "Freeze", BlueprintCallable)
-	void SetAllCharactersFreeze(const bool bFreeze);
+	void SetAllCharactersFreeze(const bool bInFreeze);
 //~ End Freeze
 
 //~ Begin Mapping
@@ -605,18 +607,13 @@ public:
 	bool K2_CanCharacterLeaveLadder(const class AIDCharacter_Base* InCharacter, const class ALadder_Spline* InLadder) const;
 //~ End Mapping
 	
-//~ Begin Miscellaneous
+//~ Begin Stats
 public:
-	
-	UFUNCTION(Category = "Miscellaneous", BlueprintCallable)
-	const TArray<FName>& GetPlayersStatTypes() const { return PlayerStatTypes; }
 	
 protected:
 
 	// Stat types used to get AIDPlayerState stats and build UI
-	UPROPERTY(Category = "Miscellaneous", EditDefaultsOnly)
-	TArray<FName> PlayerStatTypes;
-//~ End Miscellaneous
+//~ End Stats
 
 //~ Begin Settings
 public:

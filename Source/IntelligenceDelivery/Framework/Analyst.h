@@ -137,8 +137,14 @@ public:
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (AutoCreateRefTerm = "InHintTag", KeyWords = "HasHintData, ContainsHintData"))
 	bool HasAIHintData(const FName& InHintTag) const;
 
+	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (AutoCreateRefTerm = "InHintTag", KeyWords = "GetRelevantHintArray"))
+	TArray<class AAIHint*> GetAIHintArray(AAIController* InQuerier, const FName& InHintTag, const bool bInOnlyEnabledHints = true, const bool bInOnlyValidHints = true) const;
+
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (AutoCreateRefTerm = "InHintTag", KeyWords = "GetRelevantHintData"))
 	const FAnalystAIHintData& GetAIHintData(const FName& InHintTag) const;
+
+	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (KeyWords = "FilterForValidHints"))
+	static TArray<class AAIHint*> FilterForValidAIHints(const TArray<AAIHint*>& InHintArray, AAIController* InQuerier);
 
 	/**
 	 *	Get AI Hint for specific AI and specific case tag.
@@ -148,7 +154,7 @@ public:
 	 *	@return	Relevant AI Hint actor
 	 */
 	UFUNCTION(Category = "Hints", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InHintTag", DisplayName = "GetAIHintFor"))
-	class AAIHint* K2_GetAIHintFor(const AAIController* InQuerierController, const FName& InHintTag) const;
+	class AAIHint* K2_GetAIHintFor(const AAIController* InQuerier, const FName& InHintTag) const;
 
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (KeyWords = "RegisterHint"))
 	void RegisterAIHint(class AAIHint* InHint);

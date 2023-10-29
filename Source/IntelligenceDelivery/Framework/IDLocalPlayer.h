@@ -81,12 +81,6 @@ public:
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void RemoveHUDWidget();
 	
-	UPROPERTY(Category = "Widgets", BlueprintAssignable)
-	FDefaultEventSignature OnMenuWidgetOpen;
-	
-	UPROPERTY(Category = "Widgets", BlueprintAssignable)
-	FDefaultEventSignature OnMenuWidgetClose;
-
 	UPROPERTY(Category = "GameMode", BlueprintAssignable)
 	FDefaultEventSignature PostCreateGameWidgets;
 

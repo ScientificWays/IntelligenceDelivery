@@ -24,7 +24,7 @@
 #include "Widgets/IDWidgetSubsystem.h"
 #include "Widgets/IDGameViewportClient.h"
 
-FTeamBasedVisibilityActorData FTeamBasedVisibilityActorData::Invalid = FTeamBasedVisibilityActorData();
+const FTeamBasedVisibilityActorData FTeamBasedVisibilityActorData::Invalid = FTeamBasedVisibilityActorData();
 
 AIDGameState::AIDGameState()
 {
@@ -136,6 +136,8 @@ void AIDGameState::BeginPlay() // AActor
 
 void AIDGameState::HandleEndGame()
 {
+	check(HasAuthority());
+
 	bGameEnded = true;
 
 	K2_OnGameEnded();
@@ -286,7 +288,7 @@ const FLobbyTeamUniqueSlotClassData& AIDGameState::GetTeamUniqueSlotClassData(co
 			return SampleClassData;
 		}
 	}
-	checkf(false, TEXT("AIDGameMode::GetTeamUniqueSlotClassData() TeamUniqueSlotClassDataArray does not have team \"%s\"!"), *InTeamName.ToString());
+	checkf(false, TEXT("AIDGameState::GetTeamUniqueSlotClassData() TeamUniqueSlotClassDataArray does not have team \"%s\"!"), *InTeamName.ToString());
 	return FLobbyTeamUniqueSlotClassData::None;
 }
 
@@ -454,7 +456,7 @@ void AIDGameState::GetTeamPlayerControllerArray(const FName& InTeamName, TArray<
 	}
 }
 
-void AIDGameState::GetTeamPlayerStateArray(const FName& InTeamName, TArray<AIDPlayerState*>& OutArray, const bool bSkipBotsWithoutPawn, const bool bSkipUniqueSlots) const
+void AIDGameState::GetTeamPlayerStateArray(const FName& InTeamName, TArray<AIDPlayerState*>& OutArray, const bool bHumansOnly, const bool bSkipBotsWithoutPawn, const bool bSkipUniqueSlots) const
 {
 	UE_LOG(LogServer, Verbose, TEXT("AIDGameState::GetTeamPlayerStateArray() %i"), InTeamName);
 	OutArray.Empty();
@@ -463,11 +465,15 @@ void AIDGameState::GetTeamPlayerStateArray(const FName& InTeamName, TArray<AIDPl
 	{
 		if (AIDPlayerState* IDPlayerState = Cast<AIDPlayerState>(SamplePlayerState))
 		{
+			if (bHumansOnly && SamplePlayerState->IsABot())
+			{
+				continue;
+			}
 			if (bSkipBotsWithoutPawn && SamplePlayerState->IsABot() && SamplePlayerState->GetPawn() == nullptr)
 			{
 				continue;
 			}
-			if (bSkipUniqueSlots && IDPlayerState->GetTeamIdentity().UniqueSlotIndex != INDEX_NONE)
+			if (bSkipUniqueSlots && IDPlayerState->GetTeamUniqueSlotIndex() != INDEX_NONE)
 			{
 				continue;
 			}
@@ -482,8 +488,8 @@ void AIDGameState::GetTeamPlayerStateArray(const FName& InTeamName, TArray<AIDPl
 	// Sort unique slot index ascending but make non-unique slots last 
 	OutArray.Sort([](const AIDPlayerState& InFirst, const AIDPlayerState& InSecond)
 	{
-		int32 FirstUniqueSlotIndex = InFirst.GetTeamIdentity().UniqueSlotIndex;
-		int32 SecondUniqueSlotIndex = InSecond.GetTeamIdentity().UniqueSlotIndex;
+		int32 FirstUniqueSlotIndex = InFirst.GetTeamUniqueSlotIndex();
+		int32 SecondUniqueSlotIndex = InSecond.GetTeamUniqueSlotIndex();
 		
 		return FirstUniqueSlotIndex != INDEX_NONE && FirstUniqueSlotIndex < SecondUniqueSlotIndex;
 	});
@@ -743,7 +749,7 @@ void AIDGameState::UpdateTeamBasedVisibilityActor(const FTeamBasedVisibilityActo
 	{
 		return;
 	}
-	FName LocalTeamName = LocalPlayerControllerArray[0]->GetTeamIdentity().TeamName;
+	FName LocalTeamName = LocalPlayerControllerArray[0]->GetTeamName();
 	const bool bHideActor = InData.bOnlyVisibleFor != InData.FilterTeams.Contains(LocalTeamName);
 
 	UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(InData.Actor, TEXT("TeamBasedVisibility"), bHideActor);
@@ -778,9 +784,11 @@ void AIDGameState::OnCharacterTookDamage(AIDCharacter_Base* InTargetCharacter, A
 {
 	check(HasAuthority() && InTargetCharacter);
 
-	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
+	AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>();
+
+	if (TargetPlayerState)
 	{
-		TargetPlayerState->AddStatValue(FName(TEXT("DamageTaken")), InDamage);
+		TargetPlayerState->AddStatValue(FName(TEXT("DamageTaken:Total")), InDamage);
 	}
 	if (InInstigatorCharacter)
 	{
@@ -788,18 +796,22 @@ void AIDGameState::OnCharacterTookDamage(AIDCharacter_Base* InTargetCharacter, A
 		{
 			if (InTargetCharacter == InInstigatorCharacter)
 			{
-				InstigatorPlayerState->AddStatValue(TEXT("SelfDamage"), InDamage);
+				InstigatorPlayerState->AddStatValue(TEXT("DamageTaken:Self"), InDamage);
 			}
 			else
 			{
-				const FName& CharacterDamageType = FName(InTargetCharacter->GetCharacterType().ToString() + TEXT("Damage"));
-
+				if (TargetPlayerState)
+				{
+					const FName& TakenDamageType = InTargetCharacter->GetTeamName() == InInstigatorCharacter->GetTeamName()
+						? TEXT("DamageTaken:Friendly") : TEXT("DamageTaken:Enemy");
+					TargetPlayerState->AddStatValue(TakenDamageType, InDamage);
+				}
+				const FName& CharacterDamageType = FName(TEXT("DamageDealt:") + InTargetCharacter->GetCharacterType().ToString());
 				InstigatorPlayerState->AddStatValue(CharacterDamageType, InDamage);
 
-				const FName& TeamDamageType = InTargetCharacter->GetTeamIdentity().TeamName == InInstigatorCharacter->GetTeamIdentity().TeamName
-					? TEXT("FriendlyDamage") : TEXT("EnemyDamage");
-
-				InstigatorPlayerState->AddStatValue(TeamDamageType, InDamage);
+				const FName& DealtDamageType = InTargetCharacter->GetTeamName() == InInstigatorCharacter->GetTeamName()
+					? TEXT("DamageDealt:Friendly") : TEXT("DamageDealt:Enemy");
+				InstigatorPlayerState->AddStatValue(DealtDamageType, InDamage);
 			}
 		}
 	}
@@ -811,7 +823,7 @@ void AIDGameState::OnCharacterBlockedDamage(AIDCharacter_Base* InTargetCharacter
 
 	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
 	{
-		TargetPlayerState->AddStatValue(FName(TEXT("DamageBlocked")), InDamage);
+		TargetPlayerState->AddStatValue(FName(TEXT("DamageBlocked:Total")), InDamage);
 	}
 }
 
@@ -821,7 +833,7 @@ void AIDGameState::OnCharacterEvadedDamage(AIDCharacter_Base* InTargetCharacter,
 
 	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
 	{
-		TargetPlayerState->AddStatValue(FName(TEXT("DamageEvaded")), InDamage);
+		TargetPlayerState->AddStatValue(FName(TEXT("DamageEvaded:Total")), InDamage);
 	}
 }
 //~ End Damage
@@ -850,20 +862,25 @@ void AIDGameState::HandlePawnDied(APawn* InPawn)
 
 	if (DiedPlayerState)
 	{
-		DiedPlayerState->AddStatValue(FName(TEXT("Deaths")), 1.0f);
+		DiedPlayerState->AddStatValue(FName(TEXT("Deaths:Total")), 1.0f);
 	}
 	if (InstigatorPlayerState)
 	{
-		TScriptInterface<IPawnInterface> DiedPawnInterface = InPawn;
-		FText DiedPawnDisplayName = DiedPawnInterface ? DiedPawnInterface->GetPawnDisplayName() : FText::FromString(TEXT("Unknown"));
-
+		//TScriptInterface<IPawnInterface> DiedPawnInterface = InPawn;
+		//FText DiedPawnDisplayName = DiedPawnInterface ? DiedPawnInterface->GetPawnDisplayName() : FText::FromString(TEXT("Unknown"));
 		TScriptInterface<ITeamInterface> DiedTeamInterface = InPawn;
+		//FName DiedPawnTeam = DiedTeamInterface ? DiedTeamInterface->GetTeamName() : FName(TEXT("Other"));
 
-		const FText& KillType = DiedTeamInterface && DiedTeamInterface->GetTeamIdentity().TeamName == InstigatorPlayerState->GetTeamIdentity().TeamName
+		/*const FText& KillType = DiedTeamInterface && DiedTeamInterface->GetTeamName() == InstigatorPlayerState->GetTeamName()
 			? FText::FromString(TEXT("Teamkills"))
-			: FText::FromString(TEXT("Frags"));
+			: FText::FromString(TEXT("Frags"));*/
 
-		InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *DiedPawnDisplayName.ToString(), *KillType.ToString())), 1.0f);
+		const FString& KillType = DiedTeamInterface && DiedTeamInterface->GetTeamName() == InstigatorPlayerState->GetTeamName()
+			? TEXT("Teamkills:Total")
+			: TEXT("Frags:Total");
+
+		//InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *DiedPawnDisplayName.ToString(), *KillType.ToString())), 1.0f);
+		InstigatorPlayerState->AddStatValue(FName(KillType), 1.0f);
 	}
 	if (K2_ShouldNotifyPawnDied(InPawn))
 	{
@@ -919,19 +936,24 @@ void AIDGameState::HandlePlayerCharacterIncapped(APlayerCharacter* InPlayerChara
 
 	if (IncappedPlayerState)
 	{
-		IncappedPlayerState->AddStatValue(FName(TEXT("Incaps")), 1.0f);
+		IncappedPlayerState->AddStatValue(FName(TEXT("Incaps:Self")), 1.0f);
 	}
 	if (InstigatorPlayerState)
 	{
-		FText IncappedPawnDisplayName = InPlayerCharacter->GetPawnDisplayName();
+		//FText IncappedPawnDisplayName = InPlayerCharacter->GetPawnDisplayName();
 
 		TScriptInterface<ITeamInterface> IncappedTeamInterface = InPlayerCharacter;
 
-		const FText& IncapType = IncappedTeamInterface && IncappedTeamInterface->GetTeamIdentity().TeamName == InstigatorPlayerState->GetTeamIdentity().TeamName
+		/*const FText& IncapType = IncappedTeamInterface && IncappedTeamInterface->GetTeamName() == InstigatorPlayerState->GetTeamName()
 			? FText::FromString(TEXT("Team incaps"))
-			: FText::FromString(TEXT("Enemy incaps"));
+			: FText::FromString(TEXT("Enemy incaps"));*/
 
-		InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *IncappedPawnDisplayName.ToString(), *IncapType.ToString())), 1.0f);
+		const FString& IncapType = IncappedTeamInterface && IncappedTeamInterface->GetTeamName() == InstigatorPlayerState->GetTeamName()
+			? TEXT("Incaps:ToTeam")
+			: TEXT("Incaps:ToEnemy");
+
+		//InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *IncappedPawnDisplayName.ToString(), *IncapType.ToString())), 1.0f);
+		InstigatorPlayerState->AddStatValue(FName(*IncapType), 1.0f);
 	}
 	if (K2_ShouldNotifyPlayerCharacterIncapped(InPlayerCharacter))
 	{
@@ -960,7 +982,7 @@ void AIDGameState::HandlePlayerCharacterRevived(APlayerCharacter* InRevivedPlaye
 	}
 	if (AIDPlayerState* InstigatorPlayerState = InInstigatorPlayerCharacter ? InInstigatorPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr)
 	{
-		InstigatorPlayerState->AddStatValue(FName(TEXT("Revives")), 1.0f);
+		InstigatorPlayerState->AddStatValue(FName(TEXT("Revives:Total")), 1.0f);
 	}
 	if (K2_ShouldNotifyPlayerCharacterRevived(InRevivedPlayerCharacter))
 	{
@@ -1134,12 +1156,14 @@ void AIDGameState::CreateFlashImpactOnly(const FVector& InLocation, const float 
 //~ Begin Sequencer
 void AIDGameState::SetupAndPlayReplicatedSequence(ULevelSequencePlayer* InSequencePlayer, const TArray<FName>& InTeamFilterArray)
 {
-	check(InSequencePlayer);
+	check(HasAuthority() && InSequencePlayer);
+
+	ClearReplicatedSequenceData();
 
 	ReplicatedSequenceData = { InSequencePlayer, InTeamFilterArray, GetServerWorldTimeSeconds() };
 
-	InSequencePlayer->OnStop.AddDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
-	InSequencePlayer->OnFinished.AddDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+	ReplicatedSequenceData.SequencePlayer->OnStop.AddDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+	ReplicatedSequenceData.SequencePlayer->OnFinished.AddDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
 	
 	UpdateReplicatedSequenceState();
 }
@@ -1154,7 +1178,7 @@ void AIDGameState::UpdateReplicatedSequenceState()
 	{
 		for (AIDPlayerController* LocalPlayerContoller : LocalPlayerControllerArray)
 		{
-			if (!ReplicatedSequenceData.TeamFilterArray.Contains(LocalPlayerContoller->GetTeamIdentity().TeamName))
+			if (!ReplicatedSequenceData.TeamFilterArray.Contains(LocalPlayerContoller->GetTeamName()))
 			{
 				ReplicatedSequenceData.SequencePlayer->Stop();
 				return;
@@ -1177,9 +1201,11 @@ void AIDGameState::ClearReplicatedSequenceData()
 {
 	check(HasAuthority());
 
-	ReplicatedSequenceData.SequencePlayer->OnStop.RemoveDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
-	ReplicatedSequenceData.SequencePlayer->OnFinished.RemoveDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
-
+	if (ReplicatedSequenceData.SequencePlayer)
+	{
+		ReplicatedSequenceData.SequencePlayer->OnStop.RemoveDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+		ReplicatedSequenceData.SequencePlayer->OnFinished.RemoveDynamic(this, &AIDGameState::ClearReplicatedSequenceData);
+	}
 	ReplicatedSequenceData = FReplicatedSequenceData();
 }
 
@@ -1334,20 +1360,20 @@ void AIDGameState::OnRep_PopUpInfo()
 //~ End PopUp
 
 //~ Begin GhostMode
-void AIDGameState::SetGhostModeLocked(bool InValue)
+void AIDGameState::SetGhostModeLocked(bool bInLocked)
 {
-	bGhostModeLocked = InValue;
+	bGhostModeLocked = bInLocked;
 }
 //~ End GhostMode
 
 //~ Begin Freeze
-void AIDGameState::SetAllCharactersFreeze(const bool bFreeze)
+void AIDGameState::SetAllCharactersFreeze(const bool bInFreeze)
 {
 	check(ClassData.FreezeEffectClass);
 
 	for (TActorIterator<AIDCharacter_Base> SampleCharacter(GetWorld()); SampleCharacter; ++SampleCharacter)
 	{
-		if (bFreeze)
+		if (bInFreeze)
 		{
 			SampleCharacter->GetCharacterASC()->TryApplyGameplayEffectByClass(ClassData.FreezeEffectClass);
 		}

@@ -16,13 +16,6 @@ class INTELLIGENCEDELIVERY_API UIDWidget_Game : public UIDWidget_GameCommon
 {
 	GENERATED_BODY()
 		
-//~ Begin Extra
-public:
-
-	UFUNCTION(Category = "Extra", BlueprintImplementableEvent, BlueprintCallable, BlueprintCosmetic, meta = (DisplayName = "SetExtraWidget"))
-	void K2_SetExtraWidget(EExtraWidgetType InType);
-//~ End Extra
-
 //~ Begin Chat
 public:
 
