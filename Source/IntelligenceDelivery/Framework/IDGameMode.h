@@ -53,13 +53,13 @@ public:
 	UFUNCTION(Category = "Game", BlueprintNativeEvent, meta = (DisplayName = "Can Start Game "))
 	bool K2_CanStartGame() const;
 	
-	UFUNCTION(Exec, Category = "Game", BlueprintCallable)
+	UFUNCTION(Exec, Category = "Game", BlueprintCallable, meta = (KeyWords = "GameStart"))
 	bool TryStartGame();
 	
-	UFUNCTION(Exec, Category = "Game", BlueprintCallable)
+	UFUNCTION(Exec, Category = "Game", BlueprintCallable, meta = (KeyWords = "GameEnd"))
 	bool TryEndGame();
 	
-	UFUNCTION(Exec, Category = "Game", BlueprintCallable)
+	UFUNCTION(Exec, Category = "Game", BlueprintCallable, meta = (AutoCreateRefTerm = "InOptions"))
 	void RestartGame(const bool bAbsolute, const FString& InOptions);
 
 	UFUNCTION(Category = "Game", BlueprintCallable)
@@ -72,9 +72,9 @@ public:
 	 *	Collect data for Gameplay Debugger's GameMode category.
 	 *	Default implementation shows game mode's and analyst's common info.
 	 *	Add call to parent function in BP if you want to show common info.
-	 * @param InPlayerController		Observing player
-	 * @param InDebugActor				Optional debug target
-	 * @param OutDebugDataArray			Output array with debug data to draw
+	 *	@param InPlayerController		Observing player
+	 *	@param InDebugActor				Optional debug target
+	 *	@param OutDebugDataArray		Output array with debug data to draw
 	 */
 	UFUNCTION(Category = "Game", BlueprintNativeEvent, meta = (DisplayName = "Collect data for Gameplay Debugger"))
 	void K2_CollectDataForGameplayDebugger(APlayerController* InPlayerController, AActor* InDebugActor, TArray<struct FGameModeGameplayDebugData>& OutDebugDataArray) const;
@@ -285,6 +285,13 @@ protected:
 	UPROPERTY(Category = "Respawn | Debug", EditDefaultsOnly)
 	bool bDisableBlueprintCharacterSpawn_NonPlayerCharacters;
 //~ End Respawn
+
+//~ Begin Spectating
+public:
+
+	UFUNCTION(Category = "Spectating", BlueprintCallable, meta = (AutoCreateRefTerm = "InNewMode"))
+	void UpdateAllPlayersSpectatingTargets(const FName& InNewMode, const bool bInSkipSpectatorsWithValidTargets);
+//~ End Spectating
 
 //~ Begin Teams
 public:

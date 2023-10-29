@@ -4,7 +4,17 @@
 
 UFirstPersonMeshSpringArmComponent::UFirstPersonMeshSpringArmComponent()
 {
-	
+	TargetArmLength = 0.0f;
+	bDoCollisionTest = false;
+	bEnableCameraLag = true;
+	bEnableCameraRotationLag = true;
+	bUseCameraLagSubstepping = false;
+	AimLagSpeed = 70.0f;
+	AimRotationLagSpeed = 50.0f;
+	AimLagMaxDistance = 0.2f;
+	CameraLagSpeed = 50.0f;
+	CameraRotationLagSpeed = 30.0f;
+	CameraLagMaxDistance = 1.0f;
 }
 
 //~ Begin Initialize

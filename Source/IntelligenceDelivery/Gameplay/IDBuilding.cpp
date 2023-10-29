@@ -21,6 +21,7 @@ AIDBuilding::AIDBuilding()
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
+	RootComponent->Mobility = EComponentMobility::Movable;
 
 	BoundsComponent = CreateDefaultSubobject<UBoxComponent>(TEXT("BoundsComponent"));
 	BoundsComponent->SetBoxExtent({ 32.0f, 32.0f, 32.0f });

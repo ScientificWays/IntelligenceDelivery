@@ -55,7 +55,7 @@ EBTNodeResult::Type UBTT_TurnTo::ExecuteTask(UBehaviorTreeComponent& InOwnerTree
 {
 	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
-		OwnerController->ControlRotationBlockSet.Add(this);
+		OwnerController->AddControlRotationBlock(this);
 
 		FThisTaskMemory* ThisNodeMemory = CastInstanceNodeMemory<FThisTaskMemory>(InNodeMemory);
 		ThisNodeMemory->UpdateTimeLeft = TargetRotationUpdateRate;
@@ -120,7 +120,7 @@ void UBTT_TurnTo::OnTaskFinished(UBehaviorTreeComponent& InOwnerTree, uint8* InN
 {
 	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
-		OwnerController->ControlRotationBlockSet.Remove(this);
+		OwnerController->RemoveControlRotationBlock(this);
 	}
 	Super::OnTaskFinished(InOwnerTree, InNodeMemory, InTaskResult);
 }

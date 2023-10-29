@@ -29,14 +29,15 @@ protected:
 
 //~ Begin Pawn
 public:
-
-	UPROPERTY(Category = "Pawn", BlueprintReadOnly)
-	TSet<UObject*> ControlRotationBlockSet;
-
+	void AddControlRotationBlock(UObject* InObject) { ControlRotationBlockSet.Add(InObject); }
+	void RemoveControlRotationBlock(UObject* InObject) { ControlRotationBlockSet.Remove(InObject); }
 protected:
 	virtual void OnPossess(APawn* InPawn) override; // AController
 	virtual void OnUnPossess() override; // AController
 	virtual void PawnPendingDestroy(APawn* InPawn) override; // AController
+
+	UPROPERTY(Category = "Pawn", BlueprintReadOnly)
+	TSet<UObject*> ControlRotationBlockSet;
 //~ End Pawn
 
 //~ Begin Path
@@ -93,6 +94,24 @@ protected:
 	UPROPERTY()
 	TSet<FName> StateSet;
 //~ End State
+
+//~ Begin Hints
+public:
+
+	UFUNCTION(Category = "Hints", BlueprintCallable)
+	class AAIHint* GetOccupiedAIHint() const { return OccupiedAIHint; }
+
+	UFUNCTION(Category = "Hints", BlueprintCallable)
+	void TryOccupyAIHint(class AAIHint* InHint);
+
+	UFUNCTION(Category = "Hints", BlueprintCallable)
+	void TryUnOccupyCurrentAIHint();
+
+protected:
+
+	UPROPERTY()
+	TObjectPtr<class AAIHint> OccupiedAIHint;
+//~ End Hints
 
 //~ Begin Debug
 public:

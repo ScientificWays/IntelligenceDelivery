@@ -11,7 +11,7 @@
 
 #include "Interfaces/PawnInterface.h"
 
-#include "Mapping/SquadHint_Defence.h"
+#include "Mapping/AIHint.h"
 
 AIDAIController::AIDAIController(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.SetDefaultSubobjectClass<UIDPFC_Base>(TEXT("PathFollowingComponent")))
@@ -74,6 +74,8 @@ void AIDAIController::OnPossess(APawn* InPawn) // AController
 
 void AIDAIController::OnUnPossess() // AController
 {
+	TryUnOccupyCurrentAIHint();
+
 	if (TScriptInterface<IPawnInterface> PawnInterface = GetPawn())
 	{
 		for (const FName& SampleState : StateSet)
@@ -204,6 +206,29 @@ void AIDAIController::NotifyAIStateEnd(const FName& InStateName)
 	}
 }
 //~ End State
+
+//~ Begin Hints
+void AIDAIController::TryOccupyAIHint(AAIHint* InHint)
+{
+	if (InHint == nullptr)
+	{
+		return;
+	}
+	TryUnOccupyCurrentAIHint();
+
+	OccupiedAIHint = InHint;
+	OccupiedAIHint->HandleOccupied(this);
+}
+
+void AIDAIController::TryUnOccupyCurrentAIHint()
+{
+	if (OccupiedAIHint)
+	{
+		OccupiedAIHint->HandleUnOccupied(this);
+		OccupiedAIHint = nullptr;
+	}
+}
+//~ End Hints
 
 //~ Begin Debug
 void AIDAIController::UpdateAIDisabled()

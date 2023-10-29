@@ -190,15 +190,48 @@ struct FGameStateClassData
 };
 
 USTRUCT(BlueprintType)
-struct FStatInfo
+struct FPlayerStatInfo
 {
 	GENERATED_BODY()
 
-	UPROPERTY(BlueprintReadOnly)
-	FName StatType = NAME_None;
+	UPROPERTY(Category = "Stats", BlueprintReadOnly)
+	FName Type = NAME_None;
 
-	UPROPERTY(BlueprintReadOnly)
-	float StatValue = 0.0f;
+	UPROPERTY(Category = "Stats", BlueprintReadOnly)
+	float Value = 0.0f;
+
+	FORCEINLINE bool operator==(const FPlayerStatInfo& InOther) const { return Type == InOther.Type; }
+	FORCEINLINE bool operator!=(const FPlayerStatInfo& InOther) const { return !(*this == InOther); }
+};
+
+USTRUCT(BlueprintType)
+struct FPlayerPerTeamStatsData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "Stats", BlueprintReadOnly)
+	FName TeamName = NAME_None;
+
+	UPROPERTY(Category = "Stats", BlueprintReadOnly)
+	TArray<FPlayerStatInfo> StatsArray = TArray<FPlayerStatInfo>();
+
+	FORCEINLINE bool operator==(const FPlayerPerTeamStatsData& InOther) const { return TeamName == InOther.TeamName; }
+	FORCEINLINE bool operator!=(const FPlayerPerTeamStatsData& InOther) const { return !(*this == InOther); }
+};
+
+USTRUCT(BlueprintType)
+struct FPlayerStatTypeInfo : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "Stats", BlueprintReadOnly, EditDefaultsOnly)
+	TObjectPtr<UTexture2D> Image = nullptr;
+
+	UPROPERTY(Category = "Stats", BlueprintReadOnly, EditDefaultsOnly)
+	FText DisplayName = FText::GetEmpty();
+
+	UPROPERTY(Category = "Stats", BlueprintReadOnly, EditDefaultsOnly)
+	FText Category = FText::GetEmpty();
 };
 
 USTRUCT(BlueprintType)

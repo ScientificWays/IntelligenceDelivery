@@ -2,6 +2,8 @@
 
 #include "Mapping/AIHint.h"
 
+#include "AI/IDAIController.h"
+
 #include "Framework/Analyst.h"
 
 AAIHint::AAIHint()
@@ -31,6 +33,11 @@ void AAIHint::BeginPlay() // AActor
 
 void AAIHint::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
+	for (AIDAIController* SampleOccupant : OccupiedByArray)
+	{
+		check(SampleOccupant->GetOccupiedAIHint() == this);
+		SampleOccupant->TryUnOccupyCurrentAIHint();
+	}
 	if (AAnalyst* Analyst = AAnalyst::GetAnalyst(this))
 	{
 		Analyst->UnRegisterAIHint(this);
@@ -51,5 +58,22 @@ void AAIHint::SetHintTag(const FName& InTag, const bool bUpdateAnalystData)
 			Analyst->RegisterAIHint(this);
 		}
 	}
+}
+
+bool AAIHint::K2_IsValidHintFor_Implementation(AAIController* InQuerier) const
+{
+	return true;
+}
+
+void AAIHint::HandleOccupied(AIDAIController* ByController)
+{
+	check(!OccupiedByArray.Contains(ByController));
+	OccupiedByArray.Add(ByController);
+}
+
+void AAIHint::HandleUnOccupied(AIDAIController* ByController)
+{
+	check(OccupiedByArray.Contains(ByController));
+	OccupiedByArray.Remove(ByController);
 }
 //~ End Properties

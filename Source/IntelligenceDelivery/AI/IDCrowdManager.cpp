@@ -1037,7 +1037,7 @@ void UIDCrowdManager::TryAddPendingCrowdPawns()
 		{
 			if (TScriptInterface<ITeamInterface> TeamInterface = PendingToAddCrowdPawnArray[i])
 			{
-				FName TeamName = TeamInterface->GetTeamIdentity().TeamName;
+				FName TeamName = TeamInterface->GetTeamName();
 
 				if (TeamName == FDefaultTeamNames::Spectators) return;
 
@@ -1919,7 +1919,7 @@ bool UIDCrowdManager::TryUpdateCrowdTeamContactData(APawn* InQuerierPawn, APawn*
 
 	if (TScriptInterface<ITeamInterface> TeamInterface = InQuerierPawn)
 	{
-		FName QuerierTeamName = TeamInterface->GetTeamIdentity().TeamName;
+		FName QuerierTeamName = TeamInterface->GetTeamName();
 
 		for (FCrowdTeamAndCrowdPawnLinkData* CrowdTeamAndCrowdPawnLinkData : CrowdTeamAndCrowdPawnLinkDataArray)
 		{
@@ -1954,7 +1954,7 @@ bool UIDCrowdManager::TryGetRelevantPerceivedEnemyLastLocation(APawn* InQuerierP
 	{
 		FVector QuerierPawnLocation = InQuerierPawn->GetActorLocation();
 
-		FName QuerierTeamName = TeamInterface->GetTeamIdentity().TeamName;
+		FName QuerierTeamName = TeamInterface->GetTeamName();
 
 		float CurrAge = NULL;
 

@@ -67,17 +67,6 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& InObjectInitializer
 	CameraSpringArm->SetTargetCameraComponent(CameraComponent);
 
 	FirstPersonMeshSpringArm = CreateDefaultSubobject<UFirstPersonMeshSpringArmComponent>(TEXT("FirstPersonMeshSpringArm"));
-	FirstPersonMeshSpringArm->TargetArmLength = 0.0f;
-	FirstPersonMeshSpringArm->bDoCollisionTest = false;
-	FirstPersonMeshSpringArm->bEnableCameraLag = true;
-	FirstPersonMeshSpringArm->bEnableCameraRotationLag = true;
-	FirstPersonMeshSpringArm->bUseCameraLagSubstepping = false;
-	FirstPersonMeshSpringArm->AimLagSpeed = 70.0f;
-	FirstPersonMeshSpringArm->AimRotationLagSpeed = 50.0f;
-	FirstPersonMeshSpringArm->AimLagMaxDistance = 0.2f;
-	FirstPersonMeshSpringArm->CameraLagSpeed = 50.0f;
-	FirstPersonMeshSpringArm->CameraRotationLagSpeed = 30.0f;
-	FirstPersonMeshSpringArm->CameraLagMaxDistance = 1.0f;
 	FirstPersonMeshSpringArm->SetupAttachment(CameraComponent);
 
 	FirstPersonMesh = CreateDefaultSubobject<UFirstPersonMeshComponent>(TEXT("FirstPersonMesh"));
@@ -234,7 +223,7 @@ void APlayerCharacter::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	CameraSpringArm->OnThirdPersonViewFullyDisabledDelegate.AddDynamic(this, &APlayerCharacter::DisableThirdPersonViewMeshes);
+	CameraSpringArm->OnThirdPersonViewFullyDisabledDelegate.AddDynamic(this, &APlayerCharacter::UpdateThirdPersonViewMeshes);
 
 	if (HasAuthority())
 	{
@@ -252,10 +241,10 @@ void APlayerCharacter::Tick(float InDeltaSeconds) // AActor
 {
 	Super::Tick(InDeltaSeconds);
 
-	//if (IsLocallyViewedFirstPerson())
+	/*if (IsLocallyViewedFirstPerson())
 	{
-		//FirstPersonSwayTick(InDeltaSeconds);
-	}
+		FirstPersonSwayTick(InDeltaSeconds);
+	}*/
 	if (HasAuthority() && IsInGhostMode())
 	{
 		UWorld* World = GetWorld();
@@ -275,6 +264,17 @@ void APlayerCharacter::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
 	IDGameState->OnTeamDataChanged.Broadcast();
 	Super::EndPlay(InReason);
+
+	if (HasAuthority())
+	{
+		for (AIDPlayerController* SampleViewingPlayer : LocalViewingPlayerArray)
+		{
+			if (SampleViewingPlayer->IsInState(NAME_Spectating))
+			{
+				SampleViewingPlayer->ClientSetCameraMode(AIDPlayerCameraManager::NAME_SpectatingFree);
+			}
+		}
+	}
 }
 
 void APlayerCharacter::OnRep_PlayerState()  // APawn
@@ -587,15 +587,42 @@ void APlayerCharacter::HandleStateFullUpdate() // AIDCharacter_Base
 //~ End PlayerState
 
 //~ Begin View
-bool APlayerCharacter::IsInThirdPersonView() const // AIDCharacter_Base
+FRotator APlayerCharacter::GetViewRotation() const // APawn
 {
-	if (LocalViewingPlayerArray.IsEmpty())
+	if (IsLocallyViewedThirdPerson())
+	{
+		check(LocalViewingPlayerArray.IsValidIndex(0));
+		return LocalViewingPlayerArray[0]->GetControlRotation();
+	}
+	else if (Controller)
+	{
+		return Controller->GetControlRotation();
+	}
+	else if (IsLocallyViewedFirstPerson())
+	{
+		return LocalViewingPlayerArray[0]->BlendedTargetViewRotation;
+	}
+	else
+	{
+		return GetActorRotation();
+	}
+}
+
+FVector APlayerCharacter::GetPawnViewLocation() const // APawn
+{
+	check(CameraSpringArm);
+	return CameraSpringArm->GetComponentLocation();
+}
+
+bool APlayerCharacter::IsInThirdPersonView(AIDPlayerController* InLocalViewingPlayer) const // AIDCharacter_Base
+{
+	if (!LocalViewingPlayerArray.Contains(InLocalViewingPlayer))
 	{
 		return true;
 	}
-	if (LocalViewingPlayerArray[0]->IsInState(NAME_Spectating))
+	if (InLocalViewingPlayer->IsInState(NAME_Spectating))
 	{
-		return !LocalViewingPlayerArray[0]->IsInDefaultCameraMode();
+		return !InLocalViewingPlayer->IsInDefaultCameraMode();
 	}
 	else
 	{
@@ -618,61 +645,52 @@ void APlayerCharacter::RemoveFirstPersonComponent(UPrimitiveComponent* InCompone
 void APlayerCharacter::AddThirdPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
 {
 	Super::AddThirdPersonComponent(InComponent);
-
 	UpdateThirdPersonViewMeshes();
 }
 
 void APlayerCharacter::RemoveThirdPersonComponent(UPrimitiveComponent* InComponent) // AIDCharacter_Base
 {
 	Super::RemoveThirdPersonComponent(InComponent);
-
 	UpdateThirdPersonViewMeshes();
 }
 
-void APlayerCharacter::UpdateViewingPlayerAimingState(AIDPlayerController* InIDPlayerController)
+void APlayerCharacter::UpdateViewingPlayerAimingState()
 {
-	if (InIDPlayerController == nullptr || !InIDPlayerController->IsLocalController())
-	{
-		return;
-	}
 	const FFirearmData& RelevantFirearmData = CharacterASC->GetRelevantFirearmData();
 
-	if (CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Aiming) && LocalViewingPlayerArray.Contains(InIDPlayerController))
+	for (AIDPlayerController* SampleViewingPlayer : LocalViewingPlayerArray)
 	{
-		InIDPlayerController->EnableCameraAimModifier(RelevantFirearmData);
-		MouseInputScale = RelevantFirearmData.bUseScopeMaterial ? (1.0f / FMath::Pow(90.0f / RelevantFirearmData.ScopeFOV, 0.5f)) : (1.0f - 1.0f / RelevantFirearmData.AimZoomMagnification);
-	}
-	else
-	{
-		InIDPlayerController->DisableCameraAimModifier(RelevantFirearmData);
-		MouseInputScale = 1.0f;
-	}
-}
-
-void APlayerCharacter::HandleThirdPersonViewChanged(const bool bInBlend)
-{
-	if (!LocalViewingPlayerArray.IsEmpty() && LocalViewingPlayerArray[0]->IsInState(NAME_Playing))
-	{
-		if (IsInThirdPersonView())
+		if ((bIsLocalFirstPersonViewTarget || !SampleViewingPlayer->IsInState(NAME_Spectating))
+			&& CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Aiming))
 		{
-			CameraSpringArm->TryEnableThirdPersonView(bInBlend);
-			OnThirdPersonViewEnableDelegate.Broadcast();
+			SampleViewingPlayer->EnableCameraAimModifier(RelevantFirearmData);
+			MouseInputScale = RelevantFirearmData.bUseScopeMaterial ? (1.0f / FMath::Pow(90.0f / RelevantFirearmData.ScopeFOV, 0.5f)) : (1.0f - 1.0f / RelevantFirearmData.AimZoomMagnification);
 		}
 		else
 		{
-			CameraSpringArm->TryDisableThirdPersonView(bInBlend);
-			OnThirdPersonViewDisableDelegate.Broadcast();
+			SampleViewingPlayer->DisableCameraAimModifier(RelevantFirearmData);
+			MouseInputScale = 1.0f;
 		}
+	}
+}
+
+void APlayerCharacter::HandleThirdPersonViewChanged(AIDPlayerController* InLocalViewingPlayer, const bool bInBlend)
+{
+	bIsLocalFirstPersonViewTarget = bIsLocalViewTarget && !IsInThirdPersonView(InLocalViewingPlayer);
+
+	if (bIsLocalFirstPersonViewTarget)
+	{
+		CameraSpringArm->TryDisableThirdPersonView(bInBlend);
+		OnThirdPersonViewDisableDelegate.Broadcast();
+	}
+	else
+	{
+		CameraSpringArm->TryEnableThirdPersonView(bInBlend);
+		OnThirdPersonViewEnableDelegate.Broadcast();
 	}
 	UpdateFirstPersonLegsOffset();
 	UpdateThirdPersonViewMeshes();
 	CharacterASC->UpdateFlashlightAttachment();
-}
-
-FVector APlayerCharacter::GetPawnViewLocation() const // APawn
-{
-	check(CameraSpringArm);
-	return CameraSpringArm->GetComponentLocation();
 }
 
 void APlayerCharacter::BecomeViewTarget(APlayerController* InPlayerController) // AActor
@@ -684,8 +702,8 @@ void APlayerCharacter::BecomeViewTarget(APlayerController* InPlayerController) /
 		if (SampleViewingPlayer->IsLocalController())
 		{
 			LocalViewingPlayerArray.Add(SampleViewingPlayer);
-			UpdateViewingPlayerAimingState(SampleViewingPlayer);
-			HandleThirdPersonViewChanged(false);
+			HandleThirdPersonViewChanged(SampleViewingPlayer, false);
+			UpdateViewingPlayerAimingState();
 		}
 	}
 }
@@ -699,8 +717,8 @@ void APlayerCharacter::EndViewTarget(APlayerController* InPlayerController) // A
 		if (SampleViewingPlayer->IsLocalController())
 		{
 			LocalViewingPlayerArray.Remove(SampleViewingPlayer);
-			UpdateViewingPlayerAimingState(SampleViewingPlayer);
-			HandleThirdPersonViewChanged(false);
+			HandleThirdPersonViewChanged(SampleViewingPlayer, false);
+			UpdateViewingPlayerAimingState();
 		}
 	}
 }
@@ -734,63 +752,44 @@ bool APlayerCharacter::HasActivePawnControlCameraComponent() const
 
 void APlayerCharacter::OnThirdPersonViewTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
-	HandleThirdPersonViewChanged(true);
+	for (AIDPlayerController* SampleViewingPlayer : LocalViewingPlayerArray)
+	{
+		HandleThirdPersonViewChanged(SampleViewingPlayer, true);
+	}
 }
 
 void APlayerCharacter::UpdateThirdPersonViewMeshes()
 {
-	if (IsInThirdPersonView())
-	{
-		EnableThirdPersonViewMeshes();
-	}
-	else if (CameraSpringArm->IsThirdPersonViewFullyDisabled())
-	{
-		DisableThirdPersonViewMeshes();
-	}
-	else
-	{
-		// DisableThirdPersonViewMeshes() will be called from CameraSpringArm callback later
-	}
-}
-
-void APlayerCharacter::EnableThirdPersonViewMeshes()
-{
+	const bool bSwitchToFirstPersonMeshes = bIsLocalFirstPersonViewTarget && CameraSpringArm->IsThirdPersonViewFullyDisabled();
+	
 	for (UPrimitiveComponent* SampleComponent : FirstPersonComponentArray)
 	{
 		if (IsValid(SampleComponent))
 		{
-			SampleComponent->SetVisibility(false);
+			SampleComponent->SetVisibility(bSwitchToFirstPersonMeshes);
 		}
 	}
 	for (UPrimitiveComponent* SampleComponent : ThirdPersonComponentArray)
 	{
 		if (IsValid(SampleComponent))
 		{
-			SampleComponent->SetOwnerNoSee(false);
-		}
-	}
-}
-
-void APlayerCharacter::DisableThirdPersonViewMeshes()
-{
-	for (UPrimitiveComponent* SampleComponent : FirstPersonComponentArray)
-	{
-		if (IsValid(SampleComponent))
-		{
-			SampleComponent->SetVisibility(true);
-		}
-	}
-	for (UPrimitiveComponent* SampleComponent : ThirdPersonComponentArray)
-	{
-		if (IsValid(SampleComponent))
-		{
-			SampleComponent->SetOwnerNoSee(true);
+			SampleComponent->SetOwnerNoSee(bSwitchToFirstPersonMeshes);
 		}
 	}
 }
 //~ End View
 
 //~ Begin Input
+void APlayerCharacter::EnableCharacterSpecificInputContext(APlayerController* InPlayerController)
+{
+	UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(InPlayerController, CharacterSpecificInputContext, 1);
+}
+
+void APlayerCharacter::DisableCharacterSpecificInputContext(APlayerController* InPlayerController)
+{
+	UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(InPlayerController, CharacterSpecificInputContext);
+}
+
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* InInputComponent) // APawn
 {
 	UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(InInputComponent);
@@ -858,6 +857,11 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* InInputCompone
 	{
 		EnhancedInputComponent->BindAction(FlashlightAction, ETriggerEvent::Started, this, &APlayerCharacter::InputFlashlightPressed);
 		EnhancedInputComponent->BindAction(FlashlightAction, ETriggerEvent::Completed, this, &APlayerCharacter::InputFlashlightReleased);
+	}
+	if (SpecialAction)
+	{
+		EnhancedInputComponent->BindAction(SpecialAction, ETriggerEvent::Started, this, &APlayerCharacter::InputSpecialPressed);
+		EnhancedInputComponent->BindAction(SpecialAction, ETriggerEvent::Completed, this, &APlayerCharacter::InputSpecialReleased);
 	}
 	if (ItemSwitchScrollAction && CharacterASC)
 	{
@@ -1047,6 +1051,16 @@ void APlayerCharacter::InputFlashlightReleased()
 {
 	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Flashlight));
 }
+
+void APlayerCharacter::InputSpecialPressed()
+{
+	CharacterASC->PressInputID(static_cast<int32>(EIDAbilityInputID::Special));
+}
+
+void APlayerCharacter::InputSpecialReleased()
+{
+	CharacterASC->ReleaseInputID(static_cast<int32>(EIDAbilityInputID::Special));
+}
 //~ End Input
 
 //~ Begin AbilitySystem
@@ -1209,7 +1223,7 @@ void APlayerCharacter::UpdateFirstPersonLegsOffset()
 {
 	bool bApplyFirstPersonLegsOffset = false;
 
-	if (!IsInThirdPersonView() && !IsIncapped())
+	if (bIsLocalFirstPersonViewTarget && !IsIncapped())
 	{
 		bApplyFirstPersonLegsOffset = true;
 	}

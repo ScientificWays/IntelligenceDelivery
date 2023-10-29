@@ -19,7 +19,8 @@ enum class EIDAbilityInputID : uint8
 	Walk,
 	Shove,
 	Drop,
-	Flashlight
+	Flashlight,
+	Special
 };
 
 UENUM(BlueprintType)

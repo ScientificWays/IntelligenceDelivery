@@ -135,8 +135,6 @@ void UIDLocalPlayer::CreateGameWidget()
 	{
 		GameWidget = CreateWidgetObject<UIDWidget_Game>(GameWidgetClass);
 		check(GameWidget);
-
-		GameWidget->K2_SetExtraWidget(EExtraWidgetType::None);
 		GameWidget->AddToPlayerScreen(ZOrder_Game);
 	}
 }

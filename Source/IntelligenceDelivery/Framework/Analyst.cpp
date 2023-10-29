@@ -202,6 +202,26 @@ bool AAnalyst::HasAIHintData(const FName& InHintTag) const
 	return TagToAIHintMap.Contains(InHintTag);
 }
 
+TArray<AAIHint*> AAnalyst::GetAIHintArray(AAIController* InQuerier, const FName& InHintTag, const bool bInOnlyEnabledHints, const bool bInOnlyValidHints) const
+{
+	TArray<AAIHint*> OutHintArray;
+	const FAnalystAIHintData& HintData = GetAIHintData(InHintTag);
+
+	for (AAIHint* SampleHint : HintData.HintArray)
+	{
+		if (bInOnlyEnabledHints && !SampleHint->IsEnabled())
+		{
+			continue;
+		}
+		if (bInOnlyValidHints && !SampleHint->K2_IsValidHintFor(InQuerier))
+		{
+			continue;
+		}
+		OutHintArray.Add(SampleHint);
+	}
+	return OutHintArray;
+}
+
 const FAnalystAIHintData& AAnalyst::GetAIHintData(const FName& InHintTag) const
 {
 	if (const FAnalystAIHintData* HintData = TagToAIHintMap.Find(InHintTag))
@@ -212,6 +232,20 @@ const FAnalystAIHintData& AAnalyst::GetAIHintData(const FName& InHintTag) const
 	{
 		return FAnalystAIHintData::Invalid;
 	}
+}
+
+TArray<AAIHint*> AAnalyst::FilterForValidAIHints(const TArray<AAIHint*>& InHintArray, AAIController* InQuerier)
+{
+	TArray<AAIHint*> OutHintArray;
+
+	for (AAIHint* SampleHint : InHintArray)
+	{
+		if (SampleHint->K2_IsValidHintFor(InQuerier))
+		{
+			OutHintArray.Add(SampleHint);
+		}
+	}
+	return OutHintArray;
 }
 
 AAIHint* AAnalyst::K2_GetAIHintFor_Implementation(const AAIController* InQuerierController, const FName& InHintTag) const
@@ -281,8 +315,7 @@ AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AAIController* In
 			check(NavigationSystem);
 
 			const ANavigationData* NavigationData = NavigationSystem->GetNavDataForProps(InQuerierController->GetNavAgentPropertiesRef(), InQuerierController->GetNavAgentLocation());
-			check(NavigationData);
-
+			
 			FSharedConstNavQueryFilter QueryFilter = UNavigationQueryFilter::GetQueryFilter(*NavigationData, InQuerierController, nullptr);
 
 			for (AIDItem* SampleItem : ItemArray) // TODO: Skip items that players might need more
@@ -299,7 +332,7 @@ AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AAIController* In
 				float QuerierItemQuality = QuerierASC->GetItemQualityInSlot(ItemData.SlotType);
 				if (SampleItemQuality > QuerierItemQuality)
 				{
-					if (NavigationSystem->TestPathSync(FPathFindingQuery(InQuerierController, *NavigationData, QuerierPawn->GetActorLocation(), SampleItem->GetActorLocation(), QueryFilter), EPathFindingMode::Hierarchical))
+					if (!NavigationData || NavigationSystem->TestPathSync(FPathFindingQuery(InQuerierController, *NavigationData, QuerierPawn->GetActorLocation(), SampleItem->GetActorLocation(), QueryFilter), EPathFindingMode::Hierarchical))
 					{
 						return SampleItem;
 					}

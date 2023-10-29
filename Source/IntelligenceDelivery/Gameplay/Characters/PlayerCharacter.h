@@ -140,7 +140,7 @@ protected:
 	virtual void PossessedBy(AController* InController) override; // APawn
 	virtual void UnPossessed() override; // APawn
 //~ End Controller
-
+	
 //~ Begin PlayerState
 public:
 	virtual void HandleStateFullUpdate() override; // AIDCharacter_Base
@@ -148,7 +148,11 @@ public:
 
 //~ Begin View
 public:
-	virtual bool IsInThirdPersonView() const override; // AIDCharacter_Base
+	virtual FRotator GetViewRotation() const override; // APawn
+	virtual FVector GetPawnViewLocation() const override; // APawn
+	virtual bool IsInThirdPersonView(class AIDPlayerController* InLocalViewingPlayer) const override; // AIDCharacter_Base
+	virtual bool IsLocallyViewedFirstPerson() const override { return bIsLocalFirstPersonViewTarget; } // AIDCharacter_Base
+	virtual bool IsLocallyViewedThirdPerson() const override { return bIsLocalViewTarget && !bIsLocalFirstPersonViewTarget; } // AIDCharacter_Base
 	virtual void AddFirstPersonComponent(UPrimitiveComponent* InComponent) override; // AIDCharacter_Base
 	virtual void RemoveFirstPersonComponent(UPrimitiveComponent* InComponent) override; // AIDCharacter_Base
 	virtual void AddThirdPersonComponent(UPrimitiveComponent* InComponent) override; // AIDCharacter_Base
@@ -163,10 +167,9 @@ public:
 	UFUNCTION(Category = "View", BlueprintCallable)
 	TArray<class AIDPlayerController*> GetLocalViewingPlayerArray() const { return LocalViewingPlayerArray; }
 
-	void UpdateViewingPlayerAimingState(class AIDPlayerController* InIDPlayerController);
-	virtual void HandleThirdPersonViewChanged(const bool bInBlend);
+	virtual void UpdateViewingPlayerAimingState();
+	virtual void HandleThirdPersonViewChanged(class AIDPlayerController* InLocalViewingPlayer, const bool bInBlend);
 protected:
-	FVector GetPawnViewLocation() const override; // APawn
 	void BecomeViewTarget(APlayerController* InPlayerController) override; // AActor
 	void EndViewTarget(APlayerController* InPlayerController) override; // AActor
 
@@ -175,14 +178,10 @@ protected:
 	virtual bool HasActivePawnControlCameraComponent() const override; // AActor
 
 	virtual void OnThirdPersonViewTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
+
+	UFUNCTION()
 	virtual void UpdateThirdPersonViewMeshes();
 
-	UFUNCTION()
-	void EnableThirdPersonViewMeshes();
-
-	UFUNCTION()
-	void DisableThirdPersonViewMeshes();
-	
 	UPROPERTY(Category = "View", BlueprintAssignable)
 	FDefaultEventSignature OnThirdPersonViewEnableDelegate;
 	
@@ -197,14 +196,32 @@ protected:
 
 	UPROPERTY(Category = "View", BlueprintReadOnly)
 	TArray<class AIDPlayerController*> LocalViewingPlayerArray;
+
+	UPROPERTY(Transient)
+	uint8 bIsLocalFirstPersonViewTarget:1;
 //~ End View
 	
 //~ Begin Input
 public:
+	void EnableCharacterSpecificInputContext(APlayerController* InPlayerController);
+	void DisableCharacterSpecificInputContext(APlayerController* InPlayerController);
+protected:
+
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
+	TObjectPtr<UInputMappingContext> CharacterSpecificInputContext;
+
+public:
 
 	UFUNCTION(Category = "Input", BlueprintCallable)
 	void SetMouseInputScale(float InValue) { MouseInputScale = InValue; }
-	
+
+protected:
+
+	UPROPERTY(Category = "Input", BlueprintReadOnly)
+	float MouseInputScale;
+
+public:
+
 	UPROPERTY(Category = "Input", BlueprintAssignable)
 	FDefaultEventSignature OnForwardInputActiveDelegate;
 	
@@ -218,7 +235,7 @@ public:
 	FDefaultEventSignature OnLeftInputActiveDelegate;
 	
 protected:
-	void SetupPlayerInputComponent(UInputComponent* InInputComponent) override; // APawn
+	virtual void SetupPlayerInputComponent(UInputComponent* InInputComponent) override; // APawn
 	virtual void InputControllerPitchYaw(const FInputActionInstance& InActionInstance);
 	virtual void InputHorizontalMovement(const FInputActionInstance& InActionInstance);
 	virtual void InputUsePrimaryPressed();
@@ -243,9 +260,8 @@ protected:
 	virtual void InputDropReleased();
 	virtual void InputFlashlightPressed();
 	virtual void InputFlashlightReleased();
-
-	UPROPERTY(Category = "Input", BlueprintReadOnly)
-	float MouseInputScale;
+	virtual void InputSpecialPressed();
+	virtual void InputSpecialReleased();
 
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> ControllerPitchYawAction;
@@ -285,6 +301,9 @@ protected:
 
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> FlashlightAction;
+
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
+	TObjectPtr<UInputAction> SpecialAction;
 
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputAction> ItemSwitchScrollAction;

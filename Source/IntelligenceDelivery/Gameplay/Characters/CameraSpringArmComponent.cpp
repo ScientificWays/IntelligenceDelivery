@@ -71,7 +71,7 @@ void UCameraSpringArmComponent::RelativeLocationBlendTick(float InDeltaSeconds)
 //~ Begin ThirdPersonView
 bool UCameraSpringArmComponent::TryEnableThirdPersonView(const bool bBlend)
 {
-	if (IsThirdPersonViewActive())
+	if (bThirdPersonViewActive)
 	{
 		return false;
 	}
@@ -87,7 +87,7 @@ bool UCameraSpringArmComponent::TryEnableThirdPersonView(const bool bBlend)
 
 bool UCameraSpringArmComponent::TryDisableThirdPersonView(const bool bBlend)
 {
-	if (!IsThirdPersonViewActive())
+	if (!bThirdPersonViewActive)
 	{
 		return false;
 	}
@@ -103,7 +103,7 @@ bool UCameraSpringArmComponent::TryDisableThirdPersonView(const bool bBlend)
 
 void UCameraSpringArmComponent::ThirdPersonViewBlendTick(float InDeltaSeconds)
 {
-	if (IsThirdPersonViewActive() && !IsThirdPersonViewFullyEnabled())
+	if (bThirdPersonViewActive && !IsThirdPersonViewFullyEnabled())
 	{
 		UpdateThirdPersonViewBlendAlpha(FMath::Min(CurrentThirdPersonViewBlendAlpha + InDeltaSeconds / ThirdPersonViewBlendTime, 1.0f));
 
@@ -112,7 +112,7 @@ void UCameraSpringArmComponent::ThirdPersonViewBlendTick(float InDeltaSeconds)
 			OnThirdPersonViewFullyEnabledDelegate.Broadcast();
 		}
 	}
-	else if (!IsThirdPersonViewActive() && !IsThirdPersonViewFullyDisabled())
+	else if (!bThirdPersonViewActive && !IsThirdPersonViewFullyDisabled())
 	{
 		UpdateThirdPersonViewBlendAlpha(FMath::Max(CurrentThirdPersonViewBlendAlpha - InDeltaSeconds / ThirdPersonViewBlendTime, 0.0f));
 		

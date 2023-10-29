@@ -62,13 +62,13 @@ public:
 	virtual void GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const override; // AActor
 	
 	UFUNCTION(Category = "View", BlueprintCallable)
-	virtual bool IsInThirdPersonView() const { return false; }
+	virtual bool IsInThirdPersonView(class AIDPlayerController* InViewingPlayer) const { return false; }
 	
 	UFUNCTION(Category = "View", BlueprintCallable)
-	bool IsLocallyViewedFirstPerson() const { return IsLocallyViewed() && !IsInThirdPersonView(); }
+	virtual bool IsLocallyViewedFirstPerson() const { return false; }
 	
 	UFUNCTION(Category = "View", BlueprintCallable)
-	bool IsLocallyViewedThirdPerson() const { return IsLocallyViewed() && IsInThirdPersonView(); }
+	virtual bool IsLocallyViewedThirdPerson() const { return bIsLocalViewTarget; }
 
 	UFUNCTION(Category = "View", BlueprintCallable)
 	FVector GetViewLocation() const { return GetPawnViewLocation(); }

@@ -63,46 +63,21 @@ void AIDPlayerCameraManager::UpdateViewTarget(FTViewTarget& InOutVT, float InDel
 	InOutVT.POV.ProjectionMode = bIsOrthographic ? ECameraProjectionMode::Orthographic : ECameraProjectionMode::Perspective;
 	InOutVT.POV.PostProcessBlendWeight = 1.0f;
 
-	bool bDoNotApplyModifiers = false;
-
 	/*if (ACameraActor* CameraActor = Cast<ACameraActor>(InOutVT.Target)) // Viewing through a camera actor
 	{
 		CameraActor->GetCameraComponent()->GetCameraView(InDeltaSeconds, InOutVT.POV);
 	}
-	else*/
+	else */if (CameraStyle == NAME_SpectatingFree)
 	{
-		if (CameraStyle == NAME_Default)
-		{
-			UpdateViewTargetInternal(InOutVT, InDeltaSeconds);
-		}
-		else if (CameraStyle == NAME_SpectatingThirdPerson)
-		{
-			FVector TargetLocation = InOutVT.Target->GetActorLocation();
-			FRotator TargetRotation = PCOwner->GetControlRotation();
-
-			FVector OffsetLocation = TargetLocation + ViewTargetOffset + FRotationMatrix(TargetRotation).TransformVector(FreeCamOffset) - TargetRotation.Vector() * FreeCamDistance;
-			FCollisionQueryParams BoxParams(SCENE_QUERY_STAT(FreeCam), false, this);
-			BoxParams.AddIgnoredActor(InOutVT.Target);
-			FHitResult Result;
-
-			GetWorld()->SweepSingleByChannel(Result, TargetLocation, OffsetLocation, FQuat::Identity, ECC_Camera, FCollisionShape::MakeBox(FVector(12.f)), BoxParams);
-			InOutVT.POV.Location = Result.bBlockingHit ? Result.Location : OffsetLocation;
-			InOutVT.POV.Rotation = TargetRotation;
-		}
-		else if (CameraStyle == NAME_SpectatingFree)
-		{
-			InOutVT.POV.Location = PCOwner->GetFocalLocation();
-			InOutVT.POV.Rotation = PCOwner->GetControlRotation();
-		}
-		else
-		{
-			UpdateViewTargetInternal(InOutVT, InDeltaSeconds);
-		}
+		InOutVT.POV.Location = PCOwner->GetFocalLocation();
+		InOutVT.POV.Rotation = PCOwner->GetControlRotation();
 	}
-	if (!bDoNotApplyModifiers || bAlwaysApplyModifiers)
+	else
 	{
-		ApplyCameraModifiers(InDeltaSeconds, InOutVT.POV); // Apply camera modifiers at the end (view shakes for example)
+		UpdateViewTargetInternal(InOutVT, InDeltaSeconds);
 	}
+	ApplyCameraModifiers(InDeltaSeconds, InOutVT.POV); // Apply camera modifiers at the end (view shakes for example)
+	
 	SetActorLocationAndRotation(InOutVT.POV.Location, InOutVT.POV.Rotation, false);
 	UpdateCameraLensEffects(InOutVT);
 }

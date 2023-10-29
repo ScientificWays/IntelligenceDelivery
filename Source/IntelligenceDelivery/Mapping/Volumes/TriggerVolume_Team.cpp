@@ -66,7 +66,7 @@ void ATriggerVolume_Team::NotifyActorBeginOverlap(AActor* InOtherActor) // AActo
 
 	if (TScriptInterface<ITeamInterface> OtherTeamInterface = InOtherActor)
 	{
-		const FName& OtherTeamName = OtherTeamInterface->GetTeamIdentity().TeamName;
+		const FName& OtherTeamName = OtherTeamInterface->GetTeamName();
 		if (TargetTeamSet.Contains(OtherTeamName))
 		{
 			OnTeamMemberBeginOverlapDelegate.Broadcast(this, OtherTeamInterface);
@@ -88,7 +88,7 @@ void ATriggerVolume_Team::NotifyActorEndOverlap(AActor* InOtherActor) // AActor
 
 	if (TScriptInterface<ITeamInterface> OtherTeamInterface = InOtherActor)
 	{
-		const FName& OtherTeamName = OtherTeamInterface->GetTeamIdentity().TeamName;
+		const FName& OtherTeamName = OtherTeamInterface->GetTeamName();
 		if (TargetTeamSet.Contains(OtherTeamName))
 		{
 			OnTeamMemberEndOverlapDelegate.Broadcast(this, OtherTeamInterface);

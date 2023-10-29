@@ -329,7 +329,7 @@ void UIDASC_Character::UpdateLocalAimingState()
 	}
 	if (APlayerCharacter* PlayerCharacter = Cast<APlayerCharacter>(OwnerCharacter))
 	{
-		PlayerCharacter->UpdateViewingPlayerAimingState(OwnerPlayerController);
+		PlayerCharacter->UpdateViewingPlayerAimingState();
 	}
 }
 

@@ -14,19 +14,21 @@
 void UIDWidget_MenuCommon::NativeOnInitialized() // UUserWidget
 {
 	IDGameInstance = GetGameInstance<UIDGameInstance>();
-	check(IDGameInstance);
+	ensure(IDGameInstance);
 
 	OwnerIDLocalPlayer = GetOwningLocalPlayer<UIDLocalPlayer>();
-	check(OwnerIDLocalPlayer);
+	ensure(OwnerIDLocalPlayer);
 
-	UpdateAsGameWidgetDelegate.BindUFunction(this, TEXT("UpdateAsGameWidget"));
-	OwnerIDLocalPlayer->PostCreateGameWidgets.Add(UpdateAsGameWidgetDelegate);
+	if (OwnerIDLocalPlayer)
+	{
+		UpdateAsGameWidgetDelegate.BindUFunction(this, TEXT("UpdateAsGameWidget"));
+		OwnerIDLocalPlayer->PostCreateGameWidgets.Add(UpdateAsGameWidgetDelegate);
 
-	UpdateAsMainMenuWidgetDelegate.BindUFunction(this, TEXT("UpdateAsMainMenuWidget"));
-	OwnerIDLocalPlayer->PostCreateMainMenuWidgets.Add(UpdateAsMainMenuWidgetDelegate);
+		UpdateAsMainMenuWidgetDelegate.BindUFunction(this, TEXT("UpdateAsMainMenuWidget"));
+		OwnerIDLocalPlayer->PostCreateMainMenuWidgets.Add(UpdateAsMainMenuWidgetDelegate);
 
-	OwnerIDLocalPlayer->IsGameWidgetSetActive() ? UpdateAsGameWidget() : UpdateAsMainMenuWidget();
-
+		OwnerIDLocalPlayer->IsGameWidgetSetActive() ? UpdateAsGameWidget() : UpdateAsMainMenuWidget();
+	}
 	Super::NativeOnInitialized();
 }
 

@@ -62,7 +62,7 @@ const FName& ITeamInterface::GetTeamName(FGenericTeamId FromTeamID)
 
 FGenericTeamId ITeamInterface::GetGenericTeamId() const // IGenericTeamAgentInterface
 {
-	return GetTeamID(GetTeamIdentity().TeamName);
+	return GetTeamID(GetTeamName());
 }
 
 void ITeamInterface::SetGenericTeamId(const FGenericTeamId& InTeamID) // IGenericTeamAgentInterface
@@ -77,5 +77,5 @@ ETeamAttitude::Type ITeamInterface::K2_GetTeamAttitudeTowards(TScriptInterface<I
 
 bool ITeamInterface::IsEqualTeam(TScriptInterface<ITeamInterface> InOther) const
 {
-	return InOther ? GetTeamIdentity().TeamName == InOther->GetTeamIdentity().TeamName : false;
+	return InOther ? GetTeamName() == InOther->GetTeamName() : false;
 }

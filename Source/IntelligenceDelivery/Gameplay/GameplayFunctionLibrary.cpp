@@ -173,7 +173,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Revived(
 {
 	AIDPlayerState* InstigatorPlayerState = InInstigatorPlayerCharacter ? InInstigatorPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutSourceText = FText::FromString(InstigatorPlayerState ? InstigatorPlayerState->GetPlayerName() : InInstigatorPlayerCharacter->GetPawnBotName());
-	OutSourceColor = TryGetLobbyTeamDataForTeam(InWCO, InInstigatorPlayerCharacter->GetTeamIdentity().TeamName).PrimaryColor;
+	OutSourceColor = TryGetLobbyTeamDataForTeam(InWCO, InInstigatorPlayerCharacter->GetTeamName()).PrimaryColor;
 
 	OutEventText = LOCTEXT("Revived", "revived");
 	OutEventImage = nullptr;
@@ -181,7 +181,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Revived(
 
 	AIDPlayerState* RevivedPlayerState = InRevivedPlayerCharacter ? InRevivedPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutTargetText = FText::FromString(RevivedPlayerState ? RevivedPlayerState->GetPlayerName() : InRevivedPlayerCharacter->GetPawnBotName());
-	OutTargetColor = TryGetLobbyTeamDataForTeam(InWCO, InRevivedPlayerCharacter->GetTeamIdentity().TeamName).PrimaryColor;
+	OutTargetColor = TryGetLobbyTeamDataForTeam(InWCO, InRevivedPlayerCharacter->GetTeamName()).PrimaryColor;
 }
 #undef LOCTEXT_NAMESPACE
 //~ End Info
@@ -395,7 +395,7 @@ TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByTeam(cons
 
 	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
 	{
-		const FName& SampleTeam = SampleCharacter->GetTeamIdentity().TeamName;
+		const FName& SampleTeam = SampleCharacter->GetTeamName();
 
 		if (bExcludeTeam ? SampleTeam == InTeamName : SampleTeam != InTeamName)
 		{
@@ -788,7 +788,6 @@ void UGameplayFunctionLibrary::PlaySequence_Replicated(ULevelSequencePlayer* InS
 	}
 	if (AIDGameState* IDGameState = InSequencePlayer->GetWorld()->GetGameState<AIDGameState>())
 	{
-		check(IDGameState->HasAuthority());
 		IDGameState->SetupAndPlayReplicatedSequence(InSequencePlayer, InTeamFilterArray);
 	}
 }
@@ -1030,7 +1029,7 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptIn
 	const bool bForceCancel = bWasCancelled || (InteractData.SourceActor->GetActorLocation() - InTargetInteractLocation).SizeSquared() > FMath::Square(InteractDistance);
 
 	float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
-	if (InteractData.TargetActor && (bForceCancel || TimeSeconds >= InteractData.FinishTime))
+	if (IsValid(InteractData.TargetActor) && (bForceCancel || TimeSeconds >= InteractData.FinishTime))
 	{
 		TScriptInterface<IInteractInterface> TargetInteractInterface = InteractData.TargetActor;
 		TargetInteractInterface->OnReceiveInteractFinish(bForceCancel);
@@ -1465,7 +1464,7 @@ double UGameplayFunctionLibrary::GetNavMeshPathLength(const UObject* InWCO, cons
 //~ Begin Input
 void UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(APlayerController* InPlayerController, const UInputMappingContext* InMappingContext, int32 InPriority, const FModifyContextOptions& InOptions)
 {
-	if (InPlayerController == nullptr)
+	if (InPlayerController == nullptr || InMappingContext == nullptr)
 	{
 		return;
 	}

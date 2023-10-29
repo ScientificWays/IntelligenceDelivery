@@ -76,13 +76,6 @@ private:
 	TSubclassOf<UGameplayEffect> CurrentHealthBasedEffectClass;
 //~ End Health
 
-//~ Begin Scooter
-protected:
-
-	UPROPERTY(Category = Scooter, BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayAbility> ScooterAbilityClass;
-//~ End Scooter
-
 //~ Begin Intelligence
 public:
 	

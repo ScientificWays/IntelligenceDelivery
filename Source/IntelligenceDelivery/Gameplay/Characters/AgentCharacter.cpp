@@ -45,10 +45,7 @@ void AAgentCharacter::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	if (HasAuthority())
-	{
-		//CharacterASC->AddInputAbility(EIDAbilityInputID::Sprint, ScooterAbilityClass);
-	}
+	
 }
 //~ End Initialize
 

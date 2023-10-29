@@ -46,7 +46,7 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 	ThirdPersonMeshPivot->SetUsingDelayedRotation(false);
 	ThirdPersonMeshPivot->SetupAttachment(RootComponent);
 
-	GetThirdPersonMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	GetThirdPersonMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	GetThirdPersonMesh()->SetupAttachment(ThirdPersonMeshPivot);
 
 	HiddenInGameManagerComponent = CreateDefaultSubobject<UHiddenInGameManagerComponent>(TEXT("HiddenInGameManagerComponent"));
@@ -84,6 +84,10 @@ void AIDCharacter_Base::PostEditChangeProperty(FPropertyChangedEvent& InProperty
 		if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, DefaultTeamIdentity))
 		{
 			DefaultTeamIdentity.UniqueSlotIndex = INDEX_NONE;
+		}
+		else if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, DefaultCapsuleCollisionProfile))
+		{
+			GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 		}
 	}
 }

@@ -92,6 +92,7 @@ public:
 protected:
 	virtual void ClientSetViewTarget_Implementation(AActor* InViewTarget, FViewTargetTransitionParams InParams) override; // APlayerController
 	virtual void ClientSetCameraMode_Implementation(FName InMode) override; // APlayerController
+	virtual void OnCameraModeOrViewTargetChanged();
 	virtual void SetCameraMode(FName InMode); // APlayerController
 //~ End View
 
@@ -115,15 +116,6 @@ protected:
 
 //~ Begin Spectating
 public:
-
-	//UFUNCTION(Category = "Spectating", BlueprintCallable)
-	//ESpectatingMode GetSpectatingMode() const { return SpectatingMode; }
-
-	//UFUNCTION(Category = "Spectating", Server, UnReliable, BlueprintCallable)
-	//void Server_SetSpectatingMode(ESpectatingMode InMode);
-	
-	//UFUNCTION(Category = "Spectating", Client, Reliable, BlueprintCallable)
-	//void Client_SetSpectatingMode(ESpectatingMode InMode);
 
 	UFUNCTION(Category = "Spectating", BlueprintCallable, BlueprintCosmetic)
 	void TogglePersonSpectatingMode();
@@ -150,9 +142,6 @@ protected:
 	virtual void ViewAPlayer(int32 InSwitchDirection) override; // APlayerController
 	virtual void BeginSpectatingState() override; // APlayerController
 	virtual void EndSpectatingState() override; // APlayerController
-
-	//UPROPERTY(Category = "Spectating", EditDefaultsOnly, meta = (DisplayName = "Initial SpectatingMode"))
-	//ESpectatingMode SpectatingMode;
 //~ End Spectating
 	
 //~ Begin Aim
@@ -193,34 +182,37 @@ public:
 
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (AutoCreateRefTerm = "InHintText"))
 	void ShowHint(const FText& InHintText, UTexture2D* InOverrideImage, USoundBase* InOverrideSound);
-	
-	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	void OpenMenuWidget();
-	
-	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	void CloseMenuWidget();
-	
-	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	void OpenGameInfo();
 
-	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	void CloseGameExtraWidget();
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	bool HasPauseWidget(UUserWidget* InWidget) const { return PauseWidgetSet.Contains(InWidget); }
 
-	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	void OpenChangeTeam();
-	
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void AddCursorShowWidget(UUserWidget* InWidget);
-	
+	void AddPauseWidget(UUserWidget* InWidget);
+
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
-	void RemoveCursorShowWidget(UUserWidget* InWidget);
+	void RemovePauseWidget(UUserWidget* InWidget);
+
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget", KeyWords = "HasMouse, HasCursor"))
+	bool HasShowMouseCursorWidget(UUserWidget* InWidget) const { return ShowMouseCursorWidgetSet.Contains(InWidget); }
+
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget", KeyWords = "AddMouse, AddCursor"))
+	void AddShowMouseCursorWidget(UUserWidget* InWidget);
 	
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget", KeyWords = "RemoveMouse, RemoveCursor"))
+	void RemoveShowMouseCursorWidget(UUserWidget* InWidget);
+
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	bool HasGameCommonInputBlockWidget(UUserWidget* InWidget) const { return GameCommonInputBlockWidgetSet.Contains(InWidget); }
+
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
 	void AddGameCommonInputBlockWidget(UUserWidget* InWidget);
 	
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
 	void RemoveGameCommonInputBlockWidget(UUserWidget* InWidget);
-	
+
+	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
+	bool HasCharacterInputBlockWidget(UUserWidget* InWidget) const { return CharacterInputBlockWidgetSet.Contains(InWidget); }
+
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic, meta = (DefaultToSelf = "InWidget"))
 	void AddCharacterInputBlockWidget(UUserWidget* InWidget);
 	
@@ -228,15 +220,19 @@ public:
 	void RemoveCharacterInputBlockWidget(UUserWidget* InWidget);
 
 protected:
-	void OnCursorShowWidgetNumUpdate();
+	void OnPauseWidgetNumUpdate();
+	void OnShowMouseCursorWidgetNumUpdate();
 
-	UPROPERTY(Category = "Widgets", Transient, BlueprintReadOnly)
-	TSet<TObjectPtr<UUserWidget>> CursorShowWidgetSet;
+	UPROPERTY(Transient)
+	TSet<TObjectPtr<UUserWidget>> PauseWidgetSet;
+
+	UPROPERTY(Transient)
+	TSet<TObjectPtr<UUserWidget>> ShowMouseCursorWidgetSet;
 	
-	UPROPERTY(Category = "Widgets", Transient, BlueprintReadOnly)
+	UPROPERTY(Transient)
 	TSet<TObjectPtr<UUserWidget>> GameCommonInputBlockWidgetSet;
 	
-	UPROPERTY(Category = "Widgets", Transient, BlueprintReadOnly)
+	UPROPERTY(Transient)
 	TSet<TObjectPtr<UUserWidget>> CharacterInputBlockWidgetSet;
 //~ End Widgets
 
@@ -255,30 +251,6 @@ protected:
 	
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputMappingContext> CharacterInputContext;
-
-	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputAction> OpenMenuAction;
-	
-	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputAction> ToggleGameInfoAction;
-	
-	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputAction> OpenChangeTeamAction;
-	
-	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputAction> PopUpAcceptAction;
-	
-	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputAction> PopUpDenyAction;
-	
-	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputAction> PopUpSkipAction;
-	
-	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputAction> OpenChatAction;
-	
-	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputAction> OpenChatTeamAction;
 
 	UPROPERTY(Category = "Input | Spectating", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputMappingContext> SpectatorInputContext;

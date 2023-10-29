@@ -213,7 +213,7 @@ FLobbySlot& AIDGameState_MainMenu::GetLobbyTeamFreeCommonSlotEditable(const FNam
 
 FLobbySlot& AIDGameState_MainMenu::GetLobbyPlayerCommonSlotEditable(AIDPlayerState* InIDPlayerState)
 {
-	FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotDataEditable(InIDPlayerState->GetTeamIdentity().TeamName);
+	FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotDataEditable(InIDPlayerState->GetTeamName());
 
 	for (FLobbySlot& SampleSlot : TeamSlotData.CommonSlotArray)
 	{

@@ -27,14 +27,14 @@ public:
 //~ Begin Editor
 #if WITH_EDITOR
 protected:
-	void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& InPropertyChangedEvent) override; // UObject
 	virtual void EditorReplacedActor(AActor* InOldActor) override; // AActor
 #endif // WITH_EDITOR
 //~ End Editor
 
 //~ Begin Initialize
 protected:
-	void PostInitializeComponents() override; // AActor
+	virtual void PostInitializeComponents() override; // AActor
 //~ End Initialize
 	
 //~ Begin Tick

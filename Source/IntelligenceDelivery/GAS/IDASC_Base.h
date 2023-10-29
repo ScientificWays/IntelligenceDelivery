@@ -404,7 +404,7 @@ public:
 	UFUNCTION(Category = "Input", BlueprintCallable, meta = (DisplayName = "Press Input ID (Enum)"))
 	void PressInputIDByEnum(EIDAbilityInputID InInputID);
 
-	UFUNCTION(Category = "Input", BlueprintCallable, meta = (DisplayName = "Press Input ID (Enum)"))
+	UFUNCTION(Category = "Input", BlueprintCallable, meta = (DisplayName = "Release Input ID (Enum)"))
 	void ReleaseInputIDByEnum(EIDAbilityInputID InInputID);
 
 	UFUNCTION(Category = "Input", BlueprintCallable)

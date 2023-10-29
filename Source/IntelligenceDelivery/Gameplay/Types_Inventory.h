@@ -450,7 +450,7 @@ struct FItemData : public FTableRowBase
 	float HolsterDuration = 1.0f;
 	
 	UPROPERTY(Category = "Appearance", BlueprintReadOnly, EditDefaultsOnly)
-	FText DisplayName = FText();
+	FText DisplayName = FText::GetEmpty();
 
 	UPROPERTY(Category = "Appearance", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UTexture2D> Thumbnail = nullptr;
