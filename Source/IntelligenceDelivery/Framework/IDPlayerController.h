@@ -8,13 +8,11 @@
 
 #include "Framework/Types_Delegates.h"
 
-#include "Interfaces/TeamInterface.h"
-
 #include "Perception/AIPerceptionListenerInterface.h"
 
-#include "IDPlayerController.generated.h"
+#include "Framework/IDPlayerController_Base.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FFlashSignature, float, InDuration);
+#include "IDPlayerController.generated.h"
 
 UENUM(BlueprintType)
 enum class EDirectionEventType : uint8
@@ -27,13 +25,32 @@ enum class EDirectionEventType : uint8
 	EvadeShove,
 };
 
+/** Same data structure as FInputModeGameAndUI, but EMouseCaptureMode can be changed. */
+struct FInputModeGameAndUI_WithMouseCaptureMode : public FInputModeGameAndUI
+{
+	FInputModeGameAndUI_WithMouseCaptureMode()
+		: FInputModeGameAndUI()
+		, MouseCaptureMode(EMouseCaptureMode::CapturePermanently) { MouseLockMode = EMouseLockMode::LockOnCapture; }
+
+	FInputModeGameAndUI_WithMouseCaptureMode& SetMouseCaptureMode(EMouseCaptureMode InMode);
+
+#if UE_ENABLE_DEBUG_DRAWING
+	virtual const FString& GetDebugDisplayName() const override; // FInputModeDataBase
+#endif	// UE_ENABLE_DEBUG_DRAWING
+
+protected:
+	EMouseCaptureMode MouseCaptureMode;
+	virtual void ApplyInputMode(FReply& InSlateOperations, UGameViewportClient& InGameViewportClient) const override; // FInputModeDataBase
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FFlashSignature, float, InDuration);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDirectionEventSignature, EDirectionEventType, InType, float, InMagnitude, const float&, InDirectionYaw);
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API AIDPlayerController : public APlayerController, public ITeamInterface
+class INTELLIGENCEDELIVERY_API AIDPlayerController : public AIDPlayerController_Base
 {
 	GENERATED_BODY()
 
@@ -42,9 +59,6 @@ public:
 	AIDPlayerController();
 
 //~ Begin Replication
-public:
-	void NotifyGameStateReplicated();
-	void NotifyPlayerStateReplicated();
 protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 //~ End Replication
@@ -53,29 +67,7 @@ protected:
 protected:
 	virtual void PostInitializeComponents() override; // AActor
 	virtual void BeginPlay() override; // AActor
-	virtual void NotifyLoadedWorld(FName InWorldPackageName, bool bInFinalDest) override; // APlayerController
 //~ End Initialize
-
-//~ Begin Travel
-protected:
-	virtual void PreClientTravel(const FString& InPendingURL, ETravelType InTravelType, bool bInIsSeamlessTravel) override; // APlayerController
-	virtual void ClientTravelInternal_Implementation(const FString& InURL, ETravelType InTravelType, bool bInSeamless, FGuid InMapPackageGuid) override; // APlayerController
-//~ End Travel
-
-//~ Begin Player
-public:
-
-	UFUNCTION(Category = "Player", BlueprintCallable)
-	class UIDLocalPlayer* GetIDLocalPlayer() const { return IDLocalPlayer; }
-
-protected:
-	virtual void ReceivedPlayer() override; // APlayerController
-
-	UPROPERTY(Transient)
-	TObjectPtr<class UIDLocalPlayer> IDLocalPlayer;
-
-	virtual void OnRep_PlayerState() override; // AController
-//~ End Player
 
 //~ Begin View
 public:
@@ -108,11 +100,17 @@ protected:
 	virtual void OnUnPossess() override; // AController
 	virtual void SetPawn(APawn* InPawn) override; // AController
 	virtual void PawnPendingDestroy(APawn* InPawn) override; // AController
-	virtual void BeginPlayingState() override; // AController
-	virtual void EndPlayingState() override; // AController
 	virtual void PawnLeavingGame() override; // APlayerController
 	virtual void OnRep_Pawn() override; // AController
 //~ End Pawn
+
+//~ Begin State
+protected:
+	virtual void BeginPlayingState() override; // AController
+	virtual void EndPlayingState() override; // AController
+	virtual void BeginSpectatingState() override; // APlayerController
+	virtual void EndSpectatingState() override; // APlayerController
+//~ End State
 
 //~ Begin Spectating
 public:
@@ -140,8 +138,6 @@ public:
 
 protected:
 	virtual void ViewAPlayer(int32 InSwitchDirection) override; // APlayerController
-	virtual void BeginSpectatingState() override; // APlayerController
-	virtual void EndSpectatingState() override; // APlayerController
 //~ End Spectating
 	
 //~ Begin Aim
@@ -163,9 +159,6 @@ public:
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void SetHUDWidgetVisibility(const bool bVisible);
 	
-	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	void UpdateWidgetSetAsGameSet(); // Should be called only when player state and game state are valid
-
 	void TryUpdateHUDWidgetVisibility();
 protected:
 
@@ -242,15 +235,15 @@ public:
 protected:
 	virtual void SetupInputComponent() override; // APlayerController
 	virtual void UpdateStateInputComponents() override; // APlayerController
-	void UpdateSpectatorInputContext();
-	void UpdateGameCommonInputContext();
 	void UpdateCharacterInputContext();
+	void UpdateGameCommonInputContext();
+	void UpdateSpectatorInputContext();
+
+	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
+	TObjectPtr<UInputMappingContext> CharacterInputContext;
 
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputMappingContext> GameCommonInputContext;
-	
-	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputMappingContext> CharacterInputContext;
 
 	UPROPERTY(Category = "Input | Spectating", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UInputMappingContext> SpectatorInputContext;
@@ -292,28 +285,6 @@ protected:
 	FTimerHandle InteractFocusUpdateHandle;
 //~ End Interact
 
-//~ Begin Restart
-protected:
-	bool CanRestartPlayer() override;
-//~ End Restart
-
-//~ Begin Team
-public:
-	virtual const FTeamIdentity& GetTeamIdentity() const override; // ITeamInterface
-	virtual void SetTeamIdentity(const FTeamIdentity& InTeamIdentity) override; // ITeamInderface
-	
-	UFUNCTION(Category = "Team", BlueprintCallable)
-	bool TryJoinTeam_Request(const FTeamIdentity& InNewTeamIdentity);
-	
-	UPROPERTY(Category = "Team", BlueprintAssignable)
-	FTrySignature OnTryJoinTeam;
-
-protected:
-	
-	UFUNCTION(Server, UnReliable)
-	void Server_TryJoinTeam(const FTeamIdentity& InNewTeamIdentity);
-//~ End Team
-	
 //~ Begin ClassSelect
 public:
 	
@@ -385,11 +356,11 @@ public:
 //~ Begin Chat
 public:
 
-	UFUNCTION(Category = "Chat", BlueprintCallable)
+	/*UFUNCTION(Category = "Chat", BlueprintCallable)
 	void OpenChat();
 
 	UFUNCTION(Category = "Chat", BlueprintCallable)
-	void OpenChatTeam();
+	void OpenChatTeam();*/
 //~ End Chat
 
 //~ Begin DirectionEvent

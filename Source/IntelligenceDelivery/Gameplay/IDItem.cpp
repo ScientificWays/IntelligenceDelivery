@@ -17,7 +17,7 @@ AIDItem::AIDItem()
 	SetCanBeDamaged(false);
 
 	bReplicates = true;
-	SetReplicateMovement(true);
+	SetReplicatingMovement(true);
 
 	InstigatorDropImpulseBase = 250.0f;
 
@@ -218,7 +218,7 @@ void AIDItem::UpdateItem()
 	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState); // HasActorBegunPlay() ensures IDGameState was replicated
 	
-	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+	const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
 	check(ItemDataTable);
 
 	CachedItemData = ItemDataTable->FindRow<FItemData>(Item.ItemName, FString());

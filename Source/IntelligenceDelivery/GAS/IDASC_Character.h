@@ -172,10 +172,18 @@ public:
 	void SetInventoryItemBySlotIndex_Direct(int32 InSlotIndex, const FInventoryItem& InNewItem);
 
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
-	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1) const;
+	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1, const bool bInFalseIfOccupied = false) const;
 
+	/**
+	 *	Try give item to character.
+	 *	@param	InNewItem				Item data
+	 *	@param	InTargetSlotIndex		Slot index to try place item to
+	 *	@param	bInReplaceExisting		If no slot available, replace an existing item with the new once
+	 *	@param	bInSwitchToItem			Force equip given item as active
+	 *	@return	True if successfully equiped
+	 */
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
-	bool TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1, const bool bForceEquip = true);
+	bool TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1, const bool bInReplaceOccupied = true, const bool bInSwitchToItem = true);
 	
 	UFUNCTION(Server, UnReliable)
 	void Server_TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex);

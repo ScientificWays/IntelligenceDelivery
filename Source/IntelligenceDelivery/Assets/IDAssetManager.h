@@ -23,7 +23,6 @@ public:
 	static FPrimaryAssetType AddonInfoDataAssetType;
 	static FPrimaryAssetType GameModeDataAssetType;
 	static FPrimaryAssetType MapDataAssetType;
-	static FPrimaryAssetType ConfigDataAssetType;
 
 	static UIDAssetManager& Get();
 

@@ -4,6 +4,7 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/Types_Teams.h"
 #include "Framework/Types_Lobby.h"
 #include "Framework/Types_Delegates.h"
 
@@ -43,12 +44,15 @@ public:
     UFUNCTION()
     virtual void PostLoadMapWithWorld(UWorld* InNewWorld);
 
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
+	void UpdateTravelGameSettings(const FIDGameSettings& InGameSettings);
 	void UpdateTravelJoiningPlayerArray();
+	void UpdateTravelTeamUniqueSlotClassOverrideData(const TArray<FTeamData>& InTeamDataArray);
 
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	void UpdateTravelTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray);
-	
+	void MoveTravelGameSettingsTo(FIDGameSettings& InOutGameSettings);
+	void MoveTravelJoiningPlayerArrayTo(TArray<FUniqueNetIdRepl>& InOutPlayerArray);
+	void MoveTravelTeamUniqueSlotClassOverrideDataTo(TMap<FName, FTeamUniqueSlotClassOverrideData>& InOutDataMap);
+protected:
+
 	UPROPERTY(Transient)
 	FIDGameSettings TravelGameSettings;
 
@@ -56,7 +60,7 @@ public:
 	TArray<FUniqueNetIdRepl> TravelJoiningPlayerArray;
 
 	UPROPERTY(Transient)
-	TArray<FLobbyTeamUniqueSlotClassData> TravelTeamUniqueSlotClassDataArray;
+	TMap<FName, FTeamUniqueSlotClassOverrideData> TravelTeamUniqueSlotClassOverrideDataMap;
 //~ End Travel
 
 //~ Begin Session
@@ -119,7 +123,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<APlayerController> SessionPlayerController;
 //~ End Session
-	
+
 //~ Begin Game
 public:
 
@@ -170,9 +174,9 @@ public:
 	TSubclassOf<UGameplayEffect> ThirdPersonViewEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> InvulnerableClass = nullptr;
+	TSubclassOf<UGameplayEffect> InvulnerableEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> NoTargetClass = nullptr;
+	TSubclassOf<UGameplayEffect> NoTargetEffectClass = nullptr;
 //~ End Effects
 };

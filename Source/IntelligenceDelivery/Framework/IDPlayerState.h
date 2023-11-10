@@ -10,15 +10,6 @@
 
 #include "IDPlayerState.generated.h"
 
-USTRUCT(BlueprintType)
-struct FPlayerValidStatTypesData
-{
-	GENERATED_BODY()
-
-	UPROPERTY(Category = "Stats", BlueprintReadOnly, EditDefaultsOnly)
-	TArray<FName> ValidStatsArray = TArray<FName>();
-};
-
 /**
  * 
  */
@@ -123,12 +114,6 @@ protected:
 //~ Begin Stats
 public:
 
-	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "ForOptionalSpecificTeam"))
-	const FPlayerValidStatTypesData& GetValidStatTypesData(const FName& ForOptionalSpecificTeam = NAME_None) const;
-
-	//UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "ForOptionalSpecificTeam"))
-	//const FPlayerStatInfo& GetStatInfo(const FName& InStatType, const FName& ForOptionalSpecificTeam = NAME_None) const;
-
 	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "ForOptionalSpecificTeam", KeyWords = "GetStats"))
 	const TArray<FPlayerStatInfo>& GetStatInfoArray(const FName& ForOptionalSpecificTeam = NAME_None) const;
 
@@ -142,18 +127,12 @@ public:
 	void OverrideStatsDataArray(const TArray<FPlayerPerTeamStatsData>& InStatsDataArray);
 
 	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "InStatType, ForOptionalSpecificTeam"))
-	void AddStatValue(const FName& InStatType, const float InValue, const FName& ForOptionalSpecificTeam = NAME_None);
+	void AddStatValue(const FName& InStatType, const float InValue, const FName& ForOptionalSpecificTeam = NAME_None, const bool bInCheckIsValid = true);
 
 	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "InStatType, ForOptionalSpecificTeam"))
 	static AIDPlayerState* GetPlayerWithMostStat(TArray<AIDPlayerState*> InPlayerStateArray, const FName& InStatType, FPlayerStatInfo& OutStatInfo);
 
 protected:
-
-	UPROPERTY(Category = "Stats", EditDefaultsOnly)
-	bool bUsePerTeamStats;
-
-	UPROPERTY(Category = "Stats", EditDefaultsOnly)
-	TMap<FName, FPlayerValidStatTypesData> PerTeamValidStatTypesDataMap;
 
 	UPROPERTY()
 	bool bStatsWidgetActive;

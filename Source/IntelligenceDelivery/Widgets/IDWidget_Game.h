@@ -16,13 +16,6 @@ class INTELLIGENCEDELIVERY_API UIDWidget_Game : public UIDWidget_GameCommon
 {
 	GENERATED_BODY()
 		
-//~ Begin Chat
-public:
-
-	UFUNCTION(Category = "Chat", BlueprintImplementableEvent, BlueprintCallable, BlueprintCosmetic, meta = (DisplayName = "OpenChat"))
-	void K2_OpenChat(const bool bTeamMode);
-//~ End Chat
-
 //~ Begin Hints
 public:
 

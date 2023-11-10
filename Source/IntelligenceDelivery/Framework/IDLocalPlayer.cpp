@@ -11,15 +11,12 @@
 #include "Widgets/IDWidget_Game.h"
 #include "Widgets/IDWidget_Menu.h"
 #include "Widgets/IDWidget_Lobby.h"
-#include "Widgets/IDWidget_Travel.h"
 
 #include "Input/IDInputUserSettings.h"
 
 UIDLocalPlayer::UIDLocalPlayer()
 {
-//~ Begin Input
-	//InputSettingsSaveSlotName = TEXT("InputSettings");
-//~ End Input
+	
 }
 
 //~ Begin Initialize
@@ -54,27 +51,17 @@ bool UIDLocalPlayer::SpawnPlayActor(const FString& InURL, FString& OutError, UWo
 //~ End Initialize
 
 //~ Begin Widgets
-bool UIDLocalPlayer::IsGameWidgetSetActive() const
+bool UIDLocalPlayer::IsMainMenuWidgetSetActive() const
 {
-	return bGameWidgetSetActive;
+	return bMainMenuWidgetSetActive;
 }
 
-void UIDLocalPlayer::UpdateWidgetSet(const bool bGameSet)
+void UIDLocalPlayer::UpdateWidgetSet(const bool bInMainMenuSet)
 {
-	bGameWidgetSetActive = bGameSet;
-
+	bMainMenuWidgetSetActive = bInMainMenuSet;
 	CreateMenuWidget();
 
-	if (bGameSet)
-	{
-		RemoveLobbyWidget();
-
-		CreateGameWidget();
-		CreateHUDWidget();
-
-		PostCreateGameWidgets.Broadcast();
-	}
-	else
+	if (bInMainMenuSet)
 	{
 		RemoveHUDWidget();
 		RemoveGameWidget();
@@ -82,6 +69,15 @@ void UIDLocalPlayer::UpdateWidgetSet(const bool bGameSet)
 		CreateLobbyWidget();
 
 		PostCreateMainMenuWidgets.Broadcast();
+	}
+	else
+	{
+		RemoveLobbyWidget();
+
+		CreateGameWidget();
+		CreateHUDWidget();
+
+		PostCreateGameWidgets.Broadcast();
 	}
 }
 

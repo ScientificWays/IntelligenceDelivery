@@ -4,6 +4,8 @@
 
 #include "Animation/SkeletalMeshActor.h"
 
+#include "Assets/GameModeDataAsset.h"
+
 #include "Camera/IDPlayerCameraManager.h"
 
 #include "Framework/IDGameMode.h"
@@ -78,20 +80,16 @@ const FTeamIdentity& UGameplayFunctionLibrary::TryGetActorTeamIdentityFromClass(
 	return TryGetActorTeamIdentity(InActorClass.GetDefaultObject());
 }
 
-const FLobbyTeamData& UGameplayFunctionLibrary::TryGetLobbyTeamDataForTeam(const UObject* InWCO, const FName& InTeamName)
+const FTeamDefinition& UGameplayFunctionLibrary::TryGetTeamDefinitionForTeam(const UObject* InWCO, const FName& InTeamName)
 {
 	UWorld* World = InWCO->GetWorld();
 	check(World);
 
-	if (AIDGameState* IDGameState = World->GetGameState<AIDGameState>())
+	if (AIDGameState_Base* IDGameState_Base = World->GetGameState<AIDGameState_Base>())
 	{
-		return IDGameState->GetLobbyTeamData(InTeamName);
+		return IDGameState_Base->GetTeamDefinition(InTeamName);
 	}
-	else if (AIDGameState_MainMenu* IDGameState_MainMenu = World->GetGameState<AIDGameState_MainMenu>())
-	{
-		return IDGameState_MainMenu->GetLobbyTeamData(InTeamName);
-	}
-	return FLobbyTeamData::None;
+	return FTeamDefinition::None;
 }
 
 #define LOCTEXT_NAMESPACE "GameplayEvents"
@@ -112,7 +110,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_PawnDied(
 {
 	AIDPlayerState* InstigatorPlayerState = InInstigatorPawn ? InInstigatorPawn->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutSourceText = FText::FromString(InstigatorPlayerState ? InstigatorPlayerState->GetPlayerName() : TryGetPawnBotName(InInstigatorPawn));
-	OutSourceColor = TryGetLobbyTeamDataForTeam(InWCO, TryGetActorTeamIdentity(InInstigatorPawn).TeamName).PrimaryColor;
+	OutSourceColor = TryGetTeamDefinitionForTeam(InWCO, TryGetActorTeamIdentity(InInstigatorPawn).TeamName).PrimaryColor;
 
 	if (UIDDamageType_Base* DamageTypeCDO = Cast<UIDDamageType_Base>(InLastHitByDamageType.GetDefaultObject()))
 	{
@@ -127,7 +125,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_PawnDied(
 	OutEventColor = { 1.0f, 0.1f, 0.0f, 0.8f };
 
 	OutTargetText = FText::FromString(InDiedPlayerState ? InDiedPlayerState->GetPlayerName() : TryGetPawnBotNameFromClass(InDiedPawnClass));
-	OutTargetColor = TryGetLobbyTeamDataForTeam(InWCO, (InDiedPlayerState ? TryGetActorTeamIdentity(InDiedPlayerState) : TryGetActorTeamIdentityFromClass(InDiedPawnClass)).TeamName).PrimaryColor;
+	OutTargetColor = TryGetTeamDefinitionForTeam(InWCO, (InDiedPlayerState ? TryGetActorTeamIdentity(InDiedPlayerState) : TryGetActorTeamIdentityFromClass(InDiedPawnClass)).TeamName).PrimaryColor;
 	
 }
 
@@ -147,7 +145,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Incapped(
 {
 	AIDPlayerState* InstigatorPlayerState = InInstigatorPawn ? InInstigatorPawn->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutSourceText = FText::FromString(InstigatorPlayerState ? InstigatorPlayerState->GetPlayerName() : TryGetPawnBotName(InInstigatorPawn));
-	OutSourceColor = TryGetLobbyTeamDataForTeam(InWCO, TryGetActorTeamIdentity(InInstigatorPawn).TeamName).PrimaryColor;
+	OutSourceColor = TryGetTeamDefinitionForTeam(InWCO, TryGetActorTeamIdentity(InInstigatorPawn).TeamName).PrimaryColor;
 
 	OutEventText = LOCTEXT("Incapped", "incapped");
 	OutEventImage = nullptr;
@@ -155,7 +153,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Incapped(
 
 	AIDPlayerState* IncappedPlayerState = InPlayerCharacter ? InPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutTargetText = FText::FromString(IncappedPlayerState ? IncappedPlayerState->GetPlayerName() : InPlayerCharacter->GetPawnBotName());
-	OutTargetColor = TryGetLobbyTeamDataForTeam(InWCO, TryGetActorTeamIdentity(InPlayerCharacter).TeamName).PrimaryColor;
+	OutTargetColor = TryGetTeamDefinitionForTeam(InWCO, TryGetActorTeamIdentity(InPlayerCharacter).TeamName).PrimaryColor;
 }
 
 void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Revived(
@@ -173,7 +171,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Revived(
 {
 	AIDPlayerState* InstigatorPlayerState = InInstigatorPlayerCharacter ? InInstigatorPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutSourceText = FText::FromString(InstigatorPlayerState ? InstigatorPlayerState->GetPlayerName() : InInstigatorPlayerCharacter->GetPawnBotName());
-	OutSourceColor = TryGetLobbyTeamDataForTeam(InWCO, InInstigatorPlayerCharacter->GetTeamName()).PrimaryColor;
+	OutSourceColor = TryGetTeamDefinitionForTeam(InWCO, InInstigatorPlayerCharacter->GetTeamName()).PrimaryColor;
 
 	OutEventText = LOCTEXT("Revived", "revived");
 	OutEventImage = nullptr;
@@ -181,10 +179,17 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Revived(
 
 	AIDPlayerState* RevivedPlayerState = InRevivedPlayerCharacter ? InRevivedPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr;
 	OutTargetText = FText::FromString(RevivedPlayerState ? RevivedPlayerState->GetPlayerName() : InRevivedPlayerCharacter->GetPawnBotName());
-	OutTargetColor = TryGetLobbyTeamDataForTeam(InWCO, InRevivedPlayerCharacter->GetTeamName()).PrimaryColor;
+	OutTargetColor = TryGetTeamDefinitionForTeam(InWCO, InRevivedPlayerCharacter->GetTeamName()).PrimaryColor;
 }
 #undef LOCTEXT_NAMESPACE
 //~ End Info
+
+//~ Begin Teams
+bool UGameplayFunctionLibrary::IsEqualTeamIdentity(const FTeamIdentity& InA, const FTeamIdentity& InB)
+{
+	return InA == InB;
+}
+//~ End Teams
 
 //~ Begin Trace
 bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWCO, bool bMulti, bool bHitActorOnce, FVector InStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray)
@@ -408,7 +413,9 @@ TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByTeam(cons
 
 void UGameplayFunctionLibrary::GetCharacterSaveData(class AIDCharacter_Base* InCharacter, FCharacterSaveData& OutData)
 {
-	if (InCharacter == nullptr)
+	OutData = FCharacterSaveData();
+
+	if (InCharacter == nullptr || !InCharacter->IsAlive())
 	{
 		return;
 	}
@@ -418,6 +425,7 @@ void UGameplayFunctionLibrary::GetCharacterSaveData(class AIDCharacter_Base* InC
 		OutData.Transform = InCharacter->GetActorTransform();
 		OutData.Health = CharacterASC->GetHealth();
 		OutData.RestorableHealth = CharacterASC->GetRestorableHealth();
+		OutData.MaxHealth_ReadOnly = CharacterASC->GetMaxHealth();
 		CharacterASC->GetItemArray(OutData.InventoryItemArray);
 		OutData.InventoryActiveSlotIndex = CharacterASC->GetActiveSlotIndex();
 	}
@@ -437,6 +445,7 @@ void UGameplayFunctionLibrary::ApplyCharacterSaveData(class AIDCharacter_Base* I
 		}
 		CharacterASC->SetHealth(InData.Health);
 		CharacterASC->SetRestorableHealth(InData.RestorableHealth);
+		//CharacterASC->SetMaxHealth(InData.MaxHealth_ReadOnly);
 		CharacterASC->InitializeInventoryDataFromItemArray(InData.InventoryItemArray);
 		CharacterASC->TrySwitchToItemBySlotIndex(InData.InventoryActiveSlotIndex);
 	}
@@ -455,7 +464,7 @@ AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWCO, const FInvent
 	{
 		return nullptr;
 	}
-	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+	const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
 	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItem.ItemName, FString());
 
 	if (ItemData == nullptr)
@@ -540,7 +549,7 @@ TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWCO
 	{
 		return TArray<int32>();
 	}
-	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+	const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
 	if (ItemDataTable == nullptr)
 	{
 		return TArray<int32>();
@@ -789,6 +798,14 @@ void UGameplayFunctionLibrary::PlaySequence_Replicated(ULevelSequencePlayer* InS
 	if (AIDGameState* IDGameState = InSequencePlayer->GetWorld()->GetGameState<AIDGameState>())
 	{
 		IDGameState->SetupAndPlayReplicatedSequence(InSequencePlayer, InTeamFilterArray);
+	}
+}
+
+void UGameplayFunctionLibrary::StopCurrentSequence_Replicated(const UObject* InWCO)
+{
+	if (AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>())
+	{
+		IDGameState->ClearReplicatedSequenceData();
 	}
 }
 //~ End Sequencer
@@ -1170,9 +1187,9 @@ void UGameplayFunctionLibrary::TurnControllerViewRotationToLocation(AController*
 //~ Begin DataTable
 bool UGameplayFunctionLibrary::TryGetItemDataFromItemName(const UObject* InWCO, const FName& InItemName, FItemData& OutItemData)
 {
-	if (AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>())
+	if (AIDGameState_Base* IDGameState_Base = InWCO->GetWorld()->GetGameState<AIDGameState_Base>())
 	{
-		if (const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable)
+		if (const UDataTable* ItemDataTable = IDGameState_Base->GetItemDataTable())
 		{
 			if (const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItemName, FString()))
 			{

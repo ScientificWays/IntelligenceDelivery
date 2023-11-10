@@ -396,14 +396,14 @@ void APlayerCharacter::Server_Invulnerable_Implementation(const bool bInEnable)
 {
 	if (UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>())
 	{
-		check(IDGameInstance->InvulnerableClass);
+		check(IDGameInstance->InvulnerableEffectClass);
 		if (bInEnable)
 		{
-			CharacterASC->TryApplyGameplayEffectByClass(IDGameInstance->InvulnerableClass);
+			CharacterASC->TryApplyGameplayEffectByClass(IDGameInstance->InvulnerableEffectClass);
 		}
 		else
 		{
-			CharacterASC->TryRemoveGameplayEffectByClass(IDGameInstance->InvulnerableClass, 1);
+			CharacterASC->TryRemoveGameplayEffectByClass(IDGameInstance->InvulnerableEffectClass, 1);
 		}
 	}
 }
@@ -412,14 +412,14 @@ void APlayerCharacter::Server_NoTarget_Implementation(const bool bInEnable)
 {
 	if (UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>())
 	{
-		check(IDGameInstance->NoTargetClass);
+		check(IDGameInstance->NoTargetEffectClass);
 		if (bInEnable)
 		{
-			CharacterASC->TryApplyGameplayEffectByClass(IDGameInstance->NoTargetClass);
+			CharacterASC->TryApplyGameplayEffectByClass(IDGameInstance->NoTargetEffectClass);
 		}
 		else
 		{
-			CharacterASC->TryRemoveGameplayEffectByClass(IDGameInstance->NoTargetClass, 1);
+			CharacterASC->TryRemoveGameplayEffectByClass(IDGameInstance->NoTargetEffectClass, 1);
 		}
 	}
 }
@@ -676,7 +676,7 @@ void APlayerCharacter::UpdateViewingPlayerAimingState()
 
 void APlayerCharacter::HandleThirdPersonViewChanged(AIDPlayerController* InLocalViewingPlayer, const bool bInBlend)
 {
-	bIsLocalFirstPersonViewTarget = bIsLocalViewTarget && !IsInThirdPersonView(InLocalViewingPlayer);
+	bIsLocalFirstPersonViewTarget = /*bIsLocalViewTarget &&*/ !IsInThirdPersonView(InLocalViewingPlayer);
 
 	if (bIsLocalFirstPersonViewTarget)
 	{

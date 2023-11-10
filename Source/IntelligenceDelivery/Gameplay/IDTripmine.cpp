@@ -10,7 +10,7 @@ AIDTripmine::AIDTripmine()
 
 	bReplicates = true;
 
-	SetReplicateMovement(true);
+	SetReplicatingMovement(true);
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
 

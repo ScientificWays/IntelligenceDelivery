@@ -3,8 +3,8 @@
 #include "Framework/IDGameMode_MainMenu.h"
 
 #include "Framework/IDPlayerState.h"
-#include "Framework/IDGameInstance.h"
 #include "Framework/IDGameState_MainMenu.h"
+#include "Framework/IDGameModeLobbyProxy.h"
 #include "Framework/IDPlayerController_MainMenu.h"
 
 #include "Mapping/MapPointSpawn.h"
@@ -14,16 +14,18 @@
 
 AIDGameMode_MainMenu::AIDGameMode_MainMenu()
 {
-	bUseSeamlessTravel = true;
-	bStartPlayersAsSpectators = true;
+	bStartPlayersAsSpectators = false;
+
+	GameStateClass = AIDGameState_MainMenu::StaticClass();
+	PlayerControllerClass = AIDPlayerController_MainMenu::StaticClass();
+	ReplaySpectatorPlayerControllerClass = AIDPlayerController_MainMenu::StaticClass();
 }
 
 //~ Begin Initialize
 void AIDGameMode_MainMenu::InitGame(const FString& InMapName, const FString& InOptions, FString& InOutErrorMessage) // AGameModeBase
 {
 	Super::InitGame(InMapName, InOptions, InOutErrorMessage);
-
-	
+	bForceOpenLobbyWidget = UGameplayStatics::HasOption(InOptions, TEXT("bLobby"));
 }
 
 void AIDGameMode_MainMenu::PostInitializeComponents() // AActor
@@ -34,18 +36,8 @@ void AIDGameMode_MainMenu::PostInitializeComponents() // AActor
 	{
 		return;
 	}
-	IDGameInstance = GetGameInstance<UIDGameInstance>();
-	check(IDGameInstance);
-
 	IDGameState_MainMenu = Cast<AIDGameState_MainMenu>(GameState);
 	check(IDGameState_MainMenu);
-}
-
-void AIDGameMode_MainMenu::PostLogin(APlayerController* InPlayerController) // AGameModeBase
-{
-	Super::PostLogin(InPlayerController);
-
-
 }
 
 AActor* AIDGameMode_MainMenu::ChoosePlayerStart_Implementation(AController* InController) // AGameModeBase
@@ -67,99 +59,20 @@ AActor* AIDGameMode_MainMenu::ChoosePlayerStart_Implementation(AController* InCo
 }
 //~ End Initialize
 
-//~ Begin Travel
-void AIDGameMode_MainMenu::ProcessServerTravel(const FString& InURL, bool bAbsolute) // AGameModeBase
-{
-	Super::ProcessServerTravel(InURL, bAbsolute);
-
-
-}
-//~ End Travel
-
-//~ Begin Spawning
-void AIDGameMode_MainMenu::HandleStartingNewPlayer_Implementation(APlayerController* InPlayerController) // AGameModeBase
-{
-	HandlePlayerJoinLobby(Cast<AIDPlayerController_MainMenu>(InPlayerController));
-}
-//~ End Spawning
-
 //~ Begin Lobby
-void AIDGameMode_MainMenu::HandlePlayerJoinLobby(AIDPlayerController_MainMenu* InPlayerController)
+void AIDGameMode_MainMenu::UpdateLobbyProxyActorSaveGameData(AIDGameModeLobbyProxy* InLobbyProxyActor)
 {
-	check(InPlayerController);
-	const TArray<FLobbyTeamSlotData>& SlotDataArray = IDGameState_MainMenu->GetLobbyTeamSlotDataArray();
-
-	for (const FLobbyTeamSlotData& SampleSlotData : SlotDataArray)
+	if (InLobbyProxyActor)
 	{
-		FTeamIdentity NewTeamIdentity = { SampleSlotData.TeamName, IDGameState_MainMenu->GetLobbyTeamFreeUniqueSlotIndex(SampleSlotData.TeamName) };
-		
-		if (NewTeamIdentity.UniqueSlotIndex != INDEX_NONE)
-		{
-			if (!InPlayerController->TryJoinTeam_Request(NewTeamIdentity))
-			{
-				checkf(false, TEXT("AIDGameMode_MainMenu::HandlePlayerJoinLobby() failed to join provided team!"));
-			}
-			break;
-		}
-		if (IDGameState_MainMenu->TeamHasFreeCommonSlotIndex(NewTeamIdentity.TeamName))
-		{
-			if (!InPlayerController->TryJoinTeam_Request(NewTeamIdentity))
-			{
-				checkf(false, TEXT("AIDGameMode_MainMenu::HandlePlayerJoinLobby() failed to join provided team!"));
-			}
-			break;
-		}
+		InLobbyProxyActor->K2_HandleServerSaveGameSlotChanged(CurrentSaveGameSlot, CurrentSaveGameUserIndex, CurrentSaveGameObject);
 	}
-}
-
-void AIDGameMode_MainMenu::OnPlayerJoinTeam(AIDPlayerState* InIDPlayerState, const FTeamIdentity& InTeamIdentity)
-{
-	check(InIDPlayerState && InIDPlayerState->GetTeamIdentity() == FTeamIdentity::None && IDGameState_MainMenu->IsTeamJoinable(InTeamIdentity));
-
-	FLobbyTeamSlotData& TeamSlotData = IDGameState_MainMenu->GetLobbyTeamSlotDataEditable(InTeamIdentity.TeamName);
-	FLobbySlot& LobbySlotRef = InTeamIdentity.UniqueSlotIndex == INDEX_NONE ? IDGameState_MainMenu->GetLobbyTeamFreeCommonSlotEditable(InTeamIdentity.TeamName) : TeamSlotData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
-	
-	check(LobbySlotRef.IDPlayerState == nullptr);
-	LobbySlotRef.IDPlayerState = InIDPlayerState;
-
-	InIDPlayerState->SetTeamIdentity(InTeamIdentity);
-	IDGameState_MainMenu->OnLobbyTeamSlotDataArrayChanged.Broadcast();
-}
-
-void AIDGameMode_MainMenu::OnPlayerLeaveTeam(AIDPlayerState* InIDPlayerState, const FTeamIdentity& InTeamIdentity)
-{
-	check(InIDPlayerState && InIDPlayerState->GetTeamIdentity() == InTeamIdentity);
-
-	if (InTeamIdentity == FTeamIdentity::None)
-	{
-		return;
-	}
-	if (IDGameState_MainMenu->HasLobbyTeamSlotData(InTeamIdentity.TeamName))
-	{
-		FLobbyTeamSlotData& TeamSlotData = IDGameState_MainMenu->GetLobbyTeamSlotDataEditable(InTeamIdentity.TeamName);
-
-		FLobbySlot& LobbySlotRef = InTeamIdentity.UniqueSlotIndex == INDEX_NONE ? IDGameState_MainMenu->GetLobbyPlayerCommonSlotEditable(InIDPlayerState) : TeamSlotData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
-		check(InIDPlayerState == LobbySlotRef.IDPlayerState);
-		LobbySlotRef.IDPlayerState = nullptr;
-	}
-	InIDPlayerState->SetTeamIdentity(FTeamIdentity::None);
-	IDGameState_MainMenu->OnLobbyTeamSlotDataArrayChanged.Broadcast();
 }
 //~ End Lobby
 
-//~ Begin ClassSelect
-void AIDGameMode_MainMenu::SetUniqueSlotSelectedClass(const FTeamIdentity& InTeamIdentity, int32 InClassArrayIndex)
+//~ Begin SaveGame
+void AIDGameMode_MainMenu::HandleSaveGameSlotChanged(const FString& InSaveGameSlot, const int32 InUserIndex, USaveGame* InSaveGameObject)
 {
-	check(IDGameState_MainMenu->CanSelectUniqueSlotClass(InTeamIdentity, InClassArrayIndex));
-
-	FLobbyTeamSlotData& TeamSlotData = IDGameState_MainMenu->GetLobbyTeamSlotDataEditable(InTeamIdentity.TeamName);
-
-	check(TeamSlotData.UniqueSlotArray.IsValidIndex(InTeamIdentity.UniqueSlotIndex));
-	FLobbySlot_Unique& PlayerUniqueSlot = TeamSlotData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
-
-	TSubclassOf<APlayerCharacter> NewSelectedClass = IDGameState_MainMenu->GetTeamUniqueSlotClassByArrayIndex(InTeamIdentity.TeamName, InClassArrayIndex);
-	PlayerUniqueSlot.PlayerCharacterClass = NewSelectedClass;
-
-	IDGameState_MainMenu->OnLobbyTeamSlotDataArrayChanged.Broadcast();
+	Super::HandleSaveGameSlotChanged(InSaveGameSlot, InUserIndex, InSaveGameObject);
+	UpdateLobbyProxyActorSaveGameData(IDGameState_MainMenu->GetLobbyProxyActor());
 }
-//~ End ClassSelect
+//~ End SaveGame

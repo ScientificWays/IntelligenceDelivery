@@ -35,14 +35,15 @@ class INTELLIGENCEDELIVERY_API ITeamInterface : public IGenericTeamAgentInterfac
 
 //~ Begin Team
 public:
-	static void RegisterTeamNameToID(const FName& InTeamName, FGenericTeamId InTeamID);
-	static FGenericTeamId GetTeamID(const FName& FromTeamName);
-	static const FName& GetTeamName(FGenericTeamId FromTeamID);
+	static void RegisterTeamName(const FName& InTeamName);
+	static void UnRegisterTeamName(const FName& InTeamName);
+	static FGenericTeamId GetTeamId(const FName& FromTeamName);
+	static const FName& GetTeamName(FGenericTeamId FromTeamId);
 private:
-	static TMap<FName, FGenericTeamId> TeamNameToIDMap;
+	static TMap<FName, FGenericTeamId> TeamNameToIdMap;
 public:
 	virtual FGenericTeamId GetGenericTeamId() const override; // IGenericTeamAgentInterface
-	virtual void SetGenericTeamId(const FGenericTeamId& TeamID) override; // IGenericTeamAgentInterface
+	virtual void SetGenericTeamId(const FGenericTeamId& TeamId) override; // IGenericTeamAgentInterface
 public:
 
 	UFUNCTION(Category = "Team", BlueprintCallable)

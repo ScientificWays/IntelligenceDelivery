@@ -11,19 +11,19 @@ struct FIDGameSettings
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "GameMode", EditDefaultsOnly, BlueprintReadWrite)
+	UPROPERTY(Category = "GameMode", EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<class UGameModeDataAsset> GameModeDataAsset = nullptr;
 	
-	UPROPERTY(Category = "Config", EditDefaultsOnly, BlueprintReadWrite)
-	TObjectPtr<class UConfigDataAsset> ConfigDataAsset = nullptr;
-
-	UPROPERTY(Category = "Map", EditDefaultsOnly, BlueprintReadWrite)
+	UPROPERTY(Category = "SaveGame", BlueprintReadOnly)
 	TObjectPtr<class UMapDataAsset> MapDataAsset = nullptr;
 
-	UPROPERTY(Category = "Modificator", EditDefaultsOnly, BlueprintReadWrite)
-	bool bMarathon = false;
+	UPROPERTY(Category = "SaveGame", EditDefaultsOnly, BlueprintReadOnly)
+	FString SaveGameSlot = FString();
 
-	bool HasAllAssets() const { return GameModeDataAsset && ConfigDataAsset && MapDataAsset; }
+	UPROPERTY(Category = "SaveGame", EditDefaultsOnly, BlueprintReadOnly)
+	int32 SaveGameUserIndex = 0;
+
+	bool HasAllAssets() const { return GameModeDataAsset && MapDataAsset; }
 };
 
 USTRUCT(BlueprintType)
@@ -66,115 +66,4 @@ struct FIDSessionSettings
 
 	UPROPERTY(Category = "Session", EditDefaultsOnly, BlueprintReadWrite)
 	bool bUseLobbiesVoiceChatIfAvailable = true;
-};
-
-USTRUCT(BlueprintType)
-struct FLobbySlot
-{
-	GENERATED_BODY()
-
-	UPROPERTY(Category = "Player", BlueprintReadOnly)
-	TObjectPtr<class AIDPlayerState> IDPlayerState = nullptr;
-
-	bool IsEmptySlot() { return IDPlayerState == nullptr; }
-};
-
-USTRUCT(BlueprintType)
-struct FLobbySlot_Unique : public FLobbySlot
-{
-	GENERATED_BODY()
-
-	UPROPERTY(Category = "Player", BlueprintReadOnly)
-	TSubclassOf<class APlayerCharacter> PlayerCharacterClass = nullptr;
-};
-
-namespace FDefaultLobbySlot
-{
-	static const FLobbySlot None = FLobbySlot();
-	static FLobbySlot NoneEditable = FLobbySlot();
-}
-
-USTRUCT(BlueprintType)
-struct FLobbyTeamUniqueSlotClassData
-{
-	GENERATED_BODY()
-		
-	UPROPERTY(Category = "Team", BlueprintReadOnly, EditDefaultsOnly)
-	FName TeamName = NAME_None;
-
-	UPROPERTY(Category = "Player", BlueprintReadOnly, EditDefaultsOnly)
-	TArray<TSubclassOf<class APlayerCharacter>> PlayerCharacterClassArray = TArray<TSubclassOf<class APlayerCharacter>>();
-
-	FLobbyTeamUniqueSlotClassData(const FName& InTeamName = NAME_None) : TeamName(InTeamName) {}
-
-	static const FLobbyTeamUniqueSlotClassData None;
-	static FLobbyTeamUniqueSlotClassData NoneEditable;
-};
-
-USTRUCT(BlueprintType)
-struct FLobbyTeamSlotData
-{
-	GENERATED_BODY()
-		
-	UPROPERTY(Category = "Team", BlueprintReadOnly)
-	FName TeamName = NAME_None;
-	
-	UPROPERTY(Category = "Team", BlueprintReadOnly)
-	TArray<FLobbySlot_Unique> UniqueSlotArray = TArray<FLobbySlot_Unique>();
-
-	UPROPERTY(Category = "Team", BlueprintReadOnly)
-	TArray<FLobbySlot> CommonSlotArray = TArray<FLobbySlot>();
-
-	FLobbyTeamSlotData(const FName& InTeamName = NAME_None, const TArray<FLobbySlot_Unique>& InUniqueSlotArray = TArray<FLobbySlot_Unique>(), const TArray<FLobbySlot>& InCommonSlotArray = TArray<FLobbySlot>()) : TeamName(InTeamName), UniqueSlotArray(InUniqueSlotArray), CommonSlotArray(InCommonSlotArray) {}
-
-	FLobbyTeamSlotData(const FName& InTeamName, int32 InUniqueSlotNum, int32 InCommonSlotNum) : TeamName(InTeamName)
-	{
-		check(InUniqueSlotNum >= 0);
-		UniqueSlotArray.Init(FLobbySlot_Unique(), InUniqueSlotNum);
-
-		check(InCommonSlotNum >= 0);
-		CommonSlotArray.Init(FLobbySlot(), InCommonSlotNum);
-	}
-
-	static const FLobbyTeamSlotData None;
-	static FLobbyTeamSlotData NoneEditable;
-};
-
-USTRUCT(BlueprintType)
-struct FLobbyTeamData
-{
-	GENERATED_BODY()
-
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
-	FName TeamName = NAME_None;
-
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
-	FText DisplayName = FText();
-	
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
-	FText Description = FText();
-	
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UTexture2D> Image = nullptr;
-	
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
-	FLinearColor PrimaryColor = FLinearColor::White;
-	
-	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
-	FLinearColor SecondaryColor = FLinearColor::Gray;
-
-	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
-	int32 UniqueSlotNum = 0;
-	
-	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly)
-	TArray<TSubclassOf<class APlayerCharacter>> UniqueSlotAllowedClassArray = TArray<TSubclassOf<class APlayerCharacter>>();
-	
-	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly)
-	bool bAllowMultiplePlayersPerClass = false;
-
-	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
-	int32 MaxHumanPlayers = 4;
-
-	static const FLobbyTeamData None;
-	static const TArray<FLobbyTeamData> EmptyArray;
 };

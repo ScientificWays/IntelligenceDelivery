@@ -17,29 +17,6 @@
 AIDPlayerState::AIDPlayerState()
 {
 	TeamIdentity = FTeamIdentity::None;
-
-	bUsePerTeamStats = false;
-	PerTeamValidStatTypesDataMap.Add(
-		NAME_None,
-		{
-			{
-				TEXT("DamageDealt:Enemy"),
-				TEXT("DamageDealt:Friendly"),
-				TEXT("DamageTaken:Total"),
-				TEXT("DamageTaken:Enemy"),
-				TEXT("DamageTaken:Friendly"),
-				TEXT("DamageBlocked:Total"),
-				TEXT("DamageEvaded:Total"),
-				TEXT("Frags:Total"),
-				TEXT("Deaths:Total"),
-				TEXT("Teamkills:Total"),
-				TEXT("Incaps:Self"),
-				TEXT("Incaps:ToTeam"),
-				TEXT("Incaps:ToEnemy"),
-				TEXT("Revives:Total")
-			}
-		}
-	);
 }
 
 //~ Begin Replication
@@ -57,6 +34,14 @@ void AIDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 void AIDPlayerState::ClientInitialize(AController* InController) // APlayerState
 {
 	Super::ClientInitialize(InController);
+
+	if (AIDPlayerController* IDPlayerController = Cast<AIDPlayerController>(InController))
+	{
+		if (IDPlayerController->IsLocalController())
+		{
+			IDPlayerController->TryUpdateWidgetSet();
+		}
+	}
 	OnSetTeamIdentity();
 }
 
@@ -140,6 +125,8 @@ void AIDPlayerState::OnSetTeamIdentity()
 	{
 		if (HasActorBegunPlay() && IDPlayerController->IsLocalController())
 		{
+			IDPlayerController->ResetClassSelectArray();
+
 			if (UIDLocalPlayer* IDLocalPlayer = IDPlayerController->GetIDLocalPlayer())
 			{
 				IDLocalPlayer->CreateHUDWidget();
@@ -261,18 +248,6 @@ void AIDPlayerState::OnRep_CurrentPopUpInteractState()
 //~ End PopUp
 
 //~ Begin Stats
-const FPlayerValidStatTypesData& AIDPlayerState::GetValidStatTypesData(const FName& ForOptionalSpecificTeam) const
-{
-	if (bUsePerTeamStats)
-	{
-		if (const FPlayerValidStatTypesData* SampleValidStatTypes = PerTeamValidStatTypesDataMap.Find(ForOptionalSpecificTeam.IsNone() ? GetTeamName() : ForOptionalSpecificTeam))
-		{
-			return *SampleValidStatTypes;
-		}
-	}
-	return const_cast<TMap<FName, FPlayerValidStatTypesData>&>(PerTeamValidStatTypesDataMap).FindOrAdd(NAME_None);
-}
-
 /*const FPlayerStatInfo& AIDPlayerState::GetStatInfo(const FName& InStatType, const FName& ForOptionalSpecificTeam) const
 {
 	return (const_cast<AIDPlayerState*>(this))->GetOrAddStatInfo(InStatType, ForOptionalSpecificTeam);
@@ -286,7 +261,10 @@ const TArray<FPlayerStatInfo>& AIDPlayerState::GetStatInfoArray(const FName& For
 
 FPlayerPerTeamStatsData& AIDPlayerState::GetOrAddStatsData(const FName& ForOptionalSpecificTeam)
 {
-	if (bUsePerTeamStats)
+	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+	check(IDGameState);
+
+	if (IDGameState->IsUsingPerTeamStats())
 	{
 		FName CheckTeamName = ForOptionalSpecificTeam;
 
@@ -307,11 +285,11 @@ FPlayerPerTeamStatsData& AIDPlayerState::GetOrAddStatsData(const FName& ForOptio
 	{
 		if (StatsDataArray.IsEmpty())
 		{
-			return StatsDataArray[0];
+			return StatsDataArray.Add_GetRef({ NAME_None, TArray<FPlayerStatInfo>() });
 		}
 		else
 		{
-			return StatsDataArray.Add_GetRef({ NAME_None, TArray<FPlayerStatInfo>() });
+			return StatsDataArray[0];
 		}
 	}
 }
@@ -335,8 +313,19 @@ void AIDPlayerState::OverrideStatsDataArray(const TArray<FPlayerPerTeamStatsData
 	ForceNetUpdate();
 }
 
-void AIDPlayerState::AddStatValue(const FName& InStatType, const float InValue, const FName& ForOptionalSpecificTeam)
+void AIDPlayerState::AddStatValue(const FName& InStatType, const float InValue, const FName& ForOptionalSpecificTeam, const bool bInCheckIsValid)
 {
+	if (bInCheckIsValid)
+	{
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+		check(IDGameState);
+
+		if (!IDGameState->IsValidStatForTeam(InStatType, ForOptionalSpecificTeam.IsNone() ? ForOptionalSpecificTeam : GetTeamName()))
+		{
+			UE_LOG(LogServer, Verbose, TEXT("AIDPlayerState::AddStatValue() Rejected adding invalid stat \"%s\" for %s %s."), *InStatType.ToString(), *GetName(), *TeamIdentity.ToString());
+			return;
+		}
+	}
 	FPlayerStatInfo& StatInfo = GetOrAddStatInfo(InStatType, ForOptionalSpecificTeam);
 	StatInfo.Value += InValue;
 

@@ -9,7 +9,7 @@ AIDThrowable::AIDThrowable()
 	SetCanBeDamaged(false);
 
 	bReplicates = true;
-	SetReplicateMovement(true);
+	SetReplicatingMovement(true);
 
 	ThrowableMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ThrowableMesh"));
 	ThrowableMesh->bFillCollisionUnderneathForNavmesh = false;

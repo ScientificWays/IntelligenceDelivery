@@ -13,9 +13,9 @@ UTeamInterface::UTeamInterface()
 
 ETeamAttitude::Type UTeamInterface::TeamIntefaceAttiduteSolver(FGenericTeamId InA, FGenericTeamId InB)
 {
-	const FGenericTeamId SpectatorsTeamID = ITeamInterface::GetTeamID(FDefaultTeamNames::Spectators);
+	const FGenericTeamId SpectatorsTeamId = ITeamInterface::GetTeamId(FDefaultTeamNames::Spectators);
 
-	if (InA == SpectatorsTeamID || InB == SpectatorsTeamID)
+	if (InA == SpectatorsTeamId || InB == SpectatorsTeamId)
 	{
 		return ETeamAttitude::Neutral;
 	}
@@ -35,25 +35,43 @@ ETeamAttitude::Type UTeamInterface::TeamIntefaceAttiduteSolver(FGenericTeamId In
 
 //UE_ENABLE_OPTIMIZATION
 
-TMap<FName, FGenericTeamId> ITeamInterface::TeamNameToIDMap = TMap<FName, FGenericTeamId>();
+TMap<FName, FGenericTeamId> ITeamInterface::TeamNameToIdMap = TMap<FName, FGenericTeamId>();
 
-void ITeamInterface::RegisterTeamNameToID(const FName& InTeamName, FGenericTeamId InTeamID)
+void ITeamInterface::RegisterTeamName(const FName& InTeamName)
 {
-	TeamNameToIDMap.Add(InTeamName, InTeamID);
+	if (TeamNameToIdMap.Contains(InTeamName))
+	{
+		return;
+	}
+	for (int32 SampleIndex = 0; SampleIndex < TeamNameToIdMap.Num(); ++SampleIndex)
+	{
+		if (TeamNameToIdMap.FindKey(SampleIndex) == nullptr)
+		{
+			TeamNameToIdMap.Add(InTeamName, SampleIndex);
+			return;
+		}
+	}
+	check(TeamNameToIdMap.FindKey(TeamNameToIdMap.Num()) == nullptr);
+	TeamNameToIdMap.Add(InTeamName, TeamNameToIdMap.Num());
 }
 
-FGenericTeamId ITeamInterface::GetTeamID(const FName& FromTeamName)
+void ITeamInterface::UnRegisterTeamName(const FName& InTeamName)
+{	
+	TeamNameToIdMap.Remove(InTeamName);
+}
+
+FGenericTeamId ITeamInterface::GetTeamId(const FName& FromTeamName)
 {
-	if (const FGenericTeamId* SampleTeamIDPtr = TeamNameToIDMap.Find(FromTeamName))
+	if (const FGenericTeamId* SampleTeamIdPtr = TeamNameToIdMap.Find(FromTeamName))
 	{
-		return *SampleTeamIDPtr;
+		return *SampleTeamIdPtr;
 	}
 	return FGenericTeamId::NoTeam;
 }
 
-const FName& ITeamInterface::GetTeamName(FGenericTeamId FromTeamID)
+const FName& ITeamInterface::GetTeamName(FGenericTeamId FromTeamId)
 {
-	if (const FName* SampleTeamNamePtr = TeamNameToIDMap.FindKey(FromTeamID))
+	if (const FName* SampleTeamNamePtr = TeamNameToIdMap.FindKey(FromTeamId))
 	{
 		return *SampleTeamNamePtr;
 	}
@@ -62,12 +80,12 @@ const FName& ITeamInterface::GetTeamName(FGenericTeamId FromTeamID)
 
 FGenericTeamId ITeamInterface::GetGenericTeamId() const // IGenericTeamAgentInterface
 {
-	return GetTeamID(GetTeamName());
+	return GetTeamId(GetTeamName());
 }
 
-void ITeamInterface::SetGenericTeamId(const FGenericTeamId& InTeamID) // IGenericTeamAgentInterface
+void ITeamInterface::SetGenericTeamId(const FGenericTeamId& InTeamId) // IGenericTeamAgentInterface
 {
-	SetTeamIdentity(GetTeamName(InTeamID));
+	SetTeamIdentity(GetTeamName(InTeamId));
 }
 
 ETeamAttitude::Type ITeamInterface::K2_GetTeamAttitudeTowards(TScriptInterface<ITeamInterface> InOther) const

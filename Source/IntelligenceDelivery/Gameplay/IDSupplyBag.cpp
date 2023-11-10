@@ -11,16 +11,9 @@ AIDSupplyBag::AIDSupplyBag()
 	PrimaryActorTick.bCanEverTick = true;
 
 	bReplicates = true;
-	SetReplicateMovement(true);
+	SetReplicatingMovement(true);
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("RootComponent"));
-
-	/*BagMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BagMeshComponent"));
-	BagMeshComponent->bRenderCustomDepth = true;
-	BagMeshComponent->CustomDepthStencilValue = 8;
-	BagMeshComponent->SetCollisionProfileName(FName("Item"));
-	BagMeshComponent->bFillCollisionUnderneathForNavmesh = false;
-	BagMeshComponent->SetupAttachment(RootComponent);*/
 
 	MaxCharges = 1;
 	InitialCharges = 0;

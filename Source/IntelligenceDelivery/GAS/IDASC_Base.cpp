@@ -727,7 +727,7 @@ FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclass
 {
 	if (InClass == nullptr)
 	{
-		UE_LOG(LogAbilitySystemComponent, Log, TEXT("UIDASC_Base::TryApplyGameplayEffectByClass() InClass == nullptr! Can't apply GameplayEffect."));
+		UE_LOG(LogAbilitySystemComponent, Warning, TEXT("UIDASC_Base::TryApplyGameplayEffectByClass() InClass == nullptr! Can't apply GameplayEffect by class."));
 		return FActiveGameplayEffectHandle();
 	}
 	FGameplayEffectSpecHandle EffectSpecHandle = MakeOutgoingSpec(InClass, InLevel, MakeEffectContext());
@@ -742,6 +742,11 @@ FActiveGameplayEffectHandle UIDASC_Base::TryApplyGameplayEffectByClass(TSubclass
 
 int32 UIDASC_Base::TryRemoveGameplayEffectByClass(TSubclassOf<UGameplayEffect> InClass, int32 InStacksToRemove)
 {
+	if (InClass == nullptr)
+	{
+		UE_LOG(LogAbilitySystemComponent, Warning, TEXT("UIDASC_Base::TryRemoveGameplayEffectByClass() InClass == nullptr! Can't remove GameplayEffect by class."));
+		return 0;
+	}
 	FGameplayEffectQuery RemoveQuery = FGameplayEffectQuery();
 	RemoveQuery.EffectDefinition = InClass;
 	return RemoveActiveEffects(RemoveQuery, 1);
