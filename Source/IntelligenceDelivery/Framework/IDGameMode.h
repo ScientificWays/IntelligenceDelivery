@@ -9,6 +9,8 @@
 
 #include "AI/Tactics/IDTactic.h"
 
+#include "Framework/IDGameMode_Base.h"
+
 #include "IDGameMode.generated.h"
 
 DECLARE_DYNAMIC_DELEGATE_OneParam(FPopUpCloseSignature, const bool, bInteractAccept);
@@ -17,7 +19,7 @@ DECLARE_DYNAMIC_DELEGATE_OneParam(FPopUpCloseSignature, const bool, bInteractAcc
 * 
 */
 UCLASS(Abstract, HideCategories = ("Collision", "Rendering", "Transformation"), meta = (KismetHideOverrides = "ReceiveAnyDamage, ReceivePointDamage, ReceiveRadialDamage, ReceiveActorBeginOverlap, ReceiveActorEndOverlap, ReceiveHit, ReceiveDestroyed, ReceiveActorBeginCursorOver, ReceiveActorEndCursorOver, ReceiveActorOnClicked, ReceiveActorOnReleased, ReceiveActorOnInputTouchBegin, ReceiveActorOnInputTouchEnd, ReceiveActorOnInputTouchEnter, ReceiveActorOnInputTouchLeave"))
-class INTELLIGENCEDELIVERY_API AIDGameMode : public AGameModeBase
+class INTELLIGENCEDELIVERY_API AIDGameMode : public AIDGameMode_Base
 {
 	GENERATED_BODY()
 
@@ -33,19 +35,22 @@ public:
 
 //~ Begin Initialize
 protected:
-	virtual void PostSeamlessTravel() override; // AGameModeBase
-	virtual void StartToLeaveMap() override; // AGameModeBase
 	virtual void PreInitializeComponents() override; // AActor
 	virtual void InitGame(const FString& InMapName, const FString& InOptions, FString& InOutErrorMessage) override; // AGameModeBase
-	virtual void InitGameState() override; // AGameModeBase
 	virtual void StartPlay() override; // AGameModeBase
-	
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "Init Options"))
-	void K2_InitOptions(const FString& InOptions);
-	
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "On Init Game State"))
-	void K2_OnInitGameState();
 //~ End Initialize
+
+//~ Begin Travel
+protected:
+	virtual void PostSeamlessTravel() override; // AGameModeBase
+	virtual void HandleSeamlessTravelPlayer(AController*& InController) override; // AGameModeBase
+	virtual void StartToLeaveMap() override; // AGameModeBase
+//~ End Travel
+	
+//~ Begin Login
+protected:
+	virtual void K2_OnAllLobbyPlayersJoined_Implementation() override; // AIDGameMode_Base
+//~ End Login
 
 //~ Begin Game
 public:
@@ -72,9 +77,9 @@ public:
 	 *	Collect data for Gameplay Debugger's GameMode category.
 	 *	Default implementation shows game mode's and analyst's common info.
 	 *	Add call to parent function in BP if you want to show common info.
-	 *	@param InPlayerController		Observing player
-	 *	@param InDebugActor				Optional debug target
-	 *	@param OutDebugDataArray		Output array with debug data to draw
+	 *	@param	InPlayerController		Observing player
+	 *	@param	InDebugActor			Optional debug target
+	 *	@param	OutDebugDataArray		Output array with debug data to draw
 	 */
 	UFUNCTION(Category = "Game", BlueprintNativeEvent, meta = (DisplayName = "Collect data for Gameplay Debugger"))
 	void K2_CollectDataForGameplayDebugger(APlayerController* InPlayerController, AActor* InDebugActor, TArray<struct FGameModeGameplayDebugData>& OutDebugDataArray) const;
@@ -104,21 +109,6 @@ public:
 	int32 K2_HandleCustomRequest(const FName& InRequestType, UObject* InOptionalObject = nullptr);
 //~ End Requests
 
-//~ Begin Session
-public:
-
-	UFUNCTION(Category = "Session", BlueprintCallable)
-	int32 GetSessionSeed() const { return SessionSeed; }
-
-protected:
-
-	UFUNCTION(Category = "Session", BlueprintNativeEvent, meta = (DisplayName = "Init Session Seed"))
-	int32 K2_InitSessionSeed() const;
-
-	UPROPERTY()
-	int32 SessionSeed;
-//~ End Session
-	
 //~ Begin Mapping
 public:
 	
@@ -156,11 +146,11 @@ protected:
 //~ Begin Phases
 public:
 
-	// Call order: Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
+	// Call order: Ended before Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseStarted"))
 	void K2_OnPhaseStarted(const FName& InPhase);
 
-	// Call order: Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
+	// Call order: Ended before Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseEnded"))
 	void K2_OnPhaseEnded(const FName& InPhase);
 //~ End Phases
@@ -168,30 +158,10 @@ public:
 //~ Begin Lobby
 public:
 	
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	void ReturnToLobby();
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (DisplayName = "HasAllLobbyPlayersJoined"))
-	bool HasAllLobbyPlayersJoined() const;
-
-protected:
-	void RemovePlayerFromLobbyJoiningArray(AController* InController);
-	
-	UFUNCTION(Category = "Lobby", BlueprintImplementableEvent, meta = (DisplayName = "OnLobbyJoiningPlayerArraySet"))
-	void K2_OnLobbyJoiningPlayerArraySet();
-	
-	UFUNCTION(Category = "Lobby", BlueprintNativeEvent, meta = (DisplayName = "OnAllLobbyPlayersJoined"))
-	void K2_OnAllLobbyPlayersJoined();
-
-	UPROPERTY()
-	TArray<FUniqueNetIdRepl> LobbyJoiningPlayerArray;
+	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InOverrideSaveGameSlotToLoad"))
+	void ReturnToLobby(FString InOverrideSaveGameSlotToLoad = TEXT(""), int32 InOverrideSaveGameUserIndexToLoad = 0);
 //~ End Lobby
 
-//~ Begin Login
-protected:
-	virtual void Logout(AController* InController) override; // AGameModeBase
-//~ Begin Login
-	
 //~ Begin Respawn
 public:
 	
@@ -234,8 +204,6 @@ public:
 	class APlayerCharacter* SpawnNewPlayerCharacter(const TSubclassOf<class APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
 protected:
 	virtual bool UpdatePlayerStartSpot(AController* InController, const FString& InPortalString, FString& OutErrorMessage); // AGameModeBase
-	virtual void HandleStartingNewPlayer_Implementation(APlayerController* InPlayerController) override; // AGameModeBase
-	virtual bool MustSpectate_Implementation(APlayerController* InPlayerController) const override; // AGameModeBase
 	virtual bool PlayerCanRestart_Implementation(APlayerController* InPlayerController) override; // AGameModeBase
 	virtual void RestartPlayer(AController* InController) override; // AGameModeBase
 	virtual bool ShouldSpawnAtStartSpot(AController* InController) override { return false; } // AGameModeBase
@@ -295,31 +263,9 @@ public:
 
 //~ Begin Teams
 public:
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void AddTeamScore(const FName& InTeamName, int32 InScore);
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InFirstTeamName, InSecondTeamName"))
-	void SwapTeams(const FName& InFirstTeamName, const FName& InSecondTeamName, const bool bSwapScore = true);
-	
-	UFUNCTION(Category = "Teams", BlueprintImplementableEvent, meta = (DisplayName = "OnTeamsSwapped"))
-	void K2_OnTeamsSwapped(const FName& InFirstTeamName, const FName& InSecondTeamName, const bool bScoreSwapped);
-
-	//UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
-	void OnPlayerJoinTeam(class AIDPlayerController* InPlayerController, const FTeamIdentity& InNewTeamIdentity);
-	
-	//UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
-	void OnPlayerLeaveTeam(class AIDPlayerController* InPlayerController, const FTeamIdentity& InOldTeamIdentity);
-	
-protected:
-	
-	UFUNCTION(Category = "Teams", BlueprintPure, BlueprintNativeEvent, meta = (DisplayName = "TryGetNewTeamForNewPlayer"))
-	bool K2_TryGetNewTeamForNewPlayer(class AIDPlayerController* InPlayerController, FName& OutNewTeamName) const;
-	
-	UFUNCTION(Category = "Teams", BlueprintPure, BlueprintNativeEvent, meta = (DisplayName = "TrySelectUniqueSlotForPlayerJoiningNewTeam", AutoCreateRefTerm = "InNewTeamName"))
-	bool K2_TrySelectUniqueSlotForPlayerJoiningNewTeam(class AIDPlayerController* InPlayerController, const FName& InNewTeamName, const TArray<int32>& InFreeUniqueSlotArray, int32& OutNewUniqueSlotIndex) const;
+	virtual void HandleTeamUniqueSlotClassChanged(const FTeamIdentity& InTeamIdentity) override; // AIDGameMode_Base
 //~ End Teams
-	
+
 //~ Begin GhostMode
 public:
 	
@@ -329,13 +275,6 @@ public:
 	UFUNCTION(Category = "GhostMode", Exec, BlueprintCallable)
 	void UnGhostAllPlayerCharacters(const bool bBotsOnly);
 //~ End GhostMode
-
-//~ Begin Skin
-/*public:
-
-	UFUNCTION(Category = "Skin", BlueprintCallable)
-	void UpdateAllCharactersSkinType();*/
-//~ End Skin
 
 //~ Begin Incap
 public:

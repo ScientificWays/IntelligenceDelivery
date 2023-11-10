@@ -52,7 +52,7 @@ public:
 	class UIDWidget_HUD* GetHUDWidget() const { return HUDWidget; }
 	
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
-	bool IsGameWidgetSetActive() const;
+	bool IsMainMenuWidgetSetActive() const;
 	
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void UpdateWidgetSet(const bool bGameSet);
@@ -81,10 +81,10 @@ public:
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintCosmetic)
 	void RemoveHUDWidget();
 	
-	UPROPERTY(Category = "GameMode", BlueprintAssignable)
+	UPROPERTY(Category = "Widgets", BlueprintAssignable)
 	FDefaultEventSignature PostCreateGameWidgets;
 
-	UPROPERTY(Category = "GameMode", BlueprintAssignable)
+	UPROPERTY(Category = "Widgets", BlueprintAssignable)
 	FDefaultEventSignature PostCreateMainMenuWidgets;
 	
 protected:
@@ -92,15 +92,15 @@ protected:
 	T* CreateWidgetObject(const TSubclassOf<T>& InClass);
 
 	UPROPERTY()
-	bool bGameWidgetSetActive;
+	bool bMainMenuWidgetSetActive;
 
-	UPROPERTY(Category = "UI", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Widgets", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDWidget_Menu> MenuWidgetClass;
 	
-	UPROPERTY(Category = "UI", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Widgets", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDWidget_Lobby> LobbyWidgetClass;
 
-	UPROPERTY(Category = "UI", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Widgets", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDWidget_Game> GameWidgetClass;
 	
 	UPROPERTY(Transient)

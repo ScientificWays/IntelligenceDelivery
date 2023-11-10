@@ -534,13 +534,13 @@ void UIDASC_Character::SetInventoryItemBySlotIndex_Direct(int32 InSlotIndex, con
 	InventoryData.SlotArray[InSlotIndex].Item = InNewItem;
 }
 
-bool UIDASC_Character::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex) const
+bool UIDASC_Character::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex, const bool bInFalseIfOccupied) const
 {
 	if (InTargetSlotIndex == INDEX_NONE)
 	{
 		if (InventoryType == EInventoryType::DeliveryStatic)
 		{
-			const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+			const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
 			check(ItemDataTable);
 
 			const FItemData* NewItemData = ItemDataTable->FindRow<FItemData>(InNewItem.ItemName, FString());
@@ -557,12 +557,12 @@ bool UIDASC_Character::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTa
 		}
 	}
 	const FInventoryItem& CurrentItem = GetItemBySlotIndex(InTargetSlotIndex);
-	return CurrentItem.ItemName != InNewItem.ItemName;
+	return bInFalseIfOccupied ? CurrentItem.ItemName.IsNone() : CurrentItem.ItemName != InNewItem.ItemName;
 }
 
-bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex, const bool bForceEquip)
+bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex, const bool bInReplaceOccupied, const bool bInSwitchToItem)
 {
-	const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+	const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
 	check(ItemDataTable);
 
 	const FItemData* NewItemData = ItemDataTable->FindRow<FItemData>(InNewItem.ItemName, FString());
@@ -571,7 +571,7 @@ bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem, int32 InTarg
 		UE_LOG(LogGameplay, Error, TEXT("%s UIDASC_Character::TryGiveItem() invalid item name"), *GetName());
 		return false;
 	}
-	if (!CanPickUpItem(InNewItem, InTargetSlotIndex))
+	if (!CanPickUpItem(InNewItem, InTargetSlotIndex, !bInReplaceOccupied))
 	{
 		return false;
 	}
@@ -599,7 +599,7 @@ bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem, int32 InTarg
 		SetInventoryItemBySlotIndex(InTargetSlotIndex, InNewItem);
 
 		// If updated slot index is not active slot index, switch to it
-		if (bForceEquip && InTargetSlotIndex != InventoryData.ActiveSlotIndex)
+		if (bInSwitchToItem && InTargetSlotIndex != InventoryData.ActiveSlotIndex)
 		{
 			HandleEquipItem(InTargetSlotIndex);
 		}
@@ -963,7 +963,7 @@ void UIDASC_Character::UpdateItemCacheByIndex(int32 InSlotIndex)
 
 	if (!InventorySlot.Item.ItemName.IsNone())
 	{
-		const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+		const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
 		check(ItemDataTable);
 
 		SampleItemCache.ItemData = ItemDataTable->FindRow<FItemData>(SampleItemCache.ItemName, FString());

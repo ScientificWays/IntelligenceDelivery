@@ -9,3 +9,5 @@ const FUniqueSlot FUniqueSlot::Invalid = FUniqueSlot();
 
 const FTeamData FTeamData::None = FTeamData();
 FTeamData FTeamData::NoneEditable = FTeamData();
+
+const FTeamUniqueSlotClassOverrideData FTeamUniqueSlotClassOverrideData::None = FTeamUniqueSlotClassOverrideData();

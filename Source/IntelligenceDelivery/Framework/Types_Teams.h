@@ -32,8 +32,8 @@ struct FTeamIdentity
 
 	FString ToString() const { return FString::Printf(TEXT("[%s, %i]"), *TeamName.ToString(), UniqueSlotIndex); }
 
-	bool operator==(const FTeamIdentity& InTeamIdentity) const { return TeamName == InTeamIdentity.TeamName && UniqueSlotIndex == InTeamIdentity.UniqueSlotIndex; }
-	bool operator!=(const FTeamIdentity& InTeamIdentity) const { return !operator==(InTeamIdentity); }
+	bool operator==(const FTeamIdentity& InOther) const { return TeamName == InOther.TeamName && UniqueSlotIndex == InOther.UniqueSlotIndex; }
+	bool operator!=(const FTeamIdentity& InOther) const { return !operator==(InOther); }
 
 	operator const FName&() const { return TeamName; }
 
@@ -75,18 +75,26 @@ struct FTeamData
 	UPROPERTY(Category = "Players", BlueprintReadOnly)
 	TArray<FUniqueSlot> UniqueSlotArray = TArray<FUniqueSlot>();
 	
-	UPROPERTY(Category = "Players", BlueprintReadOnly)
-	int32 MaxHumanPlayers = 0;
-	
 	UPROPERTY(Category = "Score", BlueprintReadOnly)
 	int32 TeamScore = 0;
 
-	FTeamData(const FName& InTeamName = NAME_None, int32 InUniqueSlotNum = 0, int32 InMaxHumanPlayers = INDEX_NONE, int32 InTeamScore = 0)
-		: TeamName(InTeamName), MaxHumanPlayers(InMaxHumanPlayers), TeamScore(InTeamScore)
+	FTeamData(const FName& InTeamName = NAME_None, int32 InUniqueSlotNum = 0, int32 InTeamScore = 0)
+		: TeamName(InTeamName), TeamScore(InTeamScore)
 	{
 		UniqueSlotArray.Init(FUniqueSlot(), InUniqueSlotNum);
 	}
 
 	static const FTeamData None;
 	static FTeamData NoneEditable;
+};
+
+USTRUCT(BlueprintType)
+struct FTeamUniqueSlotClassOverrideData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "Player", BlueprintReadOnly, EditDefaultsOnly)
+	TMap<int32, TSubclassOf<class APlayerCharacter>> IndexClassMap = TMap<int32, TSubclassOf<class APlayerCharacter>>();
+
+	static const FTeamUniqueSlotClassOverrideData None;
 };

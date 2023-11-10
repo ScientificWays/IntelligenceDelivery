@@ -6,19 +6,25 @@
 
 #include "Framework/IDGameState_Base.h"
 
-#include "Framework/Types_Lobby.h"
-#include "Framework/Types_Delegates.h"
-
 #include "IDGameState_MainMenu.generated.h"
+
+UENUM(BlueprintType)
+enum class EAddonsReloadState : uint8
+{
+	None,
+	Reloading,
+	Success,
+	Failed
+};
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAssetTypeLoadStartSignature, const FPrimaryAssetType&, InPrimaryAssetType);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAssetTypeLoadFinishSignature, const FPrimaryAssetType&, InPrimaryAssetType);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAddonsLoadFinishSignature, const bool, bSuccess);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAddonsReloadStateSignature, const EAddonsReloadState, InNewState);
 
 /**
  * 
  */
-UCLASS()
+UCLASS(Abstract, Blueprintable)
 class INTELLIGENCEDELIVERY_API AIDGameState_MainMenu : public AIDGameState_Base
 {
 	GENERATED_BODY()
@@ -27,12 +33,18 @@ public:
 
 	AIDGameState_MainMenu();
 	
+//~ Begin Replication
+protected:
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
+
 //~ Begin Initialize
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
-	void PostInitializeComponents() override; // AActor
-	void BeginPlay() override; // AActor
+	virtual void BeginPlay() override; // AActor
 //~ End Initialize
+
+//~ Begin Teams
+//~ End Teams
 
 //~ Begin Players
 protected:
@@ -42,61 +54,13 @@ protected:
 
 //~ Begin Lobby
 public:
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	const TArray<FLobbyTeamSlotData>& GetLobbyTeamSlotDataArray() const { return LobbyTeamSlotDataArray; }
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	TArray<FLobbyTeamSlotData>& GetLobbyTeamSlotDataArrayEditable() { return LobbyTeamSlotDataArray; }
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	bool HasLobbyTeamSlotData(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	bool GameModeHasLobbyTeamData(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	const TArray<FLobbyTeamData>& GetLobbyTeamDataArray() const;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	const FLobbyTeamData& GetLobbyTeamData(const FName& InTeamName) const;
 
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	const FLobbyTeamSlotData& GetLobbyTeamSlotData(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	FLobbyTeamSlotData& GetLobbyTeamSlotDataEditable(const FName& InTeamName);
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	int32 GetLobbyTeamFreeUniqueSlotIndex(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	int32 GetLobbyTeamFreeCommonSlotIndex(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	bool TeamHasFreeCommonSlotIndex(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	FLobbySlot& GetLobbyTeamFreeCommonSlotEditable(const FName& InTeamName);
-	
 	UFUNCTION(Category = "Lobby", BlueprintCallable)
-	FLobbySlot& GetLobbyPlayerCommonSlotEditable(AIDPlayerState* InIDPlayerState);
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void GetTeamPlayerArray(const FName& InTeamName, TArray<class AIDPlayerState*>& OutArray);
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
-	bool IsTeamJoinable(const FTeamIdentity& InTeamIdentity) const;
-	
-	UPROPERTY(Category = "Lobby", BlueprintAssignable)
-	FDefaultEventSignature OnLobbyTeamSlotDataArrayChanged;
-	
-	UFUNCTION(Category = "Lobby", BlueprintCallable, BlueprintAuthorityOnly)
-	void CloseLobbyOptionList();
-	
-	UPROPERTY(Category = "Lobby", BlueprintAssignable)
-	FDefaultEventSignature OnCloseLobbyOptionList;
-	
+	class AIDGameModeLobbyProxy* GetLobbyProxyActor() const { return LobbyProxyActor; }
+
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
+	void SetLobbyProxyActor(class AIDGameModeLobbyProxy* InLobbyProxyActor) { LobbyProxyActor = InLobbyProxyActor; }
+
 	UFUNCTION(Category = "Lobby", BlueprintCallable, BlueprintCosmetic)
 	void OpenLobby() { OnOpenLobby.Broadcast(); }
 	
@@ -108,69 +72,32 @@ public:
 	
 	UPROPERTY(Category = "Lobby", BlueprintAssignable)
 	FDefaultEventSignature OnCloseLobby;
-	
+
+	UPROPERTY(Category = "Lobby", BlueprintAssignable, BlueprintCallable)
+	FDefaultEventSignature OnLobbyProxyActorDataChanged;
+
+	void SpawnLobbyProxyActor();
+	void DestroyLobbyProxyActor();
 protected:
-	void RebuildTeamSlotDataArray();
-	void AssignPlayersToTeamSlotsByTeamIdentity();
 
-	UPROPERTY(ReplicatedUsing = "OnRep_LobbyTeamSlotDataArray")
-	TArray<FLobbyTeamSlotData> LobbyTeamSlotDataArray;
-	
-	UFUNCTION()
-	virtual void OnRep_LobbyTeamSlotDataArray();
+	UPROPERTY(Transient)
+	TObjectPtr<class AIDGameModeLobbyProxy> LobbyProxyActor;
 //~ End Lobby
-
-//~ Begin ClassSelect
-public:
-	
-	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
-	bool CanSelectUniqueSlotClass(const FTeamIdentity& InTeamIdentity, int32 InClassArrayIndex) const;
-	
-	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	TSubclassOf<class APlayerCharacter> GetTeamUniqueSlotClassByArrayIndex(const FName& InTeamName, int32 InClassArrayIndex) const;
-	
-	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	const TArray<TSubclassOf<class APlayerCharacter>>& GetTeamUniqueSlotAllowedClassArray(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
-	TSubclassOf<class APlayerCharacter> GetUniqueSlotSelectedClass(const FTeamIdentity& InTeamIdentity) const;
-	
-	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void GetLobbyTeamUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray);
-	
-	UFUNCTION(Category = "ClassSelect", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void GetLobbyTeamFreeUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray);
-	
-	UFUNCTION(Category = "ClassSelect", BlueprintCallable, BlueprintAuthorityOnly)
-	void AutoFillLobbyTeamUniqueSlotClassData();
-//~ End ClassSelect
 
 //~ Begin Settings
 public:
-	
-	UFUNCTION(Category = "Settings", BlueprintCallable)
-	const FIDGameSettings& GetGameSettings() const { return GameSettings; }
-	
+
 	UFUNCTION(Category = "Settings", BlueprintCallable)
 	const FIDSessionSettings& GetSessionSettings() const { return SessionSettings; }
 	
-	UFUNCTION(Category = "Settings", BlueprintCallable)
-	int32 GetConnectionsNumForCurrentSettings() const;
-	
-	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
-	void ResetGameSettings();
-	
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
 	void ResetSessionSettings();
-	
-	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TrySetGameSettingsAsset(class UIDDataAsset_Base* InDataAsset);
 	
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InSessionSettings"))
 	void SetSessionSettings(const FIDSessionSettings& InSessionSettings);
 
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
-	void AutoSetGameSettings();
+	void AutoSetGameSettings(const bool bInSetGameModeData = true, const bool bInSetMapData = true, const bool bInSetSaveGameSlot = true);
 	
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
 	void LoadSessionSettings();
@@ -181,24 +108,18 @@ public:
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
 	bool RequestStartGameFromLobby(bool bCheckAssets = true);
 	
-	UPROPERTY(Category = "Settings", BlueprintAssignable)
-	FDefaultEventSignature OnGameSettingsChanged;
-	
 protected:
-	void SetGameSettingsFromGameInstance();
-
-	UPROPERTY(ReplicatedUsing = "OnRep_GameSettings")
-	FIDGameSettings GameSettings;
+	virtual void HandleGameModeDataAssetChanged() override; // AIDGameState_Base
 
 	UPROPERTY()
 	FIDSessionSettings SessionSettings;
-
-	UFUNCTION()
-	virtual void OnRep_GameSettings();
 //~ End Settings
 
 //~ Begin Addons
 public:
+
+	UFUNCTION(Category = "Addons", BlueprintCallable)
+	EAddonsReloadState GetAddonsReloadState() const { return AddonsReloadState; }
 
 	UFUNCTION(Category = "Addons", BlueprintCallable)
 	void ReloadAddons();
@@ -207,8 +128,8 @@ public:
 	void K2_ReloadAddons();
 
 	UFUNCTION(Category = "Addons", BlueprintCallable)
-	void ReloadAddonsFinish(const bool bSuccess);
-	
+	void HandleReloadAddonsFinish(const bool bInSuccess);
+
 	UFUNCTION(Category = "Addons", BlueprintCallable, meta = (AutoCreateRefTerm = "InPrimaryAssetType"))
 	void StartPrimaryAssetTypeLoad(const FPrimaryAssetType& InPrimaryAssetType);
 	
@@ -225,19 +146,12 @@ public:
 	FAssetTypeLoadFinishSignature OnAssetTypeLoadFinishDelegate;
 	
 	UPROPERTY(Category = "Addons", BlueprintAssignable)
-	FDefaultEventSignature OnAddonsLoadStartDelegate;
-
-	UPROPERTY(Category = "Addons", BlueprintAssignable)
-	FAddonsLoadFinishSignature OnAddonsLoadFinishDelegate;
+	FAddonsReloadStateSignature OnAddonsReloadStateChanged;
 
 protected:
 	void OnPrimaryAssetTypeLoadFinish(FPrimaryAssetType InPrimaryAssetType);
-//~ End Addons
 
-//~ Begin Cached
-protected:
-	
-	UPROPERTY(Category = "Cached", BlueprintReadOnly, Transient)
-	TObjectPtr<class UIDGameInstance> IDGameInstance;
-//~ End Cached
+	UPROPERTY()
+	EAddonsReloadState AddonsReloadState;
+//~ End Addons
 };

@@ -99,9 +99,6 @@ struct FGameStateClassData
 	TSubclassOf<UGameplayEffect> SetRestorableHealthEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> HealthRestoreEffectClass = nullptr;
-
-	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> BlockItemEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
@@ -163,9 +160,6 @@ struct FGameStateClassData
 	
 	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> CharacterClassDataTable = nullptr;
-
-	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UDataTable> ItemDataTable = nullptr;
 
 	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> FirearmDataTable = nullptr;

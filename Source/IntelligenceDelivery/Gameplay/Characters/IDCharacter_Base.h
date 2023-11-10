@@ -60,6 +60,7 @@ public:
 //~ Begin View
 public:
 	virtual void GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const override; // AActor
+	virtual bool InFreeCam() const override; // APawn
 	
 	UFUNCTION(Category = "View", BlueprintCallable)
 	virtual bool IsInThirdPersonView(class AIDPlayerController* InViewingPlayer) const { return false; }
@@ -259,7 +260,7 @@ public:
 public:
 	
 	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintPure)
-	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1) const;
+	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1, const bool bInFalseIfOccupied = false) const;
 
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
 	bool TryGiveItem(const FInventoryItem& InNewItem);

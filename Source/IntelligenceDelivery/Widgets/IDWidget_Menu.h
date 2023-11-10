@@ -15,7 +15,7 @@ UCLASS()
 class INTELLIGENCEDELIVERY_API UIDWidget_Menu : public UIDWidget_MenuCommon
 {
 	GENERATED_BODY()
-
+	
 //~ Begin Party
 public:
 

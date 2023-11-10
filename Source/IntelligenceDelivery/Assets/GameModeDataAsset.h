@@ -4,11 +4,48 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Framework/Types_Lobby.h"
-
 #include "Assets/IDDataAsset_Base.h"
 
 #include "GameModeDataAsset.generated.h"
+
+USTRUCT(BlueprintType)
+struct FTeamDefinition
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	FName TeamName = NAME_None;
+
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	FText DisplayName = FText();
+
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	FText Description = FText();
+
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	TObjectPtr<UTexture2D> Image = nullptr;
+
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	FLinearColor PrimaryColor = FLinearColor::White;
+
+	UPROPERTY(Category = "Info", BlueprintReadOnly, EditDefaultsOnly)
+	FLinearColor SecondaryColor = FLinearColor::Gray;
+
+	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
+	int32 UniqueSlotNum = 0;
+
+	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly)
+	TArray<TSubclassOf<class APlayerCharacter>> UniqueSlotAllowedClassArray = TArray<TSubclassOf<class APlayerCharacter>>();
+
+	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly)
+	bool bAllowMultiplePlayersPerUniqueSlotClass = false;
+
+	UPROPERTY(Category = "Players", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0", ClampMax = "1024", UIMin = "0", UIMax = "64"))
+	int32 MaxHumanPlayers = 4;
+
+	static const FTeamDefinition None;
+	static const TArray<FTeamDefinition> EmptyArray;
+};
 
 /**
  * 
@@ -41,16 +78,33 @@ public:
 public:
 
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	const FLobbyTeamData& GetLobbyTeamData(const FName& InTeamName) const;
+	const FTeamDefinition& GetTeamDefinition(const FName& InTeamName) const;
 	
 	UPROPERTY(Category = "Teams", BlueprintReadOnly, EditDefaultsOnly)
-	TArray<FLobbyTeamData> TeamDataArray;
+	TArray<FTeamDefinition> TeamDefinitionArray;
 //~ End Teams
-	
-//~ Begin Classes
+
+//~ Begin DataTables
 public:
 
-	UPROPERTY(Category = "Classes", BlueprintReadOnly, EditDefaultsOnly, meta = (AssetBundles = "Game"))
-	TSoftClassPtr<class AIDGameMode> GameModeAsset;
-//~ End Classes
+	UPROPERTY(Category = "DataTables", BlueprintReadOnly, EditDefaultsOnly)
+	TObjectPtr<UDataTable> ItemDataTable;
+//~ End DataTables
+
+//~ Begin GameMode
+public:
+
+	UPROPERTY(Category = "GameMode", BlueprintReadOnly, EditDefaultsOnly, meta = (AssetBundles = "Game"))
+	TSoftClassPtr<class AIDGameMode> GameModeClassAsset;
+//~ End GameMode
+
+//~ Begin SaveGame
+public:
+
+	UPROPERTY(Category = "SaveGame", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bSaveSystemEnabled", AssetBundles = "Game"))
+	TSubclassOf<class UIDSaveGame_Base> SaveGameClass;
+
+	UPROPERTY(Category = "SaveGame", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bSaveSystemEnabled", AssetBundles = "Game"))
+	TSubclassOf<class AIDGameModeLobbyProxy> LobbyProxyActorClass;
+//~ End SaveGame
 };

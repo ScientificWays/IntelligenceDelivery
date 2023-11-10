@@ -8,6 +8,9 @@
 
 #define LOCTEXT_NAMESPACE "GameModeDataAsset"
 
+const FTeamDefinition FTeamDefinition::None = FTeamDefinition();
+const TArray<FTeamDefinition> FTeamDefinition::EmptyArray = TArray<FTeamDefinition>();
+
 UGameModeDataAsset::UGameModeDataAsset()
 {
 
@@ -23,7 +26,7 @@ void UGameModeDataAsset::PostEditChangeProperty(FPropertyChangedEvent& InPropert
 	{
 		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
 
-		if (PropertyName == GET_MEMBER_NAME_CHECKED(UGameModeDataAsset, TeamDataArray))
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(UGameModeDataAsset, TeamDefinitionArray))
 		{
 			
 		}
@@ -33,29 +36,33 @@ void UGameModeDataAsset::PostEditChangeProperty(FPropertyChangedEvent& InPropert
 EDataValidationResult UGameModeDataAsset::IsDataValid(FDataValidationContext& InContext) const // UObject
 {
 	EDataValidationResult Result = Super::IsDataValid(InContext);
+	TArray<FName> TeamNameArray; // Small array is generally faster here than set?
 
-	TSet<FName> TeamNameSet;
-
-	for (int32 SampleIndex = 0; SampleIndex < TeamDataArray.Num(); ++SampleIndex)
+	if (TeamDefinitionArray.IsEmpty())
 	{
-		const FLobbyTeamData& SampleTeamData = TeamDataArray[SampleIndex];
+		InContext.AddError(FText(LOCTEXT("NoTeams", "TeamDefinitionArray is empty.")));
+		Result = EDataValidationResult::Invalid;
+	}
+	for (int32 SampleIndex = 0; SampleIndex < TeamDefinitionArray.Num(); ++SampleIndex)
+	{
+		const FTeamDefinition& SampleDefinition = TeamDefinitionArray[SampleIndex];
 
-		if (SampleTeamData.TeamName == NAME_None)
+		if (SampleDefinition.TeamName == NAME_None)
 		{
 			InContext.AddError(FText::Format(LOCTEXT("NoneTeam", "TeamName is not set for team at index {0}."), SampleIndex));
 			Result = EDataValidationResult::Invalid;
 		}
-		if (TeamNameSet.Contains(SampleTeamData.TeamName))
+		if (TeamNameArray.Contains(SampleDefinition.TeamName))
 		{
-			InContext.AddError(FText::Format(LOCTEXT("DublicateTeamName", "TeamName dublicate ({0}) at index {1}."), FText::FromName(SampleTeamData.TeamName), SampleIndex));
+			InContext.AddError(FText::Format(LOCTEXT("DublicateTeamName", "TeamName dublicate ({0}) at index {1}."), FText::FromName(SampleDefinition.TeamName), SampleIndex));
 			Result = EDataValidationResult::Invalid;
 		}
-		/*if (SampleTeamData.TeamName == FDefaultTeamNames::Spectators)
+		/*if (SampleDefinition.TeamName == FDefaultTeamNames::Spectators)
 		{
 			InContext.AddError(LOCTEXT("SpectatorsTeam", "Spectators team should not be defined!"));
 			Result = EDataValidationResult::Invalid;
 		}*/
-		TeamNameSet.Add(SampleTeamData.TeamName);
+		TeamNameArray.Add(SampleDefinition.TeamName);
 	}
 	return Result;
 }
@@ -63,16 +70,16 @@ EDataValidationResult UGameModeDataAsset::IsDataValid(FDataValidationContext& In
 //~ End Editor
 
 //~ Begin Teams
-const FLobbyTeamData& UGameModeDataAsset::GetLobbyTeamData(const FName& InTeamName) const
+const FTeamDefinition& UGameModeDataAsset::GetTeamDefinition(const FName& InTeamName) const
 {
-	for (const FLobbyTeamData& SampleTeamData : TeamDataArray)
+	for (const FTeamDefinition& SampleDefinition : TeamDefinitionArray)
 	{
-		if (SampleTeamData.TeamName == InTeamName)
+		if (SampleDefinition.TeamName == InTeamName)
 		{
-			return SampleTeamData;
+			return SampleDefinition;
 		}
 	}
-	return FLobbyTeamData::None;
+	return FTeamDefinition::None;
 }
 //~ End Teams
 

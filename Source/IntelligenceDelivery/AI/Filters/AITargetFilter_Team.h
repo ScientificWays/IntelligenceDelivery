@@ -24,7 +24,7 @@ public:
 public:
 	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UAITargetFilter_Base
 	virtual void FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const override; // UAITargetFilter_Base
-	FORCEINLINE FGenericTeamId GetReferenceTeamID(UBlackboardComponent* InBlackboardComponent) const;
+	FORCEINLINE FGenericTeamId GetReferenceTeamId(UBlackboardComponent* InBlackboardComponent) const;
 //~ End Filter
 
 //~ Begin Settings

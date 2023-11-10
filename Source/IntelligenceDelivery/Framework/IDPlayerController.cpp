@@ -23,12 +23,34 @@
 #include "Widgets/IDWidget_Menu.h"
 #include "Widgets/IDWidgetSubsystem.h"
 
+#if UE_ENABLE_DEBUG_DRAWING
+const FString& FInputModeGameAndUI_WithMouseCaptureMode::GetDebugDisplayName() const // FInputModeDataBase
+{
+	static const FString DisplayName = TEXT("Game and UI (With MouseCaptureMode)");
+	return DisplayName;
+}
+#endif	// UE_ENABLE_DEBUG_DRAWING
+
+FInputModeGameAndUI_WithMouseCaptureMode& FInputModeGameAndUI_WithMouseCaptureMode::SetMouseCaptureMode(EMouseCaptureMode InMode)
+{
+	MouseCaptureMode = InMode;
+	return *this;
+}
+
+void FInputModeGameAndUI_WithMouseCaptureMode::ApplyInputMode(FReply& InSlateOperations, UGameViewportClient& InGameViewportClient) const // FInputModeDataBase
+{
+	FInputModeGameAndUI::ApplyInputMode(InSlateOperations, InGameViewportClient);
+	InGameViewportClient.SetMouseCaptureMode(MouseCaptureMode);
+}
+
 AIDPlayerController::AIDPlayerController()
 {
 	//bAttachToPawn = true;
 
 	CheatClass = UIDCheatManager::StaticClass();
 	PlayerCameraManagerClass = AIDPlayerCameraManager::StaticClass();
+
+	bUseMainMenuWidgetSet = false;
 
 	bHUDWidgetVisible = true;
 	//SpectatingMode = ESpectatingMode::ThirdPerson;
@@ -46,22 +68,6 @@ void AIDPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 //~ Begin ClassSelect
 	DOREPLIFETIME(ThisClass, ClassSelectArray);
 //~ End ClassSelect
-}
-
-void AIDPlayerController::NotifyGameStateReplicated()
-{
-	if (PlayerState) // Game state and player state are valid
-	{
-		UpdateWidgetSetAsGameSet();
-	}
-}
-
-void AIDPlayerController::NotifyPlayerStateReplicated()
-{
-	if (GetWorld() && GetWorld()->GetGameState()) // Game state and player state are valid
-	{
-		UpdateWidgetSetAsGameSet();
-	}
 }
 //~ End Replication
 
@@ -96,52 +102,7 @@ void AIDPlayerController::BeginPlay() // AActor
 	}
 	Super::BeginPlay();
 }
-
-void AIDPlayerController::NotifyLoadedWorld(FName InWorldPackageName, bool bInFinalDest) // APlayerController
-{
-	Super::NotifyLoadedWorld(InWorldPackageName, bInFinalDest);
-
-
-}
 //~ End Initialize
-
-//~ Begin Travel
-void AIDPlayerController::PreClientTravel(const FString& InPendingURL, ETravelType InTravelType, bool bInIsSeamlessTravel) // APlayerController
-{
-	Super::PreClientTravel(InPendingURL, InTravelType, bInIsSeamlessTravel);
-
-
-}
-
-void AIDPlayerController::ClientTravelInternal_Implementation(const FString& InURL, ETravelType InTravelType, bool bInSeamless, FGuid InMapPackageGuid) // APlayerController
-{
-	UE_LOG(LogServer, Verbose, TEXT("%s AIDPlayerController::ClientTravelInternal_Implementation(InURL = %s, InTravelType = %i, bInSeamless = %b, InMapPackageGuid = %s)"), *GetName(), *InURL, static_cast<int32>(InTravelType), bInSeamless, *InMapPackageGuid.ToString());
-	Super::ClientTravelInternal_Implementation(InURL, InTravelType, bInSeamless, InMapPackageGuid);
-}
-//~ End Travel
-
-//~ Begin Player
-void AIDPlayerController::ReceivedPlayer() // APlayerController
-{
-	Super::ReceivedPlayer();
-
-	// Initialization only for local players
-	if (ULocalPlayer* LocalPlayer = Cast<ULocalPlayer>(Player))
-	{
-		IDLocalPlayer = Cast<UIDLocalPlayer>(LocalPlayer);
-		check(IDLocalPlayer);
-
-		IDLocalPlayer->LoadInputSettings();
-		//IDLocalPlayer->ApplyInputSettings();
-	}
-}
-
-void AIDPlayerController::OnRep_PlayerState() // AController
-{
-	Super::OnRep_PlayerState();
-	NotifyPlayerStateReplicated();
-}
-//~ End Player
 
 //~ Begin View
 bool AIDPlayerController::IsInDefaultCameraMode() const
@@ -202,23 +163,14 @@ void AIDPlayerController::SetCameraMode(FName InMode) // APlayerController
 {
 	if (PlayerCameraManager)
 	{
-		if (IsInState(NAME_Spectating)
-			&& (InMode != AIDPlayerCameraManager::NAME_SpectatingFree
-			&& InMode != AIDPlayerCameraManager::NAME_SpectatingThirdPerson))
+		if (IsInState(NAME_Playing)
+			&& (InMode == AIDPlayerCameraManager::NAME_SpectatingFree
+			|| InMode == AIDPlayerCameraManager::NAME_SpectatingThirdPerson))
 		{
 			return;
 		}
 		PlayerCameraManager->CameraStyle = InMode;
 		ClientSetCameraMode(InMode);
-
-		if (AActor* ViewTarget = GetViewTarget())
-		{
-			ClientSetViewTarget(ViewTarget);
-		}
-		else if (IsInState(NAME_Spectating))
-		{
-			ViewAPlayer(+1);
-		}
 	}
 }
 //~ End View
@@ -289,38 +241,12 @@ void AIDPlayerController::PawnPendingDestroy(APawn* InPawn) // AController
 {
 	Super::PawnPendingDestroy(InPawn);
 
-	//if (IsLocalController())
-	{
-		//ChangeState(NAME_Spectating);
-		//ClientGotoState(NAME_Spectating);
-	}
-}
-
-void AIDPlayerController::BeginPlayingState() // AController
-{
-	Super::BeginPlayingState();
-
-	if (HasAuthority())
-	{
-		ServerCamera_Implementation(AIDPlayerCameraManager::NAME_Default);
-	}
-	else
-	{
-		ClientSetCameraMode_Implementation(AIDPlayerCameraManager::NAME_Default);
-	}
-}
-
-void AIDPlayerController::EndPlayingState() // AController
-{
-	Super::EndPlayingState();
-
 	
 }
 
 void AIDPlayerController::PawnLeavingGame() // APlayerController
 {
 	check(HasAuthority());
-	check(PlayerCharacter);
 
 	if (GetTeamIdentity() == FTeamIdentity::Spectators)
 	{
@@ -344,6 +270,42 @@ void AIDPlayerController::OnRep_Pawn() // AController
 	}
 }
 //~ End Pawn
+
+//~ Begin State
+void AIDPlayerController::BeginPlayingState() // AController
+{
+	Super::BeginPlayingState();
+
+	if (HasAuthority())
+	{
+		ServerCamera_Implementation(AIDPlayerCameraManager::NAME_Default);
+	}
+}
+
+void AIDPlayerController::EndPlayingState() // AController
+{
+	Super::EndPlayingState();
+
+
+}
+
+void AIDPlayerController::BeginSpectatingState() // APlayerController
+{
+	Super::BeginSpectatingState(); // UnPossess() and respawn spectator pawn
+
+	if (HasAuthority())
+	{
+		ViewAPlayer(+1);
+	}
+}
+
+void AIDPlayerController::EndSpectatingState() // APlayerController
+{
+	Super::EndSpectatingState();
+
+
+}
+//~ End State
 
 //~ Begin Spectating
 void AIDPlayerController::TogglePersonSpectatingMode()
@@ -396,10 +358,14 @@ APawn* AIDPlayerController::GetNextSpectatingPlayerPawn(int32 InSwitchDirection)
 
 void AIDPlayerController::ViewAPlayer(int32 InSwitchDirection)
 {
+	if (!HasActorBegunPlay())
+	{
+		return;
+	}
 	check(HasAuthority());
 
 	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-	check(IDGameState && PlayerCameraManager);
+	check(IDGameState);
 	
 	if (AActor* NextViewTarget = IDGameState->K2_GetNextSpectatingViewTargetFor(this, InSwitchDirection))
 	{
@@ -412,33 +378,16 @@ void AIDPlayerController::ViewAPlayer(int32 InSwitchDirection)
 		}
 		ClientSetViewTarget(NextViewTarget, Params);
 
+		if (IsInSpectatingFreeCameraMode())
+		{
+			ServerCamera_Implementation(AIDPlayerCameraManager::NAME_SpectatingThirdPerson);
+		}
+
 	}
 	else if (!IsInSpectatingFreeCameraMode())
 	{
 		ServerCamera_Implementation(AIDPlayerCameraManager::NAME_SpectatingFree);
 	}
-}
-
-void AIDPlayerController::BeginSpectatingState() // APlayerController
-{
-	Super::BeginSpectatingState(); // UnPossess() and respawn spectator pawn
-
-	if (HasAuthority())
-	{
-		ViewAPlayer(+1);
-		ServerCamera_Implementation(AIDPlayerCameraManager::NAME_SpectatingThirdPerson);
-	}
-	else
-	{
-		ClientSetCameraMode_Implementation(AIDPlayerCameraManager::NAME_SpectatingThirdPerson);
-	}
-}
-
-void AIDPlayerController::EndSpectatingState() // APlayerController
-{
-	Super::EndSpectatingState();
-
-	
 }
 //~ End Spectating
 
@@ -467,12 +416,6 @@ void AIDPlayerController::SetHUDWidgetVisibility(const bool bVisible)
 		bHUDWidgetVisible = bVisible;
 		TryUpdateHUDWidgetVisibility();
 	}
-}
-
-void AIDPlayerController::UpdateWidgetSetAsGameSet()
-{
-	check(IDLocalPlayer);
-	IDLocalPlayer->UpdateWidgetSet(true);
 }
 
 void AIDPlayerController::TryUpdateHUDWidgetVisibility()
@@ -595,6 +538,7 @@ void AIDPlayerController::OnShowMouseCursorWidgetNumUpdate()
 {
 	if (ShowMouseCursorWidgetSet.IsEmpty())
 	{
+		//FInputModeGameAndUI_WithMouseCaptureMode InputMode;
 		FInputModeGameOnly InputMode;
 		SetInputMode(InputMode);
 		SetShowMouseCursor(false);
@@ -652,33 +596,6 @@ void AIDPlayerController::UpdateStateInputComponents() // APlayerController
 	}
 }
 
-void AIDPlayerController::UpdateSpectatorInputContext()
-{
-	if (IsInState(NAME_Spectating))
-	{
-		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, SpectatorInputContext, 0);
-	}
-	else
-	{
-		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, SpectatorInputContext);
-	}
-}
-
-void AIDPlayerController::UpdateGameCommonInputContext()
-{
-	FModifyContextOptions Options;
-	Options.bIgnoreAllPressedKeysUntilRelease = true;
-
-	if (GameCommonInputBlockWidgetSet.IsEmpty())
-	{
-		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, GameCommonInputContext, 0);
-	}
-	else
-	{
-		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, GameCommonInputContext);
-	}
-}
-
 void AIDPlayerController::UpdateCharacterInputContext()
 {
 	if (CharacterInputBlockWidgetSet.IsEmpty() && IsInState(NAME_Playing))
@@ -698,6 +615,33 @@ void AIDPlayerController::UpdateCharacterInputContext()
 		{
 			PlayerCharacter->DisableCharacterSpecificInputContext(this);
 		}
+	}
+}
+
+void AIDPlayerController::UpdateGameCommonInputContext()
+{
+	FModifyContextOptions Options;
+	Options.bIgnoreAllPressedKeysUntilRelease = true;
+
+	if (GameCommonInputBlockWidgetSet.IsEmpty())
+	{
+		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, GameCommonInputContext, 0);
+	}
+	else
+	{
+		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, GameCommonInputContext);
+	}
+}
+
+void AIDPlayerController::UpdateSpectatorInputContext()
+{
+	if (IsInState(NAME_Spectating))
+	{
+		UGameplayFunctionLibrary::AddEnhancedInputMappingContextTo(this, SpectatorInputContext, 0);
+	}
+	else
+	{
+		UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(this, SpectatorInputContext);
 	}
 }
 //~ End Input
@@ -780,64 +724,6 @@ void AIDPlayerController::InteractFocusUpdate()
 	return IDAIPerceptionComponent;
 }*/
 //~ End AI
-
-//~ Begin Restart
-bool AIDPlayerController::CanRestartPlayer()
-{
-	return Super::CanRestartPlayer();
-}
-//~ End Restart
-
-//~ Begin Team
-const FTeamIdentity& AIDPlayerController::GetTeamIdentity() const // ITeamInterface
-{
-	AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>();
-	return IDPlayerState ? IDPlayerState->GetTeamIdentity() : FTeamIdentity::None;
-}
-
-void AIDPlayerController::SetTeamIdentity(const FTeamIdentity& InTeamIdentity) // ITeamInderface
-{
-	if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
-	{
-		IDPlayerState->SetTeamIdentity(InTeamIdentity);
-	}
-}
-
-bool AIDPlayerController::TryJoinTeam_Request(const FTeamIdentity& InNewTeamIdentity)
-{
-	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-	check(IDGameState);
-
-	const bool bCanJoin = IDGameState->CanPlayerJoinTeam(this, InNewTeamIdentity);
-	if (bCanJoin)
-	{
-		Server_TryJoinTeam(InNewTeamIdentity);
-	}
-	OnTryJoinTeam.Broadcast(bCanJoin);
-	return bCanJoin;
-}
-
-void AIDPlayerController::Server_TryJoinTeam_Implementation(const FTeamIdentity& InNewTeamIdentity)
-{
-	if (AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>())
-	{
-		if (IDGameState->CanPlayerJoinTeam(this, InNewTeamIdentity))
-		{
-			if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
-			{
-				if (AIDPlayerState* IDPlayerState = GetPlayerState<AIDPlayerState>())
-				{
-					const FTeamIdentity& OldTeamIdentity = IDPlayerState->GetTeamIdentity();
-
-					IDGameMode->OnPlayerLeaveTeam(this, OldTeamIdentity);
-					IDGameMode->OnPlayerJoinTeam(this, InNewTeamIdentity);
-					return;
-				}
-			}
-		}
-	}
-}
-//~ End Team
 
 //~ Begin ClassSelect
 const TArray<FName>& AIDPlayerController::GetClassSelectArray() const
@@ -962,7 +848,7 @@ void AIDPlayerController::PopUpSkip()
 //~ End PopUp
 
 //~ Begin Chat
-void AIDPlayerController::OpenChat()
+/*void AIDPlayerController::OpenChat()
 {
 	if (UIDWidget_Game* IDWidget_Game = IDLocalPlayer->GetGameWidget())
 	{
@@ -976,7 +862,7 @@ void AIDPlayerController::OpenChatTeam()
 	{
 		IDWidget_Game->K2_OpenChat(true);
 	}
-}
+}*/
 //~ End Chat
 
 //~ Begin DirectionEvent

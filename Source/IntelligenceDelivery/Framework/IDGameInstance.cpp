@@ -5,8 +5,8 @@
 #include "Assets/IDAssetManager.h"
 #include "Assets/GameModeDataAsset.h"
 
+#include "Framework/IDGameState_Base.h"
 #include "Framework/IDGameUserSettings.h"
-#include "Framework/IDGameState_MainMenu.h"
 
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
@@ -93,27 +93,81 @@ void UIDGameInstance::PostLoadMapWithWorld(UWorld* InNewWorld)
 
 }
 
+void UIDGameInstance::UpdateTravelGameSettings(const FIDGameSettings& InGameSettings)
+{
+	TravelGameSettings = InGameSettings;
+}
+
 void UIDGameInstance::UpdateTravelJoiningPlayerArray()
 {
-	for (TActorIterator<APlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
+	TravelJoiningPlayerArray.Empty();
+
+	for (FConstPlayerControllerIterator Iterator = GetWorld()->GetPlayerControllerIterator(); Iterator; ++Iterator)
 	{
-		TravelJoiningPlayerArray.Add(SamplePlayerController->PlayerState->GetUniqueId());
+		if (APlayerState* SamplePlayerState = Iterator->Get()->PlayerState)
+		{
+			TravelJoiningPlayerArray.Add(SamplePlayerState->GetUniqueId());
+		}
 	}
 }
 
-void UIDGameInstance::UpdateTravelTeamUniqueSlotClassDataArray(const TArray<FLobbyTeamSlotData>& LobbyTeamSlotDataArray)
+void UIDGameInstance::UpdateTravelTeamUniqueSlotClassOverrideData(const TArray<FTeamData>& InTeamDataArray)
 {
-	TravelTeamUniqueSlotClassDataArray.Empty(LobbyTeamSlotDataArray.Num());
+	TravelTeamUniqueSlotClassOverrideDataMap.Empty(InTeamDataArray.Num());
 
-	for (const FLobbyTeamSlotData& SampleSlotData : LobbyTeamSlotDataArray)
+	AIDGameState_Base* IDGameState_Base = GetWorld()->GetGameState<AIDGameState_Base>();
+	check(IDGameState_Base);
+
+	for (const FTeamData& SampleSlotData : InTeamDataArray)
 	{
-		FLobbyTeamUniqueSlotClassData& NewTeamUniqueSlotClassData = TravelTeamUniqueSlotClassDataArray.Add_GetRef(FLobbyTeamUniqueSlotClassData(SampleSlotData.TeamName));
+		const FName& SampleTeamName = SampleSlotData.TeamName;
+		FTeamUniqueSlotClassOverrideData& NewTeamUniqueSlotClassData = TravelTeamUniqueSlotClassOverrideDataMap.Add(SampleTeamName, FTeamUniqueSlotClassOverrideData());
 
-		for (const FLobbySlot_Unique& SampleUniqueSlot : SampleSlotData.UniqueSlotArray)
+		for (int32 SampleIndex = 0; SampleIndex < SampleSlotData.UniqueSlotArray.Num(); ++SampleIndex)
 		{
-			NewTeamUniqueSlotClassData.PlayerCharacterClassArray.Add(SampleUniqueSlot.PlayerCharacterClass);
+			const FUniqueSlot& SampleSlot = SampleSlotData.UniqueSlotArray[SampleIndex];
+			if (IDGameState_Base->K2_ShouldRememberTravelTeamUniqueSlotClassOverrideData(SampleTeamName, SampleSlot, SampleIndex))
+			{
+				NewTeamUniqueSlotClassData.IndexClassMap.Add(SampleIndex, SampleSlot.PlayerCharacterClass);
+			}
 		}
 	}
+}
+
+void UIDGameInstance::MoveTravelGameSettingsTo(FIDGameSettings& InOutGameSettings)
+{
+	if (TravelGameSettings.GameModeDataAsset)
+	{
+		InOutGameSettings.GameModeDataAsset = TravelGameSettings.GameModeDataAsset;
+
+		InOutGameSettings.SaveGameSlot = TravelGameSettings.SaveGameSlot;
+		InOutGameSettings.SaveGameUserIndex = TravelGameSettings.SaveGameUserIndex;
+	}
+	if (TravelGameSettings.MapDataAsset)
+	{
+		InOutGameSettings.MapDataAsset = TravelGameSettings.MapDataAsset;
+	}
+	TravelGameSettings = FIDGameSettings();
+}
+
+void UIDGameInstance::MoveTravelJoiningPlayerArrayTo(TArray<FUniqueNetIdRepl>& InOutPlayerArray)
+{
+	InOutPlayerArray.Empty();
+	Swap(InOutPlayerArray, TravelJoiningPlayerArray);
+}
+
+void UIDGameInstance::MoveTravelTeamUniqueSlotClassOverrideDataTo(TMap<FName, FTeamUniqueSlotClassOverrideData>& InOutDataMap)
+{
+	for (TPair<FName, FTeamUniqueSlotClassOverrideData>& SampleTravelTeamData : TravelTeamUniqueSlotClassOverrideDataMap)
+	{
+		FTeamUniqueSlotClassOverrideData& SampleGameStateTeamData = InOutDataMap.FindOrAdd(SampleTravelTeamData.Key);
+
+		for (TPair<int32, TSubclassOf<APlayerCharacter>>& SampleTravelTeamClassData : SampleTravelTeamData.Value.IndexClassMap)
+		{
+			SampleGameStateTeamData.IndexClassMap.Add(SampleTravelTeamClassData);
+		}
+	}
+	TravelTeamUniqueSlotClassOverrideDataMap.Empty();
 }
 //~ End Travel
 

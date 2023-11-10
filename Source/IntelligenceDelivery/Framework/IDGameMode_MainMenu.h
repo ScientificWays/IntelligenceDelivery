@@ -4,13 +4,15 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/IDGameMode_Base.h"
+
 #include "IDGameMode_MainMenu.generated.h"
 
 /**
  * 
  */
 UCLASS(Abstract)
-class INTELLIGENCEDELIVERY_API AIDGameMode_MainMenu : public AGameModeBase
+class INTELLIGENCEDELIVERY_API AIDGameMode_MainMenu : public AIDGameMode_Base
 {
 	GENERATED_BODY()
 
@@ -22,36 +24,27 @@ public:
 protected:
 	virtual void InitGame(const FString& InMapName, const FString& InOptions, FString& InOutErrorMessage) override; // AGameModeBase
 	virtual void PostInitializeComponents() override; // AActor
-	virtual void PostLogin(APlayerController* InPlayerController) override; // AGameModeBase
 	AActor* ChoosePlayerStart_Implementation(AController* InController) override; // AGameModeBase
 //~ End Initialize
 
-//~ Begin Travel
-public:
-	virtual void ProcessServerTravel(const FString& InURL, bool bAbsolute = false) override; // AGameModeBase
-//~ End Travel
-
-//~ Begin Spawning
-protected:
-	virtual void HandleStartingNewPlayer_Implementation(APlayerController* InPlayerController) override; // AGameModeBase
-//~ End Spawning
-
 //~ Begin Lobby
 public:
-	virtual void HandlePlayerJoinLobby(class AIDPlayerController_MainMenu* InPlayerController);
-	virtual void OnPlayerJoinTeam(class AIDPlayerState* InIDPlayerState, const struct FTeamIdentity& InTeamIdentity);
-	virtual void OnPlayerLeaveTeam(class AIDPlayerState* InIDPlayerState, const struct FTeamIdentity& InTeamIdentity);
+	void UpdateLobbyProxyActorSaveGameData(class AIDGameModeLobbyProxy* InLobbyProxyActor);
+
+	UFUNCTION(Category = "Lobby", BlueprintCallable)
+	bool GetForceOpenLobbyWidget() const { return bForceOpenLobbyWidget; }
+
+protected:
+	bool bForceOpenLobbyWidget;
 //~ End Lobby
 
-//~ Begin ClassSelect
-	virtual void SetUniqueSlotSelectedClass(const FTeamIdentity& InTeamIdentity, int32 InClassArrayIndex);
-//~ End ClassSelect
+//~ Begin SaveGame
+protected:
+	virtual void HandleSaveGameSlotChanged(const FString& InSaveGameSlot, const int32 InUserIndex, USaveGame* InSaveGameObject) override; // AIDGameMode_Base
+//~ End SaveGame
 
 //~ Begin Cached
 protected:
-
-	UPROPERTY(Category = "Cached", BlueprintReadOnly, Transient)
-	TObjectPtr<class UIDGameInstance> IDGameInstance;
 
 	UPROPERTY(Category = "Cached", BlueprintReadOnly, Transient)
 	TObjectPtr<class AIDGameState_MainMenu> IDGameState_MainMenu;

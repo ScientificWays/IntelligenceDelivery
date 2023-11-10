@@ -4,15 +4,14 @@
 
 #include "Framework/IDPlayerState.h"
 #include "Framework/IDGameInstance.h"
-#include "Framework/IDGameMode_MainMenu.h"
 #include "Framework/IDGameUserSettings.h"
-#include "Framework/IDPlayerController_MainMenu.h"
+#include "Framework/IDGameMode_MainMenu.h"
+#include "Framework/IDGameModeLobbyProxy.h"
 
 #include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Assets/MapDataAsset.h"
 #include "Assets/IDAssetManager.h"
-#include "Assets/ConfigDataAsset.h"
 #include "Assets/GameModeDataAsset.h"
 #include "Assets/AssetsFunctionLibrary.h"
 
@@ -23,32 +22,16 @@ AIDGameState_MainMenu::AIDGameState_MainMenu()
 	ChatMessageLengthLimit = 100;
 }
 
-//~ Begin Initialize
+//~ Begin Replication
 void AIDGameState_MainMenu::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-//~ Begin Lobby
-	DOREPLIFETIME(ThisClass, LobbyTeamSlotDataArray);
-//~ End Lobby
 
-//~ Begin Session
-	DOREPLIFETIME(ThisClass, GameSettings);
-//~ End Session
 }
+//~ End Replication
 
-void AIDGameState_MainMenu::PostInitializeComponents() // AActor
-{
-	Super::PostInitializeComponents();
-
-	if (!GetWorld() || !GetWorld()->IsGameWorld())
-	{
-		return;
-	}
-	IDGameInstance = GetGameInstance<UIDGameInstance>();
-	check(IDGameInstance);
-}
-
+//~ Begin Initialize
 void AIDGameState_MainMenu::BeginPlay() // AActor
 {
 	Super::BeginPlay();
@@ -58,22 +41,11 @@ void AIDGameState_MainMenu::BeginPlay() // AActor
 		ReloadAddons();
 		IDGameInstance->SetShouldReloadAddons(false);
 	}
-	else // Set travel game settings from game instance
-	{
-		if (HasAuthority())
-		{
-			SetGameSettingsFromGameInstance();
-		}
-	}
-	for (TActorIterator<AIDPlayerController_MainMenu> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
-	{
-		if (SamplePlayerController->IsLocalController())
-		{
-			SamplePlayerController->NotifyGameStateReplicated();
-		}
-	}
 }
 //~ End Initialize
+
+//~ Begin Teams
+//~ End Teams
 
 //~ Begin Players
 void AIDGameState_MainMenu::AddPlayerState(APlayerState* InPlayerState)
@@ -91,451 +63,51 @@ void AIDGameState_MainMenu::RemovePlayerState(APlayerState* InPlayerState)
 }
 //~ End Players
 
+//~ Begin Teams
+//~ End Teams
+
 //~ Begin Lobby
-bool AIDGameState_MainMenu::HasLobbyTeamSlotData(const FName& InTeamName) const
-{
-	for (const FLobbyTeamSlotData& SampleTeamSlotData : LobbyTeamSlotDataArray)
-	{
-		if (SampleTeamSlotData.TeamName == InTeamName)
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-bool AIDGameState_MainMenu::GameModeHasLobbyTeamData(const FName& InTeamName) const
-{
-	for (const FLobbyTeamData& SampleTeamData : GameSettings.GameModeDataAsset->TeamDataArray)
-	{
-		if (SampleTeamData.TeamName == InTeamName)
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-const TArray<FLobbyTeamData>& AIDGameState_MainMenu::GetLobbyTeamDataArray() const
-{
-	if (GameSettings.GameModeDataAsset)
-	{
-		return GameSettings.GameModeDataAsset->TeamDataArray;
-	}
-	return FLobbyTeamData::EmptyArray;
-}
-
-const FLobbyTeamData& AIDGameState_MainMenu::GetLobbyTeamData(const FName& InTeamName) const
-{
-	return GameSettings.GameModeDataAsset ? GameSettings.GameModeDataAsset->GetLobbyTeamData(InTeamName) : FLobbyTeamData::None;
-}
-
-const FLobbyTeamSlotData& AIDGameState_MainMenu::GetLobbyTeamSlotData(const FName& InTeamName) const
-{
-	for (const FLobbyTeamSlotData& SampleTeamSlotData : LobbyTeamSlotDataArray)
-	{
-		if (SampleTeamSlotData.TeamName == InTeamName)
-		{
-			return SampleTeamSlotData;
-		}
-	}
-	checkNoEntry();
-	return FLobbyTeamSlotData::None;
-}
-
-FLobbyTeamSlotData& AIDGameState_MainMenu::GetLobbyTeamSlotDataEditable(const FName& InTeamName)
-{
-	for (FLobbyTeamSlotData& SampleTeamData : LobbyTeamSlotDataArray)
-	{
-		if (SampleTeamData.TeamName == InTeamName)
-		{
-			return SampleTeamData;
-		}
-	}
-	checkNoEntry();
-	return FLobbyTeamSlotData::NoneEditable;
-}
-
-int32 AIDGameState_MainMenu::GetLobbyTeamFreeUniqueSlotIndex(const FName& InTeamName) const
-{
-	const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamName);
-
-	for (int32 SampleIndex = 0; SampleIndex < TeamSlotData.UniqueSlotArray.Num(); ++SampleIndex)
-	{
-		const FLobbySlot_Unique& SampleSlot = TeamSlotData.UniqueSlotArray[SampleIndex];
-
-		if (SampleSlot.IDPlayerState)
-		{
-			continue;
-		}
-		return SampleIndex;
-	}
-	return INDEX_NONE;
-}
-
-int32 AIDGameState_MainMenu::GetLobbyTeamFreeCommonSlotIndex(const FName& InTeamName) const
-{
-	const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamName);
-
-	for (int32 SampleIndex = 0; SampleIndex < TeamSlotData.CommonSlotArray.Num(); ++SampleIndex)
-	{
-		const FLobbySlot& SampleSlot = TeamSlotData.CommonSlotArray[SampleIndex];
-
-		if (SampleSlot.IDPlayerState)
-		{
-			continue;
-		}
-		return SampleIndex;
-	}
-	return INDEX_NONE;
-}
-
-bool AIDGameState_MainMenu::TeamHasFreeCommonSlotIndex(const FName& InTeamName) const
-{
-	return GetLobbyTeamFreeCommonSlotIndex(InTeamName) != INDEX_NONE;
-}
-
-FLobbySlot& AIDGameState_MainMenu::GetLobbyTeamFreeCommonSlotEditable(const FName& InTeamName)
-{
-	FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotDataEditable(InTeamName);
-
-	for (FLobbySlot& SampleSlot : TeamSlotData.CommonSlotArray)
-	{
-		if (SampleSlot.IDPlayerState == nullptr)
-		{
-			return SampleSlot;
-		}
-	}
-	checkNoEntry();
-
-	return FDefaultLobbySlot::NoneEditable;
-}
-
-FLobbySlot& AIDGameState_MainMenu::GetLobbyPlayerCommonSlotEditable(AIDPlayerState* InIDPlayerState)
-{
-	FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotDataEditable(InIDPlayerState->GetTeamName());
-
-	for (FLobbySlot& SampleSlot : TeamSlotData.CommonSlotArray)
-	{
-		if (SampleSlot.IDPlayerState == InIDPlayerState)
-		{
-			return SampleSlot;
-		}
-	}
-	checkNoEntry();
-
-	return FDefaultLobbySlot::NoneEditable;
-}
-
-void AIDGameState_MainMenu::GetTeamPlayerArray(const FName& InTeamName, TArray<AIDPlayerState*>& OutArray)
-{
-	OutArray.Empty();
-
-	for (APlayerState* SamplePlayerState : PlayerArray)
-	{
-		if (AIDPlayerState* IDPlayerState = Cast<AIDPlayerState>(SamplePlayerState))
-		{
-			const FTeamIdentity& SampleTeamIdentity = IDPlayerState->GetTeamIdentity();
-
-			if (SampleTeamIdentity == InTeamName)
-			{
-				OutArray.Add(IDPlayerState);
-			}
-		}
-	}
-}
-
-bool AIDGameState_MainMenu::IsTeamJoinable(const FTeamIdentity& InTeamIdentity) const
+void AIDGameState_MainMenu::SpawnLobbyProxyActor()
 {
 	check(HasAuthority());
 
-	if (InTeamIdentity.UniqueSlotIndex == INDEX_NONE)
+	DestroyLobbyProxyActor();
+
+	if (GameSettings.GameModeDataAsset != nullptr)
 	{
-		int32 FreeCommonSlotIndex = GetLobbyTeamFreeCommonSlotIndex(InTeamIdentity.TeamName);
-		return FreeCommonSlotIndex != INDEX_NONE;
-	}
-	else
-	{
-		const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamIdentity.TeamName);
-		return TeamSlotData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex].IDPlayerState == nullptr;
-	}
-}
-
-void AIDGameState_MainMenu::CloseLobbyOptionList()
-{
-	check(HasAuthority());
-	OnCloseLobbyOptionList.Broadcast();
-}
-
-void AIDGameState_MainMenu::RebuildTeamSlotDataArray()
-{
-	check(HasAuthority());
-
-	if (GameSettings.GameModeDataAsset)
-	{
-		LobbyTeamSlotDataArray.Empty(GameSettings.GameModeDataAsset->TeamDataArray.Num());
-
-		for (const FLobbyTeamData& SampleTeamData : GameSettings.GameModeDataAsset->TeamDataArray)
+		if (TSubclassOf<AActor> ProxyClass = GameSettings.GameModeDataAsset->LobbyProxyActorClass)
 		{
-			int32 UniqueSlotNum = SampleTeamData.UniqueSlotNum;
-			int32 MaxHumanPlayers = SampleTeamData.MaxHumanPlayers;
+			FActorSpawnParameters SpawnParameters;
+			SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-			if (GameSettings.ConfigDataAsset)
-			{
-				GameSettings.ConfigDataAsset->OverrideTeamData(SampleTeamData.TeamName, UniqueSlotNum, MaxHumanPlayers);
-			}
-			int32 CommonSlotNum = FMath::Max(0, MaxHumanPlayers - UniqueSlotNum);
+			GetWorld()->SpawnActor<AIDGameModeLobbyProxy>(ProxyClass, FTransform(), SpawnParameters);
+			check(LobbyProxyActor);
 
-			if (UniqueSlotNum + CommonSlotNum > 0)
-			{
-				LobbyTeamSlotDataArray.Add(FLobbyTeamSlotData(SampleTeamData.TeamName, UniqueSlotNum, CommonSlotNum));
-			}
-		}
-	}
-	else
-	{
-		LobbyTeamSlotDataArray.Empty(0);
-	}
-	AssignPlayersToTeamSlotsByTeamIdentity();
-	OnLobbyTeamSlotDataArrayChanged.Broadcast();
-}
-
-void AIDGameState_MainMenu::AssignPlayersToTeamSlotsByTeamIdentity()
-{
-	check(HasAuthority());
-
-	for (APlayerState* SamplePlayerState : PlayerArray)
-	{
-		if (AIDPlayerState* IDPlayerState = Cast<AIDPlayerState>(SamplePlayerState))
-		{
-			const FTeamIdentity& SampleTeamIdentity = IDPlayerState->GetTeamIdentity();
-
-			if (SampleTeamIdentity.TeamName != FDefaultTeamNames::None && HasLobbyTeamSlotData(SampleTeamIdentity.TeamName))
-			{
-				FLobbyTeamSlotData& TeamSlotDataEditable = GetLobbyTeamSlotDataEditable(SampleTeamIdentity.TeamName);
-
-				if (TeamSlotDataEditable.UniqueSlotArray.IsValidIndex(SampleTeamIdentity.UniqueSlotIndex))
-				{
-					check(TeamSlotDataEditable.UniqueSlotArray[SampleTeamIdentity.UniqueSlotIndex].IsEmptySlot());
-					TeamSlotDataEditable.UniqueSlotArray[SampleTeamIdentity.UniqueSlotIndex] = { IDPlayerState };
-					continue;
-				}
-				else
-				{
-					int32 NewSlotIndex = GetLobbyTeamFreeUniqueSlotIndex(SampleTeamIdentity.TeamName);
-
-					if (NewSlotIndex != INDEX_NONE)
-					{
-						check(TeamSlotDataEditable.UniqueSlotArray[NewSlotIndex].IsEmptySlot());
-						TeamSlotDataEditable.UniqueSlotArray[NewSlotIndex] = { IDPlayerState };
-						continue;
-					}
-					NewSlotIndex = GetLobbyTeamFreeCommonSlotIndex(SampleTeamIdentity.TeamName);
-
-					if (NewSlotIndex != INDEX_NONE)
-					{
-						check(TeamSlotDataEditable.CommonSlotArray[NewSlotIndex].IsEmptySlot());
-						TeamSlotDataEditable.CommonSlotArray[NewSlotIndex] = { IDPlayerState };
-						continue;
-					}
-				}
-			}
 			AIDGameMode_MainMenu* IDGameMode_MainMenu = Cast<AIDGameMode_MainMenu>(AuthorityGameMode);
 			check(IDGameMode_MainMenu);
-			IDGameMode_MainMenu->HandlePlayerJoinLobby(Cast<AIDPlayerController_MainMenu>(IDPlayerState->GetOwner()));
+
+			IDGameMode_MainMenu->UpdateLobbyProxyActorSaveGameData(LobbyProxyActor);
 		}
 	}
-	OnLobbyTeamSlotDataArrayChanged.Broadcast();
 }
 
-void AIDGameState_MainMenu::OnRep_LobbyTeamSlotDataArray()
+void AIDGameState_MainMenu::DestroyLobbyProxyActor()
 {
-	OnLobbyTeamSlotDataArrayChanged.Broadcast();
+	check(HasAuthority());
+
+	if (LobbyProxyActor)
+	{
+		LobbyProxyActor->Destroy();
+		check(LobbyProxyActor == nullptr);
+	}
 }
 //~ End Lobby
 
-//~ Begin ClassSelect
-bool AIDGameState_MainMenu::CanSelectUniqueSlotClass(const FTeamIdentity& InTeamIdentity, int32 InClassArrayIndex) const
-{
-	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamIdentity.TeamName);
-	if (!TeamData.UniqueSlotAllowedClassArray.IsValidIndex(InClassArrayIndex))
-	{
-		return false;
-	}
-	if (!TeamData.bAllowMultiplePlayersPerClass)
-	{
-		const TSubclassOf<APlayerCharacter>& SampleClass = TeamData.UniqueSlotAllowedClassArray[InClassArrayIndex];
-		check(SampleClass);
-
-		const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamIdentity.TeamName);
-		for (const FLobbySlot_Unique& SampleUniqueSlot : TeamSlotData.UniqueSlotArray)
-		{
-			if (SampleUniqueSlot.PlayerCharacterClass == SampleClass)
-			{
-				return false;
-			}
-		}
-	}
-	return true;
-}
-
-TSubclassOf<APlayerCharacter> AIDGameState_MainMenu::GetTeamUniqueSlotClassByArrayIndex(const FName& InTeamName, int32 InClassArrayIndex) const
-{
-	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamName);
-	if (!TeamData.UniqueSlotAllowedClassArray.IsValidIndex(InClassArrayIndex))
-	{
-		return nullptr;
-	}
-	return TeamData.UniqueSlotAllowedClassArray[InClassArrayIndex];
-}
-
-const TArray<TSubclassOf<class APlayerCharacter>>& AIDGameState_MainMenu::GetTeamUniqueSlotAllowedClassArray(const FName& InTeamName) const
-{
-	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamName);
-	return TeamData.UniqueSlotAllowedClassArray;
-}
-	
-TSubclassOf<APlayerCharacter> AIDGameState_MainMenu::GetUniqueSlotSelectedClass(const FTeamIdentity& InTeamIdentity) const
-{
-	const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamIdentity.TeamName);
-	if (!TeamSlotData.UniqueSlotArray.IsValidIndex(InTeamIdentity.UniqueSlotIndex))
-	{
-		return nullptr;
-	}
-	return TeamSlotData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex].PlayerCharacterClass;
-}
-
-void AIDGameState_MainMenu::GetLobbyTeamUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray)
-{
-	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamName);
-	OutArray = TeamData.UniqueSlotAllowedClassArray;
-}
-
-void AIDGameState_MainMenu::GetLobbyTeamFreeUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray)
-{
-	const FLobbyTeamData& TeamData = GetLobbyTeamData(InTeamName);
-	OutArray = TeamData.UniqueSlotAllowedClassArray;
-
-	if (!TeamData.bAllowMultiplePlayersPerClass)
-	{
-		const FLobbyTeamSlotData& TeamSlotData = GetLobbyTeamSlotData(InTeamName);
-		for (const FLobbySlot_Unique& SampleUniqueSlot : TeamSlotData.UniqueSlotArray)
-		{
-			OutArray.RemoveSwap(SampleUniqueSlot.PlayerCharacterClass);
-		}
-	}
-}
-
-void AIDGameState_MainMenu::AutoFillLobbyTeamUniqueSlotClassData()
-{
-	check(HasAuthority());
-
-	for (FLobbyTeamSlotData& SampleSlotData : LobbyTeamSlotDataArray)
-	{
-		TArray<TSubclassOf<APlayerCharacter>> SampleClassArray;
-		GetLobbyTeamFreeUniqueSlotClassArray(SampleSlotData.TeamName, SampleClassArray);
-
-		for (FLobbySlot_Unique& SampleUniqueSlot : SampleSlotData.UniqueSlotArray)
-		{
-			if (SampleUniqueSlot.PlayerCharacterClass == nullptr)
-			{
-				if (SampleClassArray.Num() <= 0)
-				{
-					GetLobbyTeamUniqueSlotClassArray(SampleSlotData.TeamName, SampleClassArray);
-				}
-				SampleUniqueSlot.PlayerCharacterClass = TArray_Random(SampleClassArray);
-				SampleClassArray.RemoveSwap(SampleUniqueSlot.PlayerCharacterClass);
-			}
-		}
-	}
-	OnLobbyTeamSlotDataArrayChanged.Broadcast();
-}
-//~ End ClassSelect
-
-//~ Begin Session
-int32 AIDGameState_MainMenu::GetConnectionsNumForCurrentSettings() const
-{
-	if (GameSettings.GameModeDataAsset == nullptr)
-	{
-		return INDEX_NONE;
-	}
-	int32 MaxPlayers = GameSettings.GameModeDataAsset->MaxPlayers;
-	//int32 MaxSpectators = GameSettings.GameModeDataAsset->MaxSpectators;
-
-	/*if (GameSettings.GameModeDataAsset->bAllowSpectators)
-	{
-		MaxSpectators = 10;
-	}*/
-	/*if (GameSettings.ConfigDataAsset)
-	{
-		int32 ConfigMaxPlayers = GameSettings.ConfigDataAsset->GetIntValue(FName("MaxPlayers"));
-
-		if (ConfigMaxPlayers >= 1 && ConfigMaxPlayers <= 128)
-		{
-			MaxPlayers = ConfigMaxPlayers;
-		}
-		if (GameSettings.ConfigDataAsset->HasValue(FName("bAllowSpectators")))
-		{
-			bool bConfigAllowSpectators = GameSettings.ConfigDataAsset->GetBoolValue(FName("bAllowSpectators"));
-
-			if (bConfigAllowSpectators)
-			{
-				if (int32 ConfigMaxSpectators = GameSettings.ConfigDataAsset->GetIntValue(FName("MaxSpectators")))
-				{
-					if (ConfigMaxSpectators >= 0 && ConfigMaxSpectators <= 128)
-					{
-						MaxSpectators = ConfigMaxSpectators;
-					}
-				}
-				else
-				{
-					MaxSpectators = 10;
-				}
-			}
-			else
-			{
-				MaxSpectators = 0;
-			}
-		}
-	}*/
-	return MaxPlayers /*+ MaxSpectators*/;
-}
-
-void AIDGameState_MainMenu::ResetGameSettings()
-{
-	check(HasAuthority());
-
-	GameSettings = FIDGameSettings();
-	RebuildTeamSlotDataArray();
-	OnGameSettingsChanged.Broadcast();
-}
-
+//~ Begin Settings
 void AIDGameState_MainMenu::ResetSessionSettings()
 {
+	check(HasAuthority());
 	SessionSettings = FIDSessionSettings();
-}
-
-bool AIDGameState_MainMenu::TrySetGameSettingsAsset(UIDDataAsset_Base* InDataAsset)
-{
-	if (UGameModeDataAsset* GameModeDataAsset = Cast<UGameModeDataAsset>(InDataAsset))
-	{
-		GameSettings.GameModeDataAsset = GameModeDataAsset;
-	}
-	else if (UConfigDataAsset* ConfigDataAsset = Cast<UConfigDataAsset>(InDataAsset))
-	{
-		GameSettings.ConfigDataAsset = ConfigDataAsset;
-	}
-	else if (UMapDataAsset* MapDataAsset = Cast<UMapDataAsset>(InDataAsset))
-	{
-		GameSettings.MapDataAsset = MapDataAsset;
-	}
-	else
-	{
-		return false;
-	}
-	RebuildTeamSlotDataArray();
-	OnGameSettingsChanged.Broadcast();
-	return true;
 }
 
 void AIDGameState_MainMenu::SetSessionSettings(const FIDSessionSettings& InSessionSettings)
@@ -543,31 +115,36 @@ void AIDGameState_MainMenu::SetSessionSettings(const FIDSessionSettings& InSessi
 	SessionSettings = InSessionSettings;
 }
 
-void AIDGameState_MainMenu::AutoSetGameSettings()
+void AIDGameState_MainMenu::AutoSetGameSettings(const bool bInSetGameModeData, const bool bInSetMapData, const bool bInSetSaveGameSlot)
 {
-	if (GameSettings.GameModeDataAsset == nullptr)
+	if (bInSetGameModeData && GameSettings.GameModeDataAsset == nullptr)
 	{
 		TArray<UGameModeDataAsset*> DataAssetArray;
 		UAssetsFunctionLibrary::GetGameModeDataAssets(DataAssetArray);
 
 		check(DataAssetArray.Num() > 0);
-		TrySetGameSettingsAsset(DataAssetArray[0]);
+		TrySetGameModeDataAsset(DataAssetArray[0]);
 	}
-	if (GameSettings.ConfigDataAsset == nullptr)
-	{
-		TArray<UConfigDataAsset*> DataAssetArray;
-		UAssetsFunctionLibrary::GetConfigDataAssets(DataAssetArray, true, EConfigType::GameMode, GameSettings.GameModeDataAsset);
-
-		check(DataAssetArray.Num() > 0);
-		TrySetGameSettingsAsset(DataAssetArray[0]);
-	}
-	if (GameSettings.MapDataAsset == nullptr)
+	if (bInSetMapData && GameSettings.MapDataAsset == nullptr)
 	{
 		TArray<UMapDataAsset*> DataAssetArray;
 		UAssetsFunctionLibrary::GetMapDataAssets(DataAssetArray, GameSettings.GameModeDataAsset);
 
 		check(DataAssetArray.Num() > 0);
-		TrySetGameSettingsAsset(DataAssetArray[0]);
+		TrySetMapDataAsset(DataAssetArray[0]);
+	}
+	if (bInSetSaveGameSlot && GameSettings.SaveGameSlot.IsEmpty())
+	{
+		AIDGameMode_MainMenu* IDGameMode_MainMenu = Cast<AIDGameMode_MainMenu>(AuthorityGameMode);
+		check(IDGameMode_MainMenu);
+
+		TArray<FString> SlotArray;
+		IDGameMode_MainMenu->GetAllSaveGameSlotsArray(SlotArray);
+
+		if (!SlotArray.IsEmpty())
+		{
+			IDGameMode_MainMenu->SetCurrentSaveGameSlotAndLoad(SlotArray[0]);
+		}
 	}
 }
 
@@ -585,7 +162,7 @@ bool AIDGameState_MainMenu::RequestCreateLobbyFromCurrentSettings(APlayerControl
 	{
 		return false;
 	}
-	AutoSetGameSettings();
+	AutoSetGameSettings(true, true, false);
 	LoadSessionSettings();
 
 	int32 PublicConnectionsNum = GetConnectionsNumForCurrentSettings();
@@ -596,10 +173,9 @@ bool AIDGameState_MainMenu::RequestCreateLobbyFromCurrentSettings(APlayerControl
 	}
 	// Save game settings
 	check(IDGameInstance);
-	IDGameInstance->TravelGameSettings = GameSettings;
+	IDGameInstance->UpdateTravelGameSettings(GameSettings);
 
 	IDGameInstance->CreateSession(InPlayerController, PublicConnectionsNum, 0, SessionSettings);
-
 	return true;
 }
 
@@ -611,63 +187,53 @@ bool AIDGameState_MainMenu::RequestStartGameFromLobby(bool bCheckAssets)
 	{
 		return false;
 	}
-	AutoSetGameSettings();
+	AutoSetGameSettings(true, true, false);
 
-	// Save game settings
-	check(IDGameInstance);
-	IDGameInstance->TravelGameSettings = GameSettings;
-
-	// Remember players to join
-	IDGameInstance->UpdateTravelJoiningPlayerArray();
-
-	// Force players join teams and save unique slot classes
-	AutoFillLobbyTeamUniqueSlotClassData();
-	IDGameInstance->UpdateTravelTeamUniqueSlotClassDataArray(LobbyTeamSlotDataArray);
+	// Force unique slots have classes and update game instance travel data
+	AutoFillTeamUniqueSlotClassData();
+	UpdateGameInstanceTravelData();
 
 	AIDGameMode_MainMenu* IDGameMode_MainMenu = Cast<AIDGameMode_MainMenu>(AuthorityGameMode);
 	check(IDGameMode_MainMenu);
 
 	const TSoftObjectPtr<UWorld>& MapAsset = GameSettings.MapDataAsset->MapAsset;
-	const TSoftClassPtr<AIDGameMode>& GameModeAsset = GameSettings.GameModeDataAsset->GameModeAsset;
+	const TSoftClassPtr<AIDGameMode>& GameModeClassAsset = GameSettings.GameModeDataAsset->GameModeClassAsset;
 
-	IDGameMode_MainMenu->ProcessServerTravel(MapAsset.GetLongPackageName() + TEXT("?Game=") + GameModeAsset.ToString());
+	IDGameMode_MainMenu->ProcessServerTravel(MapAsset.GetLongPackageName() + TEXT("?Game=") + GameModeClassAsset.ToString());
 	return true;
 }
 
-void AIDGameState_MainMenu::SetGameSettingsFromGameInstance()
+void AIDGameState_MainMenu::HandleGameModeDataAssetChanged() // AIDGameState_Base
 {
-	check(HasAuthority());
-
-	GameSettings = IDGameInstance->TravelGameSettings;
-	RebuildTeamSlotDataArray();
-	OnGameSettingsChanged.Broadcast();
+	Super::HandleGameModeDataAssetChanged();
+	SpawnLobbyProxyActor();
 }
-
-void AIDGameState_MainMenu::OnRep_GameSettings()
-{
-	OnGameSettingsChanged.Broadcast();
-}
-//~ Begin Session
+//~ Begin Settings
 
 //~ Begin Addons
 void AIDGameState_MainMenu::ReloadAddons()
 {
-	OnAddonsLoadStartDelegate.Broadcast();
-
+	AddonsReloadState = EAddonsReloadState::Reloading;
+	OnAddonsReloadStateChanged.Broadcast(AddonsReloadState);
 	K2_ReloadAddons();
 }
 
-void AIDGameState_MainMenu::ReloadAddonsFinish(const bool bSuccess)
+void AIDGameState_MainMenu::HandleReloadAddonsFinish(const bool bInSuccess)
 {
-	OnAddonsLoadFinishDelegate.Broadcast(bSuccess);
-
-	if (bSuccess)
+	if (bInSuccess)
 	{
+		AddonsReloadState = EAddonsReloadState::Success;
+
 		if (HasAuthority())
 		{
-			AutoSetGameSettings();
+			AutoSetGameSettings(true, true, true);
 		}
 	}
+	else
+	{
+		AddonsReloadState = EAddonsReloadState::Failed;
+	}
+	OnAddonsReloadStateChanged.Broadcast(AddonsReloadState);
 }
 
 void AIDGameState_MainMenu::StartPrimaryAssetTypeLoad(const FPrimaryAssetType& InPrimaryAssetType)

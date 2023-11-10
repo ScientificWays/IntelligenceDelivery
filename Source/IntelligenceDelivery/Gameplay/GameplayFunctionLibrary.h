@@ -40,8 +40,8 @@ public:
 	static const FTeamIdentity& TryGetActorTeamIdentityFromClass(TSubclassOf<AActor> InActorClass);
 
 	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InTeamName"))
-	static const FLobbyTeamData& TryGetLobbyTeamDataForTeam(const UObject* InWCO, const FName& InTeamName);
-	
+	static const FTeamDefinition& TryGetTeamDefinitionForTeam(const UObject* InWCO, const FName& InTeamName);
+
 	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
 	static void BuildSourceToTargetEvent_PawnDied(
 		const UObject* InWCO,
@@ -86,6 +86,13 @@ public:
 		FLinearColor& OutTargetColor
 	);
 //~ End Info
+	
+//~ Begin Teams
+public:
+
+	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InA, InB"))
+	static bool IsEqualTeamIdentity(const FTeamIdentity& InA, const FTeamIdentity& InB);
+//~ End Teams
 
 //~ Begin Trace
 public:
@@ -150,7 +157,7 @@ public:
 	static void GetCharacterSaveData(class AIDCharacter_Base* InCharacter, struct FCharacterSaveData& OutData);
 
 	UFUNCTION(Category = "Characters", BlueprintCallable)
-	static void ApplyCharacterSaveData(class AIDCharacter_Base* InCharacter, const FCharacterSaveData& InData);
+	static void ApplyCharacterSaveData(class AIDCharacter_Base* InCharacter, const struct FCharacterSaveData& InData);
 //~ End Characters
 
 //~ Begin Items
@@ -238,6 +245,9 @@ public:
 
 	UFUNCTION(Category = "Sequencer", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InTeamFilterArray"))
 	static void PlaySequence_Replicated(class ULevelSequencePlayer* InSequencePlayer, const TArray<FName>& InTeamFilterArray);
+
+	UFUNCTION(Category = "Sequencer", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
+	static void StopCurrentSequence_Replicated(const UObject* InWCO);
 //~ End Sequencer
 	
 //~ Begin Damage

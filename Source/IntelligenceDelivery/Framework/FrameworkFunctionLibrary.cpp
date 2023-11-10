@@ -190,6 +190,18 @@ void UFrameworkFunctionLibrary::ApplyMaterialDataToStaticMesh(const FGeometryMat
 #endif // WITH_EDITOR
 //~ End Editor
 
+//~ Begin Classes
+bool UFrameworkFunctionLibrary::IsEqualClass(UClass* InA, UClass* InB)
+{
+	return InA == InB;
+}
+
+bool UFrameworkFunctionLibrary::IsNotEqualClass(UClass* InA, UClass* InB)
+{
+	return InA != InB;
+}
+//~ End Classes
+
 #undef LOCTEXT_NAMESPACE
 
 //~ Begin Visibility

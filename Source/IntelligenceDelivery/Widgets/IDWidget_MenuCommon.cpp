@@ -27,7 +27,7 @@ void UIDWidget_MenuCommon::NativeOnInitialized() // UUserWidget
 		UpdateAsMainMenuWidgetDelegate.BindUFunction(this, TEXT("UpdateAsMainMenuWidget"));
 		OwnerIDLocalPlayer->PostCreateMainMenuWidgets.Add(UpdateAsMainMenuWidgetDelegate);
 
-		OwnerIDLocalPlayer->IsGameWidgetSetActive() ? UpdateAsGameWidget() : UpdateAsMainMenuWidget();
+		OwnerIDLocalPlayer->IsMainMenuWidgetSetActive() ? UpdateAsMainMenuWidget() : UpdateAsGameWidget();
 	}
 	Super::NativeOnInitialized();
 }
@@ -36,14 +36,14 @@ void UIDWidget_MenuCommon::UpdateAsGameWidget()
 {
 	IDGameState_MainMenu = nullptr;
 	IDGameState = GetWorld()->GetGameState<AIDGameState>();
-	check(IDGameState);
+	ensure(IDGameState);
 
 	OwnerIDPlayerController_MainMenu = nullptr;
 	OwnerIDPlayerController = GetOwningPlayer<AIDPlayerController>();
-	check(OwnerIDPlayerController);
+	ensure(OwnerIDPlayerController);
 
 	OwnerIDPlayerState = OwnerIDPlayerController->GetPlayerState<AIDPlayerState>();
-	check(OwnerIDPlayerState);
+	ensure(OwnerIDPlayerState);
 
 	bInMainMenu = false;
 
@@ -54,14 +54,14 @@ void UIDWidget_MenuCommon::UpdateAsMainMenuWidget()
 {
 	IDGameState = nullptr;
 	IDGameState_MainMenu = GetWorld()->GetGameState<AIDGameState_MainMenu>();
-	check(IDGameState_MainMenu);
+	ensure(IDGameState_MainMenu);
 
 	OwnerIDPlayerController = nullptr;
 	OwnerIDPlayerController_MainMenu = GetOwningPlayer<AIDPlayerController_MainMenu>();
-	check(OwnerIDPlayerController_MainMenu);
+	ensure(OwnerIDPlayerController_MainMenu);
 
 	OwnerIDPlayerState = OwnerIDPlayerController_MainMenu->GetPlayerState<AIDPlayerState>();
-	check(OwnerIDPlayerState);
+	ensure(OwnerIDPlayerState);
 
 	bInMainMenu = true;
 

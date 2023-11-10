@@ -240,6 +240,11 @@ void AIDCharacter_Base::GetActorEyesViewPoint(FVector& OutLocation, FRotator& Ou
 	OutRotation = GetViewRotation();
 }
 
+bool AIDCharacter_Base::InFreeCam() const // APawn
+{
+	return IsLocallyViewedThirdPerson() && !(Controller && Controller->IsLocalController());
+}
+
 void AIDCharacter_Base::AddFirstPersonComponent(UPrimitiveComponent* InComponent)
 {
 	if (InComponent)
@@ -554,9 +559,9 @@ void AIDCharacter_Base::Kill()
 //~ End Death
 
 //~ Begin Inventory
-bool AIDCharacter_Base::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex) const
+bool AIDCharacter_Base::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex, const bool bInFalseIfOccupied) const
 {
-	return CharacterASC->CanPickUpItem(InNewItem, InTargetSlotIndex);
+	return CharacterASC->CanPickUpItem(InNewItem, InTargetSlotIndex, bInFalseIfOccupied);
 }
 
 bool AIDCharacter_Base::TryGiveItem(const FInventoryItem& InNewItem)

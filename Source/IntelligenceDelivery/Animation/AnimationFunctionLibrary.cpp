@@ -37,7 +37,7 @@ void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Bas
 
 	if (!InItemName.IsNone())
 	{
-		if (const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable)
+		if (const UDataTable* ItemDataTable = IDGameState->GetItemDataTable())
 		{
 			ItemData = ItemDataTable->FindRow<FItemData>(InItemName, "UAnimationFunctionLibrary::SetCharacterStaticAnimationData() ItemData");
 		}

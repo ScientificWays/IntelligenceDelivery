@@ -23,7 +23,10 @@ struct FCharacterSaveData
 	float Health = 100.0f;
 	
 	UPROPERTY(Category = "Health", BlueprintReadWrite)
-	float RestorableHealth = 100.0f;
+	float RestorableHealth = 0.0f;
+
+	UPROPERTY(Category = "Health", BlueprintReadWrite, meta = (DisplayName = "MaxHealth (Read Only)"))
+	float MaxHealth_ReadOnly = 100.0f;
 
 	UPROPERTY(Category = "Inventory", BlueprintReadWrite)
 	TArray<FInventoryItem> InventoryItemArray = TArray<FInventoryItem>();

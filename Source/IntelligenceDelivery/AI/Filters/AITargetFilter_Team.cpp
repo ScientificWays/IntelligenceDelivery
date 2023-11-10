@@ -35,13 +35,13 @@ void UAITargetFilter_Team::InitializeFromAsset(UBehaviorTree& InTreeAsset) // UA
 
 void UAITargetFilter_Team::FilterActors(UBehaviorTreeComponent& InOwnerTree, TArray<AActor*>& InOutActorArray) const // UAITargetFilter_Base
 {
-	FGenericTeamId ReferenceTeamID = GetReferenceTeamID(InOwnerTree.GetBlackboardComponent());
+	FGenericTeamId ReferenceTeamId = GetReferenceTeamId(InOwnerTree.GetBlackboardComponent());
 
-	InOutActorArray.RemoveAllSwap([this, ReferenceTeamID](AActor* InActor)
+	InOutActorArray.RemoveAllSwap([this, ReferenceTeamId](AActor* InActor)
 	{
 		if (IGenericTeamAgentInterface* SampleInterface = Cast<IGenericTeamAgentInterface>(InActor))
 		{
-			switch (FGenericTeamId::GetAttitude(ReferenceTeamID, SampleInterface->GetGenericTeamId()))
+			switch (FGenericTeamId::GetAttitude(ReferenceTeamId, SampleInterface->GetGenericTeamId()))
 			{
 				case ETeamAttitude::Friendly:
 				{
@@ -61,15 +61,15 @@ void UAITargetFilter_Team::FilterActors(UBehaviorTreeComponent& InOwnerTree, TAr
 	});
 }
 
-FGenericTeamId UAITargetFilter_Team::GetReferenceTeamID(UBlackboardComponent* InBlackboardComponent) const
+FGenericTeamId UAITargetFilter_Team::GetReferenceTeamId(UBlackboardComponent* InBlackboardComponent) const
 {
 	if (!ReferenceTeamName.IsNone())
 	{
-		return ITeamInterface::GetTeamID(ReferenceTeamName);
+		return ITeamInterface::GetTeamId(ReferenceTeamName);
 	}
 	if (ReferenceTeamKey.SelectedKeyType == UBlackboardKeyType_Name::StaticClass())
 	{
-		return ITeamInterface::GetTeamID(InBlackboardComponent->GetValueAsName(ReferenceTeamKey.SelectedKeyName));
+		return ITeamInterface::GetTeamId(InBlackboardComponent->GetValueAsName(ReferenceTeamKey.SelectedKeyName));
 	}
 	else if (IGenericTeamAgentInterface* ReferenceInterface = Cast<IGenericTeamAgentInterface>(InBlackboardComponent->GetValueAsObject(ReferenceTeamKey.SelectedKeyName)))
 	{

@@ -13,11 +13,14 @@
 
 #include "IDGameState.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FPawnDiedSignature, TSubclassOf<APawn>, InDiedPawnClass, TSubclassOf<UDamageType>, InLastHitByDamageType, class AIDPlayerState*, InDiedPlayerState, APawn*, InInstigatorPawn);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FPlayerCharacterIncappedSignature, class APlayerCharacter*, InPlayerCharacter, TSubclassOf<UDamageType>, InLastHitByDamageType, APawn*, InInstigatorPawn);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPlayerCharacterRevivedSignature, class APlayerCharacter*, InRevivedPlayerCharacter, class APlayerCharacter*, InInstigatorPlayerCharacter);
+USTRUCT(BlueprintType)
+struct FPlayerValidStatTypesData
+{
+	GENERATED_BODY()
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPhaseChangedSignature, const FName&, InOldPhase, const FName&, InNewPhase);
+	UPROPERTY(Category = "Stats", BlueprintReadOnly, EditDefaultsOnly)
+	TArray<FName> ValidStatsArray = TArray<FName>();
+};
 
 USTRUCT(BlueprintType)
 struct FTeamBasedVisibilityActorData
@@ -56,10 +59,16 @@ struct FReplicatedSequenceData
 	double StartWorldTime;
 };
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FPawnDiedSignature, TSubclassOf<APawn>, InDiedPawnClass, TSubclassOf<UDamageType>, InLastHitByDamageType, class AIDPlayerState*, InDiedPlayerState, APawn*, InInstigatorPawn);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FPlayerCharacterIncappedSignature, class APlayerCharacter*, InPlayerCharacter, TSubclassOf<UDamageType>, InLastHitByDamageType, APawn*, InInstigatorPawn);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPlayerCharacterRevivedSignature, class APlayerCharacter*, InRevivedPlayerCharacter, class APlayerCharacter*, InInstigatorPlayerCharacter);
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPhaseChangedSignature, const FName&, InOldPhase, const FName&, InNewPhase);
+
 /**
  * 
  */
-UCLASS(Abstract, HideCategories = ("Collision", "Rendering", "Transformation"), meta = (KismetHideOverrides = "ReceiveAnyDamage, ReceivePointDamage, ReceiveRadialDamage, ReceiveActorBeginOverlap, ReceiveActorEndOverlap, ReceiveHit, ReceiveDestroyed, ReceiveActorBeginCursorOver, ReceiveActorEndCursorOver, ReceiveActorOnClicked, ReceiveActorOnReleased, ReceiveActorOnInputTouchBegin, ReceiveActorOnInputTouchEnd, ReceiveActorOnInputTouchEnter, ReceiveActorOnInputTouchLeave"))
+UCLASS(Abstract, Blueprintable, HideCategories = ("Collision", "Rendering", "Transformation"), meta = (KismetHideOverrides = "ReceiveAnyDamage, ReceivePointDamage, ReceiveRadialDamage, ReceiveActorBeginOverlap, ReceiveActorEndOverlap, ReceiveHit, ReceiveDestroyed, ReceiveActorBeginCursorOver, ReceiveActorEndCursorOver, ReceiveActorOnClicked, ReceiveActorOnReleased, ReceiveActorOnInputTouchBegin, ReceiveActorOnInputTouchEnd, ReceiveActorOnInputTouchEnter, ReceiveActorOnInputTouchLeave"))
 class INTELLIGENCEDELIVERY_API AIDGameState : public AIDGameState_Base
 {
 	GENERATED_BODY()
@@ -75,6 +84,11 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 	virtual void PostInitializeComponents() override; // AActor
 //~ End Initialize
+
+//~ Begin Travel
+public:
+	virtual bool K2_ShouldRememberTravelTeamUniqueSlotClassOverrideData_Implementation(const FName& InTeamName, const FUniqueSlot& InUniqueSlot, int32 InSlotIndex) const override; // AIDGameState_Base
+//~ End Travel
 
 //~ Begin Game
 public:
@@ -137,105 +151,26 @@ protected:
 //~ Begin Teams
 public:
 
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (KeyWords = "Create, Initialize"))
-	FTeamData& AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNum, const TArray<TSubclassOf<class APlayerCharacter>>& InUniqueSlotAllowedClassArray, int32 InMaxHumanPlayers);
-
-	UFUNCTION(Category = "Teams", BlueprintCallable)
-	const TArray<FTeamData>& GetTeamDataArray() const { return TeamDataArray; }
-
-	UPROPERTY(Category = "Teams", BlueprintAssignable)
-	FDefaultEventSignature OnTeamDataChanged;
-
-protected:
-	void RegisterTeams();
-
-	UPROPERTY(ReplicatedUsing = "OnRep_TeamDataArray")
-	TArray<FTeamData> TeamDataArray;
-
-	UFUNCTION()
-	virtual void OnRep_TeamDataArray();
-
-public:
-
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	const FLobbyTeamUniqueSlotClassData& GetTeamUniqueSlotClassData(const FName& InTeamName) const;
-
-protected:
-
-	// Default value used in PIE
-	UPROPERTY(Category = "Teams", BlueprintReadOnly, EditDefaultsOnly)
-	TArray<FLobbyTeamUniqueSlotClassData> TeamUniqueSlotClassDataArray;
-
-public:
-
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	const struct FLobbyTeamData& GetLobbyTeamData(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	const FTeamData& GetTeamData(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	FTeamData& GetTeamDataEditable(const FName& InTeamName);
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	const TArray<FUniqueSlot>& GetTeamUniqueSlotArray(const FName& InTeamName) const;
-
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	int32 GetTeamUniqueSlotNum(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
-	const FUniqueSlot& GetTeamUniqueSlot(const FTeamIdentity& InTeamIdentity) const;
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity"))
-	FUniqueSlot& GetTeamUniqueSlotEditable(const FTeamIdentity& InTeamIdentity);
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	int32 GetTeamScore(const FName& InTeamName) const;
-	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (KeyWords = "GetAllTeamMembers, GetTeamMembers"))
 	void GetTeamCharacterArray(const TSet<FName>& InTeamSet, TArray<AIDCharacter_Base*>& OutCharacterArray) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", AdvancedDisplay = "bHumansOnly, bSkipIncapped, bOnlyIncapped", KeyWords = "Get, All, Members"))
-	void GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false, const bool bSkipIncapped = false, const bool bOnlyIncapped = false) const;
+	void GetTeamPlayerCharacterArray(const FName& InTeamName, TArray<class APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false, const bool bSkipIncapped = false, const bool bOnlyIncapped = false) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", AdvancedDisplay = "bHumansOnly", KeyWords = "Get, All, Members"))
-	void GetTeamUniqueSlotPlayerCharacterArray(const FName& InTeamName, TArray<APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false) const;
+	void GetTeamUniqueSlotPlayerCharacterArray(const FName& InTeamName, TArray<class APlayerCharacter*>& OutPlayerCharacterArray, const bool bHumansOnly = false) const;
 	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void GetTeamFreeUniqueSlotIndexArray(const FName& InTeamName, TArray<int32>& OutArray) const;
-
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	void GetTeamPlayerControllerArray(const FName& InTeamName, TArray<class AIDPlayerController*>& OutPlayerControllerArray) const;
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", AdvancedDisplay = "bHumansOnly, bSkipBotsWithoutPawn, bSkipUniqueSlots"))
-	void GetTeamPlayerStateArray(const FName& InTeamName, TArray<class AIDPlayerState*>& OutArray, const bool bHumansOnly = false, const bool bSkipBotsWithoutPawn = true, const bool bSkipUniqueSlots = false) const;
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", AdvancedDisplay = "bHumansOnly"))
-	void GetTeamUniqueSlotPlayerStateArray(const FName& InTeamName, TArray<class AIDPlayerState*>& OutArray, const bool bHumansOnly = false) const;
-
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	int32 GetTeamHumanPlayerNum(const FName& InTeamName) const;
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable)
-	void GetTeamWithLeastHumanPlayers(FName& OutTeamName, const bool bNoSpectatorTeam = true);
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable)
-	void FilterTeamsHumanPlayers(TArray<FName>& OutTeamNameArray, const bool bNoSpectatorTeam = true);
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable)
-	void FilterTeamsFillPercentage(TArray<FName>& OutTeamNameArray, const bool bNoSpectatorTeam = true);
-	
-	UFUNCTION(Category = "Teams", BlueprintCallable)
-	bool CanPlayerJoinTeam(const class AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const;
-
-	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InTeamIdentity", DisplayName = "CanPlayerJoinTeam"))
-	bool K2_CanPlayerJoinTeam(const class AIDPlayerController* InPlayerController, const FTeamIdentity& InTeamIdentity) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", AdvancedDisplay = "bHumansOnly"))
 	class APlayerCharacter* GetPlayerCharacterFromRandomTeamUniqueSlot(const FName& InTeamName, const bool bHumansOnly) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InObserverTeamIdentity, InTargetTeamIdentity", DisplayName = "GetTeamBasedOcclusionOutline"))
 	bool K2_GetTeamBasedOcclusionOutline(const FTeamIdentity& InObserverTeamIdentity, const FTeamIdentity& InTargetTeamIdentity, int32& OutOutlineID) const;
+
+protected:
+	TSubclassOf<class APlayerCharacter> K2_GetNewTeamUniqueSlotFallbackClass_Implementation(const FName& InTeamName, int32 InUniqueSlotIndex) const; // AIDGameState_Base
 //~ End Teams
 
 //~ Begin Teams | Visibility
@@ -434,10 +369,11 @@ public:
 public:
 	void SetupAndPlayReplicatedSequence(class ULevelSequencePlayer* InSequencePlayer, const TArray<FName>& InTeamFilterArray);
 	void UpdateReplicatedSequenceState();
-protected:
 
 	UFUNCTION()
 	void ClearReplicatedSequenceData();
+
+protected:
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ReplicatedSequenceData")
 	FReplicatedSequenceData ReplicatedSequenceData;
@@ -450,15 +386,15 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Footsteps", BlueprintCallable, meta = (AutoCreateRefTerm = "InSocketName"))
-	void OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName);
+	void OnCharacterStep(class AIDCharacter_Base* InCharacter, const FName& InSocketName);
 
 	UFUNCTION(Category = "Footsteps", BlueprintNativeEvent, meta = (DisplayName = "OnCharacterStep"))
-	void K2_OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bTryPlayDefaultStepSound);
+	void K2_OnCharacterStep(class AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bOutTryPlayDefaultStepSound);
 
 	UFUNCTION(Category = "Footsteps", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetSurfaceStepSound"))
 	USoundBase* K2_GetSurfaceStepSound(EPhysicalSurface InSurface) const;
 
-	void TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharacter, const FName& InSocketName, float InStepStrength = 0.5f);
+	void TryPlayDefaultCharacterStepSound(class AIDCharacter_Base* InCharacter, const FName& InSocketName, float InStepStrength = 0.5f);
 //~ End Footsteps
 	
 //~ Begin Interact
@@ -493,6 +429,9 @@ public:
 
 //~ Begin Phases
 public:
+
+	UFUNCTION(Category = "Phases", BlueprintCallable, meta = (AutoCreateRefTerm = "InPhase"))
+	bool IsCurrentPhase(const FName& InPhase) const { return CurrentPhase == InPhase; }
 
 	UFUNCTION(Category = "Phases", BlueprintCallable)
 	const FName& GetCurrentPhase() const { return CurrentPhase; }
@@ -578,18 +517,25 @@ protected:
 	bool bGhostModeLocked;
 //~ End GhostMode
 	
-//~ Begin Freeze
+//~ Begin Effects
 public:
 
 	/**
 	 *	Applies MovementModeNoneEffectClass from class data to freeze all characters.
 	 *	When used to unfreeze removes one stack of this effect
-	 *	Add call to parent function in BP if you want to show common info.
-	 *	@param bInFreeze			Whether to freeze or unfreeze characters
+	 *	@param bInInvulnerable			Whether to apply freeze or to remove it
 	 */
-	UFUNCTION(Category = "Freeze", BlueprintCallable)
+	UFUNCTION(Category = "Effects", BlueprintCallable)
 	void SetAllCharactersFreeze(const bool bInFreeze);
-//~ End Freeze
+
+	/**
+	 *	Applies InvulnerableEffectClass from class data to freeze all characters.
+	 *	When called with False, removes one stack of this effect
+	 *	@param bInInvulnerable			Whether to apply invulnerability or to remove it
+	 */
+	UFUNCTION(Category = "Effects", BlueprintCallable)
+	void SetAllCharactersInvulnerable(const bool bInInvulnerable);
+//~ End Effects
 
 //~ Begin Mapping
 public:
@@ -606,42 +552,25 @@ public:
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterLeaveLadder"))
 	bool K2_CanCharacterLeaveLadder(const class AIDCharacter_Base* InCharacter, const class ALadder_Spline* InLadder) const;
 //~ End Mapping
-	
+
 //~ Begin Stats
 public:
-	
+
+	UFUNCTION(Category = "Stats", BlueprintCallable)
+	bool IsUsingPerTeamStats() const { return bUsePerTeamStats; }
+
+	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
+	const FPlayerValidStatTypesData& GetValidStatTypesData(const FName& InTeamName = NAME_None) const;
+
+	UFUNCTION(Category = "Stats", BlueprintCallable, meta = (AutoCreateRefTerm = "InStatType, InTeamName"))
+	bool IsValidStatForTeam(const FName& InStatType, const FName& InTeamName) const;
+
 protected:
 
-	// Stat types used to get AIDPlayerState stats and build UI
+	UPROPERTY(Category = "Stats", EditDefaultsOnly)
+	bool bUsePerTeamStats;
+
+	UPROPERTY(Category = "Stats", EditDefaultsOnly)
+	TMap<FName, FPlayerValidStatTypesData> PerTeamValidStatTypesDataMap;
 //~ End Stats
-
-//~ Begin Settings
-public:
-	
-	UFUNCTION(Category = "Settings", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
-	bool HasConfigValue(const FName& InKey) const;
-	
-	UFUNCTION(Category = "Settings", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
-	const FString& GetConfigStringValue(const FName& InKey) const;
-	
-	UFUNCTION(Category = "Settings", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
-	int32 GetConfigIntValue(const FName& InKey) const;
-	
-	UFUNCTION(Category = "Config", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
-	float GetConfigFloatValue(const FName& InKey) const;
-	
-	UFUNCTION(Category = "Config", BlueprintCallable, meta = (AutoCreateRefTerm = "InKey"))
-	bool GetConfigBoolValue(const FName& InKey) const;
-
-	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<class UGameModeDataAsset> GameModeDataAsset;
-
-	// Default value used in PIE
-	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<class UConfigDataAsset> ConfigDataAsset;
-
-	// Default value used in PIE
-	UPROPERTY(Category = "Settings", Replicated, BlueprintReadOnly, EditDefaultsOnly)
-	bool bMarathon;
-//~ End Settings
 };

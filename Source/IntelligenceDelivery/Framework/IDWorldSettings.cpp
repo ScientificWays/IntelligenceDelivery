@@ -2,7 +2,7 @@
 
 #include "Framework/IDWorldSettings.h"
 
-#include "Framework/IDGameInstance.h"
+#include "Framework/IDGameState_Base.h"
 
 #include "Assets/MapDataAsset.h"
 
@@ -17,7 +17,7 @@ void AIDWorldSettings::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
 //~ Begin DataAssets
-	DOREPLIFETIME(AIDWorldSettings, MapDataAsset);
+	DOREPLIFETIME(ThisClass, MapDataAsset);
 //~ End DataAssets
 }
 
@@ -29,12 +29,20 @@ void AIDWorldSettings::PostInitializeComponents() // AActor
 	{
 		return;
 	}
-	UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
-	check(IDGameInstance);
-
-	if (IDGameInstance->TravelGameSettings.MapDataAsset)
+	if (HasAuthority())
 	{
-		MapDataAsset = IDGameInstance->TravelGameSettings.MapDataAsset;
+		AIDGameState_Base* IDGameState_Base = GetWorld()->GetGameState<AIDGameState_Base>();
+		check(IDGameState_Base);
+
+		const FIDGameSettings GameSettings = IDGameState_Base->GetGameSettings();
+		if (GameSettings.MapDataAsset)
+		{
+			MapDataAsset = GameSettings.MapDataAsset;
+		}
+		else if (MapDataAsset)
+		{
+			IDGameState_Base->TrySetMapDataAsset(MapDataAsset);
+		}
 	}
 }
 //~ End Initialize

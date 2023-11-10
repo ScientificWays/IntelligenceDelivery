@@ -3,7 +3,6 @@
 #include "Assets/IDAssetManager.h"
 
 #include "Assets/MapDataAsset.h"
-#include "Assets/ConfigDataAsset.h"
 #include "Assets/GameModeDataAsset.h"
 #include "Assets/AddonInfoDataAsset.h"
 
@@ -14,7 +13,6 @@ DEFINE_LOG_CATEGORY(LogIDAssetManager);
 FPrimaryAssetType UIDAssetManager::AddonInfoDataAssetType = FPrimaryAssetType(TEXT("AddonInfoDataAsset"));
 FPrimaryAssetType UIDAssetManager::GameModeDataAssetType = FPrimaryAssetType(TEXT("GameModeDataAsset"));
 FPrimaryAssetType UIDAssetManager::MapDataAssetType = FPrimaryAssetType(TEXT("MapDataAsset"));
-FPrimaryAssetType UIDAssetManager::ConfigDataAssetType = FPrimaryAssetType(TEXT("ConfigDataAsset"));
 
 //#define STARTUP_JOB_WEIGHTED(JobFunc, JobWeight) StartupJobs.Add(FIDAssetManagerStartupJob(#JobFunc, [this](const FLyraAssetManagerStartupJob& StartupJob, TSharedPtr<FStreamableHandle>& LoadHandle){JobFunc;}, JobWeight))
 //#define STARTUP_JOB(JobFunc) STARTUP_JOB_WEIGHTED(JobFunc, 1.f)
@@ -81,10 +79,9 @@ void UIDAssetManager::ScanAddonAssetTypesInPlugins()
 
 		int32 AddonDataAssetNum = ScanPathForPrimaryAssets(AddonInfoDataAssetType, SamplePath, UAddonInfoDataAsset::StaticClass(), false, false, true);
 		int32 GameModeDataAssetNum = ScanPathForPrimaryAssets(GameModeDataAssetType, SamplePath, UGameModeDataAsset::StaticClass(), false, false, true);
-		int32 ConfigDataAssetNum = ScanPathForPrimaryAssets(ConfigDataAssetType, SamplePath, UConfigDataAsset::StaticClass(), false, false, true);
 		int32 MapDataAssetNum = ScanPathForPrimaryAssets(MapDataAssetType, SamplePath, UMapDataAsset::StaticClass(), false, false, true);
 
-		UE_LOG(LogIDAssetManager, Log, TEXT("UIDAssetManager::ScanAddonAssetTypesInPlugins() Found %i addon data assets, %i game mode data assets, %i config data assets, %i map data assets"), AddonDataAssetNum, GameModeDataAssetNum, ConfigDataAssetNum, MapDataAssetNum);
+		UE_LOG(LogIDAssetManager, Log, TEXT("UIDAssetManager::ScanAddonAssetTypesInPlugins() Found %i addon data assets, %i game mode data assets, %i map data assets"), AddonDataAssetNum, GameModeDataAssetNum, MapDataAssetNum);
 	}
 	PopBulkScanning();
 }

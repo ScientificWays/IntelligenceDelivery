@@ -62,7 +62,7 @@ void UBTS_GetNearestRelevantItem::TickNode(UBehaviorTreeComponent& OwnerComp, ui
 
 					check(IDGameState);
 
-					const UDataTable* ItemDataTable = IDGameState->GetClassData().ItemDataTable;
+					const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
 
 					TArray<AActor*> FoundItemArray;
 
