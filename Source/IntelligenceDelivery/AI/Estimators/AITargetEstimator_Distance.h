@@ -31,8 +31,8 @@ protected:
 public:
 	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) override; // UAITargetEstimator_Base
 protected:
-	virtual void PreEstimateSetup(UBehaviorTreeComponent& InOwnerTree, const TArray<FAITargetSortData>& InActorCostArray) override; // UAITargetEstimator_Base
-	virtual float GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InActorCostArray) const override; // UAITargetEstimator_Base
+	virtual void PreEstimateSetup(UBehaviorTreeComponent& InOwnerTree, const TArray<FAITargetSortData>& InCurrentSortData) override; // UAITargetEstimator_Base
+	virtual float GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InCurrentSortData) const override; // UAITargetEstimator_Base
 	FVector CurrentTargetLocation;
 //~ End Estimator
 

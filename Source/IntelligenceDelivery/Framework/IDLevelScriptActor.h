@@ -51,10 +51,13 @@ public:
 	void K2_OnPlayerCharacterSpawn(class APlayerCharacter* InPlayerCharacter);
 //~ End Events
 
-//~ Begin Skin
+//~ Begin Levels
 public:
 
-	//UFUNCTION(Category = "Skin", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetCharacterSkinType"))
-	//ECharacterSkinType K2_GetCharacterSkinType(class AIDCharacter_Base* InCharacter);
-//~ End Skin
+	UFUNCTION(Category = "Levels", BlueprintCallable, meta = (WorldContext = "InWCO", DisplayName = "LoadStreamLevelArraySync (by Object Reference)"))
+	void LoadStreamLevelArraySync(const UObject* InWCO, const TArray<TSoftObjectPtr<UWorld>>& InLevelArray, bool bInMakeVisibleAfterLoad = true);
+
+	UFUNCTION(Category = "Levels", BlueprintCallable, meta = (WorldContext = "InWCO", DisplayName = "UnLoadStreamLevelArraySync (by Object Reference)"))
+	void UnLoadStreamLevelArraySync(const UObject* InWCO, const TArray<TSoftObjectPtr<UWorld>>& InLevelArray);
+//~ End Levels
 };

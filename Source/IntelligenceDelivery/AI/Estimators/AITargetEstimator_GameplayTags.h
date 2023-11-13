@@ -16,7 +16,7 @@ struct FEstimatorTagCostData
 	UPROPERTY(Category = "Cost", BlueprintReadWrite, EditAnywhere)
 	FGameplayTag Tag = FGameplayTag();
 
-	// Cost can be negative
+	/* Cost can be negative */
 	UPROPERTY(Category = "Cost", BlueprintReadWrite, EditAnywhere)
 	float Cost = 0.0f;
 
@@ -25,7 +25,7 @@ struct FEstimatorTagCostData
 };
 
 /**
- *	Sort actors by Gameplay Tags. Target Actors without IGameplayTagAssetInterface implemented will have 0 (neutral) priority.
+ *	Sort actors by their Gameplay Tags. Target Actors without IGameplayTagAssetInterface implemented will have 0 (neutral) priority.
  */
 UCLASS()
 class INTELLIGENCEDELIVERY_API UAITargetEstimator_GameplayTags : public UAITargetEstimator_Base
@@ -38,7 +38,7 @@ public:
 	
 //~ Begin Estimator
 public:
-	virtual float GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InActorCostArray) const override; // UAITargetFilter_Base
+	virtual float GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InCurrentSortData) const override; // UAITargetFilter_Base
 //~ End Estimator
 
 //~ Begin Settings

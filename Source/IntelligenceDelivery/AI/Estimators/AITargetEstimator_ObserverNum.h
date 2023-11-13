@@ -22,7 +22,7 @@ public:
 	
 //~ Begin Estimator
 protected:
-	virtual float GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InActorCostArray) const override; // UAITargetFilter_Base
+	virtual float GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InCurrentSortData) const override; // UAITargetFilter_Base
 //~ End Estimator
 
 //~ Begin Settings

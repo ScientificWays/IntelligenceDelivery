@@ -31,7 +31,7 @@ void UBTS_GetRelevantPerceivedEnemyLastLocation::OnInstanceCreated(UBehaviorTree
 
 void UBTS_GetRelevantPerceivedEnemyLastLocation::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) // UBTNode
 {
-	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	/*if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
 	{
 		if (UBlackboardComponent* BlackboardComponent = InOwnerComp.GetBlackboardComponent())
 		{
@@ -47,6 +47,6 @@ void UBTS_GetRelevantPerceivedEnemyLastLocation::TickNode(UBehaviorTreeComponent
 
 			BlackboardComponent->SetValueAsFloat(OutRelevantEnemyLocationAgeKey.SelectedKeyName, LocationAge);
 		}
-	}
+	}*/
 	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
 }

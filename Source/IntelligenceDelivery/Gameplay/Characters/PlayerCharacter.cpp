@@ -287,6 +287,13 @@ void APlayerCharacter::OnRep_PlayerState()  // APawn
 bool APlayerCharacter::ProcessConsoleExec(const TCHAR* InCmd, FOutputDevice& InAr, UObject* InExecutor) // UObject
 {
 	bool bHandled = Super::ProcessConsoleExec(InCmd, InAr, InExecutor);
+	if (!bHandled && IDGameMode)
+	{
+		if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
+		{
+			bHandled &= Analyst->ProcessConsoleExec(InCmd, InAr, InExecutor);
+		}
+	}
 	if (!bHandled && IDCrowdManager)
 	{
 		bHandled &= IDCrowdManager->ProcessConsoleExec(InCmd, InAr, InExecutor);
@@ -589,6 +596,17 @@ void APlayerCharacter::HandleStateFullUpdate() // AIDCharacter_Base
 //~ Begin View
 FRotator APlayerCharacter::GetViewRotation() const // APawn
 {
+	return Controller ? Controller->GetControlRotation() : GetActorRotation();
+}
+
+FVector APlayerCharacter::GetPawnViewLocation() const // APawn
+{
+	check(CameraSpringArm);
+	return CameraSpringArm->GetComponentLocation();
+}
+
+FRotator APlayerCharacter::GetCameraSpringArmRotation() const
+{
 	if (IsLocallyViewedThirdPerson())
 	{
 		check(LocalViewingPlayerArray.IsValidIndex(0));
@@ -606,12 +624,6 @@ FRotator APlayerCharacter::GetViewRotation() const // APawn
 	{
 		return GetActorRotation();
 	}
-}
-
-FVector APlayerCharacter::GetPawnViewLocation() const // APawn
-{
-	check(CameraSpringArm);
-	return CameraSpringArm->GetComponentLocation();
 }
 
 bool APlayerCharacter::IsInThirdPersonView(AIDPlayerController* InLocalViewingPlayer) const // AIDCharacter_Base
@@ -729,7 +741,10 @@ void APlayerCharacter::CalcCamera(float InDeltaSeconds, FMinimalViewInfo& OutRes
 	{
 		CameraComponent->GetCameraView(InDeltaSeconds, OutResult);
 	}
-	Super::CalcCamera(InDeltaSeconds, OutResult);
+	else
+	{
+		Super::CalcCamera(InDeltaSeconds, OutResult);
+	}
 }
 
 bool APlayerCharacter::HasActiveCameraComponent() const

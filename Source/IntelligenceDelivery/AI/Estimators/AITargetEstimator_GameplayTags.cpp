@@ -15,7 +15,7 @@ UAITargetEstimator_GameplayTags::UAITargetEstimator_GameplayTags()
 }
 
 //~ Begin Estimator
-float UAITargetEstimator_GameplayTags::GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InActorCostArray) const // UAITargetFilter_Base
+float UAITargetEstimator_GameplayTags::GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InCurrentSortData) const // UAITargetFilter_Base
 {
 	float OutCost = 0.0f;
 

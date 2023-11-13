@@ -104,6 +104,7 @@ protected:
 
 //~ Begin Damage
 protected:
+	virtual void ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
 	virtual void PostTakeDamage(float InDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
 	virtual void PostBlockDamage(float InDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
 	virtual void PostEvadeDamage(float InDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
@@ -144,7 +145,10 @@ public:
 	
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
 	int32 GetItemCount(const FName& InItemName) const;
-	
+
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
+	int32 GetItemSlotIndex(const FName& InItemName) const;
+
 	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	const FInventorySlot& GetSlotDataBySlotIndex(int32 InIndex) const;
 	
@@ -171,7 +175,10 @@ public:
 
 	void SetInventoryItemBySlotIndex_Direct(int32 InSlotIndex, const FInventoryItem& InNewItem);
 
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
+	int32 GetRelevantSlotIndexForItem(const FName& InItemName) const;
+
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
 	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1, const bool bInFalseIfOccupied = false) const;
 
 	/**
@@ -222,7 +229,7 @@ public:
 	int32 InventorySlotNum;
 
 	// Array index is used as slot
-	UPROPERTY(Category = "Inventory | Common", EditAnywhere, meta = (EditCondition = "bInventoryBased"))
+	UPROPERTY(Category = "Inventory | Common", BlueprintReadOnly, EditAnywhere, meta = (EditCondition = "bInventoryBased"))
 	TArray<FName> InitialItemArray;
 
 protected:
@@ -267,7 +274,7 @@ public:
 	 *	@return	True if has current or reserve ammo
 	 */
 	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable)
-	bool CheckHasAmmoBySlotIndex(int32 InIndex) const;
+	bool CheckIsItemDepletedBySlotIndex(int32 InIndex) const;
 
 	/**
 	 *	Checks for current or reserve ammo by slot type.
@@ -276,7 +283,7 @@ public:
 	 *	@return	True if has current or reserve ammo
 	 */
 	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable)
-	bool CheckHasAmmoBySlotType(ESlotType InType) const;
+	bool CheckIsItemDepletedBySlotType(ESlotType InType) const;
 
 	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, BlueprintPure)
 	void GetFirearmAmmoBySlotIndex(int32 InIndex, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) const;

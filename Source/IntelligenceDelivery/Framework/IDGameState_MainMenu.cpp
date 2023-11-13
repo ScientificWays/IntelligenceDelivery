@@ -41,6 +41,10 @@ void AIDGameState_MainMenu::BeginPlay() // AActor
 		ReloadAddons();
 		IDGameInstance->SetShouldReloadAddons(false);
 	}
+	if (HasAuthority())
+	{
+		SpawnLobbyProxyActor();
+	}
 }
 //~ End Initialize
 
@@ -206,7 +210,11 @@ bool AIDGameState_MainMenu::RequestStartGameFromLobby(bool bCheckAssets)
 void AIDGameState_MainMenu::HandleGameModeDataAssetChanged() // AIDGameState_Base
 {
 	Super::HandleGameModeDataAssetChanged();
-	SpawnLobbyProxyActor();
+
+	if (HasActorBegunPlay())
+	{
+		SpawnLobbyProxyActor();
+	}
 }
 //~ Begin Settings
 

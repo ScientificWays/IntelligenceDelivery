@@ -138,13 +138,13 @@ public:
 	bool HasAIHintData(const FName& InHintTag) const;
 
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (AutoCreateRefTerm = "InHintTag", KeyWords = "GetRelevantHintArray"))
-	TArray<class AAIHint*> GetAIHintArray(AAIController* InQuerier, const FName& InHintTag, const bool bInOnlyEnabledHints = true, const bool bInOnlyValidHints = true) const;
+	TArray<class AAIHint*> GetAIHintArray(const class AIDAIController* InQuerier, const FName& InHintTag, const bool bInOnlyEnabledHints = true, const bool bInOnlyValidHints = true) const;
 
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (AutoCreateRefTerm = "InHintTag", KeyWords = "GetRelevantHintData"))
 	const FAnalystAIHintData& GetAIHintData(const FName& InHintTag) const;
 
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (KeyWords = "FilterForValidHints"))
-	static TArray<class AAIHint*> FilterForValidAIHints(const TArray<AAIHint*>& InHintArray, AAIController* InQuerier);
+	static TArray<class AAIHint*> FilterForValidAIHints(const TArray<AAIHint*>& InHintArray, const class AIDAIController* InQuerier);
 
 	/**
 	 *	Get AI Hint for specific AI and specific case tag.
@@ -154,7 +154,7 @@ public:
 	 *	@return	Relevant AI Hint actor
 	 */
 	UFUNCTION(Category = "Hints", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InHintTag", DisplayName = "GetAIHintFor"))
-	class AAIHint* K2_GetAIHintFor(const AAIController* InQuerier, const FName& InHintTag) const;
+	class AAIHint* K2_GetAIHintFor(const class AIDAIController* InQuerier, const FName& InHintTag) const;
 
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (KeyWords = "RegisterHint"))
 	void RegisterAIHint(class AAIHint* InHint);
@@ -180,12 +180,12 @@ public:
 	/**
 	 *	Get Follow Target for specific AI and specific case tag.
 	 *	Default implementation supports "Map" tag, which returns Follow Target set by current map.
-	 *	@param	InQuerierController		Querier AI Controller
+	 *	@param	InQuerier				Querier AI Controller
 	 *	@param	InQueryType				Follow query type
 	 *	@return	Relevant Follow Target actor
 	 */
 	UFUNCTION(Category = "Follow", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InQueryType", DisplayName = "GetRelevantFollowTargetFor"))
-	AActor* K2_GetFollowTargetFor(const AAIController* InQuerierController, const FName& InQueryType) const;
+	AActor* K2_GetFollowTargetFor(const class AIDAIController* InQuerier, const FName& InQueryType) const;
 //~ End Follow
 	
 //~ Begin Interact
@@ -194,12 +194,12 @@ public:
 	/**
 	 *	Get Follow Target for specific AI and specific case tag.
 	 *	Default implementation supports "Item" tag, which returns nearest pickable item as Interact Target.
-	 *	@param	InQuerierController		Querier AI Controller
+	 *	@param	InQuerier				Querier AI Controller
 	 *	@param	InQueryType				Interact query type
 	 *	@return	Relevant Follow Target actor
 	 */
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InQueryType", DisplayName = "GetRelevantInteractTargetFor"))
-	AActor* K2_GetInteractTargetFor(const AAIController* InQuerierController, const FName& InQueryType) const;
+	AActor* K2_GetInteractTargetFor(const class AIDAIController* InQuerier, const FName& InQueryType) const;
 //~ End Interact
 
 //~ Begin NPCs
@@ -214,15 +214,6 @@ public:
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void OnNPCDied(class ANonPlayerCharacter* InCharacter);
 
-	UFUNCTION(Category = "NPCs", BlueprintCallable)
-	void GetRelevantDefenceHints(TArray<ASquadHint_Defence*>& OutDefenceTargetArray);
-
-	UFUNCTION(Category = "NPCs", BlueprintCallable)
-	ASquadHint_Defence* TakeRelevantDefenceTarget(APawn* InInquiringPawn);
-
-	UFUNCTION(Category = "NPCs", BlueprintCallable)
-	void FreeDefenceTarget(APawn* InInquiringPawn);
-	
 	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite)
 	bool bAnalyseNPCs;
 
@@ -231,9 +222,6 @@ protected:
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void AnalyseNPCsTick(float InDeltaSeconds);
 
-	UFUNCTION(Category = "NPCs", BlueprintCallable)
-	void AnalyseDefenceTargetsTick(float InDeltaSeconds);
-	
 	UPROPERTY(Category = "NPCs", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bAnalyseNPCs", ClampMin = "0.001"))
 	float NPCCounterResetTime;
 	
@@ -248,12 +236,6 @@ protected:
 
 	UPROPERTY(Category = "NPCs", BlueprintReadOnly)
 	FTimerHandle NPCCounterResetHandle;
-
-	UPROPERTY(Category = "NPCs", BlueprintReadWrite)
-	float DefenceTargetsUpdateTimer = 3.0f;
-
-	UPROPERTY(Category = "NPCs", BlueprintReadWrite)
-	float DefenceTargetsUpdateTimeLeft = 0.0f;
 //~ End NPCs
 	
 //~ Begin Mood
@@ -267,19 +249,22 @@ public:
 public:
 
 	UFUNCTION(Category = "Loudness", BlueprintCallable)
+	const TMap<ELoudEventType, float>& GetLoudEventDefaultValues() const { return LoudEventDefaultValues; }
+
+	UFUNCTION(Category = "Loudness", BlueprintCallable)
 	float GetCurrentLoudnessValue() const { return CurrentLoudnessValue; }
 
 	UFUNCTION(Category = "Loudness", BlueprintCallable)
 	const FVector& GetLastLoudLocation() const { return LastLoudLocation; }
 
 	UFUNCTION(Category = "Loudness", BlueprintCallable)
-	void HandleLoundEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier = 1.0f);
+	void HandleLoundEvent(const AActor* InSource, ELoudEventType InLoudEventType, float InMultiplier = 1.0f);
 	
-	UFUNCTION(Category = "Loudness", BlueprintCallable, meta = (AutoCreateRefTerm = "InLoudLocation"))
-	void AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType = ELoudEventType::None, const FVector& InLoudLocation = FVector::ZeroVector);
+	UFUNCTION(Category = "Loudness", BlueprintCallable)
+	void AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType);
 
 	UFUNCTION(Category = "Loudness", BlueprintImplementableEvent, meta = (DisplayName = "OnLoudnessExcess"))
-	void K2_OnLoudnessExcess(ELoudEventType InLoudEventType, const FVector& InLoudLocation);
+	void K2_OnLoudnessExcess(ELoudEventType InLastLoudEventType);
 
 	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite)
 	bool bAnalyseLoudness;
@@ -290,7 +275,10 @@ protected:
 	void AnalyseLoudnessTick(float InDeltaSeconds);
 	
 	UFUNCTION(Category = "Loudness", BlueprintImplementableEvent, meta = (DisplayName = "ShouldSupressLoudEvent"))
-	bool K2_ShouldSupressLoudEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier) const;
+	bool K2_ShouldSupressLoudEvent(const AActor* InSource, ELoudEventType InLoudEventType, float InMultiplier) const;
+
+	UPROPERTY(Category = "Loudness", BlueprintReadOnly, EditDefaultsOnly)
+	TMap<ELoudEventType, float> LoudEventDefaultValues;
 
 	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite, meta = (EditCondition = "bAnalyseLoudness", ClampMin = "0.0"))
 	float LoudnessValueResetSpeed;

@@ -24,7 +24,7 @@ UBTS_TakeNearestOpenedAIGridPointInRadius::UBTS_TakeNearestOpenedAIGridPointInRa
 
 void UBTS_TakeNearestOpenedAIGridPointInRadius::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
+	/*if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
 		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
@@ -62,6 +62,6 @@ void UBTS_TakeNearestOpenedAIGridPointInRadius::TickNode(UBehaviorTreeComponent&
 				}
 			}
 		}
-	}
+	}*/
 	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }

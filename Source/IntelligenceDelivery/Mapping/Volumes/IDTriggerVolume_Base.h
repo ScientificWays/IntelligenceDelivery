@@ -27,12 +27,24 @@ protected:
 	virtual void BeginPlay() override; // AActor
 //~ End Initialize
 
-//~ Begin Volume
+//~ Begin Overlaps
 public:
 
-	UFUNCTION(Category = "Volume", BlueprintCallable)
-	virtual bool IsActorInside(AActor* InActor) const;
-//~ End Volume
+	UFUNCTION(Category = "Overlaps", BlueprintCallable, BlueprintPure)
+	static bool IsActorInsideVolume(const AVolume* InVolume, AActor* InActor);
+
+	UFUNCTION(Category = "Overlaps", BlueprintCallable, BlueprintPure)
+	static bool IsAllActorsInsideVolume(const AVolume* InVolume, TArray<AActor*> InActorArray);
+
+	UFUNCTION(Category = "Overlaps", BlueprintCallable, BlueprintPure)
+	static bool IsAnyActorInsideVolume(const AVolume* InVolume, TArray<AActor*> InActorArray);
+
+	UFUNCTION(Category = "Overlaps", BlueprintCallable, BlueprintPure)
+	static bool IsAllActorsOverlapVolume(const AVolume* InVolume, TArray<AActor*> InActorArray);
+
+	UFUNCTION(Category = "Overlaps", BlueprintCallable, BlueprintPure)
+	static bool IsAnyActorOverlapsVolume(const AVolume* InVolume, TArray<AActor*> InActorArray);
+//~ End Overlaps
 
 //~ Begin Common
 public:

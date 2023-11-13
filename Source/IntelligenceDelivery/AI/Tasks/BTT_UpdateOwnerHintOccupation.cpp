@@ -9,7 +9,7 @@
 
 UBTT_UpdateOwnerHintOccupation::UBTT_UpdateOwnerHintOccupation()
 {
-	NodeName = TEXT("Update AI Hint occupation");
+	NodeName = TEXT("Update owner hint occupation");
 
 	BlackboardKey.AllowNoneAsValue(false);
 	BlackboardKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(ThisClass, BlackboardKey), AAIHint::StaticClass());
@@ -43,12 +43,13 @@ EBTNodeResult::Type UBTT_UpdateOwnerHintOccupation::Common_Execute(UBTNode& InTa
 			if (bInUpdateAsOccupied)
 			{
 				OwnerController->TryOccupyAIHint(TargetHint);
+				return EBTNodeResult::Succeeded;
 			}
 			else if (OwnerController->GetOccupiedAIHint() == TargetHint)
 			{
 				OwnerController->TryUnOccupyCurrentAIHint();
+				return EBTNodeResult::Succeeded;
 			}
-			return EBTNodeResult::Succeeded;
 		}
 	}
 	return EBTNodeResult::Failed;

@@ -312,56 +312,6 @@ bool UGameplayFunctionLibrary::CheckPawnArrayHasLineOfSightTo(const TArray<APawn
 //~ End Visibility
 
 //~ Begin Characters
-bool UGameplayFunctionLibrary::IsVolumeOverlappingAnyCharacter(const AVolume* InVolume, TArray<AIDCharacter_Base*> InCharacterArray)
-{
-	if (InVolume == nullptr)
-	{
-		return false;
-	}
-	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
-	{
-		if (InVolume->IsOverlappingActor(SampleCharacter))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharacters(const AVolume* InVolume, TArray<AIDCharacter_Base*> InCharacterArray)
-{
-	if (InVolume == nullptr)
-	{
-		return false;
-	}
-	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
-	{
-		if (!InVolume->IsOverlappingActor(SampleCharacter))
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
-bool UGameplayFunctionLibrary::IsVolumeOverlappingAllCharactersOfTeam(const AVolume* InVolume, const FName& InTeamName)
-{
-	if (InVolume == nullptr)
-	{
-		return false;
-	}
-	UWorld* World = InVolume->GetWorld();
-	check(World);
-
-	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
-	check(IDGameState);
-
-	TArray<AIDCharacter_Base*> TeamCharacterArray;
-	IDGameState->GetTeamCharacterArray({ InTeamName }, TeamCharacterArray);
-
-	return IsVolumeOverlappingAllCharacters(InVolume, TeamCharacterArray);
-}
-
 bool UGameplayFunctionLibrary::IsCharacterInsideWall(AIDCharacter_Base* InCharacter)
 {
 	const FVector& CharacterLocation = InCharacter->GetActorLocation();
@@ -859,7 +809,8 @@ void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC
 
 		if (UIDASC_Base* TargetASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(HitActor))
 		{
-			if (TargetASC->ReceiveDamage(AdjustedDamage, { Direction, InHitResult, InFirearmData.ShootImpactDamageType, ShootingController, ShootingPawn }))
+			if (TargetASC->ReceiveDamage(AdjustedDamage, { Direction, InHitResult, InFirearmData.ShootImpactDamageType, ShootingController, ShootingPawn })
+				&& InFirearmData.ShootTargetEffectClass)
 			{
 				TargetASC->TryApplyGameplayEffectByClass(InFirearmData.ShootTargetEffectClass);
 			}

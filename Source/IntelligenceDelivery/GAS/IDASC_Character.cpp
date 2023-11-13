@@ -172,7 +172,7 @@ void UIDASC_Character::UpdateRelevantItemArray()
 			return;
 		}
 	}
-	if (InventoryType == EInventoryType::Array || InventoryType == EInventoryType::DeliveryStatic)
+	if (InventoryType == EInventoryType::Array || InventoryType == EInventoryType::UniqueSlots)
 	{
 		for (const FInventorySlot& SampleSlot : InventoryData.SlotArray)
 		{
@@ -363,6 +363,12 @@ void UIDASC_Character::UpdateLocalInvisibleState() // UIDASC_Base
 //~ End Tags
 
 //~ Begin Damage
+void UIDASC_Character::ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamageData& InData) // UIDASC_Base
+{
+	Super::ApplyDamageMultipliers(InOutDamage, InData);
+	InOutDamage *= OwnerCharacter->BP_GetTakenDamageMultiplier(InOutDamage, InData);
+}
+
 void UIDASC_Character::PostTakeDamage(float InDamage, const FReceiveDamageData& InData) // UIDASC_Base
 {
 	IDGameState->OnCharacterTookDamage(OwnerCharacter, Cast<AIDCharacter_Base>(InData.Source), InDamage);
@@ -480,6 +486,18 @@ int32 UIDASC_Character::GetItemCount(const FName& InItemName) const
 	return OutItemCount;
 }
 
+int32 UIDASC_Character::GetItemSlotIndex(const FName& InItemName) const
+{
+	for (int32 SampleIndex = 0; SampleIndex < InventoryData.SlotArray.Num(); ++SampleIndex)
+	{
+		if (InventoryData.SlotArray[SampleIndex].Item.ItemName == InItemName)
+		{
+			return SampleIndex;
+		}
+	}
+	return INDEX_NONE;
+}
+
 const FInventorySlot& UIDASC_Character::GetSlotDataBySlotIndex(int32 InIndex) const
 {
 	return InventoryData.SlotArray.IsValidIndex(InIndex) ? InventoryData.SlotArray[InIndex] : FInventorySlot::Empty;
@@ -534,27 +552,31 @@ void UIDASC_Character::SetInventoryItemBySlotIndex_Direct(int32 InSlotIndex, con
 	InventoryData.SlotArray[InSlotIndex].Item = InNewItem;
 }
 
+int32 UIDASC_Character::GetRelevantSlotIndexForItem(const FName& InItemName) const
+{
+	if (InventoryType == EInventoryType::UniqueSlots)
+	{
+		const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
+		check(ItemDataTable);
+
+		const FItemData* NewItemData = ItemDataTable->FindRow<FItemData>(InItemName, FString());
+		checkf(NewItemData, TEXT("UIDASC_Character::CanPickUpItem() Checking invalid item! (%s)"), *InItemName.ToString());
+
+		ESlotType SlotType = NewItemData->SlotType;
+		return static_cast<int32>(SlotType);
+	}
+	else
+	{
+		checkf(false, TEXT("UIDASC_Character::CanPickUpItem() Only EInventoryType::UniqueSlots is supported for now!"));
+		return INDEX_NONE;
+	}
+}
+
 bool UIDASC_Character::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex, const bool bInFalseIfOccupied) const
 {
 	if (InTargetSlotIndex == INDEX_NONE)
 	{
-		if (InventoryType == EInventoryType::DeliveryStatic)
-		{
-			const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
-			check(ItemDataTable);
-
-			const FItemData* NewItemData = ItemDataTable->FindRow<FItemData>(InNewItem.ItemName, FString());
-			checkf(NewItemData, TEXT("UIDASC_Character::CanPickUpItem() Checking invalid item! (%s)"), *InNewItem.ItemName.ToString());
-
-			ESlotType SlotType = NewItemData->SlotType;
-			InTargetSlotIndex = static_cast<int32>(SlotType);
-		}
-		else
-		{
-			return false;
-			//checkf(false, TEXT("UIDASC_Character::CanPickUpItem() Only EInventoryType::DeliveryStatic is supported for now!"));
-			//InTargetSlotIndex = GetFreeSlotIndex(InNewItem);
-		}
+		InTargetSlotIndex = GetRelevantSlotIndexForItem(InNewItem.ItemName);
 	}
 	const FInventoryItem& CurrentItem = GetItemBySlotIndex(InTargetSlotIndex);
 	return bInFalseIfOccupied ? CurrentItem.ItemName.IsNone() : CurrentItem.ItemName != InNewItem.ItemName;
@@ -577,21 +599,9 @@ bool UIDASC_Character::TryGiveItem(const FInventoryItem& InNewItem, int32 InTarg
 	}
 	if (IsOwnerActorAuthoritative())
 	{
-		if (InventoryType == EInventoryType::DeliveryStatic)
+		if (InTargetSlotIndex == INDEX_NONE)
 		{
-			if (InTargetSlotIndex != INDEX_NONE)
-			{
-				UE_LOG(LogGameplay, Warning, TEXT("%s UIDASC_Character::TryGiveItem() target slot index provided but inventory type is DeliveryStatic! Ignoring target slot index."), *GetName());
-			}
-			ESlotType SlotType = NewItemData->SlotType;
-			InTargetSlotIndex = static_cast<int32>(SlotType);
-		}
-		else
-		{
-			if (InTargetSlotIndex == INDEX_NONE)
-			{
-				checkf(false, TEXT("Only EInventoryType::DeliveryStatic supported!"));
-			}
+			InTargetSlotIndex = GetRelevantSlotIndexForItem(InNewItem.ItemName);
 		}
 		check(InTargetSlotIndex != INDEX_NONE);
 
@@ -720,7 +730,7 @@ UIDAnimInstance_Item* UIDASC_Character::GetThirdPersonActiveItemAnimInstance() c
 //~ End Inventory | Meshes
 
 //~ Begin Inventory | Ammo
-bool UIDASC_Character::CheckHasAmmoBySlotIndex(int32 InIndex) const
+bool UIDASC_Character::CheckIsItemDepletedBySlotIndex(int32 InIndex) const
 {
 	const FInventoryItem& SampleItem = GetItemBySlotIndex(InIndex);
 	
@@ -728,20 +738,26 @@ bool UIDASC_Character::CheckHasAmmoBySlotIndex(int32 InIndex) const
 	{
 		if (SampleItem.ExtraData.Num() > 1)
 		{
-			return SampleItem.ExtraData[0] > 0 || SampleItem.ExtraData[1] > 0;  // Current or reserve ammo by convention
+			ensure(SampleItem.ExtraData[0] >= 0 && SampleItem.ExtraData[1] >= 0);
+			return SampleItem.ExtraData[0] == 0 && SampleItem.ExtraData[1] == 0;  // Current or reserve ammo by convention
 		}
 		else if (SampleItem.ExtraData.Num() > 0)
 		{
-			return SampleItem.ExtraData[0] > 0; // Current ammo by convention
+			ensure(SampleItem.ExtraData[0] >= 0);
+			return SampleItem.ExtraData[0] == 0; // Current ammo by convention
+		}
+		else
+		{
+			return false;
 		}
 	}
-	return false;
+	return true;
 }
 
-bool UIDASC_Character::CheckHasAmmoBySlotType(ESlotType InType) const
+bool UIDASC_Character::CheckIsItemDepletedBySlotType(ESlotType InType) const
 {
 	int32 SlotIndex = InType == ESlotType::Active ? InventoryData.ActiveSlotIndex : static_cast<int32>(InType);
-	return CheckHasAmmoBySlotIndex(SlotIndex);
+	return CheckIsItemDepletedBySlotIndex(SlotIndex);
 }
 
 void UIDASC_Character::GetFirearmAmmoBySlotIndex(int32 InIndex, int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) const
@@ -1171,7 +1187,7 @@ bool UIDASC_Character::TrySwitchToItemByItemType(EItemType InItemType, const boo
 			{
 				continue;
 			}
-			if (bSkipDepleted && !CheckHasAmmoBySlotIndex(SampleIndex))
+			if (bSkipDepleted && CheckIsItemDepletedBySlotIndex(SampleIndex))
 			{
 				continue;
 			}
@@ -1668,7 +1684,9 @@ void UIDASC_Character::SetActiveFirearmAmmo(const bool bMagazineOverride, int32 
 
 float UIDASC_Character::GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const
 {
-	return UGameplayFunctionLibrary::GetCharacterFirearmSpread(this, OwnerCharacter->GetCharacterMovement(), GetRelevantFirearmData(), bWithLastTimeShootAdditive);
+	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
+	float OutSpread = UGameplayFunctionLibrary::GetCharacterFirearmSpread(this, OwnerCharacter->GetCharacterMovement(), RelevantFirearmData, bWithLastTimeShootAdditive);
+	return OutSpread * OwnerCharacter->BP_GetFirearmSpreadMultiplier(OutSpread, RelevantFirearmData);
 }
 
 void UIDASC_Character::OnShoot()

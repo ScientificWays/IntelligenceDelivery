@@ -244,7 +244,7 @@ protected:
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	float LowDamageBoneMultiplier;
 //~ End Damage
-	
+
 //~ Begin Death
 public:
 	void HandlePawnDied(APawn* InDiedPawn);

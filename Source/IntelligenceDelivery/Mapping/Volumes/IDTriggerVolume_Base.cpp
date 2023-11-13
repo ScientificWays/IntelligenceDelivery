@@ -55,12 +55,76 @@ void AIDTriggerVolume_Base::BeginPlay() // AActor
 }
 //~ End Initialize
 
-//~ Begin Volume
-bool AIDTriggerVolume_Base::IsActorInside(AActor* InActor) const
+//~ Begin Overlaps
+bool AIDTriggerVolume_Base::IsActorInsideVolume(const AVolume* InVolume, AActor* InActor)
 {
-	return EncompassesPoint(InActor->GetActorLocation());
+	return (InVolume && InActor) ? InVolume->EncompassesPoint(InActor->GetActorLocation()) : false;
 }
-//~ End Volume
+
+bool AIDTriggerVolume_Base::IsAllActorsInsideVolume(const AVolume* InVolume, TArray<AActor*> InActorArray)
+{
+	if (InVolume == nullptr)
+	{
+		return false;
+	}
+	for (AActor* SampleActor : InActorArray)
+	{
+		if (!InVolume->EncompassesPoint(SampleActor->GetActorLocation()))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool AIDTriggerVolume_Base::IsAnyActorInsideVolume(const AVolume* InVolume, TArray<AActor*> InActorArray)
+{
+	if (InVolume == nullptr)
+	{
+		return false;
+	}
+	for (AActor* SampleActor : InActorArray)
+	{
+		if (InVolume->EncompassesPoint(SampleActor->GetActorLocation()))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AIDTriggerVolume_Base::IsAllActorsOverlapVolume(const AVolume* InVolume, TArray<AActor*> InActorArray)
+{
+	if (InVolume == nullptr)
+	{
+		return false;
+	}
+	for (AActor* SampleActor : InActorArray)
+	{
+		if (!InVolume->IsOverlappingActor(SampleActor))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool AIDTriggerVolume_Base::IsAnyActorOverlapsVolume(const AVolume* InVolume, TArray<AActor*> InActorArray)
+{
+	if (InVolume == nullptr)
+	{
+		return false;
+	}
+	for (AActor* SampleActor : InActorArray)
+	{
+		if (InVolume->IsOverlappingActor(SampleActor))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+//~ End Overlaps
 
 //~ Begin Common
 void AIDTriggerVolume_Base::SetEnabled(const bool bNewEnabled)

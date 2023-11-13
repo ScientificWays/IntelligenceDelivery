@@ -14,8 +14,6 @@
 
 #include "Interfaces/CenterActorInterface.h"
 
-#include "Mapping/SquadHint_Defence.h"
-
 //#include "KismetTraceUtils.h"
 
 FCrowdPawnData::FCrowdPawnData() : FCrowdPawnData(nullptr, FName()) {}

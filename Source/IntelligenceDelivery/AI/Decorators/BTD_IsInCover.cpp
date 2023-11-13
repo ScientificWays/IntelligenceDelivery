@@ -15,7 +15,7 @@ UBTD_IsInCover::UBTD_IsInCover()
 
 bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const
 {
-	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
+	/*if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
 		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
@@ -53,6 +53,6 @@ bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerT
 				}
 			}
 		}
-	}
+	}*/
 	return false;
 }

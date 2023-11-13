@@ -66,8 +66,6 @@ void AIDGameMode_Base::InitGameState() // AGameModeBase
 
 void AIDGameMode_Base::StartPlay() // AGameModeBase
 {
-	Super::StartPlay(); // GameState->HandleBeginPlay()
-
 	AIDGameState_Base* IDGameState_Base = Cast<AIDGameState_Base>(GameState);
 	check(IDGameState_Base);
 
@@ -76,6 +74,7 @@ void AIDGameMode_Base::StartPlay() // AGameModeBase
 	{
 		SetCurrentSaveGameSlotAndLoad(GameSettings.SaveGameSlot, GameSettings.SaveGameUserIndex);
 	}
+	Super::StartPlay(); // GameState->HandleBeginPlay()
 }
 //~ End Initialize
 
@@ -598,6 +597,11 @@ void AIDGameMode_Base::LoadSaveGameFromCurrentSlot(const bool bInAsync, const bo
 		if (TSubclassOf<UIDSaveGame_Base> SaveGameClass = IDGameState_Base->GetSaveGameClass())
 		{
 			USaveGame* NewSaveGameObject = UGameplayStatics::CreateSaveGameObject(SaveGameClass);
+
+			if (UIDSaveGame_Base* BaseSaveGameObject = Cast<UIDSaveGame_Base>(NewSaveGameObject))
+			{
+				BaseSaveGameObject->SessionSeed = SessionSeed;
+			}
 			HandleSaveGameSlotChanged(CurrentSaveGameSlot, CurrentSaveGameUserIndex, NewSaveGameObject);
 		}
 	}

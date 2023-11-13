@@ -3,6 +3,7 @@
 #include "AI/Tasks/BTT_GetAnalystInteractTarget.h"
 
 #include "AI/Types_AI.h"
+#include "AI/IDAIController.h"
 
 #include "Framework/Analyst.h"
 
@@ -36,14 +37,17 @@ EBTNodeResult::Type UBTT_GetAnalystInteractTarget::Common_Execute(UBTNode& InTar
 
 	if (AAnalyst* Analyst = AAnalyst::GetAnalyst(&InTargetNode))
 	{
-		if (AActor* InteractTarget = Analyst->K2_GetInteractTargetFor(InOwnerTree.GetAIOwner(), InQueryType))
+		if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 		{
-			InOwnerTree.GetBlackboardComponent()->SetValueAsObject(InOutHintKey.SelectedKeyName, InteractTarget);
-			return EBTNodeResult::Succeeded;
-		}
-		else
-		{
-			InOwnerTree.GetBlackboardComponent()->ClearValue(InOutHintKey.GetSelectedKeyID());
+			if (AActor* InteractTarget = Analyst->K2_GetInteractTargetFor(OwnerController, InQueryType))
+			{
+				InOwnerTree.GetBlackboardComponent()->SetValueAsObject(InOutHintKey.SelectedKeyName, InteractTarget);
+				return EBTNodeResult::Succeeded;
+			}
+			else
+			{
+				InOwnerTree.GetBlackboardComponent()->ClearValue(InOutHintKey.GetSelectedKeyID());
+			}
 		}
 	}
 	return EBTNodeResult::Failed;

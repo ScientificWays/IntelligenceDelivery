@@ -3,6 +3,7 @@
 #include "AI/Tasks/BTT_GetAnalystFollowTarget.h"
 
 #include "AI/Types_AI.h"
+#include "AI/IDAIController.h"
 
 #include "Framework/Analyst.h"
 
@@ -36,10 +37,13 @@ EBTNodeResult::Type UBTT_GetAnalystFollowTarget::Common_Execute(UBTNode& InTarge
 	
 	if (AAnalyst* Analyst = AAnalyst::GetAnalyst(&InTargetNode))
 	{
-		if (AActor* FollowTarget = Analyst->K2_GetFollowTargetFor(InOwnerTree.GetAIOwner(), InQueryType))
+		if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 		{
-			InOwnerTree.GetBlackboardComponent()->SetValueAsObject(InOutHintKey.SelectedKeyName, FollowTarget);
-			return EBTNodeResult::Succeeded;
+			if (AActor* FollowTarget = Analyst->K2_GetFollowTargetFor(OwnerController, InQueryType))
+			{
+				InOwnerTree.GetBlackboardComponent()->SetValueAsObject(InOutHintKey.SelectedKeyName, FollowTarget);
+				return EBTNodeResult::Succeeded;
+			}
 		}
 	}
 	return EBTNodeResult::Failed;

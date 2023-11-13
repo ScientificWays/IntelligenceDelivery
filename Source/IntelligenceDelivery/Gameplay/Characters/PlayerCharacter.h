@@ -150,6 +150,9 @@ public:
 public:
 	virtual FRotator GetViewRotation() const override; // APawn
 	virtual FVector GetPawnViewLocation() const override; // APawn
+
+	virtual FRotator GetCameraSpringArmRotation() const;
+
 	virtual bool IsInThirdPersonView(class AIDPlayerController* InLocalViewingPlayer) const override; // AIDCharacter_Base
 	virtual bool IsLocallyViewedFirstPerson() const override { return bIsLocalFirstPersonViewTarget; } // AIDCharacter_Base
 	virtual bool IsLocallyViewedThirdPerson() const override { return bIsLocalViewTarget && !bIsLocalFirstPersonViewTarget; } // AIDCharacter_Base

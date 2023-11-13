@@ -8,19 +8,19 @@
 
 #include "AI/Decorators/BTD_Tickable.h"
 
-#include "BTD_HasAmmo.generated.h"
+#include "BTD_CheckIsItemDepleted.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class INTELLIGENCEDELIVERY_API UBTD_HasAmmo : public UBTD_Tickable
+class INTELLIGENCEDELIVERY_API UBTD_CheckIsItemDepleted : public UBTD_Tickable
 {
 	GENERATED_BODY()
 
 public:
 
-	UBTD_HasAmmo();
+	UBTD_CheckIsItemDepleted();
 
 //~ Begin Decorator
 protected:

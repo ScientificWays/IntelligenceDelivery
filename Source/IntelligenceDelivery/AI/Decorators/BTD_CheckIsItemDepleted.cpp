@@ -1,11 +1,11 @@
 // Scientific Ways
 
-#include "AI/Decorators/BTD_HasAmmo.h"
+#include "AI/Decorators/BTD_CheckIsItemDepleted.h"
 
 #include "GAS/IDASC_Character.h"
 #include "GAS/IDAbilitySystemGlobals.h"
 
-UBTD_HasAmmo::UBTD_HasAmmo()
+UBTD_CheckIsItemDepleted::UBTD_CheckIsItemDepleted()
 {
 	NodeName = TEXT("Has ammo");
 
@@ -15,20 +15,20 @@ UBTD_HasAmmo::UBTD_HasAmmo()
 }
 
 //~ Begin Decorator
-FString UBTD_HasAmmo::GetStaticDescription() const // UBTNode
+FString UBTD_CheckIsItemDepleted::GetStaticDescription() const // UBTNode
 {
 	static const UEnum* SlotTypeEnum = StaticEnum<ESlotType>();
 	FString SlotTypeDescription = SlotTypeEnum->GetNameStringByIndex(static_cast<int32>(SlotType));
 	return FString::Printf(TEXT("Check has ammo in %s slot"), *SlotTypeDescription);
 }
 
-bool UBTD_HasAmmo::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const // UBTDecorator
+bool UBTD_CheckIsItemDepleted::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const // UBTDecorator
 {
 	if (AAIController* OwnerController = InOwnerTree.GetAIOwner())
 	{
 		if (UIDASC_Character* OwnerASC = UIDAbilitySystemGlobals::GetCharacterASCFromActor(OwnerController->GetPawn()))
 		{
-			return OwnerASC->CheckHasAmmoBySlotType(SlotType);
+			return OwnerASC->CheckIsItemDepletedBySlotType(SlotType);
 		}
 	}
 	return false;

@@ -50,18 +50,6 @@ AIDGameMode::AIDGameMode()
 
 	MaxNPCs = 30;
 
-	NPCSpawnLimitShortPeriod = 10;
-	NPCSpawnLimitShortPeriodSeconds = 60.0f;
-	NPCSpawnLimitLongPeriod = 60;
-	NPCSpawnLimitLongPeriodSeconds = 360.0f;
-
-	LoudEventDefaultValues = {
-		{ELoudEventType::Shoot, 0.05f},
-		{ELoudEventType::Incap, 0.25f},
-		{ELoudEventType::VehicleBump, 0.2f},
-		{ELoudEventType::Environment, 0.5f}
-	};
-
 	bAIDisabled = false;
 }
 
@@ -77,24 +65,7 @@ void AIDGameMode::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChange
 
 		if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDGameMode, MaxNPCs))
 		{
-			NPCSpawnLimitShortPeriod = FMath::Min(NPCSpawnLimitShortPeriod, MaxNPCs);
-			NPCSpawnLimitLongPeriod = FMath::Min(NPCSpawnLimitShortPeriod, MaxNPCs);
-		}
-		else if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDGameMode, NPCSpawnLimitShortPeriod))
-		{
-			NPCSpawnLimitLongPeriod = FMath::Max(NPCSpawnLimitShortPeriod, NPCSpawnLimitLongPeriod);
-		}
-		else if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDGameMode, NPCSpawnLimitShortPeriodSeconds))
-		{
-			NPCSpawnLimitLongPeriodSeconds = FMath::Max(NPCSpawnLimitShortPeriodSeconds, NPCSpawnLimitLongPeriodSeconds);
-		}
-		else if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDGameMode, NPCSpawnLimitLongPeriod))
-		{
-			NPCSpawnLimitShortPeriod = FMath::Min(NPCSpawnLimitShortPeriod, NPCSpawnLimitLongPeriod);
-		}
-		else if (PropertyName == GET_MEMBER_NAME_CHECKED(AIDGameMode, NPCSpawnLimitLongPeriodSeconds))
-		{
-			NPCSpawnLimitShortPeriodSeconds = FMath::Min(NPCSpawnLimitShortPeriodSeconds, NPCSpawnLimitLongPeriodSeconds);
+
 		}
 	}
 }
@@ -284,7 +255,7 @@ void AIDGameMode::K2_CollectDataForGameplayDebugger_Implementation(APlayerContro
 		{
 			OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("(Loudness) Value: %.2f"), Analyst->GetCurrentLoudnessValue()) });
 			FVector LastLoudLocation = Analyst->GetLastLoudLocation();
-			OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("(Loudness) Last loud location: (%i, %i, %i)"), LastLoudLocation.X, LastLoudLocation.Y, LastLoudLocation.Z) });
+			OutDebugDataArray.Add({ FColor::White, FString::Printf(TEXT("(Loudness) Last loud location: (%.2f, %.2f, %.2f)"), LastLoudLocation.X, LastLoudLocation.Y, LastLoudLocation.Z) });
 		}
 	}
 	else
@@ -1082,17 +1053,17 @@ bool AIDGameMode::SpawnNPC(const TSubclassOf<ANonPlayerCharacter>& InNPCClass, c
 	}
 }
 
-int32 AIDGameMode::K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints, const bool bDisableFilters)
+int32 AIDGameMode::K2_SpawnNPCSquad(const FName& InNPCClass, int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints, const bool bInDisableFilters, const bool bInAdjustSquadSize)
 {
 	if (bDisableBlueprintCharacterSpawn_NonPlayerCharacters)
 	{
 		UE_LOG(LogGameMode, Verbose, TEXT("AIDGameMode::K2_SpawnNPCSquad() suppressed (bDisableBlueprintCharacterSpawn_NonPlayerCharacters == true)"));
 		return 0;
 	}
-	return SpawnNPCSquad(InNPCClass, InSquadSize, InSpawnPointTag, InMaxSpawnPoints, bDisableFilters);
+	return SpawnNPCSquad(InNPCClass, InSquadSize, InSpawnPointTag, InMaxSpawnPoints, bInDisableFilters, bInAdjustSquadSize);
 }
 
-int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints, const bool bDisableFilters)
+int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints, const bool bInDisableFilters, const bool bInAdjustSquadSize)
 {
 	const UDataTable* DataTable = IDGameState->GetClassData().CharacterClassDataTable;
 
@@ -1123,23 +1094,28 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, const int32 InSqua
 	{
 		if (SampleActor->ActorHasTag(InSpawnPointTag))
 		{
-			if (SquadPointSpawnArray.Add(SampleActor) >= InMaxSpawnPoints - 1)
-			{
-				break;
-			}
+			SquadPointSpawnArray.Add(SampleActor);
 		}
 	}
 	if (SquadPointSpawnArray.Num() <= 0)
 	{
-		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn actors for NPC type %s found!"), *InNPCClassName.ToString());
+		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no AMapPointSpawn points for NPC type %s found!"), *InNPCClassName.ToString());
 		return 0;
 	}
-	TArray<AActor*> FilteredSquadSpawnPoints = bDisableFilters ? SquadPointSpawnArray : K2_FilterSquadSpawnPoints(InNPCClassName, SquadPointSpawnArray);
+	TArray<AActor*> FilteredSquadSpawnPoints = bInDisableFilters ? SquadPointSpawnArray : K2_FilterSquadSpawnPoints(InNPCClassName, SquadPointSpawnArray);
 
 	if (FilteredSquadSpawnPoints.Num() <= 0)
 	{
 		UE_LOG(LogGameMode, Warning, TEXT("AIDGameMode::SpawnNPCSquad() no spawn actors after filtering!"));
 		return 0;
+	}
+	if (FilteredSquadSpawnPoints.Num() > InMaxSpawnPoints)
+	{
+		FilteredSquadSpawnPoints.SetNum(InMaxSpawnPoints);
+	}
+	if (bInAdjustSquadSize)
+	{
+		InSquadSize = K2_AdjustSquadSize(InNPCClassName, InSquadSize);
 	}
 	int32 SpawnedNum = 0;
 
@@ -1167,7 +1143,6 @@ void AIDGameMode::BeginForcedNPCAssault()
 		return;
 	}
 	bNPCAssaultForced = true;
-
 	OnForceNPCAssaultStateChangedDelegate.Broadcast();
 }
 
@@ -1178,7 +1153,6 @@ void AIDGameMode::EndForcedNPCAssault()
 		return;
 	}
 	bNPCAssaultForced = false;
-
 	OnForceNPCAssaultStateChangedDelegate.Broadcast();
 }
 
@@ -1195,6 +1169,11 @@ void AIDGameMode::OnNPCDied(ANonPlayerCharacter* InCharacter)
 TArray<AActor*> AIDGameMode::K2_FilterSquadSpawnPoints_Implementation(const FName& InNPCClass, const TArray<AActor*>& InSpawnActorArray) const
 {
 	return InSpawnActorArray;
+}
+
+int32 AIDGameMode::K2_AdjustSquadSize_Implementation(const FName& InNPCClass, int32 InSquadSize) const
+{
+	return InSquadSize;
 }
 //~ End NPCs
 

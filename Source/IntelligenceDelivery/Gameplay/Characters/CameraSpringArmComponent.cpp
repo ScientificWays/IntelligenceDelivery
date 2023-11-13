@@ -2,11 +2,13 @@
 
 #include "Gameplay/Characters/CameraSpringArmComponent.h"
 
+#include "Gameplay/Characters/PlayerCharacter.h"
+
 UCameraSpringArmComponent::UCameraSpringArmComponent()
 {
 	TargetArmLength = 0.0f;
 	bDoCollisionTest = true;
-	bUsePawnControlRotation = true;
+	bUsePawnControlRotation = false;
 
 	CurrentRelativeLocationBlendAlpha = 1.0f;
 
@@ -18,9 +20,9 @@ UCameraSpringArmComponent::UCameraSpringArmComponent()
 //~ Begin Initialize
 void UCameraSpringArmComponent::OnRegister() // UActorComponent
 {
+	OwnerPlayerCharacter = Cast<APlayerCharacter>(GetOwner());
+	check(OwnerPlayerCharacter);
 	Super::OnRegister();
-
-	
 }
 //~ End Initialize
 
@@ -30,6 +32,11 @@ void UCameraSpringArmComponent::TickComponent(float InDeltaSeconds, ELevelTick I
 	Super::TickComponent(InDeltaSeconds, InTickType, InThisTickFunction);
 	RelativeLocationBlendTick(InDeltaSeconds);
 	ThirdPersonViewBlendTick(InDeltaSeconds);
+}
+
+FRotator UCameraSpringArmComponent::GetDesiredRotation() const
+{
+	return OwnerPlayerCharacter->GetCameraSpringArmRotation();
 }
 
 void UCameraSpringArmComponent::UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float InDeltaSeconds) // USpringArmComponent
@@ -52,7 +59,7 @@ void UCameraSpringArmComponent::BlendToRelativeLocation(FVector InLocation, cons
 {
 	InitialRelativeLocation = GetRelativeLocation();
 	TargetRelativeLocation = InLocation;
-	RelativeLocationBlendTime = InBlendTime;
+	RelativeLocationBlendTime = InBlendTime > 0.0f ? InBlendTime : 0.1f;
 	RelativeLocationBlendEaseOutExp = InBlendEaseOutExp;
 	CurrentRelativeLocationBlendAlpha = 0.0f;
 }

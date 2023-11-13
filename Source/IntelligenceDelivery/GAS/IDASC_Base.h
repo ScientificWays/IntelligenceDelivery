@@ -177,7 +177,6 @@ protected:
 	virtual void OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnInvisibleTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
-
 	virtual void UpdateLocalInvisibleState();
 //~ End Tags
 	
@@ -198,17 +197,18 @@ public:
 	
 	bool ReceiveDamage(float InDamage, const FReceiveDamageData& InData);
 protected:
+	virtual void ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamageData& InData);
 	virtual bool TryTakeDamage(float InDamage, const FReceiveDamageData& InData);
 	virtual bool TryBlockDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData);
 	virtual bool TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData);
 
-	virtual void PostTakeDamage(float InDamage, const FReceiveDamageData& InData) {};
-	virtual void PostBlockDamage(float InDamage, const FReceiveDamageData& InData) {};
-	virtual void PostEvadeDamage(float InDamage, const FReceiveDamageData& InData) {};
+	virtual void PostTakeDamage(float InDamage, const FReceiveDamageData& InData) {}
+	virtual void PostBlockDamage(float InDamage, const FReceiveDamageData& InData) {}
+	virtual void PostEvadeDamage(float InDamage, const FReceiveDamageData& InData) {}
 	
 	UPROPERTY(Category = "Damage", BlueprintReadOnly, EditAnywhere)
 	float ExplosionStumbleMinDuration;
-	
+
 	UPROPERTY()
 	TSubclassOf<UDamageType> LastHitByDamageType;
 //~ End Damage

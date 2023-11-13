@@ -3,6 +3,7 @@
 #include "AI/Tasks/BTT_GetAnalystAIHint.h"
 
 #include "AI/Types_AI.h"
+#include "AI/IDAIController.h"
 
 #include "Framework/Analyst.h"
 
@@ -38,10 +39,13 @@ EBTNodeResult::Type UBTT_GetAnalystAIHint::Common_Execute(UBTNode& InTargetNode,
 
 	if (AAnalyst* Analyst = AAnalyst::GetAnalyst(&InTargetNode))
 	{
-		if (AAIHint* AIHint = Analyst->K2_GetAIHintFor(InOwnerTree.GetAIOwner(), InHintTag))
+		if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 		{
-			InOwnerTree.GetBlackboardComponent()->SetValueAsObject(InOutHintKey.SelectedKeyName, AIHint);
-			return EBTNodeResult::Succeeded;
+			if (AAIHint* AIHint = Analyst->K2_GetAIHintFor(OwnerController, InHintTag))
+			{
+				InOwnerTree.GetBlackboardComponent()->SetValueAsObject(InOutHintKey.SelectedKeyName, AIHint);
+				return EBTNodeResult::Succeeded;
+			}
 		}
 	}
 	return EBTNodeResult::Failed;

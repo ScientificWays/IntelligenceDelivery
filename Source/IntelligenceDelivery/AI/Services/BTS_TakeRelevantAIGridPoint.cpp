@@ -15,7 +15,7 @@ UBTS_TakeRelevantAIGridPoint::UBTS_TakeRelevantAIGridPoint()
 
 void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
+	/*if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
 		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
@@ -47,6 +47,6 @@ void UBTS_TakeRelevantAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerTree,
 				
 			}
 		}
-	}
+	}*/
 	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }

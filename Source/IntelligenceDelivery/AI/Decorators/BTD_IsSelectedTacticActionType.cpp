@@ -11,7 +11,7 @@ UBTD_IsSelectedTacticActionType::UBTD_IsSelectedTacticActionType()
 
 bool UBTD_IsSelectedTacticActionType::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const
 {
-	if (AIDAIController* OwnerController = Cast<AIDAIController>(OwnerComp.GetAIOwner()))
+	/*if (AIDAIController* OwnerController = Cast<AIDAIController>(OwnerComp.GetAIOwner()))
 	{
 		if (OwnerController->StoredTacticTask)
 		{
@@ -21,6 +21,6 @@ bool UBTD_IsSelectedTacticActionType::CalculateRawConditionValue(UBehaviorTreeCo
 		{
 			return SelectedGroupTacticActionType == EGroupTacticActionType::DefaultBehavior;
 		}
-	}
+	}*/
 	return false;
 }

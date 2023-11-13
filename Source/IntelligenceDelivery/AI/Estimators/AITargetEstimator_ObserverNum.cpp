@@ -9,20 +9,20 @@ UAITargetEstimator_ObserverNum::UAITargetEstimator_ObserverNum()
 }
 
 //~ Begin Estimator
-float UAITargetEstimator_ObserverNum::GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InActorCostArray) const // UAITargetEstimator_Base
+float UAITargetEstimator_ObserverNum::GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InCurrentSortData) const // UAITargetEstimator_Base
 {
 	float OutCost = 0.0f;
 
 	const FAISenseID SenseId = UAISense::GetSenseID(UAISense_Sight::StaticClass());
 
-	for (const FAITargetSortData& SampleActorCost : InActorCostArray)
+	for (const FAITargetSortData& SampleTargetSortData : InCurrentSortData)
 	{
-		if (const IAIPerceptionListenerInterface* SampleListener = Cast<IAIPerceptionListenerInterface>(SampleActorCost.Actor))
+		if (const IAIPerceptionListenerInterface* SampleListener = Cast<IAIPerceptionListenerInterface>(SampleTargetSortData.Actor))
 		{
 			UAIPerceptionComponent* PerceptionComponent = const_cast<IAIPerceptionListenerInterface*>(SampleListener)->GetPerceptionComponent();
 			check(PerceptionComponent);
 
-			if (PerceptionComponent->HasActiveStimulus(*SampleActorCost.Actor, SenseId))
+			if (PerceptionComponent->HasActiveStimulus(*SampleTargetSortData.Actor, SenseId))
 			{
 				OutCost += ObserverPresenceCost;
 			}

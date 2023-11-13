@@ -14,9 +14,9 @@ bool UBTD_CheckActionRequirementLevel::CalculateRawConditionValue(UBehaviorTreeC
 {
 	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
-		if (IDAIController->StoredTacticTask)
+		//if (IDAIController->StoredTacticTask)
 		{
-			return CheckingActionRequirementLevel == IDAIController->StoredTacticTask->ActionRequirementLevel;
+			//return CheckingActionRequirementLevel == IDAIController->StoredTacticTask->ActionRequirementLevel;
 		}
 	}
 	return false;

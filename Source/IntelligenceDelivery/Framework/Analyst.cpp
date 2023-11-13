@@ -17,9 +17,6 @@
 
 #include "Mapping/AIHint.h"
 #include "Mapping/PathNode.h"
-#include "Mapping/SquadHint_Defence.h"
-
-//#include "Async/Async.h"
 
 DEFINE_LOG_CATEGORY(LogAnalyst);
 
@@ -36,16 +33,20 @@ AAnalyst::AAnalyst()
 	SetCanBeDamaged(false);
 
 	bNetLoadOnClient = false;
-
 	SetReplicates(false);
-
 	SetReplicatingMovement(false);
 
 	bAnalyseNPCs = false;
 	NPCCounterResetTime = 30.0f;
 
 	bAnalyseLoudness = false;
-	LoudnessValueResetSpeed = 0.1f;
+	LoudEventDefaultValues = {
+		{ELoudEventType::Shoot, 0.02f},
+		{ELoudEventType::Incap, 0.2f},
+		{ELoudEventType::VehicleBump, 0.2f},
+		{ELoudEventType::Environment, 0.5f}
+	};
+	LoudnessValueResetSpeed = 0.05f;
 	LoudnessValueExcess = 1.0f;
 	MaxLoudnessValue = 2.0f;
 
@@ -120,9 +121,6 @@ void AAnalyst::Tick(float InDeltaSeconds) // AActor
 		AnalyseLoudnessTick(InDeltaSeconds);
 	}
 	AnalysePawnMovementTick();
-
-	AnalyseDefenceTargetsTick(InDeltaSeconds);
-
 	AnalysePawnThreatTick();
 }
 //~ End Initialize
@@ -202,7 +200,7 @@ bool AAnalyst::HasAIHintData(const FName& InHintTag) const
 	return TagToAIHintMap.Contains(InHintTag);
 }
 
-TArray<AAIHint*> AAnalyst::GetAIHintArray(AAIController* InQuerier, const FName& InHintTag, const bool bInOnlyEnabledHints, const bool bInOnlyValidHints) const
+TArray<AAIHint*> AAnalyst::GetAIHintArray(const AIDAIController* InQuerier, const FName& InHintTag, const bool bInOnlyEnabledHints, const bool bInOnlyValidHints) const
 {
 	TArray<AAIHint*> OutHintArray;
 	const FAnalystAIHintData& HintData = GetAIHintData(InHintTag);
@@ -234,7 +232,7 @@ const FAnalystAIHintData& AAnalyst::GetAIHintData(const FName& InHintTag) const
 	}
 }
 
-TArray<AAIHint*> AAnalyst::FilterForValidAIHints(const TArray<AAIHint*>& InHintArray, AAIController* InQuerier)
+TArray<AAIHint*> AAnalyst::FilterForValidAIHints(const TArray<AAIHint*>& InHintArray, const AIDAIController* InQuerier)
 {
 	TArray<AAIHint*> OutHintArray;
 
@@ -248,7 +246,7 @@ TArray<AAIHint*> AAnalyst::FilterForValidAIHints(const TArray<AAIHint*>& InHintA
 	return OutHintArray;
 }
 
-AAIHint* AAnalyst::K2_GetAIHintFor_Implementation(const AAIController* InQuerierController, const FName& InHintTag) const
+AAIHint* AAnalyst::K2_GetAIHintFor_Implementation(const AIDAIController* InQuerier, const FName& InHintTag) const
 {
 	const FAnalystAIHintData& HintData = GetAIHintData(InHintTag);
 	
@@ -284,27 +282,22 @@ void AAnalyst::UnRegisterAIHint(AAIHint* InHint)
 //~ End Hints
 
 //~ Begin Follow
-AActor* AAnalyst::K2_GetFollowTargetFor_Implementation(const AAIController* InQuerierController, const FName& InQueryType) const
+AActor* AAnalyst::K2_GetFollowTargetFor_Implementation(const AIDAIController* InQuerier, const FName& InQueryType) const
 {
-	if (InQueryType == TEXT("Map"))
-	{
-		// TODO: Map determined follow target
-		return nullptr;
-	}
 	return nullptr;
 }
 //~ End Follow
 	
 //~ Begin Interact
-AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AAIController* InQuerierController, const FName& InQueryType) const
+AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AIDAIController* InQuerier, const FName& InQueryType) const
 {
-	if (InQuerierController == nullptr)
+	if (InQuerier == nullptr)
 	{
 		return nullptr;
 	}
 	if (InQueryType == TEXT("Item"))
 	{
-		APawn* QuerierPawn = InQuerierController->GetPawn();
+		APawn* QuerierPawn = InQuerier->GetPawn();
 
 		if (UIDASC_Character* QuerierASC = UIDAbilitySystemGlobals::GetCharacterASCFromActor(QuerierPawn))
 		{
@@ -314,9 +307,9 @@ AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AAIController* In
 			UNavigationSystemV1* NavigationSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem());
 			check(NavigationSystem);
 
-			const ANavigationData* NavigationData = NavigationSystem->GetNavDataForProps(InQuerierController->GetNavAgentPropertiesRef(), InQuerierController->GetNavAgentLocation());
+			const ANavigationData* NavigationData = NavigationSystem->GetNavDataForProps(InQuerier->GetNavAgentPropertiesRef(), InQuerier->GetNavAgentLocation());
 			
-			FSharedConstNavQueryFilter QueryFilter = UNavigationQueryFilter::GetQueryFilter(*NavigationData, InQuerierController, nullptr);
+			FSharedConstNavQueryFilter QueryFilter = UNavigationQueryFilter::GetQueryFilter(*NavigationData, InQuerier, nullptr);
 
 			for (AIDItem* SampleItem : ItemArray) // TODO: Skip items that players might need more
 			{
@@ -330,13 +323,18 @@ AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AAIController* In
 
 				float SampleItemQuality = IDGameState->K2_GetItemQualityOverrideFor(QuerierPawn, InventoryItem.ItemName, ItemData.DefaultItemQuality);
 				float QuerierItemQuality = QuerierASC->GetItemQualityInSlot(ItemData.SlotType);
-				if (SampleItemQuality > QuerierItemQuality)
+				if (SampleItemQuality <= QuerierItemQuality)
 				{
-					if (!NavigationData || NavigationSystem->TestPathSync(FPathFindingQuery(InQuerierController, *NavigationData, QuerierPawn->GetActorLocation(), SampleItem->GetActorLocation(), QueryFilter), EPathFindingMode::Hierarchical))
+					if (!QuerierASC->CheckIsItemDepletedBySlotIndex(QuerierASC->GetRelevantSlotIndexForItem(InventoryItem.ItemName)))
 					{
-						return SampleItem;
+						continue;
 					}
 				}
+				if (NavigationData && !NavigationSystem->TestPathSync(FPathFindingQuery(InQuerier, *NavigationData, QuerierPawn->GetActorLocation(), SampleItem->GetActorLocation(), QueryFilter), EPathFindingMode::Hierarchical))
+				{
+					continue;
+				}
+				return SampleItem;
 			}
 		}
 	}
@@ -368,96 +366,6 @@ void AAnalyst::AnalyseNPCsTick(float InDeltaSeconds)
 		NPCCounterResetTimeLeft -= InDeltaSeconds;
 	}
 }
-
-void AAnalyst::AnalyseDefenceTargetsTick(float InDeltaSeconds)
-{
-	if (DefenceTargetsUpdateTimeLeft < InDeltaSeconds)
-	{
-		DefenceTargetsUpdateTimeLeft = DefenceTargetsUpdateTimer;
-
-		
-
-	}
-	else
-	{
-		DefenceTargetsUpdateTimeLeft -= InDeltaSeconds;
-	}
-}
-
-void AAnalyst::GetRelevantDefenceHints(TArray<ASquadHint_Defence*>& OutDefenceTargetArray)
-{
-	TArray<AActor*> DefenseHintActorArray;
-
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), ASquadHint_Defence::StaticClass(), DefenseHintActorArray);
-
-	ASquadHint_Defence* CurrDefenceHint;
-
-	for (AActor* DefenseHintActor : DefenseHintActorArray)
-	{
-		CurrDefenceHint = Cast<ASquadHint_Defence>(DefenseHintActor);
-
-		if (CurrDefenceHint->IsValid())
-		{
-			OutDefenceTargetArray.Add(CurrDefenceHint);
-		}
-	}
-}
-
-ASquadHint_Defence* AAnalyst::TakeRelevantDefenceTarget(APawn* InInquiringPawn)
-{
-	if (InInquiringPawn)
-	{
-		if (AIDAIController* InquiringController = Cast<AIDAIController>(InInquiringPawn->GetController()))
-		{
-			ASquadHint_Defence* OutDefenceTardet = nullptr;
-
-			if (InquiringController->StoredDefenceTarget == nullptr)
-			{
-				TArray<ASquadHint_Defence*> SortedRelevantDefenceHintArray;
-
-				GetRelevantDefenceHints(SortedRelevantDefenceHintArray);
-
-				SortedRelevantDefenceHintArray.Sort([&InInquiringPawn](ASquadHint_Defence& InFirst, ASquadHint_Defence& InSecond)
-				{
-					return (InFirst.GetSurroundingPawns().Num() < InSecond.GetSurroundingPawns().Num()) 
-					   || ((InFirst.GetSurroundingPawns().Num() == InSecond.GetSurroundingPawns().Num()) && (InFirst.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared() < (InSecond.GetActorLocation() - InInquiringPawn->GetActorLocation()).SizeSquared());
-				});
-				for (ASquadHint_Defence* DefenseHint : SortedRelevantDefenceHintArray)
-				{
-					if (DefenseHint->IsNeedDefenderPawns())
-					{
-						OutDefenceTardet = DefenseHint;
-
-						break;
-					}
-				}
-				if (OutDefenceTardet) OutDefenceTardet->TryAddSurroundingPawn(InInquiringPawn);
-
-				InquiringController->StoredDefenceTarget = OutDefenceTardet;
-
-				return OutDefenceTardet;
-			}
-			return InquiringController->StoredDefenceTarget;
-		}
-	}
-	return nullptr;
-}
-
-void AAnalyst::FreeDefenceTarget(APawn* InInquiringPawn)
-{
-	if (InInquiringPawn)
-	{
-		if (AIDAIController* InquiringController = Cast<AIDAIController>(InInquiringPawn->GetController()))
-		{
-			if (InquiringController->StoredDefenceTarget)
-			{
-				InquiringController->StoredDefenceTarget->RemoveSurroundingPawn(InInquiringPawn);
-
-				InquiringController->StoredDefenceTarget = nullptr;
-			}
-		}
-	}
-}
 //~ End NPCs
 
 //~ Begin Mood
@@ -468,32 +376,27 @@ float AAnalyst::GetPlayerMoodValuePreAdjust(APlayerCharacter* InPlayerCharacter)
 //~ End Mood
 
 //~ Begin Loudness
-void AAnalyst::HandleLoundEvent(ELoudEventType InLoudEventType, const FVector& InLoudLocation, float InMultiplier)
+void AAnalyst::HandleLoundEvent(const AActor* InSource, ELoudEventType InLoudEventType, float InMultiplier)
 {
-	if (!bAnalyseLoudness || K2_ShouldSupressLoudEvent(InLoudEventType, InLoudLocation, InMultiplier))
+	if (!bAnalyseLoudness || K2_ShouldSupressLoudEvent(InSource, InLoudEventType, InMultiplier))
 	{
 		return;
 	}
-	const TMap<ELoudEventType, float>& LoudEventDefaultValues = IDGameMode->GetLoudEventDefaultValues();
+	LastLoudLocation = InSource->GetActorLocation();
 
 	float EventDefaultValue = LoudEventDefaultValues.FindRef(InLoudEventType);
-
-	AddLoudnessDirect(EventDefaultValue * InMultiplier, InLoudEventType, InLoudLocation);
-
-	LastLoudLocation = InLoudLocation;
-
+	AddLoudnessDirect(EventDefaultValue * InMultiplier, InLoudEventType);
 	//UE_LOG(LogAnalyst, Log, TEXT("HandleLoundEvent() current loudness value %f"), CurrentLoudnessValue);
 }
 
-void AAnalyst::AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType, const FVector& InLoudLocation)
+void AAnalyst::AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType)
 {
 	CurrentLoudnessValue += InValue;
-
 	CurrentLoudnessValue = FMath::Max(0.0f, CurrentLoudnessValue);
 
 	if (CurrentLoudnessValue >= LoudnessValueExcess)
 	{
-		K2_OnLoudnessExcess(InLoudEventType, InLoudLocation);
+		K2_OnLoudnessExcess(InLoudEventType);
 	}
 }
 

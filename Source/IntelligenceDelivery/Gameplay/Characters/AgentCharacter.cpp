@@ -18,7 +18,7 @@ AAgentCharacter::AAgentCharacter()
 
 	CharacterASC->bInventoryBased = true;
 	CharacterASC->bDelayedInventoryInitialize = false;
-	CharacterASC->InventoryType = EInventoryType::DeliveryStatic;
+	CharacterASC->InventoryType = EInventoryType::UniqueSlots;
 	CharacterASC->InventorySlotNum = 5;
 
 	AverageHealthThreshold = 40.0f;
