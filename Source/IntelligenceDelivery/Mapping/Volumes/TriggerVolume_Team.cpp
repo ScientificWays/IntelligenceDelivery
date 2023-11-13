@@ -4,7 +4,7 @@
 
 #include "Framework/IDGameState.h"
 
-#include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/Characters/IDCharacter_Base.h"
 
 #include "Interfaces/TeamInterface.h"
 
@@ -43,7 +43,7 @@ bool ATriggerVolume_Team::CheckAllTeamMembersOverlap() const
 		TArray<AIDCharacter_Base*> TargetTeamCharacterArray;
 		IDGameState->GetTeamCharacterArray(TargetTeamSet, TargetTeamCharacterArray);
 		
-		return UGameplayFunctionLibrary::IsVolumeOverlappingAllCharacters(this, TargetTeamCharacterArray);
+		return AIDTriggerVolume_Base::IsAllActorsOverlapVolume(this, static_cast<TArray<AActor*>>(TargetTeamCharacterArray));
 	}
 	return false;
 }
@@ -55,7 +55,7 @@ bool ATriggerVolume_Team::CheckNoneTeamMembersOverlap() const
 		TArray<AIDCharacter_Base*> TargetTeamCharacterArray;
 		IDGameState->GetTeamCharacterArray(TargetTeamSet, TargetTeamCharacterArray);
 
-		return !UGameplayFunctionLibrary::IsVolumeOverlappingAnyCharacter(this, TargetTeamCharacterArray);
+		return !AIDTriggerVolume_Base::IsAnyActorOverlapsVolume(this, static_cast<TArray<AActor*>>(TargetTeamCharacterArray));
 	}
 	return false;
 }

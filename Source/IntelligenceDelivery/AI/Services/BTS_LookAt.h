@@ -54,6 +54,7 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere, meta = (EditCondition = "!bFocusOnActor"))
 	bool bLookAtPawnViewLocation;
 
+	/* If set, will set focus actor in Controller on become relevant instead of setting focal point every tick */
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bFocusOnActor;
 

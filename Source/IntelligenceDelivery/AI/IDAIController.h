@@ -47,6 +47,11 @@ protected:
 	TObjectPtr<class UIDPFC_Base> BasePFC;
 //~ End Path
 
+//~ Begin Blackboard
+protected:
+	virtual bool InitializeBlackboard(UBlackboardComponent& InBlackboardComponent, UBlackboardData& InBlackboardAsset) override; // AAIController
+//~ End Blackboard
+
 //~ Begin View
 public:
 
@@ -56,6 +61,7 @@ public:
 	UPROPERTY(Category = "View", EditAnywhere)
 	float FocusInterpSpeed;
 
+	virtual FVector GetFocalPointOnActor(const AActor* Actor) const override; // AAIController
 protected:
 	virtual void UpdateControlRotation(float InDeltaSeconds, bool bInUpdatePawn) override; // AAIController
 //~ End View
@@ -112,6 +118,16 @@ protected:
 	UPROPERTY()
 	TObjectPtr<class AAIHint> OccupiedAIHint;
 //~ End Hints
+	
+//~ Begin Firearm
+protected:
+
+	UPROPERTY(Category = "Firearm", EditDefaultsOnly, BlueprintReadOnly)
+	float FirearmShootDelay;
+
+	UPROPERTY(Category = "Firearm", EditDefaultsOnly, BlueprintReadOnly)
+	float FirearmShootDuration;
+//~ End Firearm
 
 //~ Begin Debug
 public:
@@ -121,21 +137,21 @@ public:
 
 	UFUNCTION(Category = "Debug", BlueprintCallable)
 	void UpdateAIDisabled();
-//~ End Debug
-
-	UFUNCTION(BlueprintCallable)
-	bool CanShoot();
-
-	UPROPERTY(BlueprintReadWrite)
-	TObjectPtr<class UIDCrowdManager> CrowdManager;
-
-	UPROPERTY(BlueprintReadOnly)
-	TObjectPtr<class ASquadHint_Defence> StoredDefenceTarget;
-
-	struct FTacticTask* StoredTacticTask;
 
 protected:
 
 	UPROPERTY()
 	bool bAIDisabled;
+//~ End Debug
+
+	//UFUNCTION(BlueprintCallable)
+	//bool CanShoot();
+
+	//UPROPERTY(BlueprintReadWrite)
+	//TObjectPtr<class UIDCrowdManager> CrowdManager;
+
+	//UPROPERTY(BlueprintReadOnly)
+	//TObjectPtr<class ASquadHint_Defence> StoredDefenceTarget;
+
+	//struct FTacticTask* StoredTacticTask;
 };

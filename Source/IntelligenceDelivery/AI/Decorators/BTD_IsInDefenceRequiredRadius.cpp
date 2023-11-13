@@ -4,8 +4,6 @@
 
 #include "AI/IDAIController.h"
 
-#include "Mapping/SquadHint_Defence.h"
-
 UBTD_IsInDefenceRequiredRadius::UBTD_IsInDefenceRequiredRadius()
 {
 	NodeName = TEXT("Is in defence required radius");
@@ -17,9 +15,9 @@ bool UBTD_IsInDefenceRequiredRadius::CalculateRawConditionValue(UBehaviorTreeCom
 	{
 		if (APawn* OwnerPawn = OwnerController->GetPawn())
 		{
-			if (OwnerController->StoredDefenceTarget)
+			//if (OwnerController->StoredDefenceTarget)
 			{
-				return OwnerPawn->GetDistanceTo(OwnerController->StoredDefenceTarget) < OwnerController->StoredDefenceTarget->GetRequiredRadius();
+				//return OwnerPawn->GetDistanceTo(OwnerController->StoredDefenceTarget) < OwnerController->StoredDefenceTarget->GetRequiredRadius();
 			}
 		}
 	}

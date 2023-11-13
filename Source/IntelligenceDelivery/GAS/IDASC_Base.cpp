@@ -2,6 +2,7 @@
 
 #include "GAS/IDASC_Base.h"
 
+#include "Framework/Analyst.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerController.h"
 #include "Framework/FrameworkFunctionLibrary.h"
@@ -310,26 +311,11 @@ bool UIDASC_Base::ReceiveDamage(float InDamage, const FReceiveDamageData& InData
 
 bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData)
 {
+	ApplyDamageMultipliers(InDamage, InData);
+
 	OwnerPawn->LastHitBy = InData.Instigator;
 	LastHitByDamageType = InData.DamageTypeClass;
 
-	if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
-	{
-		if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InData.Instigator))
-		{
-			const FTeamIdentity& PawnTeam = PawnTeamInterface->GetTeamIdentity();
-			const FTeamIdentity& InstigatorTeam = InstigatorTeamInterface->GetTeamIdentity();
-			InDamage *= IDGameState->K2_GetTeamDamageMultiplier(InstigatorTeam, PawnTeam);
-		}
-	}
-	if (!InData.HitResult.BoneName.IsNone())
-	{
-		InDamage *= IDGameState->K2_GetBoneDamageMultiplier(InData.HitResult.BoneName);
-	}
-	if (InDamage <= 0.0f)
-	{
-		return false;
-	}
 	if (UIDDamageType_Explosion* ExplosionDamageType = Cast<UIDDamageType_Explosion>(InData.DamageTypeClass.GetDefaultObject()))
 	{
 		if (ExplosionDamageType->StumbleEffectClass && ExplosionDamageType->DamageToStumbleDurationCurve)
@@ -405,6 +391,23 @@ bool UIDASC_Base::TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamag
 		EvasionChance = AttributeSet->GetMeleeEvasionChance();
 	}
 	return FMath::FRand() <= EvasionChance;
+}
+
+void UIDASC_Base::ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamageData& InData)
+{
+	if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
+	{
+		if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InData.Instigator))
+		{
+			const FTeamIdentity& PawnTeam = PawnTeamInterface->GetTeamIdentity();
+			const FTeamIdentity& InstigatorTeam = InstigatorTeamInterface->GetTeamIdentity();
+			InOutDamage *= IDGameState->K2_GetTeamDamageMultiplier(InstigatorTeam, PawnTeam);
+		}
+	}
+	if (!InData.HitResult.BoneName.IsNone())
+	{
+		InOutDamage *= IDGameState->K2_GetBoneDamageMultiplier(InData.HitResult.BoneName);
+	}
 }
 //~ End Damage
 
@@ -513,13 +516,22 @@ const FFirearmData& UIDASC_Base::GetRelevantFirearmData() const
 
 float UIDASC_Base::GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const
 {
-	return GetRelevantFirearmData().SpreadBase;
+	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
+	return RelevantFirearmData.SpreadBase;
 }
 
 void UIDASC_Base::OnShoot()
 {
-	UAISense_Hearing::ReportNoiseEvent(this, GetShootLocation(), 1.0f, OwnerPawn, GetRelevantFirearmData().ShootMaxHearingRange);
 	LastFirearmShootTime = GetWorld()->GetTimeSeconds();
+
+	if (IsOwnerActorAuthoritative())
+	{
+		if (AAnalyst* Analyst = AAnalyst::GetAnalyst(this))
+		{
+			const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
+			Analyst->HandleLoundEvent(OwnerPawn, ELoudEventType::Shoot, RelevantFirearmData.ShootLoudnessMultiplier);
+		}
+	}
 	OnShootDelegate.Broadcast();
 }
 

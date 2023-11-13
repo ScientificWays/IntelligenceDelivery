@@ -310,8 +310,8 @@ public:
 	bool SpawnNPC(const TSubclassOf<class ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation);
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPCSquad", AutoCreateRefTerm = "InNPCClass, InSpawnPointTag", KeyWords = "SpawnSquad"))
-	int32 K2_SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10, const bool bDisableFilters = false);
-	int32 SpawnNPCSquad(const FName& InNPCClass, const int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10, const bool bDisableFilters = false);
+	int32 K2_SpawnNPCSquad(const FName& InNPCClass, int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10, const bool bInDisableFilters = false, const bool bInAdjustSquadSize = true);
+	int32 SpawnNPCSquad(const FName& InNPCClass, int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10, const bool bInDisableFilters = false, const bool bInAdjustSquadSize = true);
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	bool IsNPCAssaultForced() const { return bNPCAssaultForced; }
@@ -333,20 +333,11 @@ protected:
 	UFUNCTION(Category = "NPCs", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InNPCClass", DisplayName = "FilterSquadSpawnPoints"))
 	TArray<AActor*> K2_FilterSquadSpawnPoints(const FName& InNPCClass, const TArray<class AActor*>& InSpawnActorArray) const;
 
+	UFUNCTION(Category = "NPCs", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InNPCClass", DisplayName = "AdjustSquadSize"))
+	int32 K2_AdjustSquadSize(const FName& InNPCClass, int32 InSquadSize) const;
+
 	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0", UIMax = "999"))
 	int32 MaxNPCs;
-	
-	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0", UIMax = "999"))
-	int32 NPCSpawnLimitShortPeriod;
-	
-	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.0", UIMax = "999.0"))
-	float NPCSpawnLimitShortPeriodSeconds;
-	
-	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0", UIMax = "999"))
-	int32 NPCSpawnLimitLongPeriod;
-	
-	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0.0", UIMax = "999.0"))
-	float NPCSpawnLimitLongPeriodSeconds;
 	
 	UPROPERTY()
 	TSet<class ANonPlayerCharacter*> NPCSet;
@@ -401,9 +392,6 @@ public:
 	UFUNCTION(Category = "Analyst", BlueprintCallable)
 	FORCEINLINE class AAnalyst* GetAnalyst() const { return Analyst; }
 
-	UFUNCTION(Category = "Analyst", BlueprintCallable)
-	const TMap<ELoudEventType, float>& GetLoudEventDefaultValues() const { return LoudEventDefaultValues; }
-
 protected:
 	class AAnalyst* SpawnAnalyst();
 
@@ -412,9 +400,6 @@ protected:
 
 	UPROPERTY(Category = "Analyst", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<AAnalyst> AnalystClass;
-
-	UPROPERTY(Category = "Analyst", BlueprintReadOnly, EditDefaultsOnly)
-	TMap<ELoudEventType, float> LoudEventDefaultValues;
 //~ End Analyst
 
 //~ Begin AI

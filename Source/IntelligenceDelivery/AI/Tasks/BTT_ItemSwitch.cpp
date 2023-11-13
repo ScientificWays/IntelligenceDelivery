@@ -30,7 +30,7 @@ FString UBTT_ItemSwitch::GetStaticDescription() const // UBTNode
 		static const UEnum* ItemTypeEnum = StaticEnum<EItemType>();
 		SwitchDescription = ItemTypeEnum->GetNameStringByIndex(static_cast<int32>(ItemType));
 	}
-	return FString::Printf(TEXT("Switch to: %s"), *Super::GetStaticDescription(), *SwitchDescription);
+	return FString::Printf(TEXT("Switch to: %s"), *SwitchDescription);
 }
 
 EBTNodeResult::Type UBTT_ItemSwitch::ExecuteTask(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) // UBTTaskNode

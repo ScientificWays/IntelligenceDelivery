@@ -22,7 +22,7 @@ UBTS_TakeTacticTask::UBTS_TakeTacticTask()
 
 void UBTS_TakeTacticTask::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
+	/*if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
 		if (UBlackboardComponent* OwnerBlackboard = InOwnerTree.GetBlackboardComponent())
 		{
@@ -63,6 +63,6 @@ void UBTS_TakeTacticTask::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* I
 				}
 			}
 		}
-	}
+	}*/
 	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }

@@ -19,7 +19,7 @@ bool UBTD_CanShoot::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTr
 		{
 			if (APawn* OwnerPawn = OwnerController->GetPawn())
 			{
-				return OwnerController->CanShoot();
+				return /*OwnerController->CanShoot()*/true;
 			}
 		}
 	}

@@ -59,8 +59,7 @@ public:
 	
 //~ Begin View
 public:
-	virtual void GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const override; // AActor
-	virtual bool InFreeCam() const override; // APawn
+	virtual FVector GetTargetLocation(AActor* InRequestedBy = nullptr) const override; // AActor
 	
 	UFUNCTION(Category = "View", BlueprintCallable)
 	virtual bool IsInThirdPersonView(class AIDPlayerController* InViewingPlayer) const { return false; }
@@ -197,6 +196,12 @@ protected:
 	virtual void OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 
+	UFUNCTION(Category = "AbilitySystem", BlueprintNativeEvent, meta = (DisplayName = "GetFirearmSpreadMultiplier"))
+	float BP_GetFirearmSpreadMultiplier(float InSpread, const struct FFirearmData& InRelevantFirearmData) const;
+
+	UFUNCTION(Category = "AbilitySystem", BlueprintNativeEvent, meta = (DisplayName = "GetTakenDamageMultiplier"))
+	float BP_GetTakenDamageMultiplier(float InDamage, const struct FReceiveDamageData& InReceiveDamageData) const;
+
 	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UIDASC_Character> CharacterASC;
 //~ End AbilitySystem
@@ -258,7 +263,10 @@ public:
 
 //~ Begin Inventory
 public:
-	
+
+	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
+	int32 GetRelevantSlotIndexForItem(const FName& InItemName) const;
+
 	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintPure)
 	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1, const bool bInFalseIfOccupied = false) const;
 
@@ -355,6 +363,9 @@ protected:
 
 	UPROPERTY(Category = "AI", EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<UBehaviorTree> DefaultBehaviorTree;
+
+	UPROPERTY(Category = "AI", BlueprintReadOnly)
+	TObjectPtr<class UBlackboardComponent> BlackboardComponent;
 	
 	UPROPERTY(Category = "AI", BlueprintReadOnly)
 	TObjectPtr<class UIDCrowdManager> IDCrowdManager;

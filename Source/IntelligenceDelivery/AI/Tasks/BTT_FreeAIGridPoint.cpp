@@ -11,12 +11,12 @@ UBTT_FreeAIGridPoint::UBTT_FreeAIGridPoint()
 
 EBTNodeResult::Type UBTT_FreeAIGridPoint::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
-	if (AIDAIController* OwnerController = Cast<AIDAIController>(OwnerComp.GetAIOwner()))
+	/*if (AIDAIController* OwnerController = Cast<AIDAIController>(OwnerComp.GetAIOwner()))
 	{
 		if (UIDCrowdManager* IDCrowdManager = OwnerController->CrowdManager)
 		{
 			IDCrowdManager->TryFreeAIGridPoints(OwnerController->GetPawn());
 		}
-	}
+	}*/
 	return EBTNodeResult::Succeeded;
 }

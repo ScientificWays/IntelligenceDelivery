@@ -136,15 +136,6 @@ public:
 public:
 	
 	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
-	static bool IsVolumeOverlappingAnyCharacter(const AVolume* InVolume, TArray<class AIDCharacter_Base*> InCharacterArray);
-
-	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
-	static bool IsVolumeOverlappingAllCharacters(const AVolume* InVolume, TArray<class AIDCharacter_Base*> InCharacterArray);
-	
-	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure, meta = (AutoCreateRefTerm = "InTeamName"))
-	static bool IsVolumeOverlappingAllCharactersOfTeam(const AVolume* InVolume, const FName& InTeamName);
-
-	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
 	static bool IsCharacterInsideWall(class AIDCharacter_Base* InCharacter);
 	
 	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InCharacterArray"))

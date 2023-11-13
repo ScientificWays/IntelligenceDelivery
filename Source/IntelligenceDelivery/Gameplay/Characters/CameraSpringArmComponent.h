@@ -28,6 +28,7 @@ protected:
 //~ Begin Update
 protected:
 	virtual void TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) override; // UActorComponent
+	virtual FRotator GetDesiredRotation() const override; // USpringArmComponent
 	virtual void UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float InDeltaSeconds) override; // USpringArmComponent
 //~ End Update
 
@@ -95,4 +96,11 @@ protected:
 	bool bThirdPersonViewActive;
 	float CurrentThirdPersonViewBlendAlpha;
 //~ End ThirdPersonView
+
+//~ Begin Cached
+protected:
+
+	UPROPERTY()
+	TObjectPtr<class APlayerCharacter> OwnerPlayerCharacter;
+//~ End Cached
 };

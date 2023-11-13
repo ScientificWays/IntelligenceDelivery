@@ -26,7 +26,8 @@ AIDAIController::AIDAIController(const FObjectInitializer& InObjectInitializer)
 
 	FocusInterpSpeed = 50.0f;
 
-	//ControlRotation -= FRotator(0, 180, 0);
+	FirearmShootDelay = 0.2f;
+	FirearmShootDuration = 1.0f;
 }
 
 //~ Begin Initialize
@@ -41,7 +42,7 @@ void AIDAIController::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+	//CrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
 }
 
 void AIDAIController::Tick(float InDeltaSeconds) // AActor
@@ -101,6 +102,19 @@ void AIDAIController::PawnPendingDestroy(APawn* InPawn) // AController
 }
 //~ End Pawn
 
+//~ Begin Blackboard
+bool AIDAIController::InitializeBlackboard(UBlackboardComponent& InBlackboardComponent, UBlackboardData& InBlackboardAsset) // AAIController
+{
+	if (Super::InitializeBlackboard(InBlackboardComponent, InBlackboardAsset))
+	{
+		InBlackboardComponent.SetValueAsFloat(GET_MEMBER_NAME_CHECKED(ThisClass, FirearmShootDelay), FirearmShootDelay);
+		InBlackboardComponent.SetValueAsFloat(GET_MEMBER_NAME_CHECKED(ThisClass, FirearmShootDuration), FirearmShootDuration);
+		return true;
+	}
+	return false;
+}
+//~ End Blackboard
+
 //~ Begin View
 void AIDAIController::ClearAllFocuses()
 {
@@ -109,6 +123,11 @@ void AIDAIController::ClearAllFocuses()
 		SamplePriority.Actor = nullptr;
 		SamplePriority.Position = FAISystem::InvalidLocation;
 	}
+}
+
+FVector AIDAIController::GetFocalPointOnActor(const AActor* InActor) const // AAIController
+{
+	return InActor ? InActor->GetTargetLocation(const_cast<AIDAIController*>(this)) : FAISystem::InvalidLocation;
 }
 
 void AIDAIController::UpdateControlRotation(float InDeltaSeconds, bool bInUpdatePawn) // AAIController
@@ -260,7 +279,7 @@ void AIDAIController::UpdateAIDisabled()
 }
 //~ End Debug
 
-bool AIDAIController::CanShoot()
+/*bool AIDAIController::CanShoot()
 {
 	UWorld* World = GetWorld();
 	APawn* OwnerPawn = GetPawn();
@@ -304,4 +323,4 @@ bool AIDAIController::CanShoot()
 		}
 	}
 	return true;
-}
+}*/

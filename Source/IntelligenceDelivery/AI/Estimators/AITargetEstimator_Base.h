@@ -42,8 +42,8 @@ public:
 	virtual void InitializeFromAsset(UBehaviorTree& InTreeAsset) {};
 	void EstimateActors(UBehaviorTreeComponent& InOwnerTree, TArray<FAITargetSortData>& InOutActorCostArray);
 protected:
-	virtual void PreEstimateSetup(UBehaviorTreeComponent& InOwnerTree, const TArray<FAITargetSortData>& InActorCostArray) {}
-	virtual float GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InActorCostArray) const { return 0; }
+	virtual void PreEstimateSetup(UBehaviorTreeComponent& InOwnerTree, const TArray<FAITargetSortData>& InCurrentSortData) {}
+	virtual float GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InCurrentSortData) const { return 0; }
 
 	enum EEstimatorCost : uint8
 	{

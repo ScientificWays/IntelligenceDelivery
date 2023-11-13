@@ -33,7 +33,9 @@ void AAIHint::BeginPlay() // AActor
 
 void AAIHint::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
-	for (AIDAIController* SampleOccupant : OccupiedByArray)
+	TArray<AIDAIController*> OccupiedByArrayCopy = OccupiedByArray;
+
+	for (AIDAIController* SampleOccupant : OccupiedByArrayCopy)
 	{
 		check(SampleOccupant->GetOccupiedAIHint() == this);
 		SampleOccupant->TryUnOccupyCurrentAIHint();
@@ -60,7 +62,7 @@ void AAIHint::SetHintTag(const FName& InTag, const bool bUpdateAnalystData)
 	}
 }
 
-bool AAIHint::K2_IsValidHintFor_Implementation(AAIController* InQuerier) const
+bool AAIHint::K2_IsValidHintFor_Implementation(const AIDAIController* InQuerier) const
 {
 	return true;
 }
@@ -69,11 +71,13 @@ void AAIHint::HandleOccupied(AIDAIController* ByController)
 {
 	check(!OccupiedByArray.Contains(ByController));
 	OccupiedByArray.Add(ByController);
+	K2_OnOccupied(ByController);
 }
 
 void AAIHint::HandleUnOccupied(AIDAIController* ByController)
 {
 	check(OccupiedByArray.Contains(ByController));
 	OccupiedByArray.Remove(ByController);
+	K2_OnUnOccupied(ByController);
 }
 //~ End Properties

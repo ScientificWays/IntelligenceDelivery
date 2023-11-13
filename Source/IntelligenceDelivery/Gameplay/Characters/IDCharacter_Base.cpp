@@ -110,10 +110,6 @@ void AIDCharacter_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 //~ Begin Ladder
 	DOREPLIFETIME(ThisClass, ActiveLadder);
 //~ End Ladder
-
-//~ Begin Skin
-	//DOREPLIFETIME(ThisClass, SkinType);
-//~ End Skin
 }
 //~ End Replication
 
@@ -234,15 +230,9 @@ UActorComponent* AIDCharacter_Base::FindComponentByClass(const TSubclassOf<UActo
 //~ End Components
 
 //~ Begin View
-void AIDCharacter_Base::GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const // AActor
+FVector AIDCharacter_Base::GetTargetLocation(AActor* InRequestedBy) const // AActor
 {
-	OutLocation = GetViewLocation();
-	OutRotation = GetViewRotation();
-}
-
-bool AIDCharacter_Base::InFreeCam() const // APawn
-{
-	return IsLocallyViewedThirdPerson() && !(Controller && Controller->IsLocalController());
+	return GetPawnViewLocation();
 }
 
 void AIDCharacter_Base::AddFirstPersonComponent(UPrimitiveComponent* InComponent)
@@ -349,6 +339,7 @@ void AIDCharacter_Base::PossessedBy(AController* InController) // APawn
 	else
 	{
 		BotController = Cast<AIDAIController>(InController);
+		BlackboardComponent = BotController->GetBlackboardComponent();
 
 		if (BotController)
 		{
@@ -431,6 +422,16 @@ void AIDCharacter_Base::OnCapturedTagChanged(const FGameplayTag InCallbackTag, i
 void AIDCharacter_Base::OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
 	UpdateCapsuleCollisionProfile();
+}
+
+float AIDCharacter_Base::BP_GetFirearmSpreadMultiplier_Implementation(float InSpread, const FFirearmData& InRelevantFirearmData) const
+{
+	return 1.0f;
+}
+
+float AIDCharacter_Base::BP_GetTakenDamageMultiplier_Implementation(float InDamage, const FReceiveDamageData& InReceiveDamageData) const
+{
+	return 1.0f;
 }
 //~ End AbilitySystem
 
@@ -559,6 +560,11 @@ void AIDCharacter_Base::Kill()
 //~ End Death
 
 //~ Begin Inventory
+int32 AIDCharacter_Base::GetRelevantSlotIndexForItem(const FName& InItemName) const
+{
+	return CharacterASC->GetRelevantSlotIndexForItem(InItemName);
+}
+
 bool AIDCharacter_Base::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex, const bool bInFalseIfOccupied) const
 {
 	return CharacterASC->CanPickUpItem(InNewItem, InTargetSlotIndex, bInFalseIfOccupied);

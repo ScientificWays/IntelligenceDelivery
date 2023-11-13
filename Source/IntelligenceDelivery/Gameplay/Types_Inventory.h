@@ -85,6 +85,9 @@ struct INTELLIGENCEDELIVERY_API FFirearmData : public FTableRowBase
 
 	UPROPERTY(Category = "AI", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
 	float ShootMaxHearingRange = 3500.0f;
+
+	UPROPERTY(Category = "Analyst", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
+	float ShootLoudnessMultiplier = 1.0f;
 	
 	UPROPERTY(Category = "Reload", BlueprintReadOnly, EditDefaultsOnly)
 	bool bCanReload = false;
@@ -376,7 +379,7 @@ enum class EInventoryType : uint8
 {
 	Array,
 	ArrayArray,
-	DeliveryStatic,
+	UniqueSlots,
 	Num				UMETA(Hidden)
 };
 

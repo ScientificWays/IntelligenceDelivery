@@ -57,7 +57,7 @@ void UAITargetEstimator_Distance::InitializeFromAsset(UBehaviorTree& InTreeAsset
 	}
 }
 
-void UAITargetEstimator_Distance::PreEstimateSetup(UBehaviorTreeComponent& InOwnerTree, const TArray<FAITargetSortData>& InActorCostArray) // UAITargetEstimator_Base
+void UAITargetEstimator_Distance::PreEstimateSetup(UBehaviorTreeComponent& InOwnerTree, const TArray<FAITargetSortData>& InCurrentSortData) // UAITargetEstimator_Base
 {
 	if (UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent())
 	{
@@ -65,7 +65,7 @@ void UAITargetEstimator_Distance::PreEstimateSetup(UBehaviorTreeComponent& InOwn
 	}
 }
 
-float UAITargetEstimator_Distance::GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InActorCostArray) const // UAITargetEstimator_Base
+float UAITargetEstimator_Distance::GetActorCost(const AActor* InActor, const TArray<FAITargetSortData>& InCurrentSortData) const // UAITargetEstimator_Base
 {
 	FVector DistanceVector = CurrentTargetLocation - InActor->GetActorLocation();
 	float SquaredDistance = FLT_MAX;

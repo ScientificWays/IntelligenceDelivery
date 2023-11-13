@@ -42,6 +42,7 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	FRotator Offset;
 
+	/* Turn immediately if less than or equals zero */
 	UPROPERTY(Category = "Settings", EditAnywhere, meta = (ClampMin = "-1.0"))
 	float ConstantSpeed;
 
