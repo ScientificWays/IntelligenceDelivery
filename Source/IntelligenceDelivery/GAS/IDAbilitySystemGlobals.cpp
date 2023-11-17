@@ -35,14 +35,14 @@ void UIDAbilitySystemGlobals::DoneAddingNativeTags()
 //~ End Initialize
 
 //~ Begin ASC
-UIDASC_Base* UIDAbilitySystemGlobals::GetBaseASCFromActor(const AActor* InActor, bool bLookForComponent)
+UIDASC_Base* UIDAbilitySystemGlobals::GetBaseASCFromActor(const AActor* InActor, bool bTryFindComponentIfNoInterface)
 {
-	return Cast<UIDASC_Base>(GetAbilitySystemComponentFromActor(InActor, bLookForComponent));
+	return Cast<UIDASC_Base>(GetAbilitySystemComponentFromActor(InActor, bTryFindComponentIfNoInterface));
 }
 
-UIDASC_Character* UIDAbilitySystemGlobals::GetCharacterASCFromActor(const AActor* InActor, bool bLookForComponent)
+UIDASC_Character* UIDAbilitySystemGlobals::GetCharacterASCFromActor(const AActor* InActor, bool bTryFindComponentIfNoInterface)
 {
-	return Cast<UIDASC_Character>(GetAbilitySystemComponentFromActor(InActor, bLookForComponent));
+	return Cast<UIDASC_Character>(GetAbilitySystemComponentFromActor(InActor, bTryFindComponentIfNoInterface));
 }
 //~ End ASC
 

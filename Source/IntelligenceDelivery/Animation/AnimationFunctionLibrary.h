@@ -17,24 +17,20 @@ class INTELLIGENCEDELIVERY_API UAnimationFunctionLibrary : public UBlueprintFunc
 //~ Begin StaticData
 public:
 	
-	UFUNCTION(Category = "StaticData", BlueprintCallable, BlueprintCosmetic, meta = (AutoCreateRefTerm = "InItemName"))
-	static void SetCharacterStaticAnimationData(class AIDCharacter_Base* InCharacter, const FName& InItemName);
-	static void SetCharacterStaticAnimationData(class AIDCharacter_Base* InCharacter, const struct FItemData* InItemData);
+	UFUNCTION(Category = "StaticData", BlueprintCallable, BlueprintCosmetic)
+	static void SetCharacterStaticAnimationData(class AIDCharacter_Base* InCharacter, const class UWeaponDataAsset* InWeaponAsset);
 
 	UFUNCTION(Category = "StaticData", BlueprintCallable, BlueprintCosmetic, meta = (AutoCreateRefTerm = "InItemName"))
-	static void SetCharacterDefaultStaticAnimationData(class AIDCharacter_Base* InCharacter, const FFirstPersonStaticAnimationData& InFirstPersonStaticAnimationData, const FThirdPersonStaticAnimationData& InThirdPersonStaticAnimationData, const bool bApplyDefaultStaticAnimationData);
+	static void SetCharacterDefaultStaticAnimationData(class AIDCharacter_Base* InCharacter, const FFirstPersonStaticAnimationData& InFirstPersonStaticAnimationData, const FThirdPersonStaticAnimationData& InThirdPersonStaticAnimationData, const bool bInApplyDefaultStaticAnimationData);
 	
 	UFUNCTION(Category = "StaticData", BlueprintCallable, BlueprintCosmetic)
-	static void ToggleCharacterHolsterStaticAnimationData(class AIDCharacter_Base* InCharacter, const bool bUseHolster, const float InBlendTime, const bool bFirstPerson = true, const bool bThirdPerson = true);
+	static void ToggleCharacterHolsterStaticAnimationData(class AIDCharacter_Base* InCharacter, const bool bInUseHolster, const float InBlendTime, const bool bInFirstPerson = true, const bool bInThirdPerson = true);
 
 	UFUNCTION(Category = "StaticData", BlueprintCallable, BlueprintCosmetic)
-	static void ToggleCharacterAlternativeBasePose(class AIDCharacter_Base* InCharacter, const bool bUseAlternative, const float InBlendTime, const bool bFirstPerson = true, const bool bThirdPerson = true);
+	static void ToggleCharacterAlternativeBasePose(class AIDCharacter_Base* InCharacter, const bool bInUseAlternative, const float InBlendTime, const bool bInFirstPerson = true, const bool bInThirdPerson = true);
 
 	UFUNCTION(Category = "StaticData", BlueprintCallable, BlueprintCosmetic)
-	static void ToggleCharacterEnableIdleAnimation(class AIDCharacter_Base* InCharacter, const bool bEnable, const bool bFirstPerson = true, const bool bThirdPerson = true);
-	
-	//UFUNCTION(Category = "StaticData", BlueprintCallable, BlueprintCosmetic)
-	//static void ToggleCharacterHideUpperBody(class AIDCharacter_Base* InCharacter, const bool bHide);
+	static void ToggleCharacterEnableIdleAnimation(class AIDCharacter_Base* InCharacter, const bool bInEnable, const bool bInFirstPerson = true, const bool bInThirdPerson = true);
 //~ End StaticData
 
 //~ Begin Cached

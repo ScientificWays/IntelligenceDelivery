@@ -22,14 +22,15 @@ public:
 	
 //~ Begin Replication
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
 //~ End Replication
 
 //~ Begin Initialize
 public:
-	void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
+	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
 protected:
-	void InitializeComponent() override; // UActorComponent
+	virtual void InitializeComponent() override; // UActorComponent
+	virtual void BeginPlay() override; // UActorComponent
 //~ End Initialize
 	
 //~ Begin Team
@@ -51,13 +52,13 @@ public:
 	virtual void PlayFirearmShootMontages_Local() override; // UIDASC_Base
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
-	void PlayBuildingMontages_Replicated(const FBuildingMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f);
+	void PlayBuildingMontages_Replicated(const FBuildingMontageData& InMontageData, float InStartTime = 0.0f, float InTimeMul = -1.0f);
 
 	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
-	void PlayBuildingMontages_Local(const FBuildingMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f);
+	void PlayBuildingMontages_Local(const FBuildingMontageData& InMontageData, float InStartTime = 0.0f, float InTimeMul = -1.0f);
 	
 	UFUNCTION(Category = "Animation", BlueprintCallable, NetMulticast, UnReliable)
-	void NetMulticast_PlayBuildingMontages(const FBuildingMontageData& InMontageData, float InTimeMul = 1.0f, float InStartTime = 0.0f);
+	void NetMulticast_PlayBuildingMontages(const FBuildingMontageData& InMontageData, float InStartTime = 0.0f, float InTimeMul = -1.0f);
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
 	void StopBuildingMontages_Replicated(const FBuildingMontageData& InMontageData, float InBlendOutTime = 0.25f);
@@ -73,13 +74,6 @@ public:
 public:
 	virtual FVector GetShootLocation() const override; // UIDASC_Base
 	virtual FRotator GetShootRotation() const override; // UIDASC_Base
-	virtual const FFirearmData& GetRelevantFirearmData() const override; // UIDASC_Base
-	virtual void GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) override; // UIDASC_Base
-	virtual void SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp) override; // UIDASC_Base
-protected:
-
-	UPROPERTY(Category = "Firearm", EditAnywhere, BlueprintReadWrite)
-	int32 CurrentAmmo;
 //~ End Firearm
 	
 //~ Begin Tracers

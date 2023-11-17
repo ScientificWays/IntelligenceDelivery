@@ -83,13 +83,13 @@ bool AIDVehicle::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 	return false;
 }
 
-bool AIDVehicle::OnReceiveInteractFinish(const bool bWasCancelled)
+bool AIDVehicle::OnReceiveInteractFinish(const bool bInWasCancelled)
 {
 	check(bCanReceiveInteract);
 	
 	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
-		if (!bWasCancelled)
+		if (!bInWasCancelled)
 		{
 			if (SourceCharacter->GetActiveVehicle() == this)
 			{

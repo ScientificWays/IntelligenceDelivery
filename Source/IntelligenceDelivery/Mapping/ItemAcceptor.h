@@ -4,8 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-//#include "Gameplay/Types_Gameplay.h"
-
 #include "Framework/Types_Delegates.h"
 #include "Framework/Types_Blueprints.h"
 
@@ -67,7 +65,7 @@ public:
 
 protected:
 	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
-	bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
+	bool OnReceiveInteractFinish(const bool bInWasCancelled) override; // IInteractInterface
 //~ End Interact
 
 //~ Begin Open
@@ -155,36 +153,36 @@ protected:
 public:
 	// When override add call to parent function to keep common checks
 	UFUNCTION(Category = "Item", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanAcceptItem"))
-	bool K2_CanAcceptItem(const FInventoryItem& InItem) const;
+	bool K2_CanAcceptItem(const FItemPickupData& InPickupData, const class AIDCharacter_Base* FromCharacter) const;
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
-	const FInventoryItem& GetItemData() const;
+	const FItemPickupData& GetItemPickupData() const;
 	
 	UFUNCTION(Category = "Item", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue"))
-	ETryResult TryAcceptItem(const FInventoryItem& InItem);
+	ETryResult TryAcceptItem(const FItemPickupData& InPickupData, const class AIDCharacter_Base* FromCharacter);
 	
 	UFUNCTION(Category = "Item", BlueprintCallable, BlueprintAuthorityOnly)
-	void OverrideAcceptedItem(const FInventoryItem& InItem);
+	void OverrideAcceptedItem(const FItemPickupData& InPickupData, const class AIDCharacter_Base* FromCharacter);
 	
 	UFUNCTION(Category = "Item", BlueprintCallable, BlueprintAuthorityOnly, meta = (ExpandEnumAsExecs = "ReturnValue", KeyWords = "ClearItem"))
 	ETryResult TryDestroyItemActor();
 	
 	UPROPERTY(Category = "Item", BlueprintAssignable, meta = (DisplayName = "On Accept Item"))
-	FDefaultEventSignature OnAcceptDelegate;
+	FCharacterSignature OnAcceptDelegate;
 	
 	UPROPERTY(Category = "Item", BlueprintAssignable, meta = (DisplayName = "On Return Item"))
-	FDefaultEventSignature OnReturnDelegate;
+	FCharacterSignature OnReturnDelegate;
 	
 protected:
 	
 	UFUNCTION(Category = "Item", BlueprintImplementableEvent, BlueprintAuthorityOnly, meta = (DisplayName = "OnAcceptItem"))
-	void K2_OnAcceptItem();
+	void K2_OnAcceptItem(const class AIDCharacter_Base* FromCharacter);
 
 	UFUNCTION(Category = "Item", BlueprintImplementableEvent, BlueprintAuthorityOnly, meta = (DisplayName = "OnReturnItem"))
-	void K2_OnReturnItem();
+	void K2_OnReturnItem(const class AIDCharacter_Base* ToCharacter);
 
 	UFUNCTION()
-	void OnReturnItem();
+	void OnReturnItem(class AIDCharacter_Base* ToCharacter);
 
 	UFUNCTION()
 	void HandleRemoveItem(AActor* InItemActor);

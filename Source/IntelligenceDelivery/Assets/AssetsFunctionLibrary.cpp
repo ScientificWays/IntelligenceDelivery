@@ -2,20 +2,20 @@
 
 #include "Assets/AssetsFunctionLibrary.h"
 
-#include "Assets/MapDataAsset.h"
 #include "Assets/IDAssetManager.h"
-#include "Assets/GameModeDataAsset.h"
-#include "Assets/AddonInfoDataAsset.h"
+#include "Assets/Addons/MapDataAsset.h"
+#include "Assets/Addons/GameModeDataAsset.h"
+#include "Assets/Addons/AddonInfoDataAsset.h"
+
+#include "TextureCompiler.h"
+#include "UObject/UnrealTypePrivate.h"
 
 //~ Begin Addons
 void UAssetsFunctionLibrary::GetAddonInfoDataAssetsClass(TArray<TSubclassOf<UAddonInfoDataAsset>>& OutArray, const bool bFilterByType, const EAddonType InFilterType)
 {
 	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
-
 	OutArray.Empty();
-
 	TArray<FPrimaryAssetId> SampleAssetIdArray;
-
 	IDAssetManager.GetPrimaryAssetIdList(UIDAssetManager::AddonInfoDataAssetType, SampleAssetIdArray);
 
 	for (const FPrimaryAssetId& SampleAssetId : SampleAssetIdArray)
@@ -33,11 +33,8 @@ void UAssetsFunctionLibrary::GetAddonInfoDataAssetsClass(TArray<TSubclassOf<UAdd
 void UAssetsFunctionLibrary::GetGameModeDataAssetsClass(TArray<TSubclassOf<UGameModeDataAsset>>& OutArray)
 {
 	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
-
 	OutArray.Empty();
-
 	TArray<FPrimaryAssetId> SampleAssetIdArray;
-
 	IDAssetManager.GetPrimaryAssetIdList(UIDAssetManager::GameModeDataAssetType, SampleAssetIdArray);
 
 	for (const FPrimaryAssetId& SampleAssetId : SampleAssetIdArray)
@@ -51,14 +48,10 @@ void UAssetsFunctionLibrary::GetGameModeDataAssetsClass(TArray<TSubclassOf<UGame
 
 void UAssetsFunctionLibrary::GetMapDataAssetsClass(TArray<TSubclassOf<UMapDataAsset>>& OutArray, const TSubclassOf<UGameModeDataAsset>& InGameModeFilter)
 {
-	FString GameModeFilter = InGameModeFilter ? InGameModeFilter->GetDefaultObject<UGameModeDataAsset>()->UniqueName : FString();
-	
+	FString GameModeFilter = InGameModeFilter ? InGameModeFilter->GetDefaultObject<UGameModeDataAsset>()->UniqueName : FString();	
 	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
-
 	OutArray.Empty();
-
 	TArray<FPrimaryAssetId> SampleAssetIdArray;
-
 	IDAssetManager.GetPrimaryAssetIdList(UIDAssetManager::MapDataAssetType, SampleAssetIdArray);
 
 	for (const FPrimaryAssetId& SampleAssetId : SampleAssetIdArray)
@@ -77,11 +70,8 @@ void UAssetsFunctionLibrary::GetMapDataAssetsClass(TArray<TSubclassOf<UMapDataAs
 void UAssetsFunctionLibrary::GetAddonInfoDataAssets(TArray<UAddonInfoDataAsset*>& OutArray, const bool bFilterByType, const EAddonType InFilterType)
 {
 	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
-
 	OutArray.Empty();
-
 	TArray<FPrimaryAssetId> SampleAssetIdArray;
-
 	IDAssetManager.GetPrimaryAssetIdList(UIDAssetManager::AddonInfoDataAssetType, SampleAssetIdArray);
 
 	for (const FPrimaryAssetId& SampleAssetId : SampleAssetIdArray)
@@ -100,11 +90,8 @@ void UAssetsFunctionLibrary::GetAddonInfoDataAssets(TArray<UAddonInfoDataAsset*>
 void UAssetsFunctionLibrary::GetGameModeDataAssets(TArray<UGameModeDataAsset*>& OutArray)
 {
 	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
-
 	OutArray.Empty();
-
 	TArray<FPrimaryAssetId> SampleAssetIdArray;
-
 	IDAssetManager.GetPrimaryAssetIdList(UIDAssetManager::GameModeDataAssetType, SampleAssetIdArray);
 
 	for (const FPrimaryAssetId& SampleAssetId : SampleAssetIdArray)
@@ -123,13 +110,9 @@ void UAssetsFunctionLibrary::GetGameModeDataAssets(TArray<UGameModeDataAsset*>& 
 void UAssetsFunctionLibrary::GetMapDataAssets(TArray<UMapDataAsset*>& OutArray, UGameModeDataAsset* InGameModeFilter)
 {
 	FString GameModeFilter = InGameModeFilter ? InGameModeFilter->UniqueName : FString();
-
 	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
-
 	OutArray.Empty();
-
 	TArray<FPrimaryAssetId> SampleAssetIdArray;
-
 	IDAssetManager.GetPrimaryAssetIdList(UIDAssetManager::MapDataAssetType, SampleAssetIdArray);
 
 	for (const FPrimaryAssetId& SampleAssetId : SampleAssetIdArray)
@@ -149,3 +132,10 @@ void UAssetsFunctionLibrary::GetMapDataAssets(TArray<UMapDataAsset*>& OutArray, 
 	}
 }
 //~ End Addons
+
+//~ Begin Textures
+void UAssetsFunctionLibrary::FinishTexturesCompilation(const TArray<UTexture*>& InTextureArray)
+{
+	FTextureCompilingManager::Get().FinishCompilation(InTextureArray);
+}
+//~ End Textures

@@ -11,9 +11,9 @@ namespace FIDGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Sprint);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Cling);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Flashlight);
-	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Item);
-	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Item_Aim);
-	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Item_Reload);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Aim);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Weapon_Reload);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Ladder);
 
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_AimActivate);
@@ -78,12 +78,15 @@ namespace FIDGameplayTags
 
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockActivation_All);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockActivation_Aim);
-	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockActivation_Item);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockActivation_Weapon);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockActivation_Sprint);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockAttack_Bullet);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockAttack_Melee);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockAttack_Shove);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_BlockEffect_HealthRestore);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_IgnoreAttack_Bullet);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_IgnoreAttack_Melee);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_IgnoreAttack_Shove);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_HealthRestore);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_Flash);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_ThirdPersonView);

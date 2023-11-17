@@ -112,7 +112,7 @@ public:
 	virtual void SetInteractData(const FInteractData& InInteractData) override; // IInteractInterface
 	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
 	virtual bool OnReceiveInteractStart(TScriptInterface<IInteractInterface> InSourceInteractInterface) override; // IInteractInterface
-	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bInWasCancelled) override; // IInteractInterface
 protected:
 	virtual void OnRep_ReplicatedInteractData(const FInteractData& InOldInteractData) override; // AIDCharacter_Base
 //~ End Interact
@@ -309,10 +309,10 @@ protected:
 	TObjectPtr<UInputAction> SpecialAction;
 
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputAction> ItemSwitchScrollAction;
+	TObjectPtr<UInputAction> WeaponSwitchScrollAction;
 
 	UPROPERTY(Category = "Input", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UInputAction> ItemSwitchDirectAction;
+	TObjectPtr<UInputAction> WeaponSwitchDirectAction;
 //~ End Input
 	
 //~ Begin AbilitySystem

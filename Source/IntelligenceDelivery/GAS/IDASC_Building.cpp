@@ -4,7 +4,10 @@
 
 #include "Animation/IDAnimInstance_Building.h"
 
+#include "Assets/Inventory/FirearmDataAsset.h"
+
 #include "Gameplay/IDBuilding.h"
+#include "Gameplay/GameplayFunctionLibrary.h"
 
 #include "GAS/IDGameplayTags.h"
 #include "GAS/IDAttributeSet_Building.h"
@@ -41,10 +44,15 @@ void UIDASC_Building::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvata
 void UIDASC_Building::InitializeComponent() // UActorComponent
 {
 	Super::InitializeComponent();
-
 	OwnerBuilding = GetOwner<AIDBuilding>();
-
 	SetLooseGameplayTagCount(FIDGameplayTags::Effect_BlockAttack_Shove, 1);
+}
+
+void UIDASC_Building::BeginPlay() // UActorComponent
+{
+	Super::BeginPlay();
+
+
 }
 //~ End Initialize
 
@@ -76,23 +84,27 @@ void UIDASC_Building::OnMaxHealthChanged(const FOnAttributeChangeData& InData) /
 //~ Begin Animation
 void UIDASC_Building::PlayFirearmShootMontages_Local() // UIDASC_Base
 {
-	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
-	PlayBuildingMontages_Local({ RelevantFirearmData.ShootMontageData.ThirdPersonMontage });
+	if (const UFirearmDataAsset* ActiveFirearmAsset = BP_GetRelevantFirearmAsset())
+	{
+		PlayBuildingMontages_Local({ ActiveFirearmAsset->ShootMontageData.ThirdPersonMontage });
+	}
 }
 
-void UIDASC_Building::PlayBuildingMontages_Replicated(const FBuildingMontageData& InMontageData, float InTimeMul, float InStartTime)
+void UIDASC_Building::PlayBuildingMontages_Replicated(const FBuildingMontageData& InMontageData, float InStartTime, float InOverrideTimeMul)
 {
-	NetMulticast_PlayBuildingMontages(InMontageData, InTimeMul, InStartTime);
+	NetMulticast_PlayBuildingMontages(InMontageData, InOverrideTimeMul, InStartTime);
 }
 
-void UIDASC_Building::PlayBuildingMontages_Local(const FBuildingMontageData& InMontageData, float InTimeMul, float InStartTime)
+void UIDASC_Building::PlayBuildingMontages_Local(const FBuildingMontageData& InMontageData, float InStartTime, float InOverrideTimeMul)
 {
-	if (InMontageData.MeshMontage)
+	float TimeMul = InOverrideTimeMul > 0.0f ? InOverrideTimeMul : InMontageData.TimeMul;
+
+	if (UAnimMontage* MeshMontage = InMontageData.MeshMontage)
 	{
 		if (UIDAnimInstance_Building* BuildingAnimInstance = OwnerBuilding->GetBuildingAnimInstance())
 		{
-			BuildingAnimInstance->Montage_Stop(InMontageData.MeshMontage->GetDefaultBlendOutTime(), InMontageData.MeshMontage);
-			BuildingAnimInstance->Montage_Play(InMontageData.MeshMontage, 1.0f / InTimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
+			BuildingAnimInstance->Montage_Stop(MeshMontage->GetDefaultBlendOutTime(), MeshMontage);
+			BuildingAnimInstance->Montage_Play(MeshMontage, 1.0f / TimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
 		}
 	}
 }
@@ -109,11 +121,11 @@ void UIDASC_Building::StopBuildingMontages_Replicated(const FBuildingMontageData
 
 void UIDASC_Building::StopBuildingMontages_Local(const FBuildingMontageData& InMontageData, float InBlendOutTime)
 {
-	if (InMontageData.MeshMontage)
+	if (UAnimMontage* MeshMontage = InMontageData.MeshMontage)
 	{
 		if (UIDAnimInstance_Building* BuildingAnimInstance = OwnerBuilding->GetBuildingAnimInstance())
 		{
-			BuildingAnimInstance->Montage_Stop(InBlendOutTime, InMontageData.MeshMontage);
+			BuildingAnimInstance->Montage_Stop(InBlendOutTime, MeshMontage);
 		}
 	}
 }
@@ -133,29 +145,6 @@ FVector UIDASC_Building::GetShootLocation() const // UIDASC_Base
 FRotator UIDASC_Building::GetShootRotation() const // UIDASC_Base
 {
 	return OwnerBuilding ? OwnerBuilding->GetBaseAimRotation() : Super::GetShootRotation();
-}
-
-const FFirearmData& UIDASC_Building::GetRelevantFirearmData() const // UIDASC_Base
-{
-	return Super::GetRelevantFirearmData();
-}
-
-void UIDASC_Building::GetActiveFirearmAmmo(int32& OutMagazineAmmo, int32& OutMaxMagazineAmmo, int32& OutReserveAmmo, int32& OutMaxReserveAmmo) // UIDASC_Base
-{
-	OutMagazineAmmo = CurrentAmmo;
-	OutMaxMagazineAmmo = StaticFirearmData.MaxMagazineAmmo;
-	OutReserveAmmo = 0;
-	OutMaxReserveAmmo = 0;
-}
-
-void UIDASC_Building::SetActiveFirearmAmmo(const bool bMagazineOverride, int32 InMagazineAmmo, const bool bReserveOverride, int32 InReserveAmmo, const bool bClamp) // UIDASC_Base
-{
-	CurrentAmmo = bMagazineOverride ? InMagazineAmmo : CurrentAmmo + InMagazineAmmo;
-
-	if (bClamp)
-	{
-		CurrentAmmo = FMath::Clamp(CurrentAmmo, 0, StaticFirearmData.MaxMagazineAmmo);
-	}
 }
 //~ End Firearm
 

@@ -176,13 +176,13 @@ bool ALadder_Spline::OnReceiveInteractFailed(TScriptInterface<IInteractInterface
 	return true;
 }
 
-bool ALadder_Spline::OnReceiveInteractFinish(const bool bWasCancelled)
+bool ALadder_Spline::OnReceiveInteractFinish(const bool bInWasCancelled)
 {
 	if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
 		if (CanCharacterInteractWithLadder(SourceCharacter))
 		{
-			if (!bWasCancelled && HasAuthority())
+			if (!bInWasCancelled && HasAuthority())
 			{
 				if (SourceCharacter->GetActiveLadder() == this)
 				{

@@ -2,6 +2,8 @@
 
 #include "GAS/IDASC_Base.h"
 
+#include "Assets/Inventory/FirearmDataAsset.h"
+
 #include "Framework/Analyst.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerController.h"
@@ -26,8 +28,6 @@ UIDASC_Base::UIDASC_Base()
 {
 	AttributeSetClass = UIDAttributeSet_Base::StaticClass();
 	ExplosionStumbleMinDuration = 0.4f;
-
-	StaticFirearmData = FFirearmData::None;
 }
 
 //~ Begin Replication
@@ -58,8 +58,6 @@ void UIDASC_Base::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarAct
 
 	OwnerController = OwnerPawn->GetController();
 	//check(OwnerController); // Invalid on InitializeComponent() -> InitAbilityActorInfo() call
-
-	OwnerPlayerController = Cast<AIDPlayerController>(OwnerController);
 }
 
 void UIDASC_Base::DestroyActiveState() // UAbilitySystemComponent
@@ -72,8 +70,7 @@ void UIDASC_Base::DestroyActiveState() // UAbilitySystemComponent
 void UIDASC_Base::OnPlayerControllerSet() // UAbilitySystemComponent
 {
 	Super::OnPlayerControllerSet();
-
-
+	OwnerPlayerController = Cast<AIDPlayerController>(AbilityActorInfo->PlayerController);
 }
 
 void UIDASC_Base::InitializeComponent() // UActorComponent
@@ -111,7 +108,6 @@ void UIDASC_Base::BeginPlay() // UActorComponent
 	if (IsOwnerActorAuthoritative())
 	{
 		ApplySpawnEffect();
-		InitializeStaticAbilities();
 	}
 }
 
@@ -270,7 +266,11 @@ bool UIDASC_Base::ReceiveDamage(float InDamage, const FReceiveDamageData& InData
 	}
 	UAISense_Damage::ReportDamageEvent(this, OwnerPawn, InData.Source, InDamage, InData.HitResult.ImpactPoint, InData.Source->GetActorLocation());
 
-	if (TryBlockDamage(InDamage, InData))
+	if (TryIgnoreDamage(InDamage, InData))
+	{
+		return false;
+	}
+	else if (TryBlockDamage(InDamage, InData))
 	{
 		OnDamageBlocked.Broadcast(InDamage, InData);
 		PostBlockDamage(InDamage, InData);
@@ -309,10 +309,77 @@ bool UIDASC_Base::ReceiveDamage(float InDamage, const FReceiveDamageData& InData
 	}
 }
 
+bool UIDASC_Base::TryIgnoreDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData)
+{
+	check(IsOwnerActorAuthoritative());
+
+	if (HasMatchingGameplayTag(FIDGameplayTags::Effect_IgnoreAttack_Bullet) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
+	{
+		return true;
+	}
+	else if (HasMatchingGameplayTag(FIDGameplayTags::Effect_IgnoreAttack_Melee) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
+	{
+		return true;
+	}
+	else if (IDGameState->ShouldIgnoreDamageFromFriendlyBots() && InData.Instigator && !InData.Instigator->IsPlayerController())
+	{
+		if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
+		{
+			if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InData.Instigator))
+			{
+				if (PawnTeamInterface->GetTeamName() == InstigatorTeamInterface->GetTeamName())
+				{
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
+bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData)
+{
+	check(IsOwnerActorAuthoritative());
+
+	if (HasMatchingGameplayTag(FIDGameplayTags::Effect_BlockAttack_Bullet) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
+	{
+		return true;
+	}
+	else if (HasMatchingGameplayTag(FIDGameplayTags::Effect_BlockAttack_Melee) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
+	{
+		return true;
+	}
+	return false;
+}
+
+bool UIDASC_Base::TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData)
+{
+	check(IsOwnerActorAuthoritative());
+
+	const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
+	check(AttributeSet);
+
+	float EvasionChance = 0.0f;
+
+	if (InData.DamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
+	{
+		EvasionChance = AttributeSet->GetBulletEvasionChance();
+	}
+	else if (InData.DamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
+	{
+		EvasionChance = AttributeSet->GetMeleeEvasionChance();
+	}
+	return FMath::FRand() <= EvasionChance;
+}
+
 bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData)
 {
 	ApplyDamageMultipliers(InDamage, InData);
 
+	if (InDamage == 0.0f)
+	{
+		return false;
+	}
 	OwnerPawn->LastHitBy = InData.Instigator;
 	LastHitByDamageType = InData.DamageTypeClass;
 
@@ -345,54 +412,6 @@ bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData
 	}
 }
 
-bool UIDASC_Base::TryBlockDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData)
-{
-	check(IsOwnerActorAuthoritative());
-
-	if (HasMatchingGameplayTag(FIDGameplayTags::Effect_BlockAttack_Bullet) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
-	{
-		return true;
-	}
-	else if (HasMatchingGameplayTag(FIDGameplayTags::Effect_BlockAttack_Melee) && InData.DamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
-	{
-		return true;
-	}
-	return false;
-}
-
-bool UIDASC_Base::TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData)
-{
-	check(IsOwnerActorAuthoritative());
-
-	if (IDGameState->ShouldAlwaysEvadeDamageFromFriendlyBots() && InData.Instigator && !InData.Instigator->IsPlayerController())
-	{
-		if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
-		{
-			if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InData.Instigator))
-			{
-				if (PawnTeamInterface->GetTeamName() == InstigatorTeamInterface->GetTeamName())
-				{
-					return true;
-				}
-			}
-		}
-	}
-	const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
-	check(AttributeSet);
-
-	float EvasionChance = 0.0f;
-
-	if (InData.DamageTypeClass->IsChildOf(UIDDamageType_Bullet::StaticClass()))
-	{
-		EvasionChance = AttributeSet->GetBulletEvasionChance();
-	}
-	else if (InData.DamageTypeClass->IsChildOf(UIDDamageType_Melee::StaticClass()))
-	{
-		EvasionChance = AttributeSet->GetMeleeEvasionChance();
-	}
-	return FMath::FRand() <= EvasionChance;
-}
-
 void UIDASC_Base::ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamageData& InData)
 {
 	if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
@@ -418,7 +437,11 @@ bool UIDASC_Base::ReceiveShove(float InDuration, const FReceiveShoveData& InData
 
 	float DirectionYaw = InData.Direction.Rotation().Yaw;
 
-	if (TryBlockShove(InDuration, InData))
+	if (TryIgnoreShove(InDuration, InData))
+	{
+		return false;
+	}
+	else if (TryBlockShove(InDuration, InData))
 	{
 		OnShoveBlocked.Broadcast(InDuration, InData);
 		PostBlockShove(InDuration, InData);
@@ -457,11 +480,11 @@ bool UIDASC_Base::ReceiveShove(float InDuration, const FReceiveShoveData& InData
 	}
 }
 
-bool UIDASC_Base::TryTakeShove(float InDuration, const FReceiveShoveData& InData)
+bool UIDASC_Base::TryIgnoreShove(float& InOutAdjustedDuration, const FReceiveShoveData& InData)
 {
 	check(IsOwnerActorAuthoritative());
 
-	if (TryApplyGameplayEffectByClass(InData.StumbleEffectClass, InDuration).IsValid())
+	if (HasMatchingGameplayTag(FIDGameplayTags::Effect_IgnoreAttack_Shove))
 	{
 		return true;
 	}
@@ -489,6 +512,17 @@ bool UIDASC_Base::TryEvadeShove(float& InOutAdjustedDuration, const FReceiveShov
 	float ShoveEvasionChance = AttributeSet->GetShoveEvasionChance();
 	return FMath::FRand() <= ShoveEvasionChance;
 }
+
+bool UIDASC_Base::TryTakeShove(float InDuration, const FReceiveShoveData& InData)
+{
+	check(IsOwnerActorAuthoritative());
+
+	if (TryApplyGameplayEffectByClass(InData.StumbleEffectClass, InDuration).IsValid())
+	{
+		return true;
+	}
+	return false;
+}
 //~ End Shove
 
 //~ Begin Animation
@@ -499,6 +533,32 @@ void UIDASC_Base::PlayFirearmShootMontages_Local()
 //~ End Animation
 
 //~ Begin Firearm
+const UFirearmDataAsset* UIDASC_Base::BP_GetRelevantFirearmAsset_Implementation() const // UIDASC_Base
+{
+	return nullptr;
+}
+
+int32 UIDASC_Base::BP_GetFirearmAmmo_Implementation() const // UIDASC_Base
+{
+	return 0;
+}
+
+int32 UIDASC_Base::BP_GetFirearmMaxAmmo_Implementation() const // UIDASC_Base
+{
+	const UFirearmDataAsset* RelevantFirearmAsset = BP_GetRelevantFirearmAsset();
+	return RelevantFirearmAsset ? RelevantFirearmAsset->MagazineCapacity : 0.0f;
+}
+
+void UIDASC_Base::BP_AddFirearmAmmo_Implementation(int32 InAmmo, const bool bInOverride) // UIDASC_Base
+{
+	
+}
+
+bool UIDASC_Base::CanShoot() const
+{
+	return BP_GetFirearmAmmo() > 0;
+}
+
 FVector UIDASC_Base::GetShootLocation() const
 {
 	return OwnerPawn ? OwnerPawn->GetPawnViewLocation() : FVector::ZeroVector;
@@ -509,35 +569,40 @@ FRotator UIDASC_Base::GetShootRotation() const
 	return OwnerPawn ? OwnerPawn->GetBaseAimRotation() : FRotator::ZeroRotator;
 }
 
-const FFirearmData& UIDASC_Base::GetRelevantFirearmData() const
+float UIDASC_Base::GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const
 {
-	return StaticFirearmData;
+	const UFirearmDataAsset* RelevantFirearmAsset = BP_GetRelevantFirearmAsset();
+	return RelevantFirearmAsset ? RelevantFirearmAsset->SpreadBase : 0.0f;
 }
 
-float UIDASC_Base::GetCurrentFirearmSpread(const bool bWithLastTimeShootAdditive) const
+void UIDASC_Base::HandlePostShoot()
 {
-	const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
-	return RelevantFirearmData.SpreadBase;
-}
-
-void UIDASC_Base::OnShoot()
-{
-	LastFirearmShootTime = GetWorld()->GetTimeSeconds();
-
-	if (IsOwnerActorAuthoritative())
+	if (const UFirearmDataAsset* RelevantFirearmAsset = BP_GetRelevantFirearmAsset())
 	{
-		if (AAnalyst* Analyst = AAnalyst::GetAnalyst(this))
+		LastShootTime = GetWorld()->GetTimeSeconds();
+
+		if (IsOwnerActorAuthoritative())
 		{
-			const FFirearmData& RelevantFirearmData = GetRelevantFirearmData();
-			Analyst->HandleLoundEvent(OwnerPawn, ELoudEventType::Shoot, RelevantFirearmData.ShootLoudnessMultiplier);
+			if (AAnalyst* Analyst = AAnalyst::GetAnalyst(this))
+			{
+				Analyst->HandleLoundEvent(OwnerPawn, ELoudEventType::Shoot, RelevantFirearmAsset->ShootLoudnessMultiplier);
+			}
+		}
+		OnShootDelegate.Broadcast();
+	}
+}
+
+void UIDASC_Base::HandleFirearmAmmoDepleted()
+{
+	OnFirearmAmmoDepletedDelegate.Broadcast();
+
+	if (const UFirearmDataAsset* ActiveFirearmAsset = BP_GetRelevantFirearmAsset())
+	{
+		//if (ActiveFirearmAsset->OnAmmoDepletedAbilityClass)
+		{
+
 		}
 	}
-	OnShootDelegate.Broadcast();
-}
-
-void UIDASC_Base::OnCurrentAmmoDepleted()
-{
-	OnCurrentAmmoDepletedDelegate.Broadcast();
 }
 //~ End Firearm
 
@@ -555,50 +620,25 @@ void UIDASC_Base::TryCreateTracerShootFX(const TArray<FVector>& InImpactPoints)
 
 void UIDASC_Base::MulticastTracerShootFX_Implementation(const TArray<FVector>& InImpactPoints)
 {
-	//UGameplayFunctionLibrary::ClientCreateShootTracerFX(this, GetRelevantFirearmData(), GetTracerShootMuzzleFlashLocation(), InImpactPoints);
+	//UGameplayFunctionLibrary::ClientCreateShootTracerFX(this, GetFirearmData(), GetTracerShootMuzzleFlashLocation(), InImpactPoints);
 }
 //~ End Tracers
 
 //~ Begin Abilities
-UIDGA_Base* UIDASC_Base::GetStaticAbilityByInput(EIDAbilityInputID InInputID) const
+UGameplayAbility* UIDASC_Base::TryFindAbilityByClass(const TSubclassOf<UGameplayAbility> InClass) const
 {
-	TSubclassOf<UIDGA_Base> SampleAbilityClass = nullptr;
-
-	switch (InInputID)
-	{
-		case EIDAbilityInputID::UsePrimary:
-		{
-			SampleAbilityClass = StaticAbilityPrimary;
-			break;
-		}
-		case EIDAbilityInputID::UseSecondary:
-		{
-			SampleAbilityClass = StaticAbilitySecondary;
-			break;
-		}
-		case EIDAbilityInputID::Reload:
-		{
-			SampleAbilityClass = StaticAbilityReload;
-			break;
-		}
-		case EIDAbilityInputID::Shove:
-		{
-			SampleAbilityClass = StaticAbilityShove;
-			break;
-		}
-	}
-	if (SampleAbilityClass)
+	if (InClass)
 	{
 		for (const FGameplayAbilitySpec& SampleSpec : GetActivatableAbilities())
 		{
-			if (SampleSpec.Ability->GetClass() == SampleAbilityClass)
+			if (SampleSpec.Ability->GetClass() == InClass)
 			{
-				TArray<UIDGA_Base*> StaticAbilityArray;
-				AppendAbilityInstancesOrCDO(SampleSpec, StaticAbilityArray);
+				TArray<UGameplayAbility*> AbilityArray;
+				AppendAbilityInstancesOrCDO(SampleSpec, AbilityArray);
 
-				if (StaticAbilityArray.IsValidIndex(0))
+				if (AbilityArray.IsValidIndex(0))
 				{
-					return StaticAbilityArray[0];
+					return AbilityArray[0];
 				}
 			}
 		}
@@ -606,7 +646,7 @@ UIDGA_Base* UIDASC_Base::GetStaticAbilityByInput(EIDAbilityInputID InInputID) co
 	return nullptr;
 }
 
-void UIDASC_Base::GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<UIDGA_Base*>& OutAbilityArray) const
+void UIDASC_Base::GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<UGameplayAbility*>& OutAbilityArray) const
 {
 	OutAbilityArray.Empty();
 
@@ -620,21 +660,21 @@ void UIDASC_Base::GetAbilitiesByInput(EIDAbilityInputID InInputID, TArray<UIDGA_
 	}
 }
 
-void UIDASC_Base::SetInputAbilities(const EIDAbilityInputID InInputID, TArray<TSubclassOf<UGameplayAbility>> InAbilityArray)
+void UIDASC_Base::SetInputAbilities(const EIDAbilityInputID InInputID, const TArray<TSubclassOf<UGameplayAbility>>& InClassArray)
 {
 	ClearAllAbilitiesWithInputID(static_cast<int32>(InInputID));
 	
-	for (TSubclassOf<UGameplayAbility>& SampleAbility : InAbilityArray)
+	for (const TSubclassOf<UGameplayAbility>& SampleClass : InClassArray)
 	{
-		AddInputAbility(InInputID, SampleAbility);
+		AddInputAbility(InInputID, SampleClass);
 	}
 }
 
-FGameplayAbilitySpecHandle UIDASC_Base::AddInputAbility(const EIDAbilityInputID InInputID, TSubclassOf<UGameplayAbility> InAbilityClass)
+FGameplayAbilitySpecHandle UIDASC_Base::AddInputAbility(const EIDAbilityInputID InInputID, const TSubclassOf<UGameplayAbility> InClass)
 {
-	if (InAbilityClass)
+	if (InClass)
 	{
-		FGameplayAbilitySpec AbilitySpec = BuildAbilitySpecFromClass(InAbilityClass, 1, static_cast<int32>(InInputID));
+		FGameplayAbilitySpec AbilitySpec = BuildAbilitySpecFromClass(InClass, 1, static_cast<int32>(InInputID));
 		return GiveAbility(AbilitySpec);
 	}
 	return FGameplayAbilitySpecHandle();
@@ -716,21 +756,6 @@ void UIDASC_Base::AbilityPostEndCooldownTick(float InDeltaSeconds)
 			AbilityPostEndCooldownTimeLeftMap.Remove(AbilityAndCooldownTimeLeft.Key);
 		}
 	}
-}
-
-void UIDASC_Base::InitializeStaticAbilities()
-{
-	check(IsOwnerActorAuthoritative());
-
-	TryRemoveAbility(Server_UsePrimaryAbilityHandle);
-	TryRemoveAbility(Server_UseSecondaryAbilityHandle);
-	TryRemoveAbility(Server_ReloadAbilityHandle);
-	TryRemoveAbility(Server_ShoveAbilityHandle);
-
-	Server_UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, StaticAbilityPrimary);
-	Server_UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, StaticAbilitySecondary);
-	Server_ReloadAbilityHandle = AddInputAbility(EIDAbilityInputID::Reload, StaticAbilityReload);
-	Server_ShoveAbilityHandle = AddInputAbility(EIDAbilityInputID::Shove, StaticAbilityShove);  
 }
 //~ End Abilities
 

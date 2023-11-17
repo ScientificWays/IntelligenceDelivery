@@ -2,6 +2,9 @@
 
 #include "Gameplay/Types_Gameplay.h"
 
+const FItemAssetData FItemAssetData::None = FItemAssetData();
+const FCharacterClassData FCharacterClassData::None = FCharacterClassData();
+
 void FIDGameplayAbilityActorInfo::InitFromActor(AActor* InOwnerActor, AActor* InAvatarActor, UAbilitySystemComponent* InAbilitySystemComponent)
 {
 	Super::InitFromActor(InOwnerActor, InAvatarActor, InAbilitySystemComponent);

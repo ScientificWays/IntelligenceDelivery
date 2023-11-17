@@ -3,7 +3,7 @@
 #include "Framework/IDGameInstance.h"
 
 #include "Assets/IDAssetManager.h"
-#include "Assets/GameModeDataAsset.h"
+#include "Assets/Addons/GameModeDataAsset.h"
 
 #include "Framework/IDGameState_Base.h"
 #include "Framework/IDGameUserSettings.h"

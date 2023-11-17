@@ -79,17 +79,6 @@ void AMeshMovable_Base::PostEditChangeProperty(FPropertyChangedEvent& InProperty
 //~ End Editor
 
 //~ Begin Initialize
-void AMeshMovable_Base::OnConstruction(const FTransform& InTransform) // AActor
-{
-	Super::OnConstruction(InTransform);
-
-	if (HasAuthority())
-	{
-		CurrentFraction_Linear = CurrentFraction;
-		SetCurrentFraction(CurrentFraction);
-	}
-}
-
 void AMeshMovable_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -102,6 +91,17 @@ void AMeshMovable_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 //~ Begin Lock
 	DOREPLIFETIME(ThisClass, bIsLocked);
 //~ End Lock
+}
+
+void AMeshMovable_Base::OnConstruction(const FTransform& InTransform) // AActor
+{
+	Super::OnConstruction(InTransform);
+
+	if (HasAuthority())
+	{
+		CurrentFraction_Linear = CurrentFraction;
+		SetCurrentFraction(CurrentFraction);
+	}
 }
 
 void AMeshMovable_Base::BeginPlay() // AActor
@@ -164,13 +164,13 @@ bool AMeshMovable_Base::OnReceiveInteractFailed(TScriptInterface<IInteractInterf
 	return true;
 }
 
-bool AMeshMovable_Base::OnReceiveInteractFinish(const bool bWasCancelled) // IInteractInterface
+bool AMeshMovable_Base::OnReceiveInteractFinish(const bool bInWasCancelled) // IInteractInterface
 {
 	if (bInteractable)
 	{
 		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 		{
-			if (HasAuthority() && !bWasCancelled)
+			if (HasAuthority() && !bInWasCancelled)
 			{
 				ToggleMove(GetInteractStartMoveDirection());
 			}

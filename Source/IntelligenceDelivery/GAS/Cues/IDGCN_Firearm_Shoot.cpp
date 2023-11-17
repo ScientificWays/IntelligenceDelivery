@@ -2,6 +2,8 @@
 
 #include "GAS/Cues/IDGCN_Firearm_Shoot.h"
 
+#include "Assets/Inventory/FirearmDataAsset.h"
+
 #include "Framework/Types_Framework.h"
 
 #include "Framework/IDGameState.h"
@@ -42,8 +44,8 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 	{
 		return false;
 	}
-	const FFirearmData& FirearmData = BaseASC->GetRelevantFirearmData();
-	float RecoilScale = FirearmData.RecoilScale;
+	const UFirearmDataAsset* FirearmAsset = BaseASC->BP_GetRelevantFirearmAsset();
+	float RecoilScale = FirearmAsset->RecoilScale;
 
 	if (BaseASC->HasMatchingGameplayTag(FIDGameplayTags::State_Aiming))
 	{
@@ -52,7 +54,7 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 	BaseASC->PlayFirearmShootMontages_Local();
 
 	int32 ProcessBulletFXCVar = CVarProcessBulletFX.GetValueOnGameThread();
-	if (ProcessBulletFXCVar == 0 || (ProcessBulletFXCVar == 1 && !BaseASC->AbilityActorInfo->IsLocallyControlledPlayer()) || FirearmData.ShootBulletCount <= 0)
+	if (ProcessBulletFXCVar == 0 || (ProcessBulletFXCVar == 1 && !BaseASC->AbilityActorInfo->IsLocallyControlledPlayer()) || FirearmAsset->ShootBulletNum <= 0)
 	{
 		return false;
 	}
@@ -69,10 +71,10 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 		TraceRotation,
 		TraceTypeQuery_Shoot,
 		FTraceDebugData(),
-		FirearmData.ShootBulletCount,
-		FirearmData.BulletData.CaliberRadius,
-		BaseASC->GetCurrentFirearmSpread(true),
-		FirearmData.ShootMaxRange,
+		FirearmAsset->ShootBulletNum,
+		FirearmAsset->BulletData.CaliberRadius,
+		BaseASC->GetFirearmSpread(true),
+		FirearmAsset->ShootMaxRange,
 		{ InTarget },
 		TraceEndLocationArray,
 		ImpactHitResultArray
@@ -84,11 +86,11 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 
 		for (const FVector& SampleImpactLocation : TraceEndLocationArray)
 		{
-			IDGameState->Local_CreateBulletTracerFX(FirearmData, ShootLocation, SampleImpactLocation);
+			IDGameState->Local_CreateBulletTracerFX(FirearmAsset, ShootLocation, SampleImpactLocation);
 		}
 		for (const FHitResult& SampleHitResult : ImpactHitResultArray)
 		{
-			IDGameState->Local_CreateBulletImpactFX(FirearmData, SampleHitResult);
+			IDGameState->Local_CreateBulletImpactFX(FirearmAsset, SampleHitResult);
 		}
 	}
 	return false;

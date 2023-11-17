@@ -2,6 +2,8 @@
 
 #include "Framework/IDPlayerController.h"
 
+#include "Assets/Inventory/FirearmDataAsset.h"
+
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerState.h"
@@ -382,7 +384,6 @@ void AIDPlayerController::ViewAPlayer(int32 InSwitchDirection)
 		{
 			ServerCamera_Implementation(AIDPlayerCameraManager::NAME_SpectatingThirdPerson);
 		}
-
 	}
 	else if (!IsInSpectatingFreeCameraMode())
 	{
@@ -392,14 +393,17 @@ void AIDPlayerController::ViewAPlayer(int32 InSwitchDirection)
 //~ End Spectating
 
 //~ Begin Aim
-void AIDPlayerController::EnableCameraAimModifier(const FFirearmData& InFirearmData)
+void AIDPlayerController::EnableCameraAimModifier(const UFirearmDataAsset* InFirearmAsset)
 {
-	IDPlayerCameraManager->EnableAimModifier(InFirearmData.AimToggleTime, InFirearmData.AimZoomMagnification, InFirearmData.AimZoomRoll);
+	if (InFirearmAsset)
+	{
+		IDPlayerCameraManager->EnableAimModifier(InFirearmAsset->AimToggleTime, InFirearmAsset->AimZoomMagnification, InFirearmAsset->AimZoomRoll);
+	}
 }
 
-void AIDPlayerController::DisableCameraAimModifier(const FFirearmData& InFirearmData)
+void AIDPlayerController::DisableCameraAimModifier(const UFirearmDataAsset* InFirearmAsset)
 {
-	IDPlayerCameraManager->DisableAimModifier(InFirearmData.AimToggleTime);
+	IDPlayerCameraManager->DisableAimModifier(InFirearmAsset ? InFirearmAsset->AimToggleTime : 0.5f);
 }
 //~ End Aim
 

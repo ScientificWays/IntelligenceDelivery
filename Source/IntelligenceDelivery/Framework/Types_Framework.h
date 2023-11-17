@@ -99,7 +99,7 @@ struct FGameStateClassData
 	TSubclassOf<UGameplayEffect> SetRestorableHealthEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> BlockItemEffectClass = nullptr;
+	TSubclassOf<UGameplayEffect> BlockWeaponEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> BlockAllEffectClass = nullptr;
@@ -157,24 +157,12 @@ struct FGameStateClassData
 	
 	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayAbility> ClingAbilityClass = nullptr;
-	
+
+	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
+	TObjectPtr<UDataTable> ItemAssetDataTable = nullptr;
+
 	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UDataTable> CharacterClassDataTable = nullptr;
-
-	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UDataTable> FirearmDataTable = nullptr;
-
-	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UDataTable> MeleeDataTable = nullptr;
-
-	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UDataTable> ThrowableDataTable = nullptr;
-
-	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UDataTable> ConsumableDataTable = nullptr;
-	
-	UPROPERTY(Category = "Data tables", BlueprintReadOnly, EditDefaultsOnly)
-	TObjectPtr<UDataTable> PlaceableDataTable = nullptr;
 
 	UPROPERTY(Category = "Items", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class AIDItem> ItemClass = nullptr;

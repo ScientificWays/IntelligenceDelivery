@@ -14,7 +14,7 @@ UIDAttributeSet_Character::UIDAttributeSet_Character()
 	InitAirControl(0.1f);
 
 	InitInteractSpeedMul(1.0f);
-	InitItemSwitchSpeedMul(1.0f);
+	InitWeaponSwitchSpeedMul(1.0f);
 	InitMeleeDamageMul(1.0f);
 }
 
@@ -31,7 +31,7 @@ void UIDAttributeSet_Character::GetLifetimeReplicatedProps(TArray<FLifetimePrope
 	DOREPLIFETIME(ThisClass, GravityScale);
 	DOREPLIFETIME(ThisClass, AirControl);
 	DOREPLIFETIME(ThisClass, InteractSpeedMul);
-	DOREPLIFETIME(ThisClass, ItemSwitchSpeedMul);
+	DOREPLIFETIME(ThisClass, WeaponSwitchSpeedMul);
 	DOREPLIFETIME(ThisClass, MeleeDamageMul);
 }
 
@@ -202,9 +202,9 @@ void UIDAttributeSet_Character::OnRep_InteractSpeedMul(const FGameplayAttributeD
 
 }
 
-void UIDAttributeSet_Character::OnRep_ItemSwitchSpeedMul(const FGameplayAttributeData& InOldItemSwitchSpeedMul)
+void UIDAttributeSet_Character::OnRep_WeaponSwitchSpeedMul(const FGameplayAttributeData& InOldWeaponSwitchSpeedMul)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(UIDAttributeSet_Character, ItemSwitchSpeedMul, InOldItemSwitchSpeedMul);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UIDAttributeSet_Character, WeaponSwitchSpeedMul, InOldWeaponSwitchSpeedMul);
 
 
 }

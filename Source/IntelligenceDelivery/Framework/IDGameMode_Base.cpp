@@ -2,7 +2,7 @@
 
 #include "Framework/IDGameMode_Base.h"
 
-#include "Assets/GameModeDataAsset.h"
+#include "Assets/Addons/GameModeDataAsset.h"
 
 #include "Framework/IDHUD.h"
 #include "Framework/IDGameSession.h"
@@ -594,9 +594,9 @@ void AIDGameMode_Base::LoadSaveGameFromCurrentSlot(const bool bInAsync, const bo
 		AIDGameState_Base* IDGameState_Base = Cast<AIDGameState_Base>(GameState);
 		check(IDGameState_Base);
 
-		if (TSubclassOf<UIDSaveGame_Base> SaveGameClass = IDGameState_Base->GetSaveGameClass())
+		if (TSoftClassPtr<UIDSaveGame_Base> SaveGameClass = IDGameState_Base->GetSaveGameClass())
 		{
-			USaveGame* NewSaveGameObject = UGameplayStatics::CreateSaveGameObject(SaveGameClass);
+			USaveGame* NewSaveGameObject = UGameplayStatics::CreateSaveGameObject(SaveGameClass.LoadSynchronous());
 
 			if (UIDSaveGame_Base* BaseSaveGameObject = Cast<UIDSaveGame_Base>(NewSaveGameObject))
 			{

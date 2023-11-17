@@ -9,7 +9,7 @@ UGeometryMeshComponent::UGeometryMeshComponent()
 #if WITH_EDITORONLY_DATA
 	LightmapResolution = 16;
 	UnscaledBoudingBox = FBox(FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f));
-	MaterialData = FDefaultGeometryMaterialData::Initial;
+	MaterialData = FGeometryMaterialData::Default;
 	bFixDynamicMaterialInstanceOnMapCheck = true;
 #endif // WITH_EDITORONLY_DATA
 }

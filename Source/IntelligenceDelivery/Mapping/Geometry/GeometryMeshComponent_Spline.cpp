@@ -9,7 +9,7 @@
 UGeometryMeshComponent_Spline::UGeometryMeshComponent_Spline()
 {
 #if WITH_EDITORONLY_DATA
-	MaterialData = FDefaultGeometryMaterialData::Initial;
+	MaterialData = FGeometryMaterialData::Default;
 	bFixDynamicMaterialInstanceOnMapCheck = true;
 #endif // WITH_EDITORONLY_DATA
 }

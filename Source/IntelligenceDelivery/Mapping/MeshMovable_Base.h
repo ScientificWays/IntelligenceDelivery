@@ -56,7 +56,7 @@ public:
 protected:
 	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
 	virtual bool OnReceiveInteractFailed(TScriptInterface<IInteractInterface> InSourceInteractInterface) override; // IInteractInterface
-	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bInWasCancelled) override; // IInteractInterface
 	
 	UPROPERTY(Category = "Properties|Interact", EditAnywhere, BlueprintReadWrite)
 	bool bInteractable;

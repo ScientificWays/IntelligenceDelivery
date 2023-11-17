@@ -199,7 +199,7 @@ protected:
 public:
 
 	UFUNCTION(Category = "Damage", BlueprintCallable)
-	bool ShouldAlwaysEvadeDamageFromFriendlyBots() const { return bAlwaysEvadeDamageFromFriendlyBots; }
+	bool ShouldIgnoreDamageFromFriendlyBots() const { return bIgnoreDamageFromFriendlyBots; }
 
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetTeamDamageMultiplier"))
 	float K2_GetTeamDamageMultiplier(const FName& InSourceTeam, const FName& InTargetTeam) const;
@@ -211,36 +211,36 @@ public:
 	float K2_AdjustFallDamage(class AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const;
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
-	void OnCharacterTookDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InDamage);
-	
-	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnCharacterBlockedDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InDamage);
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnCharacterEvadedDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InDamage);
 
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
+	void OnCharacterTookDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InDamage);
+
 protected:
 
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
-	bool bAlwaysEvadeDamageFromFriendlyBots;
+	bool bIgnoreDamageFromFriendlyBots;
 
-	// Used for K2_GetTeamDamageMultiplier() default implementation
+	/* Used for K2_GetBoneDamageMultiplier() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	float FriendlyFireDamageMultiplier;
 
-	// Used for K2_GetBoneDamageMultiplier() default implementation
+	/* Used for K2_GetBoneDamageMultiplier() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	TSet<FName> HighDamageBoneSet;
 
-	// Used for K2_GetBoneDamageMultiplier() default implementation
+	/* Used for K2_GetBoneDamageMultiplier() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	float HighDamageBoneMultiplier;
 
-	// Used for K2_GetBoneDamageMultiplier() default implementation
+	/* Used for K2_GetBoneDamageMultiplier() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	TSet<FName> LowDamageBoneSet;
 
-	// Used for K2_GetBoneDamageMultiplier() default implementation
+	/* Used for K2_GetBoneDamageMultiplier() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	float LowDamageBoneMultiplier;
 //~ End Damage
@@ -307,10 +307,10 @@ public:
 public:
 	
 	UFUNCTION(Category = "Impact", BlueprintCallable, BlueprintCosmetic)
-	void Local_CreateBulletTracerFX(const FFirearmData& InFirearmData, const FVector& InStart, const FVector& InEnd);
+	void Local_CreateBulletTracerFX(const class UFirearmDataAsset* InFirearmAsset, const FVector& InStart, const FVector& InEnd);
 	
 	UFUNCTION(Category = "Impact", BlueprintCallable, BlueprintCosmetic)
-	void Local_CreateBulletImpactFX(const FFirearmData& InFirearmData, const FHitResult& InHitResult);
+	void Local_CreateBulletImpactFX(const class UFirearmDataAsset* InFirearmAsset, const FHitResult& InHitResult);
 	
 	UFUNCTION(Category = "Impact", BlueprintCallable, BlueprintCosmetic)
 	void Local_CreatePhysicsImpactFX(const FVector& InImpactLocation, const FRotator& InImpactRotation, EPhysicalSurface InSurface, float InImpactVelocity);
@@ -318,7 +318,7 @@ public:
 protected:
 	
 	UFUNCTION(Category = "Impact", BlueprintImplementableEvent, meta = (DisplayName = "GetShootTracerImpactDecalMaterialAndFX"))
-	void K2_GetShootTracerImpactDecalMaterialAndFX(const FHitResult& InHitResult, const FFirearmData& InFirearmData, UMaterialInterface*& OutMaterial, UNiagaraSystem*& OutFX);
+	void K2_GetShootTracerImpactDecalMaterialAndFX(const FHitResult& InHitResult, const class UFirearmDataAsset* InFirearmAsset, UMaterialInterface*& OutMaterial, UNiagaraSystem*& OutFX);
 
 	UPROPERTY(Category = "Impact", EditAnywhere, BlueprintReadWrite)
 	float ShootImpactDecalLifeSpan;
@@ -339,11 +339,11 @@ protected:
 //~ Begin Flashlight
 public:
 
-	// Should be called from flashlight gameplay ability
+	/* Should be called from flashlight gameplay ability */
 	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterActivateFlashlight"))
 	bool K2_CanCharacterActivateFlashlight(const class AIDCharacter_Base* InCharacter) const;
 
-	// Should be called from flashlight gameplay ability
+	/* Should be called from flashlight gameplay ability */
 	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterDeactivateFlashlight"))
 	bool K2_CanCharacterDeactivateFlashlight(const class AIDCharacter_Base* InCharacter) const;
 //~ End Flashlight
@@ -354,9 +354,6 @@ public:
 	UFUNCTION(Category = "FX", NetMulticast, UnReliable)
 	void NetMulticast_CreateWorldFX(const FVector& InLocation, UNiagaraSystem* InNiagaraFX);
 //~ End FX
-	
-//~ Begin Explosion
-//~ End Explosion
 	
 //~ Begin Flash
 public:
@@ -414,7 +411,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "GetItemQualityOverrideFor"))
-	float K2_GetItemQualityOverrideFor(const APawn* InPawn, const FName& InItemName, float InDefaultQuality) const;
+	float K2_GetItemQualityOverrideFor(const APawn* InPawn, const class UItemDataAsset* InItemAsset) const;
 //~ End Items
 
 //~ Begin Vehicles
@@ -439,11 +436,11 @@ public:
 	UFUNCTION(Exec, Category = "Phases", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "SetPhase, StartPhase", AutoCreateRefTerm = "InNewPhase"))
 	void SetCurrentPhase(const FName& InNewPhase);
 
-	// Call order: Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
+	/* Call order : Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState */
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseStarted"))
 	void K2_OnPhaseStarted(const FName& InPhase);
 
-	// Call order: Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
+	/* Call order : Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState */
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseEnded"))
 	void K2_OnPhaseEnded(const FName& InPhase);
 	
@@ -501,7 +498,7 @@ protected:
 	UPROPERTY(Category = "ClassData", EditDefaultsOnly)
 	FGameStateClassData ClassData;
 //~ End ClassData
-	
+
 //~ Begin GhostMode
 public:
 

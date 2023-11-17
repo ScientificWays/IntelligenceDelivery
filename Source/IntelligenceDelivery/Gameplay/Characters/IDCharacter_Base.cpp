@@ -10,6 +10,8 @@
 #include "Animation/IDAnimInstance_FirstPerson.h"
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 
+#include "Assets/Inventory/ItemDataAsset.h"
+
 #include "Framework/Analyst.h"
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
@@ -36,6 +38,8 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 	AIControllerClass = AIDAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 
+	BaseEyeHeight = 70.0f;
+
 	BaseCMC = Cast<UIDCMC_Base>(GetCharacterMovement());
 
 	DefaultCapsuleCollisionProfile = TEXT("Pawn");
@@ -49,26 +53,21 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 	GetThirdPersonMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	GetThirdPersonMesh()->SetupAttachment(ThirdPersonMeshPivot);
 
+	CharacterASC = CreateDefaultSubobject<UIDASC_Character>(TEXT("CharacterASC"));
+	CharacterASC->SetIsReplicated(true);
+	CharacterASC->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
+
 	HiddenInGameManagerComponent = CreateDefaultSubobject<UHiddenInGameManagerComponent>(TEXT("HiddenInGameManagerComponent"));
 
 	GetCapsuleComponent()->InitCapsuleSize(30.0f, 90.0f);
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
 
-	BaseEyeHeight = 70.0f;
-
 	CharacterType = TEXT("Generic");
 	CharacterDisplayName = FText::GetEmpty();
 	DefaultTeamIdentity = FTeamIdentity::None;
 
-	CharacterASC = CreateDefaultSubobject<UIDASC_Character>(TEXT("CharacterASC"));
-	CharacterASC->SetIsReplicated(true);
-	CharacterASC->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
-
 	NavigationInvokerComponent = CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavigationInvokerComponent"));
 	NavigationInvokerComponent->SetGenerationRadii(5000.0f, 7000.0f);
-
-	OnDropItemScriptDelegate.BindUFunction(this, TEXT("K2_OnDropItem"));
-	CharacterASC->OnDropItemDelegate.Add(OnDropItemScriptDelegate);
 }
 
 //~ Begin Editor
@@ -154,6 +153,7 @@ void AIDCharacter_Base::BeginPlay() // AActor
 	GetThirdPersonMesh()->OnAnimInitialized.AddDynamic(this, &AIDCharacter_Base::OnThirdPersonMeshAnimInstanceInitialize);
 	OnThirdPersonMeshAnimInstanceInitialize();
 
+	CharacterASC->OnDropItemDelegate.AddDynamic(this, &AIDCharacter_Base::BP_OnDropItem);
 	CharacterASC->InitAbilityActorInfo(GetOwner() ? GetOwner() : this, this);
 	CharacterASC->UpdateLocalThirdPersonAnimationState();
 
@@ -272,7 +272,7 @@ void AIDCharacter_Base::BecomeViewTarget(APlayerController* InPlayerController) 
 	Super::BecomeViewTarget(InPlayerController);
 
 	check(CharacterASC);
-	CharacterASC->NotifyBecomeViewTarget(InPlayerController);
+	CharacterASC->NotifyOwnerBecomeViewTarget(InPlayerController);
 }
 
 void AIDCharacter_Base::EndViewTarget(APlayerController* InPlayerController) // AActor
@@ -280,7 +280,7 @@ void AIDCharacter_Base::EndViewTarget(APlayerController* InPlayerController) // 
 	Super::EndViewTarget(InPlayerController);
 
 	check(CharacterASC);
-	CharacterASC->NotifyEndViewTarget(InPlayerController);
+	CharacterASC->NotifyOwnerEndViewTarget(InPlayerController);
 }
 //~ End View
 
@@ -424,7 +424,7 @@ void AIDCharacter_Base::OnCapturingTagChanged(const FGameplayTag InCallbackTag, 
 	UpdateCapsuleCollisionProfile();
 }
 
-float AIDCharacter_Base::BP_GetFirearmSpreadMultiplier_Implementation(float InSpread, const FFirearmData& InRelevantFirearmData) const
+float AIDCharacter_Base::BP_GetFirearmSpreadMultiplier_Implementation(float InSpread, const UFirearmDataAsset* InFirearmAsset) const
 {
 	return 1.0f;
 }
@@ -440,6 +440,21 @@ void AIDCharacter_Base::GetOwnedGameplayTags(FGameplayTagContainer& OutTagContai
 {
 	check(CharacterASC);
 	return CharacterASC->GetOwnedGameplayTags(OutTagContainer);
+}
+
+bool AIDCharacter_Base::HasMatchingGameplayTag(FGameplayTag InTagToCheck) const // IGameplayTagAssetInterface
+{
+	return CharacterASC->HasMatchingGameplayTag(InTagToCheck);
+}
+
+bool AIDCharacter_Base::HasAllMatchingGameplayTags(const FGameplayTagContainer& InTagContainer) const // IGameplayTagAssetInterface
+{
+	return CharacterASC->HasAllMatchingGameplayTags(InTagContainer);
+}
+
+bool AIDCharacter_Base::HasAnyMatchingGameplayTags(const FGameplayTagContainer& InTagContainer) const // IGameplayTagAssetInterface
+{
+	return CharacterASC->HasAnyMatchingGameplayTags(InTagContainer);
 }
 //~ End GameplayTags
 
@@ -539,15 +554,14 @@ void AIDCharacter_Base::Kill()
 	CharacterASC->SetLooseGameplayTagCount(FIDGameplayTags::State_Dead, 1);
 	//ApplyRagdollEffect();
 
-	CharacterASC->RemoveItems(NAME_None, INDEX_NONE, true);
-	CharacterASC->DestroyActiveState();
-
 	if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
 	{
 		Analyst->OnCharacterDiedOrEndedPlay(this);
 	}
+	BP_OnDied();
 	IDGameState->HandlePawnDied(this);
 	CharacterASC->OnDiedDelegate.Broadcast();
+	CharacterASC->DestroyActiveState();
 
 	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
 	{
@@ -557,36 +571,64 @@ void AIDCharacter_Base::Kill()
 		}
 	}));
 }
+
+void AIDCharacter_Base::BP_OnDied_Implementation()
+{
+	CharacterASC->RemoveAllItems(true);
+}
 //~ End Death
 
 //~ Begin Inventory
-int32 AIDCharacter_Base::GetRelevantSlotIndexForItem(const FName& InItemName) const
+int32 AIDCharacter_Base::GetRelevantSlotIndexForWeaponAsset(const UWeaponDataAsset* InWeaponAsset) const
 {
-	return CharacterASC->GetRelevantSlotIndexForItem(InItemName);
+	return CharacterASC->GetRelevantSlotIndexForWeaponAsset(InWeaponAsset);
 }
 
-bool AIDCharacter_Base::CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex, const bool bInFalseIfOccupied) const
+bool AIDCharacter_Base::CanPickUpItem(const FItemPickupData& InPickupData, int32 InTargetSlotIndex, const bool bInFalseIfOccupied) const
 {
-	return CharacterASC->CanPickUpItem(InNewItem, InTargetSlotIndex, bInFalseIfOccupied);
+	return CharacterASC->CanPickUpItem(InPickupData, InTargetSlotIndex, bInFalseIfOccupied);
 }
 
-bool AIDCharacter_Base::TryGiveItem(const FInventoryItem& InNewItem)
+bool AIDCharacter_Base::TryPickUpItem(FItemPickupData& InOutPickupData, int32 InTargetSlotIndex, const bool bInReplaceOccupied, const bool bInSwitchToItem)
 {
-	return CharacterASC->TryGiveItem(InNewItem);
+	return CharacterASC->TryPickUpItem(InOutPickupData, InTargetSlotIndex, bInReplaceOccupied, bInSwitchToItem);
 }
 
-void AIDCharacter_Base::K2_OnPickUpItem_Implementation(const FInventoryItem& InItem)
+bool AIDCharacter_Base::CanPickUpAmmoFromWeapon(const FItemPickupData& InPickupData) const
 {
-	
+	return CharacterASC->CanPickUpAmmoFromWeapon(InPickupData);
 }
 
-void AIDCharacter_Base::K2_OnDropItem_Implementation(const FInventoryItem& InItem, const FTransform& InTransform, float InInstigatorDropImpulseMul)
+bool AIDCharacter_Base::TryPickUpAmmoFromWeapon(FItemPickupData& InOutPickupData, const bool bInUnlimitedPickup)
 {
-	check(IDGameMode);
+	return CharacterASC->TryPickUpAmmoFromWeapon(InOutPickupData, bInUnlimitedPickup);
+}
 
-	if (IDGameMode->K2_ShouldSpawnItemDrop(InItem, GetActorLocation(), this))
+int32 AIDCharacter_Base::GetCurrentReserveAmmoByAmmoAsset(const UAmmoDataAsset* InAsset) const
+{
+	return CharacterASC->GetCurrentReserveAmmoByAmmoAsset(InAsset);
+}
+
+int32 AIDCharacter_Base::GetMaxReserveAmmoByAmmoAsset(const UAmmoDataAsset* InAsset) const
+{
+	return CharacterASC->GetMaxReserveAmmoByAmmoAsset(InAsset);
+}
+
+void AIDCharacter_Base::BP_OnDropItem_Implementation(const FItemPickupData& InPickupData, float InDropImpulseMul)
+{
+	if (InPickupData.Asset == nullptr || !InPickupData.Asset->bHasPickup)
 	{
-		UGameplayFunctionLibrary::SpawnItem(this, InItem, InTransform, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, true, false, false, this, InInstigatorDropImpulseMul);
+		return;
+	}
+	check(IDGameMode && CharacterASC);
+
+	USkeletalMeshComponent* ActiveWeaponMesh = IsPlayerCharacter() ? CharacterASC->GetFirstPersonActiveWeaponMesh() : CharacterASC->GetThirdPersonActiveWeaponMesh();
+	check(ActiveWeaponMesh);
+	FTransform ItemTransform = ActiveWeaponMesh->GetSocketTransform(FName(TEXT("DropTransform")));
+
+	if (IDGameMode->K2_ShouldSpawnItemDrop(InPickupData, GetActorLocation(), this))
+	{
+		UGameplayFunctionLibrary::SpawnItem(this, InPickupData, ItemTransform, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, true, false, false, this, InDropImpulseMul);
 	}
 }
 //~ End Inventory
@@ -787,14 +829,14 @@ UIDAnimInstance_ThirdPerson* AIDCharacter_Base::GetThirdPersonAnimInstance() con
 	return GetThirdPersonMesh() ? Cast<UIDAnimInstance_ThirdPerson>(GetThirdPersonMesh()->GetAnimInstance()) : nullptr;
 }
 
-UIDAnimInstance_Item* AIDCharacter_Base::GetFirstPersonActiveItemAnimInstance() const
+UIDAnimInstance_Weapon* AIDCharacter_Base::GetFirstPersonActiveWeaponAnimInstance() const
 {
-	return CharacterASC->GetFirstPersonActiveItemAnimInstance();
+	return CharacterASC->GetFirstPersonActiveWeaponAnimInstance();
 }
 
-UIDAnimInstance_Item* AIDCharacter_Base::GetThirdPersonActiveItemAnimInstance() const
+UIDAnimInstance_Weapon* AIDCharacter_Base::GetThirdPersonActiveWeaponAnimInstance() const
 {
-	return CharacterASC->GetThirdPersonActiveItemAnimInstance();
+	return CharacterASC->GetThirdPersonActiveWeaponAnimInstance();
 }
 
 bool AIDCharacter_Base::GetDesiredHandSocketTransform(FTransform& OutTransform) const
@@ -809,7 +851,7 @@ bool AIDCharacter_Base::GetDesiredHandSocketTransform(FTransform& OutTransform) 
 
 void AIDCharacter_Base::OnThirdPersonMeshAnimInstanceInitialize()
 {
-	UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(this, FDefaultFirstPersonStaticAnimationData::None, DefaultThirdPersonStaticAnimationData, true);
+	UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(this, FFirstPersonStaticAnimationData::None, DefaultThirdPersonStaticAnimationData, true);
 }
 //~ End Animation
 

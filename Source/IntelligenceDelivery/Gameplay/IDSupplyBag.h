@@ -94,7 +94,7 @@ public:
 
 protected:
 	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
-	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bInWasCancelled) override; // IInteractInterface
 	
 	UPROPERTY(Category = "Interact", BlueprintReadOnly, EditDefaultsOnly)
 	float InteractDelay;

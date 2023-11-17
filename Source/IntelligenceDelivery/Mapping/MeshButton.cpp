@@ -112,11 +112,11 @@ bool AMeshButton::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> In
 	return false;
 }
 
-bool AMeshButton::OnReceiveInteractFinish(const bool bWasCancelled)
+bool AMeshButton::OnReceiveInteractFinish(const bool bInWasCancelled)
 {
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
-		if (!bWasCancelled)
+		if (!bInWasCancelled)
 		{
 			if (bToggle)
 			{

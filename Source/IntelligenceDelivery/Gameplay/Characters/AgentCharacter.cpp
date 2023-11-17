@@ -2,6 +2,8 @@
 
 #include "Gameplay/Characters/AgentCharacter.h"
 
+#include "Assets/Inventory/WeaponDataAsset.h"
+
 #include "Framework/IDGameState.h"
 #include "Framework/IDPlayerController.h"
 
@@ -16,10 +18,9 @@ AAgentCharacter::AAgentCharacter()
 	CharacterType = TEXT("Agent");
 	DefaultTeamIdentity = FDefaultTeamNames::Agents;
 
-	CharacterASC->bInventoryBased = true;
-	CharacterASC->bDelayedInventoryInitialize = false;
-	CharacterASC->InventoryType = EInventoryType::UniqueSlots;
-	CharacterASC->InventorySlotNum = 5;
+	CharacterASC->SetDelayedInventoryInitialize(false);
+	CharacterASC->SetInventoryType(EInventoryType::UniqueSlots);
+	CharacterASC->SetInventorySlotNum(5);
 
 	AverageHealthThreshold = 40.0f;
 	LowHealthThreshold = 20.0f;
@@ -67,15 +68,15 @@ bool AAgentCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterface
 	return false;
 }
 
-bool AAgentCharacter::OnReceiveInteractFinish(const bool bWasCancelled) // IInteractInterface
+bool AAgentCharacter::OnReceiveInteractFinish(const bool bInWasCancelled) // IInteractInterface
 {
-	if (Super::OnReceiveInteractFinish(bWasCancelled))
+	if (Super::OnReceiveInteractFinish(bInWasCancelled))
 	{
 		return true;
 	}
 	if (AAgentCharacter* AcceptorAgentCharacter = Cast<AAgentCharacter>(ReplicatedInteractData.SourceActor))
 	{
-		if (!bWasCancelled && IsBotControlled() && AcceptorAgentCharacter->TryTakeIntelligenceFromAgent(this))
+		if (!bInWasCancelled && IsBotControlled() && AcceptorAgentCharacter->TryTakeIntelligenceFromAgent(this))
 		{
 			return true;
 		}
@@ -136,19 +137,30 @@ void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
 //~ End Health
 
 //~ Begin Intelligence
-bool AAgentCharacter::CanTakeIntelligenceFromAgent(const AAgentCharacter* InAgentCharacter) const
+bool AAgentCharacter::CanTakeIntelligenceFromAgent(const AAgentCharacter* InOther) const
 {
-	return IsEqualTeam(const_cast<AAgentCharacter*>(InAgentCharacter))
-		&& !CharacterASC->HasItem(FDefaultItemNames::Intelligence)
-		&& InAgentCharacter->GetCharacterASC()->HasItem(FDefaultItemNames::Intelligence);
+	if (const UWeaponDataAsset* IntelligenceAsset = Cast<UWeaponDataAsset>(UGameplayFunctionLibrary::GetItemAssetFromName(this, FDefaultItemNames::Intelligence)))
+	{
+		return IsEqualTeam(const_cast<AAgentCharacter*>(InOther))
+			&& !CharacterASC->HasWeapon(IntelligenceAsset)
+			&& InOther->GetCharacterASC()->HasWeapon(IntelligenceAsset);
+	}
+	else
+	{
+		return false;
+	}
 }
 
-bool AAgentCharacter::TryTakeIntelligenceFromAgent(AAgentCharacter* InAgentCharacter)
+bool AAgentCharacter::TryTakeIntelligenceFromAgent(AAgentCharacter* InOther)
 {
-	if (CanTakeIntelligenceFromAgent(InAgentCharacter) && CharacterASC->TryGiveItem(FInventoryItem(FDefaultItemNames::Intelligence)))
+	if (const UWeaponDataAsset* IntelligenceAsset = Cast<UWeaponDataAsset>(UGameplayFunctionLibrary::GetItemAssetFromName(this, FDefaultItemNames::Intelligence)))
 	{
-		InAgentCharacter->GetCharacterASC()->RemoveItems(FDefaultItemNames::Intelligence, 1);
-		return true;
+		FItemPickupData PickupData = FItemPickupData(IntelligenceAsset);
+		if (CanTakeIntelligenceFromAgent(InOther) && TryPickUpItem(PickupData))
+		{
+			InOther->GetCharacterASC()->RemoveWeapons(IntelligenceAsset, 1);
+			return true;
+		}
 	}
 	return false;
 }

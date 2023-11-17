@@ -81,7 +81,7 @@ public:
 	FInventoryChangedSignature OnCharacterInventoryChanged;
 	
 	UPROPERTY(Category = "Inventory", BlueprintAssignable, BlueprintCallable)
-	FCharacterSignature OnCharacterRelevantItemArrayChanged;
+	FCharacterSignature OnCharacterRelevantWeaponArrayChanged;
 //~ End Inventory
 
 //~ Begin Interact
@@ -95,7 +95,7 @@ public:
 public:
 
 	UPROPERTY(Category = "Firearm", BlueprintAssignable, BlueprintCallable)
-	FCharacterSignature OnCharacterFirearmShoot;
+	FCharacterSignature OnCharacterShoot;
 //~ End Firearm
 
 //~ Begin ClassSelect

@@ -7,7 +7,7 @@
 #include "Types_Animation.generated.h"
 
 USTRUCT(BlueprintType)
-struct FItemStaticAnimationData
+struct FWeaponStaticAnimationData
 {
 	GENERATED_BODY()
 
@@ -16,12 +16,10 @@ struct FItemStaticAnimationData
 
 	UPROPERTY(Category = "Static", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAnimSequence> AlternativeBasePose = nullptr;
-};
 
-namespace FDefaultItemStaticAnimationData
-{
-	static const FItemStaticAnimationData None = FItemStaticAnimationData();
-}
+	bool IsValid() const { return BasePose && AlternativeBasePose; }
+	static const FWeaponStaticAnimationData None;
+};
 
 USTRUCT(BlueprintType)
 struct FFirstPersonStaticAnimationData
@@ -45,12 +43,10 @@ struct FFirstPersonStaticAnimationData
 	
 	UPROPERTY(Category = "Alternative base pose", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bAlternativeBasePosePitchIK", ClampMin = "0.0"))
 	float AlternativeBasePosePitchIKScale = 0.05f;
-};
 
-namespace FDefaultFirstPersonStaticAnimationData
-{
-	static const FFirstPersonStaticAnimationData None = FFirstPersonStaticAnimationData();
-}
+	bool IsValid() const { return BasePose && AlternativeBasePose; }
+	static const FFirstPersonStaticAnimationData None;
+};
 
 USTRUCT(BlueprintType)
 struct FThirdPersonStaticAnimationData
@@ -65,12 +61,10 @@ struct FThirdPersonStaticAnimationData
 
 	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAimOffsetBlendSpace> UpperBodyAlternativeAimOffset = nullptr;
-};
 
-namespace FDefaultThirdPersonStaticAnimationData
-{
-	static const FThirdPersonStaticAnimationData None = FThirdPersonStaticAnimationData();
-}
+	bool IsValid() const { return UpperBodyIdle && UpperBodyAimOffset && UpperBodyAlternativeAimOffset; }
+	static const FThirdPersonStaticAnimationData None;
+};
 
 USTRUCT(BlueprintType)
 struct FBuildingStaticAnimationData
@@ -79,39 +73,50 @@ struct FBuildingStaticAnimationData
 
 	UPROPERTY(Category = "Static", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<UAnimSequence> BasePose = nullptr;
+
+	bool IsValid() const { return (bool)BasePose; }
+	static const FBuildingStaticAnimationData None;
 };
 
-namespace FDefaultBuildingStaticAnimationData
-{
-	static const FBuildingStaticAnimationData None = FBuildingStaticAnimationData();
-}
-
 USTRUCT(BlueprintType)
-struct FCharacterMontageData
+struct INTELLIGENCEDELIVERY_API FCharacterMontageData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "FP: Character Montage"))
 	TObjectPtr<UAnimMontage> FirstPersonMontage = nullptr;
-	
-	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
+
+	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "FP: Weapon Montage"))
+	TObjectPtr<UAnimMontage> FirstPersonActiveWeaponMontage = nullptr;
+
+	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "TP: Character Montage"))
 	TObjectPtr<UAnimMontage> ThirdPersonMontage = nullptr;
 	
+	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "TP: Weapon Montage"))
+	TObjectPtr<UAnimMontage> ThirdPersonActiveWeaponMontage = nullptr;
+
 	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
-	TObjectPtr<UAnimMontage> FirstPersonActiveItemMontage = nullptr;
-	
-	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
-	TObjectPtr<UAnimMontage> ThirdPersonActiveItemMontage = nullptr;
-	
+	int32 TimingMontageIndex = 0;
+
 	UPROPERTY(Category = "Shake", EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<UCameraShakeBase> FirstPersonCameraShake = nullptr;
+
+	UPROPERTY(Category = "Time", EditAnywhere, BlueprintReadWrite)
+	float TimeMul = 1.0f;
+
+	FORCEINLINE UAnimMontage* GetRelevantTimingMontage() const;
 };
 
 USTRUCT(BlueprintType)
-struct FBuildingMontageData
+struct INTELLIGENCEDELIVERY_API FBuildingMontageData
 {
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Montage", EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UAnimMontage> MeshMontage = nullptr;
+
+	UPROPERTY(Category = "Time", EditAnywhere, BlueprintReadWrite)
+	float TimeMul = 1.0f;
+
+	FORCEINLINE UAnimMontage* GetRelevantTimingMontage() const;
 };
