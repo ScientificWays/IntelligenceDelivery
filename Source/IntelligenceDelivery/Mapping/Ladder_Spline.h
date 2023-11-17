@@ -89,7 +89,7 @@ public:
 protected:
 	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
 	virtual bool OnReceiveInteractFailed(TScriptInterface<IInteractInterface> InSourceInteractInterface) override; // IInteractInterface
-	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bInWasCancelled) override; // IInteractInterface
 
 	UFUNCTION(Category = "Interact", NetMulticast, UnReliable, BlueprintCallable, BlueprintCosmetic)
 	void NetMulticast_OnUseDisabled(class AIDCharacter_Base* InUsedCharacter = nullptr);

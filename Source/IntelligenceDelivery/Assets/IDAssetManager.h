@@ -4,8 +4,6 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Engine/AssetManager.h"
-
 #include "IDAssetManager.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogIDAssetManager, Log, All);

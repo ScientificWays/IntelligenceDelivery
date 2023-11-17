@@ -43,7 +43,7 @@ public:
 	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const { OutInteractDuration = 1.0f; return true; }
 	virtual bool OnReceiveInteractStart(TScriptInterface<IInteractInterface> InSourceInteractInterface) { return true; }
 	virtual bool OnReceiveInteractFailed(TScriptInterface<IInteractInterface> InSourceInteractInterface) { return true; }
-	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) = 0;
+	virtual bool OnReceiveInteractFinish(const bool bInWasCancelled) = 0;
 
 	virtual const class FDefaultEventSignature* GetOnInteractStartDelegatePtr() const { return nullptr; }
 	virtual const class FDefaultEventSignature* GetOnInteractFinishDelegatePtr() const { return nullptr; }

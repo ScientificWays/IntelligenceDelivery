@@ -4,7 +4,7 @@
 
 #include "Framework/IDGameState_Base.h"
 
-#include "Assets/MapDataAsset.h"
+#include "Assets/Addons/MapDataAsset.h"
 
 AIDWorldSettings::AIDWorldSettings()
 {

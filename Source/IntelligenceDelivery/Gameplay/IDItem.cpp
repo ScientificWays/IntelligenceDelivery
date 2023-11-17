@@ -2,6 +2,8 @@
 
 #include "Gameplay/IDItem.h"
 
+#include "Assets/Inventory/ItemDataAsset.h"
+
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
@@ -18,6 +20,9 @@ AIDItem::AIDItem()
 
 	bReplicates = true;
 	SetReplicatingMovement(true);
+
+	PickUpDuration = 0.0f;
+	PickUpAmmoFromWeaponDuration = 0.4f;
 
 	InstigatorDropImpulseBase = 250.0f;
 
@@ -40,7 +45,7 @@ void AIDItem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(ThisClass, Item);
+	DOREPLIFETIME(ThisClass, PickupData);
 	DOREPLIFETIME(ThisClass, bLockPickUp);
 }
 //~ End Replication
@@ -57,14 +62,17 @@ void AIDItem::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	if (Item.ItemName.IsNone())
+	if (PickupData.Asset == nullptr)
 	{
-		UE_LOG(LogGameplay, Error, TEXT("%s AIDItem::BeginPlay() item name is None!"), *GetName());
+		UE_LOG(LogGameplay, Error, TEXT("%s AIDItem::BeginPlay() item asset is null!"), *GetName());
 	}
+	UpdateFromPickupData();
+
 	if (HasAuthority())
 	{
 		if (InstigatorDropImpulseMul > 0.0f)
 		{
+			//GetWorldTimerManager().SetTimerForNextTick(this, &AIDItem::ApplyInstigatorDropImpulse);
 			ApplyInstigatorDropImpulse();
 		}
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
@@ -74,7 +82,6 @@ void AIDItem::BeginPlay() // AActor
 
 		UE_LOG(LogGameplay, Verbose, TEXT("%s AIDItem::BeginPlay() item spawned"), *GetName());
 	}
-	UpdateItem();
 }
 
 void AIDItem::EndPlay(const EEndPlayReason::Type InReason) // AActor
@@ -97,16 +104,21 @@ void AIDItem::EndPlay(const EEndPlayReason::Type InReason) // AActor
 //~ Begin Interact
 bool AIDItem::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const // IInteractInterface
 {
-	if (const AIDCharacter_Base* PickingCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	if (const AIDCharacter_Base* PickingUpCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
 
-		if (!bLockPickUp && IDGameState->K2_CanCharacterPickUpItem(PickingCharacter, this))
+		if (!bLockPickUp && IDGameState->K2_CanCharacterPickUpItem(PickingUpCharacter, this))
 		{
-			if (!HasAuthority() || PickingCharacter->CanPickUpItem(Item))
+			if (PickingUpCharacter->CanPickUpItem(PickupData))
 			{
-				OutInteractDuration = 0.0f;
+				OutInteractDuration = PickUpDuration;
+				return true;
+			}
+			else if (PickingUpCharacter->CanPickUpAmmoFromWeapon(PickupData))
+			{
+				OutInteractDuration = PickUpAmmoFromWeaponDuration;
 				return true;
 			}
 		}
@@ -114,20 +126,46 @@ bool AIDItem::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSour
 	return false;
 }
 
-bool AIDItem::OnReceiveInteractFinish(const bool bWasCancelled) // IInteractInterface
+bool AIDItem::OnReceiveInteractFinish(const bool bInWasCancelled) // IInteractInterface
 {
-	if (AIDCharacter_Base* PickingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
+	if (AIDCharacter_Base* PickingUpCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
-		if (!bWasCancelled)
+		if (!bInWasCancelled)
 		{
 			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 			check(IDGameState);
 
-			if (!bLockPickUp && IDGameState->K2_CanCharacterPickUpItem(PickingCharacter, this))
+			if (!bLockPickUp && IDGameState->K2_CanCharacterPickUpItem(PickingUpCharacter, this))
 			{
-				if (!HasAuthority() || PickingCharacter->TryGiveItem(Item))
+				if (HasAuthority())
 				{
-					OnPickUp();
+					FItemPickupData PrePickUpData = PickupData;
+					if (PickingUpCharacter->TryPickUpItem(PickupData))
+					{
+						if (IsUnlimitedPickup())
+						{
+							PickingUpCharacter->TryPickUpAmmoFromWeapon(PrePickUpData, true);
+						}
+						OnPickUp(PickingUpCharacter);
+
+						if (IsUnlimitedPickup())
+						{
+							PickupData = PrePickUpData;
+						}
+					}
+					else if (PickingUpCharacter->TryPickUpAmmoFromWeapon(PickupData))
+					{
+						OnPickUp(PickingUpCharacter);
+
+						if (IsUnlimitedPickup())
+						{
+							PickupData = PrePickUpData;
+						}
+					}
+				}
+				else if (PickingUpCharacter->CanPickUpItem(PickupData) || PickingUpCharacter->CanPickUpAmmoFromWeapon(PickupData))
+				{
+					OnPickUp(PickingUpCharacter);
 				}
 			}
 		}
@@ -150,11 +188,11 @@ void AIDItem::OnLostLocalFocus() // IInteractInterface
 //~ Begin Filter
 bool AIDItem::CheckPassesFilters(const FItemFilterData& InData) const
 {
-	if (InData.bFilterItemName && InData.ItemName != GetItem().ItemName)
+	if (InData.bFilterAsset && PickupData.Asset != InData.Asset)
 	{
 		return false;
 	}
-	if (InData.bFilterUnLimitedPickUp && IsUnLimitedPickUp() != InData.bUnLimitedPickUp)
+	if (InData.bFilterUnlimitedPickup && IsUnlimitedPickup() != InData.bUnlimitedPickup)
 	{
 		return false;
 	}
@@ -175,18 +213,29 @@ bool AIDItem::CheckPassesFilters(const FItemFilterData& InData) const
 //~ End Filter
 
 //~ Begin Item
-void AIDItem::SetItem(const FInventoryItem& InItem)
+void AIDItem::SetPickupData(const FItemPickupData& InPickupData)
 {
-	Item = InItem;
-	UpdateItem();
+	PickupData = InPickupData;
+	UpdateFromPickupData();
 }
 
-void AIDItem::OnPickUp()
+void AIDItem::OnPickUp(const AIDCharacter_Base* InPickingUpCharacter)
 {
-	OnPickUpDelegate.Broadcast();
+	K2_OnPickUp(InPickingUpCharacter);
+	OnPickUpDelegate.Broadcast(const_cast<AIDCharacter_Base*>(InPickingUpCharacter));
 
-	if (!IsUnLimitedPickUp())
+	if (HasAuthority() && !IsUnlimitedPickup())
 	{
+		if (PickupData.Asset)
+		{
+			for (int32 SampleDataValue : PickupData.Data)
+			{
+				if (SampleDataValue > 0)
+				{
+					return;
+				}
+			}
+		}
 		Destroy();
 	}
 }
@@ -201,7 +250,7 @@ void AIDItem::ApplyInstigatorDropImpulse()
 	}
 }
 
-void AIDItem::UpdateItem()
+void AIDItem::UpdateFromPickupData()
 {
 	if (!GetWorld() || !GetWorld()->IsGameWorld())
 	{
@@ -211,27 +260,17 @@ void AIDItem::UpdateItem()
 	{
 		return;
 	}
-	if (Item.ItemName.IsNone())
+	if (PickupData.Asset == nullptr)
 	{
 		return;
 	}
-	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
-	check(IDGameState); // HasActorBegunPlay() ensures IDGameState was replicated
-	
-	const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
-	check(ItemDataTable);
-
-	CachedItemData = ItemDataTable->FindRow<FItemData>(Item.ItemName, FString());
-	check(CachedItemData);
-
-	ItemMeshComponent->SetStaticMesh(CachedItemData->StaticMesh);
-	SetHintWidgetClass(CachedItemData->HintWidgetClass);
-	SetOutlineData(CachedItemData->OutlineData);
+	ItemMeshComponent->SetStaticMesh(PickupData.Asset->PickupStaticMesh);
+	SetHintWidgetClass(PickupData.Asset->PickupHintWidgetClass);
 }
 
-void AIDItem::OnRep_Item()
+void AIDItem::OnRep_PickupData()
 {
-	UpdateItem();
+	UpdateFromPickupData();
 }
 //~ End Item
 
@@ -256,7 +295,7 @@ void AIDItem::TryUpdateItemHintWidget()
 {
 	if (UIDWidget_ItemHint* HintWidget = Cast<UIDWidget_ItemHint>(HintWidgetComponent->GetWidget()))
 	{
-		HintWidget->K2_SetItem(Item);
+		HintWidget->K2_SetPickupData(PickupData);
 	}
 }
 //~ End Hint
@@ -264,12 +303,7 @@ void AIDItem::TryUpdateItemHintWidget()
 //~ Begin Outline
 const FOutlineData& AIDItem::GetOutlineData() const
 {
-	return OutlineData ? *OutlineData : FDefaultOutlineData::Empty;
-}
-
-void AIDItem::SetOutlineData(const FOutlineData& InOutlineData)
-{
-	OutlineData = &InOutlineData;
+	return PickupData.Asset ? PickupData.Asset->PickupOutlineData : FOutlineData::None;
 }
 //~ End Outline
 

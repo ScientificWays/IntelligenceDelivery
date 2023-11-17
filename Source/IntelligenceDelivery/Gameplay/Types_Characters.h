@@ -29,8 +29,5 @@ struct FCharacterSaveData
 	float MaxHealth_ReadOnly = 100.0f;
 
 	UPROPERTY(Category = "Inventory", BlueprintReadWrite)
-	TArray<FInventoryItem> InventoryItemArray = TArray<FInventoryItem>();
-
-	UPROPERTY(Category = "Inventory", BlueprintReadWrite)
-	int32 InventoryActiveSlotIndex = 0;
+	FInventoryData InventoryData = FInventoryData();
 };

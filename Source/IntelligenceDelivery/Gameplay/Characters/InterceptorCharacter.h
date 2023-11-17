@@ -21,7 +21,7 @@ class INTELLIGENCEDELIVERY_API AInterceptorCharacter : public APlayerCharacter
 
 public:
 
-	AInterceptorCharacter();
+	AInterceptorCharacter(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 	
 //~ Begin Initialize
 protected:
@@ -46,6 +46,9 @@ public:
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	bool IsBossInterceptor() const { return bBossInterceptor; }
 
+	UFUNCTION(Category = "Info", BlueprintCallable)
+	bool ShouldShowAbilityGrid() const { return bShowAbilityGrid; }
+
 protected:
 	
 	UPROPERTY(Category = "Info", EditDefaultsOnly)
@@ -53,6 +56,9 @@ protected:
 
 	UPROPERTY(Category = "Info", EditDefaultsOnly)
 	bool bBossInterceptor;
+
+	UPROPERTY(Category = "Info", EditDefaultsOnly)
+	bool bShowAbilityGrid;
 //~ End Info
 	
 //~ Begin Nightvision

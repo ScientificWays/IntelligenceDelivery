@@ -107,11 +107,11 @@ void UIDGA_Base::CancelAbility(const FGameplayAbilitySpecHandle InHandle, const 
 	Super::CancelAbility(InHandle, InActorInfo, InActivationInfo, bReplicateCancelAbility);
 }
 
-void UIDGA_Base::EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) // UGameplayAbility
+void UIDGA_Base::EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, const FGameplayAbilityActivationInfo InActivationInfo, bool bReplicateEndAbility, bool bInWasCancelled) // UGameplayAbility
 {
 	if (IsEndAbilityValid(InHandle, InActorInfo))
 	{
-		if (bNoCooldownIfCancelled && bWasCancelled)
+		if (bNoCooldownIfCancelled && bInWasCancelled)
 		{
 
 		}
@@ -124,7 +124,7 @@ void UIDGA_Base::EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGa
 				K2_OnAbilityEndWithCooldown(PostEndCooldown);
 			}
 		}
-		Super::EndAbility(InHandle, InActorInfo, InActivationInfo, bReplicateEndAbility, bWasCancelled);
+		Super::EndAbility(InHandle, InActorInfo, InActivationInfo, bReplicateEndAbility, bInWasCancelled);
 	}
 }
 //~ End Events

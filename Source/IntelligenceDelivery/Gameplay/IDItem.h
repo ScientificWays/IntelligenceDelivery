@@ -4,9 +4,9 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/Types_Inventory.h"
-
 #include "Framework/Types_Delegates.h"
+
+#include "Gameplay/Types_Inventory.h"
 
 #include "Interfaces/InteractInterface.h"
 
@@ -18,37 +18,37 @@ struct FItemFilterData
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterItemName;
+	bool bFilterAsset = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	FName ItemName;
+	TObjectPtr<const class UItemDataAsset> Asset = nullptr;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterLocation;
+	bool bFilterLocation = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	FVector Location;
+	FVector Location = FVector::ZeroVector;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	float RadiusSquared;
+	float RadiusSquared = 256.0f * 256.0f;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterPawnVisibility;
+	bool bFilterPawnVisibility = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	mutable TObjectPtr<APawn> VisibilityTestPawn;
+	TObjectPtr<APawn> VisibilityTestPawn = nullptr;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterUnLimitedPickUp;
+	bool bFilterUnlimitedPickup = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bUnLimitedPickUp;
+	bool bUnlimitedPickup = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterInAcceptor;
+	bool bFilterInAcceptor = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bInAcceptor;
+	bool bInAcceptor = false;
 };
 
 /**
@@ -78,7 +78,13 @@ protected:
 //~ Begin Interact
 protected:
 	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
-	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bInWasCancelled) override; // IInteractInterface
+
+	UPROPERTY(Category = "Interact", EditDefaultsOnly, BlueprintReadOnly)
+	float PickUpDuration;
+
+	UPROPERTY(Category = "Interact", EditDefaultsOnly, BlueprintReadOnly)
+	float PickUpAmmoFromWeaponDuration;
 //~ End Interact
 
 //~ Begin Focus
@@ -97,43 +103,49 @@ public:
 
 //~ Begin Item
 public:
-	const FInventoryItem& GetItem() const { return Item; }
+	const FItemPickupData& GetPickupData() const { return PickupData; }
 
 	UFUNCTION(Category = "Item", BlueprintCallable)
-	const FItemData& GetCachedItemData() const { return CachedItemData ? *CachedItemData : FItemData::None; }
+	void SetPickupData(const FItemPickupData& InPickupData);
+
+	bool IsUnlimitedPickup() const { return bUnlimitedPickup; }
 
 	UFUNCTION(Category = "Item", BlueprintCallable)
-	void SetItem(const FInventoryItem& InItem);
-	
-	bool IsUnLimitedPickUp() const { return bUnLimitedPickUp; }
-
-	UFUNCTION(Category = "Item", BlueprintCallable)
-	void SetUnLimitedPickUp(const bool InValue) { bUnLimitedPickUp = InValue; }
+	void SetUnlimitedPickup(const bool bInUnlimitedPickup) { bUnlimitedPickup = bInUnlimitedPickup; }
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
-	void SetLockPickUp(const bool InValue) { bLockPickUp = InValue; }
-	
-	void SetInstigatorDropImpulseMul(const float InValue) { InstigatorDropImpulseMul = InValue; }
+	void SetLockPickUp(const bool bInLockPickUp) { bLockPickUp = bInLockPickUp; }
 
-	void OnPickUp();
-	
+	/**
+	 *	Called when item is picked up. In multiplayer, client-side called as part of prediction.
+	 *	During this call, item actor still have valid pickup data, even if bUnlimitedPickup is false.
+	 */
 	UPROPERTY(Category = "Item", BlueprintAssignable)
-	FDefaultEventSignature OnPickUpDelegate;
+	FCharacterSignature OnPickUpDelegate;
 
+	void SetInstigatorDropImpulseMul(const float InImpulseMul) { InstigatorDropImpulseMul = InImpulseMul; }
 protected:
-	FItemData* CachedItemData;
-	
+	void OnPickUp(const class AIDCharacter_Base* InPickingUpCharacter);
+
+	/**
+	 *	Called when item is picked up. In multiplayer, client-side called as part of prediction.
+	 *	During this call, item actor still have valid pickup data, even if bUnlimitedPickup is false.
+	 *	Consider that client-side pickup data could be cleared by variable replication at this moment.
+	 */
+	UFUNCTION(Category = "Item", BlueprintImplementableEvent, meta = (DisplayName = "OnPickUp"))
+	void K2_OnPickUp(const class AIDCharacter_Base* InPickingUpCharacter);
+
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	void ApplyInstigatorDropImpulse();
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
-	void UpdateItem();
+	void UpdateFromPickupData();
 	
-	UPROPERTY(Category = "Item", BlueprintReadOnly, ReplicatedUsing = "OnRep_Item", meta = (ExposeOnSpawn = "true"))
-	FInventoryItem Item;
+	UPROPERTY(Category = "Item", BlueprintReadOnly, ReplicatedUsing = "OnRep_PickupData", meta = (ExposeOnSpawn = "true"))
+	FItemPickupData PickupData;
 
 	UPROPERTY(Category = "Item", BlueprintReadOnly, meta = (ExposeOnSpawn = "true"))
-	uint32 bUnLimitedPickUp:1;
+	uint32 bUnlimitedPickup:1;
 	
 	UPROPERTY(Category = "Item", BlueprintReadOnly, Replicated, meta = (ExposeOnSpawn = "true"))
 	uint32 bLockPickUp:1;
@@ -145,7 +157,7 @@ protected:
 	float InstigatorDropImpulseMul;
 
 	UFUNCTION()
-	virtual void OnRep_Item();
+	virtual void OnRep_PickupData();
 //~ End Item
 
 //~ Begin Mesh
@@ -180,12 +192,6 @@ public:
 
 	UFUNCTION(Category = "Outline", BlueprintCallable)
 	const FOutlineData& GetOutlineData() const;
-	
-	UFUNCTION(Category = "Outline", BlueprintCallable)
-	void SetOutlineData(const FOutlineData& InOutlineData);
-
-protected:
-	const FOutlineData* OutlineData;
 //~ End Outline
 
 //~ Begin Acceptor

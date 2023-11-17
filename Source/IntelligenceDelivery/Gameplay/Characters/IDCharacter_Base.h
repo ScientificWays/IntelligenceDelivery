@@ -113,7 +113,7 @@ public:
 	UPROPERTY(Category = "Vehicle", BlueprintAssignable)
 	FDefaultEventSignature OnInteractFinishDelegate;
 
-	virtual bool OnReceiveInteractFinish(const bool bWasCancelled) override { return true; } // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bInWasCancelled) override { return true; } // IInteractInterface
 protected:
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ReplicatedInteractData")
@@ -197,7 +197,7 @@ protected:
 	virtual void OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 
 	UFUNCTION(Category = "AbilitySystem", BlueprintNativeEvent, meta = (DisplayName = "GetFirearmSpreadMultiplier"))
-	float BP_GetFirearmSpreadMultiplier(float InSpread, const struct FFirearmData& InRelevantFirearmData) const;
+	float BP_GetFirearmSpreadMultiplier(float InSpread, const class UFirearmDataAsset* InFirearmAsset) const;
 
 	UFUNCTION(Category = "AbilitySystem", BlueprintNativeEvent, meta = (DisplayName = "GetTakenDamageMultiplier"))
 	float BP_GetTakenDamageMultiplier(float InDamage, const struct FReceiveDamageData& InReceiveDamageData) const;
@@ -208,7 +208,10 @@ protected:
 
 //~ Begin GameplayTags
 public:
-	virtual void GetOwnedGameplayTags(FGameplayTagContainer& OutTagContainer) const override; // IGameplayTagAssetInterface
+	FORCEINLINE virtual void GetOwnedGameplayTags(FGameplayTagContainer& OutTagContainer) const override; // IGameplayTagAssetInterface
+	FORCEINLINE virtual bool HasMatchingGameplayTag(FGameplayTag InTagToCheck) const override; // IGameplayTagAssetInterface
+	FORCEINLINE virtual bool HasAllMatchingGameplayTags(const FGameplayTagContainer& InTagContainer) const override; // IGameplayTagAssetInterface
+	FORCEINLINE virtual bool HasAnyMatchingGameplayTags(const FGameplayTagContainer& InTagContainer) const override; // IGameplayTagAssetInterface
 //~ End GameplayTags
 
 //~ Begin GameplayCue
@@ -259,28 +262,43 @@ public:
 
 	UFUNCTION(Category = "Death", BlueprintCallable)
 	virtual void Kill();
+
+	/* Called when character died, but not yet destroyed. */
+	UFUNCTION(Category = "Death", BlueprintNativeEvent, meta = (DisplayName = "OnDied"))
+	void BP_OnDied();
 //~ End Death
 
 //~ Begin Inventory
 public:
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (AutoCreateRefTerm = "InItemName"))
-	int32 GetRelevantSlotIndexForItem(const FName& InItemName) const;
+	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (AutoCreateRefTerm = "InWeaponName"))
+	int32 GetRelevantSlotIndexForWeaponAsset(const class UWeaponDataAsset* InWeaponAsset) const;
 
 	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintPure)
-	bool CanPickUpItem(const FInventoryItem& InNewItem, int32 InTargetSlotIndex = -1, const bool bInFalseIfOccupied = false) const;
+	bool CanPickUpItem(const FItemPickupData& InPickupData, int32 InTargetSlotIndex = -1, const bool bInFalseIfOccupied = false) const;
 
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	bool TryGiveItem(const FInventoryItem& InNewItem);
+	bool TryPickUpItem(UPARAM(Ref) FItemPickupData& InOutPickupData, int32 InTargetSlotIndex = -1, const bool bInReplaceOccupied = true, const bool bInSwitchToItem = true);
+
+	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	bool CanPickUpAmmoFromWeapon(const FItemPickupData& InPickupData) const;
+
+	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintAuthorityOnly)
+	bool TryPickUpAmmoFromWeapon(FItemPickupData& InOutPickupData, const bool bInUnlimitedPickup = false);
+
+	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (KeyWords = "GetAmmo, GetReserveAmmo"))
+	int32 GetCurrentReserveAmmoByAmmoAsset(const class UAmmoDataAsset* InAsset) const;
+
+	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (KeyWords = "GetAmmo, GetReserveAmmo"))
+	int32 GetMaxReserveAmmoByAmmoAsset(const class UAmmoDataAsset* InAsset) const;
 
 protected:
-	FScriptDelegate OnDropItemScriptDelegate;
 	
-	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnPickUpItem"))
-	void K2_OnPickUpItem(const FInventoryItem& InItem);
+	UFUNCTION(Category = "Inventory", BlueprintImplementableEvent, meta = (DisplayName = "OnPickUpItem"))
+	void BP_OnPickUpItem(UPARAM(Ref) const FItemPickupData& InPickupData);
 
 	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnDropItem"))
-	void K2_OnDropItem(const FInventoryItem& InItem, const FTransform& InTransform, float InInstigatorDropImpulseMul);
+	void BP_OnDropItem(UPARAM(Ref) const FItemPickupData& InPickupData, float InDropImpulseMul);
 //~ End Inventory
 
 //~ Begin Movement
@@ -425,10 +443,10 @@ public:
 	class UIDAnimInstance_ThirdPerson* GetThirdPersonAnimInstance() const;
 	
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	class UIDAnimInstance_Item* GetFirstPersonActiveItemAnimInstance() const;
+	class UIDAnimInstance_Weapon* GetFirstPersonActiveWeaponAnimInstance() const;
 	
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	class UIDAnimInstance_Item* GetThirdPersonActiveItemAnimInstance() const;
+	class UIDAnimInstance_Weapon* GetThirdPersonActiveWeaponAnimInstance() const;
 	
 	UFUNCTION(Category = "Vehicle", BlueprintCallable)
 	bool GetDesiredHandSocketTransform(FTransform& OutTransform) const;

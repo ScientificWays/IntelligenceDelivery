@@ -2,14 +2,15 @@
 
 #include "Framework/IDGameState_Base.h"
 
-#include "Assets/MapDataAsset.h"
-#include "Assets/GameModeDataAsset.h"
+#include "Assets/Addons/MapDataAsset.h"
+#include "Assets/Addons/GameModeDataAsset.h"
 
 #include "Framework/IDPlayerState.h"
 #include "Framework/IDGameInstance.h"
 #include "Framework/IDGameMode_Base.h"
 #include "Framework/IDWorldSettings.h"
 
+#include "Gameplay/Types_Inventory.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Widgets/IDWidgetSubsystem.h"
@@ -143,7 +144,7 @@ TSubclassOf<APlayerCharacter> AIDGameState_Base::GetTeamUniqueSlotClassByArrayIn
 	{
 		return nullptr;
 	}
-	return TeamDefinition.UniqueSlotAllowedClassArray[InClassArrayIndex];
+	return TeamDefinition.UniqueSlotAllowedClassArray[InClassArrayIndex].LoadSynchronous();
 }
 
 bool AIDGameState_Base::CanSetTeamUniqueSlotClassTo(const FTeamIdentity& InTeamIdentity, int32 InClassArrayIndex) const
@@ -162,12 +163,12 @@ bool AIDGameState_Base::CanSetTeamUniqueSlotClassTo(const FTeamIdentity& InTeamI
 	}
 	if (!TeamDefinition.bAllowMultiplePlayersPerUniqueSlotClass)
 	{
-		const TSubclassOf<APlayerCharacter>& SampleClass = TeamDefinition.UniqueSlotAllowedClassArray[InClassArrayIndex];
+		const TSoftClassPtr<APlayerCharacter>& SampleClass = TeamDefinition.UniqueSlotAllowedClassArray[InClassArrayIndex];
 		check(SampleClass);
 
 		for (const FUniqueSlot& SampleUniqueSlot : TeamData.UniqueSlotArray)
 		{
-			if (SampleUniqueSlot.PlayerCharacterClass == SampleClass)
+			if (SampleUniqueSlot.PlayerCharacterClass == SampleClass.LoadSynchronous())
 			{
 				return false;
 			}
@@ -210,7 +211,7 @@ TSubclassOf<APlayerCharacter> AIDGameState_Base::GetTeamUniqueSlotSelectedClass(
 	return TeamData.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex].PlayerCharacterClass;
 }
 
-void AIDGameState_Base::GetTeamFreeUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<APlayerCharacter>>& OutArray)
+void AIDGameState_Base::GetTeamFreeUniqueSlotClassArray(const FName& InTeamName, TArray<TSoftClassPtr<APlayerCharacter>>& OutArray)
 {
 	const FTeamDefinition& TeamDefinition = GetTeamDefinition(InTeamName);
 	OutArray = TeamDefinition.UniqueSlotAllowedClassArray;
@@ -220,7 +221,7 @@ void AIDGameState_Base::GetTeamFreeUniqueSlotClassArray(const FName& InTeamName,
 		const FTeamData& TeamData = GetTeamData(InTeamName);
 		for (const FUniqueSlot& SampleUniqueSlot : TeamData.UniqueSlotArray)
 		{
-			OutArray.RemoveSwap(SampleUniqueSlot.PlayerCharacterClass);
+			OutArray.RemoveSwap(TSoftClassPtr<APlayerCharacter>(SampleUniqueSlot.PlayerCharacterClass));
 		}
 	}
 }
@@ -234,7 +235,7 @@ void AIDGameState_Base::AutoFillTeamUniqueSlotClassData()
 
 	for (FTeamData& SampleTeamData : TeamDataArray)
 	{
-		TArray<TSubclassOf<APlayerCharacter>> SampleClassArray;
+		TArray<TSoftClassPtr<APlayerCharacter>> SampleClassArray;
 		GetTeamFreeUniqueSlotClassArray(SampleTeamData.TeamName, SampleClassArray);
 
 		const FTeamDefinition& TeamDefinition = GetTeamDefinition(SampleTeamData.TeamName);
@@ -248,8 +249,8 @@ void AIDGameState_Base::AutoFillTeamUniqueSlotClassData()
 				{
 					SampleClassArray = TeamDefinition.UniqueSlotAllowedClassArray;
 				}
-				SampleUniqueSlot.PlayerCharacterClass = TArray_Random(SampleClassArray);
-				SampleClassArray.RemoveSwap(SampleUniqueSlot.PlayerCharacterClass);
+				SampleUniqueSlot.PlayerCharacterClass = TArray_Random(SampleClassArray).LoadSynchronous();
+				SampleClassArray.RemoveSwap(TSoftClassPtr<APlayerCharacter>(SampleUniqueSlot.PlayerCharacterClass));
 				IDGameMode_Base->HandleTeamUniqueSlotClassChanged({ SampleTeamData.TeamName, SampleIndex });
 			}
 		}
@@ -601,7 +602,7 @@ TSubclassOf<APlayerCharacter> AIDGameState_Base::K2_GetNewTeamUniqueSlotFallback
 	return nullptr;
 }
 
-FTeamData& AIDGameState_Base::AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNum, const TArray<TSubclassOf<APlayerCharacter>>& InUniqueSlotAllowedClassArray, int32 InMaxHumanPlayers)
+FTeamData& AIDGameState_Base::AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNum)
 {
 	check(HasAuthority());
 
@@ -715,8 +716,7 @@ void AIDGameState_Base::UpdateTeamDataFromGameModeDataAsset()
 		for (const FTeamDefinition& SampleTeamDefinition : GameSettings.GameModeDataAsset->TeamDefinitionArray)
 		{
 			int32 UniqueSlotNum = SampleTeamDefinition.UniqueSlotNum;
-			int32 MaxHumanPlayers = SampleTeamDefinition.MaxHumanPlayers;
-			AddNewTeam(SampleTeamDefinition.TeamName, UniqueSlotNum, SampleTeamDefinition.UniqueSlotAllowedClassArray, MaxHumanPlayers);
+			AddNewTeam(SampleTeamDefinition.TeamName, UniqueSlotNum);
 		}
 		for (const FPlayerPreviousGameModeTeamData& SampleData : PreviousGameModeTeamData)
 		{
@@ -752,7 +752,7 @@ void AIDGameState_Base::NetMulticast_OnSendChatMessage_Implementation(AIDPlayerS
 //~ End Chat
 
 //~ Begin Settings
-bool AIDGameState_Base::TrySetDataAssetByClass(UIDDataAsset_Base* InAsset)
+bool AIDGameState_Base::TrySetDataAssetByClass(UAddonDataAsset* InAsset)
 {
 	check(HasAuthority());
 
@@ -804,7 +804,7 @@ int32 AIDGameState_Base::GetConnectionsNumForCurrentSettings() const
 	return GameSettings.GameModeDataAsset ? GameSettings.GameModeDataAsset->MaxPlayers : 0;
 }
 
-TSubclassOf<UIDSaveGame_Base> AIDGameState_Base::GetSaveGameClass() const
+TSoftClassPtr<UIDSaveGame_Base> AIDGameState_Base::GetSaveGameClass() const
 {
 	return GameSettings.GameModeDataAsset ? GameSettings.GameModeDataAsset->SaveGameClass : nullptr;
 }
@@ -836,10 +836,3 @@ void AIDGameState_Base::OnRep_GameSettings()
 	OnGameSettingsChanged.Broadcast();
 }
 //~ End Settings
-
-//~ Begin DataTables
-const UDataTable* AIDGameState_Base::GetItemDataTable() const
-{
-	return GameSettings.GameModeDataAsset->ItemDataTable;
-}
-//~ End DataTables

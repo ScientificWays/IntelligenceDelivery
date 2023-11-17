@@ -6,15 +6,6 @@
 
 #include "Types_Materials.generated.h"
 
-/*UENUM(BlueprintType)
-enum class ECharacterSkinType : uint8
-{
-	Default,
-	DefaultDirty,
-	Alternative,
-	AlternativeDirty
-};*/
-
 UENUM(BlueprintType)
 enum class EOutlineType : uint8
 {
@@ -36,12 +27,9 @@ struct FOutlineData
 
 	UPROPERTY(Category = "Outline", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "OutlineType != EOutlineType::None", ClampMin = "0.001"))
 	float OutlineWidth = 1.0f;
-};
 
-namespace FDefaultOutlineData
-{
-	const FOutlineData Empty = FOutlineData();
-}
+	static const FOutlineData None;
+};
 
 USTRUCT(BlueprintType)
 struct FPrimitiveMaterialData
@@ -65,9 +53,6 @@ struct FGeometryMaterialData
 
 	UPROPERTY(Category = "Tile", Transient, EditInstanceOnly, meta = (ClampMin = "-180.0", ClampMax = "180.0"))
 	FVector TileRotation = FVector(0.0f, 0.0f, 0.0f);
-};
 
-namespace FDefaultGeometryMaterialData
-{
-	static const FGeometryMaterialData Initial = FGeometryMaterialData();
-}
+	static const FGeometryMaterialData Default;
+};

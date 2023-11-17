@@ -91,9 +91,9 @@ public:
 	FGameplayAttributeData InteractSpeedMul;
 	ATTRIBUTE_ACCESSORS(ThisClass, InteractSpeedMul)
 
-	UPROPERTY(ReplicatedUsing = "OnRep_ItemSwitchSpeedMul", BlueprintReadOnly)
-	FGameplayAttributeData ItemSwitchSpeedMul;
-	ATTRIBUTE_ACCESSORS(ThisClass, ItemSwitchSpeedMul)
+	UPROPERTY(ReplicatedUsing = "OnRep_WeaponSwitchSpeedMul", BlueprintReadOnly)
+	FGameplayAttributeData WeaponSwitchSpeedMul;
+	ATTRIBUTE_ACCESSORS(ThisClass, WeaponSwitchSpeedMul)
 
 	UPROPERTY(ReplicatedUsing = "OnRep_MeleeDamageMul", BlueprintReadOnly)
 	FGameplayAttributeData MeleeDamageMul;
@@ -131,7 +131,7 @@ protected:
 	virtual void OnRep_InteractSpeedMul(const FGameplayAttributeData& InOldInteractSpeedMul);
 
 	UFUNCTION()
-	virtual void OnRep_ItemSwitchSpeedMul(const FGameplayAttributeData& InOldItemSwitchSpeedMul);
+	virtual void OnRep_WeaponSwitchSpeedMul(const FGameplayAttributeData& InOldWeaponSwitchSpeedMul);
 
 	UFUNCTION()
 	virtual void OnRep_MeleeDamageMul(const FGameplayAttributeData& InOldMeleeDamageMul);

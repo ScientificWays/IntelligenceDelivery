@@ -10,9 +10,9 @@
 
 #include "Gameplay/Characters/PlayerCharacter.h"
 
-#include "Assets/MapDataAsset.h"
+#include "Assets/Addons/MapDataAsset.h"
 #include "Assets/IDAssetManager.h"
-#include "Assets/GameModeDataAsset.h"
+#include "Assets/Addons/GameModeDataAsset.h"
 #include "Assets/AssetsFunctionLibrary.h"
 
 #include "Widgets/IDWidgetSubsystem.h"
@@ -79,12 +79,12 @@ void AIDGameState_MainMenu::SpawnLobbyProxyActor()
 
 	if (GameSettings.GameModeDataAsset != nullptr)
 	{
-		if (TSubclassOf<AActor> ProxyClass = GameSettings.GameModeDataAsset->LobbyProxyActorClass)
+		if (TSoftClassPtr<AActor> ProxyClass = GameSettings.GameModeDataAsset->LobbyProxyActorClass)
 		{
 			FActorSpawnParameters SpawnParameters;
 			SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-			GetWorld()->SpawnActor<AIDGameModeLobbyProxy>(ProxyClass, FTransform(), SpawnParameters);
+			GetWorld()->SpawnActor<AIDGameModeLobbyProxy>(ProxyClass.LoadSynchronous(), FTransform(), SpawnParameters);
 			check(LobbyProxyActor);
 
 			AIDGameMode_MainMenu* IDGameMode_MainMenu = Cast<AIDGameMode_MainMenu>(AuthorityGameMode);

@@ -9,8 +9,8 @@
 
 #include "Mapping/MapPointSpawn.h"
 
-#include "Assets/MapDataAsset.h"
-#include "Assets/GameModeDataAsset.h"
+#include "Assets/Addons/MapDataAsset.h"
+#include "Assets/Addons/GameModeDataAsset.h"
 
 AIDGameMode_MainMenu::AIDGameMode_MainMenu()
 {

@@ -18,7 +18,8 @@
 #include "Animation/IDAnimInstance_FirstPerson.h"
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 
-AInterceptorCharacter::AInterceptorCharacter()
+AInterceptorCharacter::AInterceptorCharacter(const FObjectInitializer& InObjectInitializer)
+	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("FlashlightAttachment")))
 {
 	DefaultCapsuleCollisionProfile = TEXT("PawnB");
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
@@ -27,6 +28,8 @@ AInterceptorCharacter::AInterceptorCharacter()
 	DefaultTeamIdentity = FDefaultTeamNames::Interceptors;
 
 	BaseCMC->MaxLadderMovementSpeed = 500.0f;
+
+	bShowAbilityGrid = true;
 
 	NightvisionComponent = CreateDefaultSubobject<UPointLightComponent>(TEXT("NightvisionComponent"));
 	NightvisionComponent->SetVisibility(false);
@@ -104,9 +107,9 @@ void AInterceptorCharacter::HandleGhostModeChanged() // APlayerCharacter
 	{
 		if (HasAuthority())
 		{
-			if (CharacterASC->IsInventoryBased() && CharacterASC->IsDelayedInventoryInitialize())
+			if (CharacterASC->IsDelayedInventoryInitialize())
 			{
-				CharacterASC->InitializeInventoryDataFromItemNameArray(CharacterASC->InitialItemArray);
+				CharacterASC->InitializeInventory();
 			}
 		}
 	}

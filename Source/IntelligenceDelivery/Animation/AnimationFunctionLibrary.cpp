@@ -2,117 +2,85 @@
 
 #include "Animation/AnimationFunctionLibrary.h"
 
+#include "Animation/IDAnimInstance_Weapon.h"
+#include "Animation/IDAnimInstance_FirstPerson.h"
+#include "Animation/IDAnimInstance_ThirdPerson.h"
+
+#include "Assets/Inventory/WeaponDataAsset.h"
+
 #include "Framework/IDGameState.h"
 
 #include "Gameplay/Characters/IDCharacter_Base.h"
-
-#include "Animation/IDAnimInstance_Item.h"
-#include "Animation/IDAnimInstance_FirstPerson.h"
-#include "Animation/IDAnimInstance_ThirdPerson.h"
 
 //~ Begin Cached
 const FName UAnimationFunctionLibrary::DefaultGroupName = FName(TEXT("DefaultGroup"));
 //~ End Cached
 
 //~ Begin StaticData
-void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Base* InCharacter, const FName& InItemName)
-{
-	if (InCharacter == nullptr)
-	{
-		return;
-	}
-	UWorld* World = InCharacter->GetWorld();
-
-	if (World == nullptr)
-	{
-		return;
-	}
-	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
-
-	if (IDGameState == nullptr)
-	{
-		return;
-	}
-	FItemData* ItemData = nullptr;
-
-	if (!InItemName.IsNone())
-	{
-		if (const UDataTable* ItemDataTable = IDGameState->GetItemDataTable())
-		{
-			ItemData = ItemDataTable->FindRow<FItemData>(InItemName, "UAnimationFunctionLibrary::SetCharacterStaticAnimationData() ItemData");
-		}
-		else
-		{
-			UE_LOG(LogGameplay, Error, TEXT("UAnimationFunctionLibrary::SetCharacterStaticAnimationData() ItemDataTable is not set in GameState!"));
-		}
-	}
-	SetCharacterStaticAnimationData(InCharacter, ItemData);
-}
-
-void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Base* InCharacter, const FItemData* InItemData)
+void UAnimationFunctionLibrary::SetCharacterStaticAnimationData(AIDCharacter_Base* InCharacter, const UWeaponDataAsset* InWeaponAsset)
 {
 	if (UIDAnimInstance_FirstPerson* FistPersonAnimInstance = InCharacter->GetFirstPersonAnimInstance())
 	{
 		FistPersonAnimInstance->Montage_StopGroupByName(0.2f, DefaultGroupName);
 
-		if (InItemData)
+		if (InWeaponAsset)
 		{
-			FistPersonAnimInstance->SetStaticAnimationData(InItemData->FirstPersonStaticAnimationData);
+			FistPersonAnimInstance->SetStaticAnimationData(InWeaponAsset->FirstPersonStaticAnimationData);
 		}
 		else
 		{
 			FistPersonAnimInstance->ResetToDefaultStaticAnimationData();
 		}
 	}
+	if (UIDAnimInstance_Weapon* FirstPersonWeaponAnimInstance = InCharacter->GetFirstPersonActiveWeaponAnimInstance())
+	{
+		FirstPersonWeaponAnimInstance->StopAllMontages(0.2f);
+
+		if (InWeaponAsset)
+		{
+			FirstPersonWeaponAnimInstance->SetStaticAnimationData(InWeaponAsset->FirstPersonWeaponStaticAnimationData);
+		}
+		else
+		{
+			FirstPersonWeaponAnimInstance->ResetToDefaultStaticAnimationData();
+		}
+	}
 	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = InCharacter->GetThirdPersonAnimInstance())
 	{
 		ThirdPersonAnimInstance->Montage_StopGroupByName(0.2f, DefaultGroupName);
 
-		if (InItemData)
+		if (InWeaponAsset)
 		{
-			ThirdPersonAnimInstance->SetStaticAnimationData(InItemData->ThirdPersonStaticAnimationData);
+			ThirdPersonAnimInstance->SetStaticAnimationData(InWeaponAsset->ThirdPersonStaticAnimationData);
 		}
 		else
 		{
 			ThirdPersonAnimInstance->ResetToDefaultStaticAnimationData();
 		}
 	}
-	if (UIDAnimInstance_Item* FirstPersonItemAnimInstance = InCharacter->GetFirstPersonActiveItemAnimInstance())
+	if (UIDAnimInstance_Weapon* ThirdPersonWeaponAnimInstance = InCharacter->GetThirdPersonActiveWeaponAnimInstance())
 	{
-		FirstPersonItemAnimInstance->StopAllMontages(0.2f);
+		ThirdPersonWeaponAnimInstance->StopAllMontages(0.2f);
 
-		if (InItemData)
+		if (InWeaponAsset)
 		{
-			FirstPersonItemAnimInstance->SetStaticAnimationData(InItemData->FirstPersonItemStaticAnimationData);
+			ThirdPersonWeaponAnimInstance->SetStaticAnimationData(InWeaponAsset->ThirdPersonWeaponStaticAnimationData);
 		}
 		else
 		{
-			FirstPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
-		}
-	}
-	if (UIDAnimInstance_Item* ThirdPersonItemAnimInstance = InCharacter->GetThirdPersonActiveItemAnimInstance())
-	{
-		ThirdPersonItemAnimInstance->StopAllMontages(0.2f);
-
-		if (InItemData)
-		{
-			ThirdPersonItemAnimInstance->SetStaticAnimationData(InItemData->ThirdPersonItemStaticAnimationData);
-		}
-		else
-		{
-			ThirdPersonItemAnimInstance->ResetToDefaultStaticAnimationData();
+			ThirdPersonWeaponAnimInstance->ResetToDefaultStaticAnimationData();
 		}
 	}
 }
 
-void UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(AIDCharacter_Base* InCharacter, const FFirstPersonStaticAnimationData& InFirstPersonStaticAnimationData, const FThirdPersonStaticAnimationData& InThirdPersonStaticAnimationData, const bool bApplyDefaultStaticAnimationData)
+void UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(AIDCharacter_Base* InCharacter, const FFirstPersonStaticAnimationData& InFirstPersonStaticAnimationData, const FThirdPersonStaticAnimationData& InThirdPersonStaticAnimationData, const bool bInApplyDefaultStaticAnimationData)
 {
 	if (UIDAnimInstance_FirstPerson* FistPersonAnimInstance = InCharacter->GetFirstPersonAnimInstance())
 	{
 		FistPersonAnimInstance->Montage_StopGroupByName(0.2f, DefaultGroupName);
 		FistPersonAnimInstance->SetDefaultStaticAnimationData(InFirstPersonStaticAnimationData);
 
-		if (bApplyDefaultStaticAnimationData)
+		if (bInApplyDefaultStaticAnimationData)
 		{
 			FistPersonAnimInstance->ResetToDefaultStaticAnimationData();
 		}
@@ -122,112 +90,100 @@ void UAnimationFunctionLibrary::SetCharacterDefaultStaticAnimationData(AIDCharac
 		ThirdPersonAnimInstance->Montage_StopGroupByName(0.2f, DefaultGroupName);
 		ThirdPersonAnimInstance->SetDefaultStaticAnimationData(InThirdPersonStaticAnimationData);
 
-		if (bApplyDefaultStaticAnimationData)
+		if (bInApplyDefaultStaticAnimationData)
 		{
 			ThirdPersonAnimInstance->ResetToDefaultStaticAnimationData();
 		}
 	}
 }
 
-void UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(AIDCharacter_Base* InCharacter, const bool bUseHolster, const float InBlendTime, const bool bFirstPerson, const bool bThirdPerson)
+void UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(AIDCharacter_Base* InCharacter, const bool bInUseHolster, const float InBlendTime, const bool bInFirstPerson, const bool bInThirdPerson)
 {
 	if (InCharacter == nullptr)
 	{
 		return;
 	}
-	if (bFirstPerson)
+	if (bInFirstPerson)
 	{
 		if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = InCharacter->GetFirstPersonAnimInstance())
 		{
-			FirstPersonAnimInstance->SetUseHolsterStaticAnimationData(bUseHolster, InBlendTime);
+			FirstPersonAnimInstance->SetUseHolsterStaticAnimationData(bInUseHolster, InBlendTime);
 		}
-		if (UIDAnimInstance_Item* FirstPersonActiveItemAnimInstance = InCharacter->GetFirstPersonActiveItemAnimInstance())
+		if (UIDAnimInstance_Weapon* FirstPersonActiveWeaponAnimInstance = InCharacter->GetFirstPersonActiveWeaponAnimInstance())
 		{
-			FirstPersonActiveItemAnimInstance->SetUseHolsterStaticAnimationData(bUseHolster, InBlendTime);
+			FirstPersonActiveWeaponAnimInstance->SetUseHolsterStaticAnimationData(bInUseHolster, InBlendTime);
 		}
 	}
-	if (bThirdPerson)
+	if (bInThirdPerson)
 	{
 		if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = InCharacter->GetThirdPersonAnimInstance())
 		{
-			ThirdPersonAnimInstance->SetUseHolsterStaticAnimationData(bUseHolster, InBlendTime);
+			ThirdPersonAnimInstance->SetUseHolsterStaticAnimationData(bInUseHolster, InBlendTime);
 		}
-		if (UIDAnimInstance_Item* ThirdPersonActiveItemAnimInstance = InCharacter->GetThirdPersonActiveItemAnimInstance())
+		if (UIDAnimInstance_Weapon* ThirdPersonActiveWeaponAnimInstance = InCharacter->GetThirdPersonActiveWeaponAnimInstance())
 		{
-			ThirdPersonActiveItemAnimInstance->SetUseHolsterStaticAnimationData(bUseHolster, InBlendTime);
+			ThirdPersonActiveWeaponAnimInstance->SetUseHolsterStaticAnimationData(bInUseHolster, InBlendTime);
 		}
 	}
 }
 
-void UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(AIDCharacter_Base* InCharacter, const bool bUseAlternative, const float InBlendTime, const bool bFirstPerson, const bool bThirdPerson)
+void UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(AIDCharacter_Base* InCharacter, const bool bInUseAlternative, const float InBlendTime, const bool bInFirstPerson, const bool bInThirdPerson)
 {
 	if (InCharacter == nullptr)
 	{
 		return;
 	}
-	if (bFirstPerson)
+	if (bInFirstPerson)
 	{
 		if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = InCharacter->GetFirstPersonAnimInstance())
 		{
-			FirstPersonAnimInstance->SetUseAlternativeBasePose(bUseAlternative, InBlendTime);
+			FirstPersonAnimInstance->SetUseAlternativeBasePose(bInUseAlternative, InBlendTime);
 		}
-		if (UIDAnimInstance_Item* FirstPersonActiveItemAnimInstance = InCharacter->GetFirstPersonActiveItemAnimInstance())
+		if (UIDAnimInstance_Weapon* FirstPersonActiveWeaponAnimInstance = InCharacter->GetFirstPersonActiveWeaponAnimInstance())
 		{
-			FirstPersonActiveItemAnimInstance->SetUseAlternativeBasePose(bUseAlternative, InBlendTime);
+			FirstPersonActiveWeaponAnimInstance->SetUseAlternativeBasePose(bInUseAlternative, InBlendTime);
 		}
 	}
-	if (bThirdPerson)
+	if (bInThirdPerson)
 	{
 		if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = InCharacter->GetThirdPersonAnimInstance())
 		{
-			ThirdPersonAnimInstance->SetUseAlternativeBasePose(bUseAlternative, InBlendTime);
+			ThirdPersonAnimInstance->SetUseAlternativeBasePose(bInUseAlternative, InBlendTime);
 		}
-		if (UIDAnimInstance_Item* ThirdPersonActiveItemAnimInstance = InCharacter->GetThirdPersonActiveItemAnimInstance())
+		if (UIDAnimInstance_Weapon* ThirdPersonActiveWeaponAnimInstance = InCharacter->GetThirdPersonActiveWeaponAnimInstance())
 		{
-			ThirdPersonActiveItemAnimInstance->SetUseAlternativeBasePose(bUseAlternative, InBlendTime);
+			ThirdPersonActiveWeaponAnimInstance->SetUseAlternativeBasePose(bInUseAlternative, InBlendTime);
 		}
 	}
 }
 
-void UAnimationFunctionLibrary::ToggleCharacterEnableIdleAnimation(AIDCharacter_Base* InCharacter, const bool bEnable, const bool bFirstPerson, const bool bThirdPerson)
+void UAnimationFunctionLibrary::ToggleCharacterEnableIdleAnimation(AIDCharacter_Base* InCharacter, const bool bInEnable, const bool bInFirstPerson, const bool bInThirdPerson)
 {
 	if (InCharacter == nullptr)
 	{
 		return;
 	}
-	if (bFirstPerson)
+	if (bInFirstPerson)
 	{
 		if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = InCharacter->GetFirstPersonAnimInstance())
 		{
-			FirstPersonAnimInstance->SetEnableIdleAnimation(bEnable);
+			FirstPersonAnimInstance->SetEnableIdleAnimation(bInEnable);
 		}
-		if (UIDAnimInstance_Item* FirstPersonActiveItemAnimInstance = InCharacter->GetFirstPersonActiveItemAnimInstance())
+		if (UIDAnimInstance_Weapon* FirstPersonActiveWeaponAnimInstance = InCharacter->GetFirstPersonActiveWeaponAnimInstance())
 		{
-			FirstPersonActiveItemAnimInstance->SetEnableIdleAnimation(bEnable);
+			FirstPersonActiveWeaponAnimInstance->SetEnableIdleAnimation(bInEnable);
 		}
 	}
-	if (bThirdPerson)
+	if (bInThirdPerson)
 	{
 		if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = InCharacter->GetThirdPersonAnimInstance())
 		{
-			ThirdPersonAnimInstance->SetEnableIdleAnimation(bEnable);
+			ThirdPersonAnimInstance->SetEnableIdleAnimation(bInEnable);
 		}
-		if (UIDAnimInstance_Item* ThirdPersonActiveItemAnimInstance = InCharacter->GetThirdPersonActiveItemAnimInstance())
+		if (UIDAnimInstance_Weapon* ThirdPersonActiveWeaponAnimInstance = InCharacter->GetThirdPersonActiveWeaponAnimInstance())
 		{
-			ThirdPersonActiveItemAnimInstance->SetEnableIdleAnimation(bEnable);
+			ThirdPersonActiveWeaponAnimInstance->SetEnableIdleAnimation(bInEnable);
 		}
 	}
 }
-
-/*void UAnimationFunctionLibrary::ToggleCharacterHideUpperBody(AIDCharacter_Base* InCharacter, const bool bHide)
-{
-	if (InCharacter == nullptr)
-	{
-		return;
-	}
-	if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = InCharacter->GetThirdPersonAnimInstance())
-	{
-		ThirdPersonAnimInstance->SetHideUpperBody(bHide);
-	}
-}*/
 //~ End StaticData

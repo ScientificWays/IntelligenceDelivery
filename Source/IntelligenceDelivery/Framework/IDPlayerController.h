@@ -144,10 +144,10 @@ protected:
 public:
 
 	UFUNCTION(Category = "Aim", BlueprintCallable)
-	void EnableCameraAimModifier(const FFirearmData& InFirearmData);
+	void EnableCameraAimModifier(const class UFirearmDataAsset* InFirearmAsset);
 
 	UFUNCTION(Category = "Aim", BlueprintCallable)
-	void DisableCameraAimModifier(const FFirearmData& InFirearmData);
+	void DisableCameraAimModifier(const class UFirearmDataAsset* InFirearmAsset);
 //~ End Aim
 	
 //~ Begin Widgets

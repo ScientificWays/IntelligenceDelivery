@@ -4,6 +4,10 @@
 
 #include "AI/IDAIController.h"
 
+#include "Assets/Inventory/ItemDataAsset.h"
+#include "Assets/Inventory/AmmoDataAsset.h"
+#include "Assets/Inventory/WeaponDataAsset.h"
+
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
@@ -313,22 +317,36 @@ AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AIDAIController* 
 
 			for (AIDItem* SampleItem : ItemArray) // TODO: Skip items that players might need more
 			{
-				const FInventoryItem& InventoryItem = SampleItem->GetItem();
+				const FItemPickupData& PickupData = SampleItem->GetPickupData();
 
-				if (!QuerierASC->CanPickUpItem(InventoryItem))
+				if (QuerierASC->CanPickUpItem(PickupData))
+				{
+					if (const UWeaponDataAsset* WeaponAsset = Cast<UWeaponDataAsset>(SampleItem->GetPickupData().Asset))
+					{
+						int32 TargetSlotIndex = QuerierASC->GetRelevantSlotIndexForWeaponAsset(WeaponAsset);
+
+						float SampleItemQuality = IDGameState->K2_GetItemQualityOverrideFor(QuerierPawn, WeaponAsset);
+						float QuerierItemQuality = QuerierASC->GetWeaponQualityBySlotIndex(TargetSlotIndex);
+						if (SampleItemQuality <= QuerierItemQuality) // New item has less quality for us
+						{
+							if (!QuerierASC->CheckIsWeaponDepletedBySlotIndex(TargetSlotIndex)) // Old item is not depleted
+							{
+								continue;
+							}
+						}
+					}
+					else if (const UAmmoDataAsset* AmmoAsset = Cast<UAmmoDataAsset>(SampleItem->GetPickupData().Asset))
+					{
+
+					}
+				}
+				else if (QuerierASC->CanPickUpAmmoFromWeapon(PickupData))
+				{
+
+				}
+				else
 				{
 					continue;
-				}
-				const FItemData& ItemData = SampleItem->GetCachedItemData();
-
-				float SampleItemQuality = IDGameState->K2_GetItemQualityOverrideFor(QuerierPawn, InventoryItem.ItemName, ItemData.DefaultItemQuality);
-				float QuerierItemQuality = QuerierASC->GetItemQualityInSlot(ItemData.SlotType);
-				if (SampleItemQuality <= QuerierItemQuality)
-				{
-					if (!QuerierASC->CheckIsItemDepletedBySlotIndex(QuerierASC->GetRelevantSlotIndexForItem(InventoryItem.ItemName)))
-					{
-						continue;
-					}
 				}
 				if (NavigationData && !NavigationSystem->TestPathSync(FPathFindingQuery(InQuerier, *NavigationData, QuerierPawn->GetActorLocation(), SampleItem->GetActorLocation(), QueryFilter), EPathFindingMode::Hierarchical))
 				{

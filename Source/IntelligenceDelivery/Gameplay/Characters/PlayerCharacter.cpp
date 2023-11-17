@@ -9,6 +9,8 @@
 #include "Animation/IDAnimInstance_ThirdPerson.h"
 #include "Animation/IDAnimInstance_FirstPersonLegs.h"
 
+#include "Assets/Inventory/FirearmDataAsset.h"
+
 #include "Camera/IDPlayerCameraManager.h"
 
 #include "Framework/Analyst.h"
@@ -87,18 +89,21 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& InObjectInitializer
 
 	FirstPersonLegsOffset = FVector(-32.0f, 0.0f, 0.0f);
 
-	FlashlightComponent = CreateDefaultSubobject<USpotLightComponent>(TEXT("FlashlightComponent"));
-	FlashlightComponent->SetVisibility(false);
-	FlashlightComponent->InnerConeAngle = 5.0f;
-	FlashlightComponent->OuterConeAngle = 20.0f;
-	FlashlightComponent->bUseTemperature = true;
-	FlashlightComponent->Temperature = 12000.0f;
-	FlashlightComponent->Intensity = 8.0f;
-	FlashlightComponent->AttenuationRadius = 3000.0f;
-	FlashlightComponent->bUseInverseSquaredFalloff = false;
-	FlashlightComponent->LightFalloffExponent = 4.0f;
-	FlashlightComponent->SetupAttachment(GetThirdPersonMesh(), TEXT("FlashlightAttachment"));
+	FlashlightComponent = CreateOptionalDefaultSubobject<USpotLightComponent>(TEXT("FlashlightComponent"));
 
+	if (FlashlightComponent)
+	{
+		FlashlightComponent->SetVisibility(false);
+		FlashlightComponent->InnerConeAngle = 5.0f;
+		FlashlightComponent->OuterConeAngle = 20.0f;
+		FlashlightComponent->bUseTemperature = true;
+		FlashlightComponent->Temperature = 12000.0f;
+		FlashlightComponent->Intensity = 8.0f;
+		FlashlightComponent->AttenuationRadius = 3000.0f;
+		FlashlightComponent->bUseInverseSquaredFalloff = false;
+		FlashlightComponent->LightFalloffExponent = 4.0f;
+		FlashlightComponent->SetupAttachment(GetThirdPersonMesh(), TEXT("FlashlightAttachment"));
+	}
 	SpawnInGhostMode = ESpawnInGhostMode::Disabled;
 	bApplyGhostModeEffectOnBeginPlay = false;
 
@@ -262,19 +267,22 @@ void APlayerCharacter::Tick(float InDeltaSeconds) // AActor
 
 void APlayerCharacter::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
-	IDGameState->OnTeamDataChanged.Broadcast();
-	Super::EndPlay(InReason);
-
-	if (HasAuthority())
+	if (!GetWorld()->bIsTearingDown)
 	{
-		for (AIDPlayerController* SampleViewingPlayer : LocalViewingPlayerArray)
+		IDGameState->OnTeamDataChanged.Broadcast();
+
+		if (HasAuthority())
 		{
-			if (SampleViewingPlayer->IsInState(NAME_Spectating))
+			for (AIDPlayerController* SampleViewingPlayer : LocalViewingPlayerArray)
 			{
-				SampleViewingPlayer->ClientSetCameraMode(AIDPlayerCameraManager::NAME_SpectatingFree);
+				if (SampleViewingPlayer->IsInState(NAME_Spectating))
+				{
+					SampleViewingPlayer->ClientSetCameraMode(AIDPlayerCameraManager::NAME_SpectatingFree);
+				}
 			}
 		}
 	}
+	Super::EndPlay(InReason);
 }
 
 void APlayerCharacter::OnRep_PlayerState()  // APawn
@@ -303,10 +311,17 @@ bool APlayerCharacter::ProcessConsoleExec(const TCHAR* InCmd, FOutputDevice& InA
 
 void APlayerCharacter::Server_Give_Implementation(const FName& InItemName)
 {
-	bool bSuccess = TryGiveItem({ InItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, InItemName) });
-	if (!bSuccess)
+	const UItemDataAsset* ItemAsset = UGameplayFunctionLibrary::GetItemAssetFromName(this, InItemName);
+
+	FItemPickupData PickupData = {
+		ItemAsset,
+		UGameplayFunctionLibrary::InitializeAmmoDataForItem(this, ItemAsset, true)
+	};
+	bool bSuccess = TryPickUpItem(PickupData);
+	
+	if (PickupData.Asset)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, FString::Printf(TEXT("Give: can't give item %s!"), *InItemName.ToString()));
+		BP_OnDropItem(PickupData, 1.0f);
 	}
 }
 
@@ -494,13 +509,13 @@ bool APlayerCharacter::OnReceiveInteractStart(TScriptInterface<IInteractInterfac
 	return false;
 }
 
-bool APlayerCharacter::OnReceiveInteractFinish(const bool bWasCancelled) // IInteractInterface
+bool APlayerCharacter::OnReceiveInteractFinish(const bool bInWasCancelled) // IInteractInterface
 {
 	if (APlayerCharacter* RevivingPlayerCharacter = Cast<APlayerCharacter>(ReplicatedInteractData.SourceActor))
 	{
 		if (IsIncapped())
 		{
-			if (!bWasCancelled && HasAuthority())
+			if (!bInWasCancelled && HasAuthority())
 			{
 				if (TryRevive() && HasAuthority())
 				{
@@ -668,19 +683,20 @@ void APlayerCharacter::RemoveThirdPersonComponent(UPrimitiveComponent* InCompone
 
 void APlayerCharacter::UpdateViewingPlayerAimingState()
 {
-	const FFirearmData& RelevantFirearmData = CharacterASC->GetRelevantFirearmData();
+	const UFirearmDataAsset* FirearmAsset = CharacterASC->BP_GetRelevantFirearmAsset();
 
 	for (AIDPlayerController* SampleViewingPlayer : LocalViewingPlayerArray)
 	{
-		if ((bIsLocalFirstPersonViewTarget || !SampleViewingPlayer->IsInState(NAME_Spectating))
+		if (FirearmAsset
+			&& (bIsLocalFirstPersonViewTarget || !SampleViewingPlayer->IsInState(NAME_Spectating))
 			&& CharacterASC->HasMatchingGameplayTag(FIDGameplayTags::State_Aiming))
 		{
-			SampleViewingPlayer->EnableCameraAimModifier(RelevantFirearmData);
-			MouseInputScale = RelevantFirearmData.bUseScopeMaterial ? (1.0f / FMath::Pow(90.0f / RelevantFirearmData.ScopeFOV, 0.5f)) : (1.0f - 1.0f / RelevantFirearmData.AimZoomMagnification);
+			SampleViewingPlayer->EnableCameraAimModifier(FirearmAsset);
+			MouseInputScale = FirearmAsset->bUseScopeMaterial ? (1.0f / FMath::Pow(90.0f / FirearmAsset->ScopeFOV, 0.5f)) : (1.0f - 1.0f / FirearmAsset->AimZoomMagnification);
 		}
 		else
 		{
-			SampleViewingPlayer->DisableCameraAimModifier(RelevantFirearmData);
+			SampleViewingPlayer->DisableCameraAimModifier(FirearmAsset);
 			MouseInputScale = 1.0f;
 		}
 	}
@@ -878,13 +894,13 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* InInputCompone
 		EnhancedInputComponent->BindAction(SpecialAction, ETriggerEvent::Started, this, &APlayerCharacter::InputSpecialPressed);
 		EnhancedInputComponent->BindAction(SpecialAction, ETriggerEvent::Completed, this, &APlayerCharacter::InputSpecialReleased);
 	}
-	if (ItemSwitchScrollAction && CharacterASC)
+	if (WeaponSwitchScrollAction && CharacterASC)
 	{
-		EnhancedInputComponent->BindAction<UIDASC_Character>(ItemSwitchScrollAction, ETriggerEvent::Triggered, CharacterASC, &UIDASC_Character::InputItemSwitchScroll);
+		EnhancedInputComponent->BindAction<UIDASC_Character>(WeaponSwitchScrollAction, ETriggerEvent::Triggered, CharacterASC, &UIDASC_Character::InputWeaponSwitchScroll);
 	}
-	if (ItemSwitchDirectAction && CharacterASC)
+	if (WeaponSwitchDirectAction && CharacterASC)
 	{
-		EnhancedInputComponent->BindAction<UIDASC_Character>(ItemSwitchDirectAction, ETriggerEvent::Started, CharacterASC, &UIDASC_Character::InputItemSwitchDirect);
+		EnhancedInputComponent->BindAction<UIDASC_Character>(WeaponSwitchDirectAction, ETriggerEvent::Started, CharacterASC, &UIDASC_Character::InputWeaponSwitchDirect);
 	}
 }
 
@@ -1678,7 +1694,6 @@ void APlayerCharacter::SetFlashlightRotateToView(const bool bNewState)
 void APlayerCharacter::FlashlightRotateToViewTick(float InDeltaSeconds)
 {
 	check(FlashlightComponent);
-
 	FlashlightComponent->SetWorldRotation(CameraComponent->GetComponentQuat());
 }
 //~ Begin Flashlight

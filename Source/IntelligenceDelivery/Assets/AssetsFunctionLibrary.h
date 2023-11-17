@@ -14,25 +14,32 @@ class INTELLIGENCEDELIVERY_API UAssetsFunctionLibrary : public UBlueprintFunctio
 {
 	GENERATED_BODY()
 
+//~ Begin Addons
 public:
 
-//~ Begin Addons
-	UFUNCTION(Category = Addons, BlueprintCallable)
+	UFUNCTION(Category = "Addons", BlueprintCallable)
 	static void GetAddonInfoDataAssetsClass(TArray<TSubclassOf<class UAddonInfoDataAsset>>& OutArray, const bool bFilterByType, const EAddonType InFilterType);
 
-	UFUNCTION(Category = Addons, BlueprintCallable)
+	UFUNCTION(Category = "Addons", BlueprintCallable)
 	static void GetGameModeDataAssetsClass(TArray<TSubclassOf<class UGameModeDataAsset>>& OutArray);
 	
-	UFUNCTION(Category = Addons, BlueprintCallable, meta = (AutoCreateRefTerm = "InGameModeFilter"))
+	UFUNCTION(Category = "Addons", BlueprintCallable, meta = (AutoCreateRefTerm = "InGameModeFilter"))
 	static void GetMapDataAssetsClass(TArray<TSubclassOf<class UMapDataAsset>>& OutArray, const TSubclassOf<class UGameModeDataAsset>& InGameModeFilter);
 	
-	UFUNCTION(Category = Addons, BlueprintCallable)
+	UFUNCTION(Category = "Addons", BlueprintCallable)
 	static void GetAddonInfoDataAssets(TArray<class UAddonInfoDataAsset*>& OutArray, const bool bFilterByType, const EAddonType InFilterType);
 
-	UFUNCTION(Category = Addons, BlueprintCallable)
+	UFUNCTION(Category = "Addons", BlueprintCallable)
 	static void GetGameModeDataAssets(TArray<class UGameModeDataAsset*>& OutArray);
 
-	UFUNCTION(Category = Addons, BlueprintCallable)
+	UFUNCTION(Category = "Addons", BlueprintCallable)
 	static void GetMapDataAssets(TArray<class UMapDataAsset*>& OutArray, class UGameModeDataAsset* InGameModeFilter);
 //~ End Addons
+
+//~ Begin Textures
+public:
+
+	UFUNCTION(Category = "Textures", BlueprintCallable, meta = (KeyWords = "FinishTextureCompile"))
+	static void FinishTexturesCompilation(const TArray<UTexture*>& InTextureArray);
+//~ End Textures
 };

@@ -15,9 +15,9 @@ namespace FIDGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Sprint, "Ability.Sprint", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Cling, "Ability.Cling", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Flashlight, "Ability.Flashlight", "TODO: Add description");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Item, "Ability.Item", "TODO: Add description");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Item_Aim, "Ability.Item.Aim", "TODO: Add description");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Item_Reload, "Ability.Item.Reload", "TODO: Add description");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Weapon, "Ability.Weapon", "TODO: Add description");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Weapon_Aim, "Ability.Weapon.Aim", "TODO: Add description");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Weapon_Reload, "Ability.Weapon.Reload", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Ladder, "Ability.Ladder", "TODO: Add description");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_CancelBy_AimActivate, "Ability.CancelBy.AimActivate", "TODO: Add description");
@@ -81,12 +81,15 @@ namespace FIDGameplayTags
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_BlockActivation_All, "Effect.BlockActivation.All", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_BlockActivation_Aim, "Effect.BlockActivation.Aim", "TODO: Add description");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_BlockActivation_Item, "Effect.BlockActivation.Item", "TODO: Add description");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_BlockActivation_Weapon, "Effect.BlockActivation.Weapon", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_BlockActivation_Sprint, "Effect.BlockActivation.Sprint", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_BlockAttack_Bullet, "Effect.BlockAttack.Bullet", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_BlockAttack_Melee, "Effect.BlockAttack.Melee", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_BlockAttack_Shove, "Effect.BlockAttack.Shove", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_BlockEffect_HealthRestore, "Effect.BlockEffect.HealthRestore", "TODO: Add description");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_IgnoreAttack_Bullet, "Effect.IgnoreAttack.Bullet", "Bullet damage does not affect owner.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_IgnoreAttack_Melee, "Effect.IgnoreAttack.Melee", "Melee damage does not affect owner.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_IgnoreAttack_Shove, "Effect.IgnoreAttack.Shove", "Shove does not affect owner.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_HealthRestore, "Effect.HealthRestore", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_Flash, "Effect.Flash", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_ThirdPersonView, "Effect.ThirdPersonView", "TODO: Add description");

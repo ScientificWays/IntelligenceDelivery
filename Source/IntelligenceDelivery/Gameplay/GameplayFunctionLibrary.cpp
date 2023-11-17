@@ -2,9 +2,19 @@
 
 #include "Gameplay/GameplayFunctionLibrary.h"
 
+#include "Animation/Types_Animation.h"
 #include "Animation/SkeletalMeshActor.h"
 
-#include "Assets/GameModeDataAsset.h"
+#include "Assets/Addons/GameModeDataAsset.h"
+#include "Assets/Inventory/AmmoDataAsset.h"
+#include "Assets/Inventory/ItemDataAsset.h"
+#include "Assets/Inventory/MeleeDataAsset.h"
+#include "Assets/Inventory/WeaponDataAsset.h"
+#include "Assets/Inventory/FirearmDataAsset.h"
+#include "Assets/Inventory/PlaceableDataAsset.h"
+#include "Assets/Inventory/ThrowableDataAsset.h"
+#include "Assets/Inventory/ConsumableDataAsset.h"
+#include "Assets/Inventory/CollectableDataAsset.h"
 
 #include "Camera/IDPlayerCameraManager.h"
 
@@ -20,6 +30,7 @@
 #include "Gameplay/IDBuilding.h"
 #include "Gameplay/IDSupplyBag.h"
 #include "Gameplay/Types_Physics.h"
+#include "Gameplay/Types_Gameplay.h"
 #include "Gameplay/Types_Characters.h"
 #include "Gameplay/IDDamageType_Melee.h"
 #include "Gameplay/IDDamageType_Bullet.h"
@@ -266,20 +277,20 @@ void UGameplayFunctionLibrary::GetTraceEndFromTraceStartAndRotation(const FVecto
 //~ End Trace
 
 //~ Begin Visibility
-bool UGameplayFunctionLibrary::CheckPawnHasLineOfSightTo(/*const */APawn* InPawn, const AActor* ToActor)
+bool UGameplayFunctionLibrary::CheckPawnHasLineOfSightTo(const APawn* InPawn, const AActor* ToActor)
 {
 	if (InPawn == nullptr || ToActor == nullptr)
 	{
 		return false;
 	}
-	if (AController* PawnController = InPawn->GetController())
+	if (const AController* PawnController = InPawn->GetController())
 	{
 		return PawnController->LineOfSightTo(ToActor);
 	}
 	else
 	{
 		const FVector& PawnViewLocation = InPawn->GetPawnViewLocation();
-		FVector TargetLocation = ToActor->GetTargetLocation(InPawn);
+		FVector TargetLocation = ToActor->GetTargetLocation(const_cast<APawn*>(InPawn));
 
 		FCollisionQueryParams CollisionParms(SCENE_QUERY_STAT(LineOfSight), true, ToActor);
 		CollisionParms.AddIgnoredActor(InPawn);
@@ -290,7 +301,7 @@ bool UGameplayFunctionLibrary::CheckPawnHasLineOfSightTo(/*const */APawn* InPawn
 
 bool UGameplayFunctionLibrary::CheckPawnArrayHasLineOfSightTo(const TArray<APawn*> InPawnArray, const AActor* ToActor, const bool bCheckAllPawnsHasLOS)
 {
-	for (APawn* SamplePawn : InPawnArray)
+	for (const APawn* SamplePawn : InPawnArray)
 	{
 		if (CheckPawnHasLineOfSightTo(SamplePawn, ToActor))
 		{
@@ -361,7 +372,7 @@ TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByTeam(cons
 	return OutCharacterArray;
 }
 
-void UGameplayFunctionLibrary::GetCharacterSaveData(class AIDCharacter_Base* InCharacter, FCharacterSaveData& OutData)
+void UGameplayFunctionLibrary::GetCharacterSaveData(AIDCharacter_Base* InCharacter, FCharacterSaveData& OutData)
 {
 	OutData = FCharacterSaveData();
 
@@ -376,12 +387,11 @@ void UGameplayFunctionLibrary::GetCharacterSaveData(class AIDCharacter_Base* InC
 		OutData.Health = CharacterASC->GetHealth();
 		OutData.RestorableHealth = CharacterASC->GetRestorableHealth();
 		OutData.MaxHealth_ReadOnly = CharacterASC->GetMaxHealth();
-		CharacterASC->GetItemArray(OutData.InventoryItemArray);
-		OutData.InventoryActiveSlotIndex = CharacterASC->GetActiveSlotIndex();
+		OutData.InventoryData = CharacterASC->GetInventoryData();
 	}
 }
 
-void UGameplayFunctionLibrary::ApplyCharacterSaveData(class AIDCharacter_Base* InCharacter, const FCharacterSaveData& InData)
+void UGameplayFunctionLibrary::ApplyCharacterSaveData(AIDCharacter_Base* InCharacter, const FCharacterSaveData& InData)
 {
 	if (InCharacter == nullptr)
 	{
@@ -396,14 +406,33 @@ void UGameplayFunctionLibrary::ApplyCharacterSaveData(class AIDCharacter_Base* I
 		CharacterASC->SetHealth(InData.Health);
 		CharacterASC->SetRestorableHealth(InData.RestorableHealth);
 		//CharacterASC->SetMaxHealth(InData.MaxHealth_ReadOnly);
-		CharacterASC->InitializeInventoryDataFromItemArray(InData.InventoryItemArray);
-		CharacterASC->TrySwitchToItemBySlotIndex(InData.InventoryActiveSlotIndex);
+		CharacterASC->ApplyInventoryData(InData.InventoryData);
 	}
 }
 //~ End Characters
 
 //~ Begin Items
-AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWCO, const FInventoryItem& InItem, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod, const bool bSimulatePhysics, const bool bUnLimitedPickUp, const bool bLockPickUp, AIDCharacter_Base* InInstigator, float InInstigatorDropImpulseMul)
+const UItemDataAsset* UGameplayFunctionLibrary::GetItemAssetFromName(const UObject* InWCO, const FName& InName)
+{
+	if (AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>())
+	{
+		if (const UDataTable* DataTable = IDGameState->GetClassData().ItemAssetDataTable)
+		{
+			if (const FItemAssetData* AssetData = DataTable->FindRow<FItemAssetData>(InName, FString()))
+			{
+				return AssetData->Asset.LoadSynchronous();
+			}
+		}
+		else
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, TEXT("IDGameState has invalid ItemAssetDataTable!"));
+		}
+	}
+	UE_LOG(LogGameplay, Error, TEXT("UGameplayFunctionLibrary::GetItemAssetFromName() invalid or unknown item %s!"), *InName.ToString());
+	return nullptr;
+}
+
+AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWCO, const FItemPickupData& InPickupData, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod, const bool bSimulatePhysics, const bool bUnlimitedPickup, const bool bLockPickUp, AIDCharacter_Base* InInstigator, float InDropImpulseMul)
 {
 	UWorld* World = InWCO->GetWorld();
 	check(World);
@@ -414,20 +443,17 @@ AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWCO, const FInvent
 	{
 		return nullptr;
 	}
-	const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
-	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItem.ItemName, FString());
-
-	if (ItemData == nullptr)
+	if (InPickupData.Asset == nullptr)
 	{
-		UE_LOG(LogGameplay, Error, TEXT("UGameplayFunctionLibrary::SpawnItem() Trying to spawn invalid item!"), *InItem.ItemName.ToString());
+		UE_LOG(LogGameplay, Error, TEXT("UGameplayFunctionLibrary::SpawnItem() Trying to spawn invalid item!"));
 		return nullptr;
 	}
 	AIDItem* SpawnedItem = World->SpawnActorDeferred<AIDItem>(IDGameState->GetClassData().ItemClass, InTransform, nullptr, InInstigator, InCollisionHandlingMethod);
 	SpawnedItem->GetItemMeshComponent()->BodyInstance.bSimulatePhysics = bSimulatePhysics;
-	SpawnedItem->SetUnLimitedPickUp(bUnLimitedPickUp);
+	SpawnedItem->SetUnlimitedPickup(bUnlimitedPickup);
 	SpawnedItem->SetLockPickUp(bLockPickUp);
-	SpawnedItem->SetInstigatorDropImpulseMul(InInstigatorDropImpulseMul);
-	SpawnedItem->SetItem(InItem);
+	SpawnedItem->SetInstigatorDropImpulseMul(InDropImpulseMul);
+	SpawnedItem->SetPickupData(InPickupData);
 	SpawnedItem->FinishSpawning(FTransform(), true);
 	return SpawnedItem;
 }
@@ -436,6 +462,8 @@ void UGameplayFunctionLibrary::GetAllItemsInRadius(const UObject* InWCO, const F
 {
 	OutItemArray.Empty();
 
+	const UItemDataAsset* SampleAsset = InFilterItemName.IsNone() ? nullptr : GetItemAssetFromName(InWCO, InFilterItemName);
+	
 	TArray<AActor*> NearbyItemArray;
 	UKismetSystemLibrary::SphereOverlapActors(InWCO, InLocation, InRadius, {}, InFilterItemClass, {}, NearbyItemArray);
 
@@ -444,7 +472,7 @@ void UGameplayFunctionLibrary::GetAllItemsInRadius(const UObject* InWCO, const F
 		AIDItem* SampleItem = Cast<AIDItem>(SampleItemActor);
 		check(SampleItem);
 
-		if (!InFilterItemName.IsNone() && SampleItem->GetItem().ItemName != InFilterItemName)
+		if (SampleAsset && SampleItem->GetPickupData().Asset != SampleAsset)
 		{
 			continue;
 		}
@@ -482,191 +510,161 @@ AIDItem* UGameplayFunctionLibrary::GetItemFiltered(const UObject* InWCO, TSubcla
 	return FilteredItem;
 }
 
-bool UGameplayFunctionLibrary::TryGiveItemToCharacter(AIDCharacter_Base* InCharacter, const FName& InItemName)
+TArray<int32> UGameplayFunctionLibrary::InitializeAmmoDataForItem(const UObject* InWCO, const UItemDataAsset* InItemAsset, const bool bInFullAmmo)
 {
-	UIDASC_Character* CharacterASC = InCharacter->GetCharacterASC();
-	check(!CharacterASC->IsNetMode(ENetMode::NM_Client));
-	return CharacterASC->TryGiveItem(FInventoryItem(InItemName, GetExtraDataForItem(CharacterASC, InItemName)));
+	TArray<int32> OutAmmoData;
+
+	if (InItemAsset == nullptr)
+	{
+		return OutAmmoData;
+	}
+	if (const UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(InItemAsset))
+	{
+		OutAmmoData.Add(bInFullAmmo ? FirearmAsset->MagazineCapacity : 0);
+	}
+	else if (const UMeleeDataAsset* MeleeAsset = Cast<UMeleeDataAsset>(InItemAsset))
+	{
+
+	}
+	else if (const UThrowableDataAsset* ThrowableAsset = Cast<UThrowableDataAsset>(InItemAsset))
+	{
+		OutAmmoData.Add(bInFullAmmo ? ThrowableAsset->ThrowMaxCharges : 1);
+	}
+	else if (const UConsumableDataAsset* ConsumableAsset = Cast<UConsumableDataAsset>(InItemAsset))
+	{
+		OutAmmoData.Add(bInFullAmmo ? ConsumableAsset->ConsumeMaxCharges : 1);
+	}
+	else if (const UPlaceableDataAsset* PlaceableAsset = Cast<UPlaceableDataAsset>(InItemAsset))
+	{
+		OutAmmoData.Add(bInFullAmmo ? PlaceableAsset->PlaceMaxCharges : 1);
+	}
+	else if (const UAmmoDataAsset* AmmoAsset = Cast<UAmmoDataAsset>(InItemAsset))
+	{
+		OutAmmoData.Add(bInFullAmmo ? AmmoAsset->PickupAmmoFull : AmmoAsset->PickupAmmoMinimal);
+	}
+	else if (const UCollectableDataAsset* CollectableAsset = Cast<UCollectableDataAsset>(InItemAsset))
+	{
+		checkNoEntry();
+	}
+	else
+	{
+		// TODO: overridable implementation for custom types
+		checkNoEntry();
+	}
+	return OutAmmoData;
 }
 
-TArray<int32> UGameplayFunctionLibrary::GetExtraDataForItem(const UObject* InWCO, const FName& InItemName)
+int32 UGameplayFunctionLibrary::GetCharactersWeaponNum(const UObject* InWCO, const FName& InWeaponName, const TArray<AIDCharacter_Base*>& InCharacterArray)
 {
-	UWorld* World = InWCO->GetWorld();
-	check(World);
+	int32 OutWeaponNum = 0;
 
-	AIDGameState* IDGameState = World->GetGameState<AIDGameState>();
-	if (IDGameState == nullptr)
+	if (const UWeaponDataAsset* WeaponAsset = Cast<UWeaponDataAsset>(GetItemAssetFromName(InWCO, InWeaponName)))
 	{
-		return TArray<int32>();
-	}
-	const UDataTable* ItemDataTable = IDGameState->GetItemDataTable();
-	if (ItemDataTable == nullptr)
-	{
-		return TArray<int32>();
-	}
-	const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItemName, FString());
-	if (ItemData == nullptr)
-	{
-		return TArray<int32>();
-	}
-	TArray<int32> OutExtraData;
-	switch (ItemData->ItemType)
-	{
-		case EItemType::Firearm:
+		for (const AIDCharacter_Base* SampleCharacter : InCharacterArray)
 		{
-			const UDataTable* FirearmDataTable = IDGameState->GetClassData().FirearmDataTable;
-			check(FirearmDataTable);
-
-			if (const FFirearmData* FirearmData = FirearmDataTable->FindRow<FFirearmData>(ItemData->ExtraDataTableRow, FString()))
-			{
-				OutExtraData.Add(FirearmData->MaxMagazineAmmo);
-				OutExtraData.Add(FirearmData->MaxReserveAmmo);
-			}
-			else
-			{
-				UE_LOG(LogServer, Error, TEXT("GetExtraDataForItem() FirearmData is nullptr!"));
-			}
-			break;
-		}
-		case EItemType::Melee:
-		{
-			break;
-		}
-		case EItemType::Throwable:
-		{
-			break;
-		}
-		case EItemType::Consumable:
-		{
-			const UDataTable* ConsumableDataTable = IDGameState->GetClassData().ConsumableDataTable;
-			check(ConsumableDataTable);
-
-			if (const FConsumableData* ConsumableData = ConsumableDataTable->FindRow<FConsumableData>(ItemData->ExtraDataTableRow, FString()))
-			{
-				OutExtraData.Add(ConsumableData->MaxCharges);
-			}
-			else
-			{
-				UE_LOG(LogServer, Error, TEXT("GetExtraDataForItem() ConsumableData is nullptr!"));
-			}
-			break;
-		}
-		case EItemType::Placeable:
-		{
-			const UDataTable* PlaceableDataTable = IDGameState->GetClassData().PlaceableDataTable;
-			check(PlaceableDataTable);
-
-			if (const FPlaceableData* PlaceableData = PlaceableDataTable->FindRow<FPlaceableData>(ItemData->ExtraDataTableRow, FString()))
-			{
-				OutExtraData.Add(PlaceableData->PlaceMaxCharges);
-			}
-			else
-			{
-				UE_LOG(LogServer, Error, TEXT("GetExtraDataForItem() PlaceableData is nullptr!"));
-			}
-			break;
-		}
-		case EItemType::Custom:
-		{
-			// TODO: overridable implementation somewhere for custom type
-			break;
-		}
-		default:
-		{
-			checkNoEntry();
-			break;
+			const UIDASC_Character* CharacterASC = SampleCharacter->GetCharacterASC();
+			OutWeaponNum += CharacterASC->GetWeaponNum(WeaponAsset);
 		}
 	}
-	return OutExtraData;
+	return OutWeaponNum;
 }
 
-int32 UGameplayFunctionLibrary::GetCharactersItemCount(const FName& InItemName, TArray<AIDCharacter_Base*> InCharacterArray)
-{
-	int32 OutItemCount = 0;
-	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
-	{
-		UIDASC_Character* CharacterASC = SampleCharacter->GetCharacterASC();
-		OutItemCount += CharacterASC->GetItemCount(InItemName);
-	}
-	return OutItemCount;
-}
-
-void UGameplayFunctionLibrary::GetCharactersWithItem(const UObject* InWCO, const FName& InItemName, TSubclassOf<AIDCharacter_Base> InFilterCharacterClass, TArray<AIDCharacter_Base*>& OutCharacterArray)
+void UGameplayFunctionLibrary::GetCharactersWithWeapon(const UObject* InWCO, const FName& InWeaponName, TSubclassOf<AIDCharacter_Base> InFilterCharacterClass, TArray<AIDCharacter_Base*>& OutCharacterArray)
 {
 	OutCharacterArray.Empty();
-	for (TActorIterator<AIDCharacter_Base> SampleCharacter(InWCO->GetWorld(), InFilterCharacterClass ? *InFilterCharacterClass : AIDCharacter_Base::StaticClass()); SampleCharacter; ++SampleCharacter)
+
+	if (const UWeaponDataAsset* WeaponAsset = Cast<UWeaponDataAsset>(GetItemAssetFromName(InWCO, InWeaponName)))
 	{
-		UIDASC_Character* CharacterASC = SampleCharacter->GetCharacterASC();
-		if (CharacterASC->HasItem(InItemName))
+		for (TActorIterator<AIDCharacter_Base> SampleCharacter(InWCO->GetWorld(), InFilterCharacterClass ? *InFilterCharacterClass : AIDCharacter_Base::StaticClass()); SampleCharacter; ++SampleCharacter)
 		{
-			OutCharacterArray.Add(*SampleCharacter);
-			continue;
+			UIDASC_Character* CharacterASC = SampleCharacter->GetCharacterASC();
+			if (CharacterASC->HasWeapon(WeaponAsset))
+			{
+				OutCharacterArray.Add(*SampleCharacter);
+				continue;
+			}
 		}
 	}
 }
 
 void UGameplayFunctionLibrary::GetItemActorArray(const UObject* InWCO, const FName& InItemName, TSubclassOf<AIDItem> InFilterItemClass, TArray<AIDItem*>& OutItemArray, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors)
 {
-	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? *InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
+	if (const UItemDataAsset* ItemAsset = GetItemAssetFromName(InWCO, InItemName))
 	{
-		if (!InItemName.IsNone() && SampleItem->GetItem().ItemName != InItemName)
+		for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? *InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
 		{
-			continue;
+			if (ItemAsset && SampleItem->GetPickupData().Asset != ItemAsset)
+			{
+				continue;
+			}
+			if (bSkipItemsInAcceptors && SampleItem->GetHoldingAcceptor())
+			{
+				continue;
+			}
+			if (bOnlyItemsInAcceptors && !SampleItem->GetHoldingAcceptor())
+			{
+				continue;
+			}
+			OutItemArray.Add(*SampleItem);
 		}
-		if (bSkipItemsInAcceptors && SampleItem->GetHoldingAcceptor())
-		{
-			continue;
-		}
-		if (bOnlyItemsInAcceptors && !SampleItem->GetHoldingAcceptor())
-		{
-			continue;
-		}
-		OutItemArray.Add(*SampleItem);
 	}
 }
 
-int32 UGameplayFunctionLibrary::RemoveItemsFromCharacters(const UObject* InWCO, const FName& InItemName, int32 InCount, const bool bDrop, TSubclassOf<AIDCharacter_Base> InFilterChClass, const FName& InFilterTeam)
+int32 UGameplayFunctionLibrary::RemoveWeaponsFromCharacters(const UObject* InWCO, const FName& InFilterWeaponName, int32 InMaxNum, const bool bInDrop, TSubclassOf<AIDCharacter_Base> InFilterChClass, const FName& InFilterTeam)
 {
-	int32 OutRemovedCount = 0;
+	int32 OutRemovedNum = 0;
+	
+	const UWeaponDataAsset* SampleAsset = InFilterWeaponName.IsNone() ? nullptr : Cast<UWeaponDataAsset>(GetItemAssetFromName(InWCO, InFilterWeaponName));
+	
 	for (TActorIterator<AIDCharacter_Base> SampleCh(InWCO->GetWorld(), InFilterChClass ? *InFilterChClass : AIDCharacter_Base::StaticClass()); SampleCh; ++SampleCh)
 	{
-		if (InCount == 0)
-		{
-			break; // We removed enough items
-		}
 		UIDASC_Character* CharacterASC = SampleCh->GetCharacterASC();
-		int32 SampleRemovedCount = CharacterASC->RemoveItems(InItemName, InCount, bDrop); // Remove not more than InCount items
+		int32 SampleRemovedNum = CharacterASC->RemoveWeapons(SampleAsset, InMaxNum, bInDrop); // Remove up to InMaxNum weapons
 
-		if (InCount > 0) // If we counting items to remove
+		if (InMaxNum > 0) // If we count weapons to remove
 		{
-			InCount -= SampleRemovedCount; // Now we need to remove SampleRemovedCount less
+			InMaxNum -= SampleRemovedNum; // Now we need to remove SampleRemovedNum less
+
+			if (InMaxNum == 0)
+			{
+				break; // We removed enough weapons
+			}
 		}
-		OutRemovedCount += SampleRemovedCount; // Total removed counter
+		OutRemovedNum += SampleRemovedNum; // Total removed number
 	}
-	return OutRemovedCount;
+	return OutRemovedNum;
 }
 
-int32 UGameplayFunctionLibrary::RemoveItemsInWorld(const UObject* InWCO, const FName& InItemName, int32 InCount, TSubclassOf<class AIDItem> InFilterItemClass, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors)
+int32 UGameplayFunctionLibrary::RemoveItemsInWorld(const UObject* InWCO, const FName& InItemName, int32 InMaxNum, TSubclassOf<class AIDItem> InFilterItemClass, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors)
 {
-	int32 OutRemovedCount = 0;
-	for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? *InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
+	int32 OutRemovedNum = 0;
+
+	if (const UItemDataAsset* ItemAsset = GetItemAssetFromName(InWCO, InItemName))
 	{
-		if (!InItemName.IsNone() && SampleItem->GetItem().ItemName != InItemName)
+		for (TActorIterator<AIDItem> SampleItem(InWCO->GetWorld(), InFilterItemClass ? *InFilterItemClass : AIDItem::StaticClass()); SampleItem; ++SampleItem)
 		{
-			continue;
+			if (ItemAsset && SampleItem->GetPickupData().Asset != ItemAsset)
+			{
+				continue;
+			}
+			if (bSkipItemsInAcceptors && SampleItem->GetHoldingAcceptor())
+			{
+				continue;
+			}
+			if (bOnlyItemsInAcceptors && !SampleItem->GetHoldingAcceptor())
+			{
+				continue;
+			}
+			SampleItem->Destroy();
+			++OutRemovedNum;
+
+			if (OutRemovedNum >= InMaxNum)
+			{
+				break;
+			}
 		}
-		if (bSkipItemsInAcceptors && SampleItem->GetHoldingAcceptor())
-		{
-			continue;
-		}
-		if (bOnlyItemsInAcceptors && !SampleItem->GetHoldingAcceptor())
-		{
-			continue;
-		}
-		SampleItem->Destroy();
-		++OutRemovedCount;
 	}
-	return OutRemovedCount;
+	return OutRemovedNum;
 }
 //~ End Items
 
@@ -782,7 +780,7 @@ float UGameplayFunctionLibrary::ApplyPointDamage(AActor* InSourceActor, AActor* 
 	return InTargetActor->TakeDamage(InDamage, PointDamageEvent, InInstigator, InSourceActor);
 }
 
-void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const FFirearmData& InFirearmData)
+void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC, const FHitResult& InHitResult, const UFirearmDataAsset* InFirearmAsset)
 {
 	if (InShootingASC == nullptr)
 	{
@@ -794,8 +792,8 @@ void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC
 	AActor* HitActor = InHitResult.GetActor();
 	if (HitActor && HitActor->CanBeDamaged())
 	{
-		float DamageFalloff = InFirearmData.ShootDamageFalloffCurve->GetFloatValue(InHitResult.Distance / InFirearmData.ShootMaxRange);
-		float AdjustedDamage = InFirearmData.ShootImpactDamage * DamageFalloff;
+		float DamageFalloff = InFirearmAsset->ShootDamageFalloffCurve->GetFloatValue(InHitResult.Distance / InFirearmAsset->ShootMaxRange);
+		float AdjustedDamage = InFirearmAsset->ShootImpactDamage * DamageFalloff;
 
 		if (AdjustedDamage <= 0.0f)
 		{
@@ -809,10 +807,10 @@ void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC
 
 		if (UIDASC_Base* TargetASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(HitActor))
 		{
-			if (TargetASC->ReceiveDamage(AdjustedDamage, { Direction, InHitResult, InFirearmData.ShootImpactDamageType, ShootingController, ShootingPawn })
-				&& InFirearmData.ShootTargetEffectClass)
+			if (TargetASC->ReceiveDamage(AdjustedDamage, { Direction, InHitResult, InFirearmAsset->ShootImpactDamageType.Get(), ShootingController, ShootingPawn })
+				&& InFirearmAsset->ShootTargetEffectClass.Get())
 			{
-				TargetASC->TryApplyGameplayEffectByClass(InFirearmData.ShootTargetEffectClass);
+				TargetASC->TryApplyGameplayEffectByClass(InFirearmAsset->ShootTargetEffectClass.Get());
 			}
 			else
 			{
@@ -821,14 +819,14 @@ void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC
 		}
 		else
 		{
-			ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, Direction, InHitResult, ShootingController, InFirearmData.ShootImpactDamageType);
+			ApplyPointDamage(ShootingPawn, HitActor, AdjustedDamage, Direction, InHitResult, ShootingController, InFirearmAsset->ShootImpactDamageType.Get());
 		}
-		TryApplyHitImpulse(InHitResult, InFirearmData.ShootImpactImpulseScale);
+		TryApplyHitImpulse(InHitResult, InFirearmAsset->ShootImpactImpulseScale);
 	}
-	UAISense_Hearing::ReportNoiseEvent(InShootingASC, InHitResult.ImpactPoint, 1.0f, InShootingASC->GetOwnerPawn(), InFirearmData.BulletData.HitMaxHearingRange);
+	UAISense_Hearing::ReportNoiseEvent(InShootingASC, InHitResult.ImpactPoint, 1.0f, InShootingASC->GetOwnerPawn(), InFirearmAsset->BulletData.HitMaxHearingRange);
 }
 
-void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const FMeleeData& InMeleeData)
+void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const UMeleeDataAsset* InMeleeAsset)
 {
 	if (InSwingingASC == nullptr)
 	{
@@ -843,7 +841,7 @@ void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingA
 		const UIDAttributeSet_Character* AttributeSet = InSwingingASC->GetAttributeSet<UIDAttributeSet_Character>();
 		check(AttributeSet);
 
-		float AdjustedDamage = InMeleeData.SwingDamage * AttributeSet->GetMeleeDamageMul();
+		float AdjustedDamage = InMeleeAsset->SwingDamage * AttributeSet->GetMeleeDamageMul();
 
 		AIDCharacter_Base* SwingingCharacter = InSwingingASC->GetOwnerCharacter();
 		AController* SwingingController = InSwingingASC->GetOwnerController();
@@ -853,16 +851,16 @@ void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingA
 
 		if (UIDASC_Base* TargetASC = UIDAbilitySystemGlobals::GetBaseASCFromActor(HitActor))
 		{
-			if (TargetASC->ReceiveDamage(AdjustedDamage, { Direction, InHitResult, InMeleeData.SwingImpactDamageType, SwingingController, SwingingCharacter }))
+			if (TargetASC->ReceiveDamage(AdjustedDamage, { Direction, InHitResult, InMeleeAsset->SwingImpactDamageType.Get(), SwingingController, SwingingCharacter }))
 			{
 				const bool bRiposting = InSwingingASC->HasMatchingGameplayTag(FIDGameplayTags::State_Riposting);
-				if (bRiposting && InMeleeData.BlockData.RiposteTargetEffectClass)
+				if (bRiposting && InMeleeAsset->BlockData.RiposteTargetEffectClass.Get())
 				{
-					TargetASC->TryApplyGameplayEffectByClass(InMeleeData.BlockData.RiposteTargetEffectClass);
+					TargetASC->TryApplyGameplayEffectByClass(InMeleeAsset->BlockData.RiposteTargetEffectClass.Get());
 				}
-				if (!bRiposting || InMeleeData.bApplySwingTargetEffectOnRiposte)
+				if (!bRiposting || InMeleeAsset->bApplySwingTargetEffectOnRiposte)
 				{
-					TargetASC->TryApplyGameplayEffectByClass(InMeleeData.SwingTargetEffectClass);
+					TargetASC->TryApplyGameplayEffectByClass(InMeleeAsset->SwingTargetEffectClass.Get());
 				}
 			}
 			else
@@ -872,11 +870,11 @@ void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingA
 		}
 		else
 		{
-			ApplyPointDamage(SwingingCharacter, HitActor, AdjustedDamage, Direction, InHitResult, SwingingController, InMeleeData.SwingImpactDamageType);
+			ApplyPointDamage(SwingingCharacter, HitActor, AdjustedDamage, Direction, InHitResult, SwingingController, InMeleeAsset->SwingImpactDamageType.Get());
 		}
-		TryApplyHitImpulse(InHitResult, InMeleeData.SwingImpactImpulseScale);
+		TryApplyHitImpulse(InHitResult, InMeleeAsset->SwingImpactImpulseScale);
 	}
-	UAISense_Hearing::ReportNoiseEvent(InSwingingASC, InHitResult.ImpactPoint, 1.0f, InSwingingASC->GetOwnerPawn(), InMeleeData.SwingHitMaxHearingRange);
+	UAISense_Hearing::ReportNoiseEvent(InSwingingASC, InHitResult.ImpactPoint, 1.0f, InSwingingASC->GetOwnerPawn(), InMeleeAsset->SwingHitMaxHearingRange);
 }
 
 void UGameplayFunctionLibrary::HandleShoveHit(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData)
@@ -895,7 +893,7 @@ void UGameplayFunctionLibrary::HandleShoveHit(UIDASC_Character* InShovingASC, co
 		FVector Direction = ShovingCharacter->GetActorLocation() - HitActor->GetActorLocation();
 		Direction.Normalize();
 
-		if (TargetASC->ReceiveShove(InShoveData.StumbleDuration, { Direction, InHitResult, InShoveData.StumbleEffectClass, InShovingASC }))
+		if (TargetASC->ReceiveShove(InShoveData.StumbleDuration, { Direction, InHitResult, InShoveData.StumbleEffectClass.Get(), InShovingASC }))
 		{
 
 		}
@@ -946,14 +944,14 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWCO, TScriptInt
 {
 	OutInteractData = FInteractData();
 
-	if (InSourceInteractInterface == nullptr || InTargetInteractInterface == nullptr || InSourceInteractInterface == InTargetInteractInterface)
+	if (!InWCO || !InWCO->GetWorld() || !InSourceInteractInterface || !InTargetInteractInterface || InSourceInteractInterface == InTargetInteractInterface)
 	{
 		return false;
 	}
 	float InteractDuration = 0.0f;
 	if (InTargetInteractInterface->CanReceiveInteractFrom(InSourceInteractInterface, InteractDuration))
 	{
-		AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(InWCO));
+		AIDGameState* IDGameState = Cast<AIDGameState>(InWCO->GetWorld()->GetGameState());
 		check(IDGameState);
 
 		float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
@@ -982,19 +980,24 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWCO, TScriptInt
 	return false;
 }
 
-bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, const FVector& InTargetInteractLocation, const bool bWasCancelled)
+bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptInterface<IInteractInterface> InSourceInteractInterface, const FVector& InTargetInteractLocation, const bool bInWasCancelled)
 {
-	if (InSourceInteractInterface == nullptr)
+	if (!InWCO || !InWCO->GetWorld() || !InSourceInteractInterface)
 	{
-		return false;
+		return true;
 	}
-	AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(InWCO));
+	AIDGameState* IDGameState = Cast<AIDGameState>(InWCO->GetWorld()->GetGameState());
 	check(IDGameState);
 
 	const float InteractDistance = IDGameState->K2_GetInteractMaxDistance(InSourceInteractInterface);
 
 	const FInteractData& InteractData = InSourceInteractInterface->GetInteractData();
-	const bool bForceCancel = bWasCancelled || (InteractData.SourceActor->GetActorLocation() - InTargetInteractLocation).SizeSquared() > FMath::Square(InteractDistance);
+
+	if (!IsValid(InteractData.SourceActor))
+	{
+		return true;
+	}
+	const bool bForceCancel = bInWasCancelled || (InteractData.SourceActor->GetActorLocation() - InTargetInteractLocation).SizeSquared() > FMath::Square(InteractDistance);
 
 	float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
 	if (IsValid(InteractData.TargetActor) && (bForceCancel || TimeSeconds >= InteractData.FinishTime))
@@ -1025,11 +1028,9 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptIn
 TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTargetInLocation(const UObject* InWCO, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilterArray)
 {
 	float RadiusSquared = InRadius * InRadius;
-
 	TArray<FHitResult> TraceHitResultArray;
 
 	UKismetSystemLibrary::SphereTraceMulti(InWCO, InLocation, InLocation, InRadius, TraceTypeQuery_Interact, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
-
 	TScriptInterface<IInteractInterface> OutInterface = TScriptInterface<IInteractInterface>();
 
 	float NearestDistanceSquared = FLT_MAX;
@@ -1064,7 +1065,7 @@ TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTar
 //~ End Interact
 
 //~ Begin Firearm
-float UGameplayFunctionLibrary::GetCharacterFirearmSpread(const UIDASC_Character* InCharacterASC, UCharacterMovementComponent* InCharacterMovement, const FFirearmData& InFirearmData, const bool bWithLastTimeShootAdditive)
+float UGameplayFunctionLibrary::GetCharacterFirearmSpread(const UIDASC_Character* InCharacterASC, UCharacterMovementComponent* InCharacterMovement, const UFirearmDataAsset* InFirearmAsset, const bool bInWithLastTimeShootAdditive)
 {
 	FVector CharacterVelocity = InCharacterMovement->Velocity;
 
@@ -1074,13 +1075,13 @@ float UGameplayFunctionLibrary::GetCharacterFirearmSpread(const UIDASC_Character
 	}
 	//float MaxWalkSpeedSquared = InCharacterMovement->MaxWalkSpeed * InCharacterMovement->MaxWalkSpeed;
 	float MaxWalkSpeedSquared = 600.0f * 600.0f;
-	float MoveSpeedValue = FMath::Clamp(CharacterVelocity.SizeSquared() / (MaxWalkSpeedSquared * 2.0f), 0.0f, 1.0f);
-	float SpreadMultiplier = FMath::Lerp(InFirearmData.SpreadMultiplierMin, InFirearmData.SpreadMultiplierMax, MoveSpeedValue);
-	float OutSpread = (InCharacterMovement->IsCrouching() ? InFirearmData.SpreadBaseCrouched : InFirearmData.SpreadBase) * SpreadMultiplier;
+	float VelocityValue = FMath::Clamp(CharacterVelocity.SizeSquared() / (MaxWalkSpeedSquared * 2.0f), 0.0f, 1.0f);
+	float SpreadMultiplier = FMath::Lerp(InFirearmAsset->SpreadVelocityMultiplierMin, InFirearmAsset->SpreadVelocityMultiplierMax, VelocityValue);
+	float OutSpread = (InCharacterMovement->IsCrouching() ? InFirearmAsset->SpreadBaseCrouched : InFirearmAsset->SpreadBase) * SpreadMultiplier;
 
-	if (bWithLastTimeShootAdditive)
+	if (bInWithLastTimeShootAdditive)
 	{
-		OutSpread += GetCharacterFirearmLastTimeShootSpreadAdditive(InCharacterASC, InFirearmData);
+		OutSpread += GetCharacterFirearmLastTimeShootSpreadAdditive(InCharacterASC, InFirearmAsset);
 	}
 	if (InCharacterASC->GetTagCount(FIDGameplayTags::State_Aiming) > 0)
 	{
@@ -1089,28 +1090,84 @@ float UGameplayFunctionLibrary::GetCharacterFirearmSpread(const UIDASC_Character
 	return OutSpread;
 }
 
-float UGameplayFunctionLibrary::GetCharacterFirearmLastTimeShootSpreadAdditive(const UIDASC_Character* InCharacterASC, const FFirearmData& InFirearmData)
+float UGameplayFunctionLibrary::GetCharacterFirearmLastTimeShootSpreadAdditive(const UIDASC_Character* InCharacterASC, const UFirearmDataAsset* InFirearmAsset)
 {
 	if (InCharacterASC == nullptr)
 	{
 		return 0.0f;
 	}
-	float LastFirearmShootTime = InCharacterASC->GetLastFirearmShootTime();
+	float LastShootTime = InCharacterASC->GetLastShootTime();
 
 	UWorld* World = InCharacterASC->GetWorld();
 	check(World);
 
-	float LastFirearmShootTimePassed = World->GetTimeSeconds() - LastFirearmShootTime;
+	float LastShootTimePassed = World->GetTimeSeconds() - LastShootTime;
 
-	if (LastFirearmShootTimePassed < 0.2f)
+	if (LastShootTimePassed < 0.2f)
 	{
-		return (0.2f - LastFirearmShootTimePassed) * InFirearmData.SpreadPostShootAdditive;
+		return (0.2f - LastShootTimePassed) * InFirearmAsset->SpreadPostShootAdditive;
 	}
 	return 0.0f;
 }
 //~ End Firearm
 
 //~ Begin Animation
+float UGameplayFunctionLibrary::GetMontagePlayLength(const UAnimMontage* InMontage, float InTimeMul, float InOptionalFallbackValue)
+{
+	if (InMontage)
+	{
+		return FMath::Max(InMontage->GetPlayLength() * InTimeMul, InOptionalFallbackValue);
+	}
+	else
+	{
+		return FMath::Max(0.0f, InOptionalFallbackValue);
+	}
+}
+
+float UGameplayFunctionLibrary::GetMontageSectionLength(const UAnimMontage* InMontage, int32 InIndex, float InTimeMul, float InOptionalFallbackValue)
+{
+	if (InMontage)
+	{
+		return (!InMontage->IsValidSectionIndex(InIndex) && InOptionalFallbackValue >= 0.0f)
+			? (InOptionalFallbackValue)
+			: (InMontage->GetSectionLength(InIndex) * InTimeMul);
+	}
+	else
+	{
+		return FMath::Max(0.0f, InOptionalFallbackValue);
+	}
+}
+
+UAnimMontage* UGameplayFunctionLibrary::GetCharacterRelevantTimingMontage(const FCharacterMontageData& InData)
+{
+	return InData.GetRelevantTimingMontage();
+}
+
+float UGameplayFunctionLibrary::GetCharacterMontagePlayLength(const FCharacterMontageData& InData, float InOptionalFallbackValue)
+{
+	return GetMontagePlayLength(InData.GetRelevantTimingMontage(), InData.TimeMul, InOptionalFallbackValue);
+}
+
+float UGameplayFunctionLibrary::GetCharacterMontageSectionLength(const FCharacterMontageData& InData, int32 InIndex, float InOptionalFallbackValue)
+{
+	return GetMontageSectionLength(InData.GetRelevantTimingMontage(), InIndex, InData.TimeMul, InOptionalFallbackValue);
+}
+
+UAnimMontage* UGameplayFunctionLibrary::GetBuildingRelevantTimingMontage(const FBuildingMontageData& InData)
+{
+	return InData.GetRelevantTimingMontage();
+}
+
+float UGameplayFunctionLibrary::GetBuildingMontagePlayLength(const FBuildingMontageData& InData, float InOptionalFallbackValue)
+{
+	return GetMontagePlayLength(InData.GetRelevantTimingMontage(), InData.TimeMul, InOptionalFallbackValue);
+}
+
+float UGameplayFunctionLibrary::GetBuildingMontageSectionLength(const FBuildingMontageData& InData, int32 InIndex, float InOptionalFallbackValue)
+{
+	return GetMontageSectionLength(InData.GetRelevantTimingMontage(), InIndex, InData.TimeMul, InOptionalFallbackValue);
+}
+
 void UGameplayFunctionLibrary::AddControllerViewRotation(AController* InController, const FRotator& InDeltaRotation)
 {
 	const FRotator& OldRotation = InController->GetControlRotation();
@@ -1136,100 +1193,6 @@ void UGameplayFunctionLibrary::TurnControllerViewRotationToLocation(AController*
 //~ End Animation
 
 //~ Begin DataTable
-bool UGameplayFunctionLibrary::TryGetItemDataFromItemName(const UObject* InWCO, const FName& InItemName, FItemData& OutItemData)
-{
-	if (AIDGameState_Base* IDGameState_Base = InWCO->GetWorld()->GetGameState<AIDGameState_Base>())
-	{
-		if (const UDataTable* ItemDataTable = IDGameState_Base->GetItemDataTable())
-		{
-			if (const FItemData* ItemData = ItemDataTable->FindRow<FItemData>(InItemName, FString()))
-			{
-				OutItemData = *ItemData;
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
-bool UGameplayFunctionLibrary::TryGetItemData(const FItemCache& InItemCache, FItemData& OutItemData)
-{
-	if (InItemCache.ItemData)
-	{
-		OutItemData = *InItemCache.ItemData;
-		return true;
-	}
-	else
-	{
-		return false;
-	}
-}
-
-bool UGameplayFunctionLibrary::TryGetFirearmData(const FItemCache& InItemCache, FFirearmData& OutFirearmData)
-{
-	if (InItemCache.FirearmData)
-	{
-		OutFirearmData = *InItemCache.FirearmData;
-		return true;
-	}
-	else
-	{
-		return false;
-	}
-}
-
-bool UGameplayFunctionLibrary::TryGetMeleeData(const FItemCache& InItemCache, FMeleeData& OutMeleeData)
-{
-	if (InItemCache.MeleeData)
-	{
-		OutMeleeData = *InItemCache.MeleeData;
-		return true;
-	}
-	else
-	{
-		return false;
-	}
-}
-
-bool UGameplayFunctionLibrary::TryGetThrowableData(const FItemCache& InItemCache, FThrowableData& OutThrowableData)
-{
-	if (InItemCache.ThrowableData)
-	{
-		OutThrowableData = *InItemCache.ThrowableData;
-		return true;
-	}
-	else
-	{
-		return false;
-	}
-}
-
-bool UGameplayFunctionLibrary::TryGetConsumableData(const FItemCache& InItemCache, FConsumableData& OutConsumableData)
-{
-	if (InItemCache.ConsumableData)
-	{
-		OutConsumableData = *InItemCache.ConsumableData;
-		return true;
-	}
-	else
-	{
-		return false;
-	}
-}
-
-bool UGameplayFunctionLibrary::TryGetPlaceableData(const FItemCache& InItemCache, FPlaceableData& OutPlaceableData)
-{
-	if (InItemCache.PlaceableData)
-	{
-		OutPlaceableData = *InItemCache.PlaceableData;
-		return true;
-	}
-	else
-	{
-		return false;
-	}
-}
-
 const FCharacterClassData& UGameplayFunctionLibrary::GetCharacterClassData(const UObject* InWCO, const FName& InClassName)
 {
 	if (AIDGameState* IDGameState = InWCO->GetWorld()->GetGameState<AIDGameState>())
@@ -1242,8 +1205,8 @@ const FCharacterClassData& UGameplayFunctionLibrary::GetCharacterClassData(const
 			}
 		}
 	}
-	UE_LOG(LogGameplay, Error, TEXT("GetCharacterClassData() invalid or unknown class %s!"), *InClassName.ToString());
-	return FDefaultCharacterClassData::Invalid;
+	UE_LOG(LogGameplay, Error, TEXT("UGameplayFunctionLibrary::GetCharacterClassData() invalid or unknown class %s!"), *InClassName.ToString());
+	return FCharacterClassData::None;
 }
 //~ End DataTable
 
@@ -1460,26 +1423,11 @@ void UGameplayFunctionLibrary::RemoveEnhancedInputMappingContextFrom(APlayerCont
 	}
 }
 
-/*void UGameplayFunctionLibrary::GetAllPlayerMappableActionKeyMappingsFromConfig(UPlayerMappableInputConfig* InConfig, TArray<FEnhancedActionKeyMapping>& OutMappings)
-{
-	OutMappings.Empty();
-
-	const TMap<TObjectPtr<UInputMappingContext>, int32>& ContextWithPriorityMap = InConfig->GetMappingContexts();
-
-	for (const TPair<TObjectPtr<UInputMappingContext>, int32>& SampleContextWithPriority : ContextWithPriorityMap)
-	{
-		const TArray<FEnhancedActionKeyMapping>& SampleMappingArray = SampleContextWithPriority.Key->GetMappings();
-		
-		for (const FEnhancedActionKeyMapping& SampleMapping : SampleMappingArray)
-		{
-			OutMappings.Add(SampleMapping);
-		}
-	}
-}*/
-
 void UGameplayFunctionLibrary::GetActionMappedKeyDisplayName(APlayerController* InPlayerController, const UInputAction* InInputAction, const bool bLongDisplayName, FText& OutDisplayName)
 {
-	if (InPlayerController == nullptr)
+	OutDisplayName = FText::GetEmpty();
+
+	if (InPlayerController == nullptr || InInputAction == nullptr)
 	{
 		return;
 	}

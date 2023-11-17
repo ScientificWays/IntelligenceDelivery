@@ -51,7 +51,7 @@ public:
 	UFUNCTION(Category = "Settings", BlueprintCallable)
 	void UpdateGameInstanceTravelData() const;
 
-	UFUNCTION(Category = "Settings", BlueprintNativeEvent, meta = (DisplayName = "ModifyChatMessage", AutoCreateRefTerm = "InTeamName, InUniqueSlot"))
+	UFUNCTION(Category = "Settings", BlueprintNativeEvent, meta = (DisplayName = "ShouldRememberTravelTeamUniqueSlotClassOverrideData", AutoCreateRefTerm = "InTeamName, InUniqueSlot"))
 	bool K2_ShouldRememberTravelTeamUniqueSlotClassOverrideData(const FName& InTeamName, const FUniqueSlot& InUniqueSlot, int32 InSlotIndex) const;
 //~ End Travel
 	
@@ -77,7 +77,7 @@ public:
 	TSubclassOf<class APlayerCharacter> GetTeamUniqueSlotSelectedClass(const FTeamIdentity& InTeamIdentity) const;
 
 	UFUNCTION(Category = "Teams | Classes", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	void GetTeamFreeUniqueSlotClassArray(const FName& InTeamName, TArray<TSubclassOf<class APlayerCharacter>>& OutArray);
+	void GetTeamFreeUniqueSlotClassArray(const FName& InTeamName, TArray<TSoftClassPtr<class APlayerCharacter>>& OutArray);
 
 	UFUNCTION(Category = "Teams | Classes", BlueprintCallable, BlueprintAuthorityOnly)
 	void AutoFillTeamUniqueSlotClassData();
@@ -165,11 +165,11 @@ public:
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
 	const FTeamUniqueSlotClassOverrideData& GetTeamUniqueSlotClassOverrideData(const FName& InTeamName) const;
 
-	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InTeamName"))
+	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (DisplayName = "GetNewTeamUniqueSlotFallbackClass", AutoCreateRefTerm = "InTeamName"))
 	TSubclassOf<APlayerCharacter> K2_GetNewTeamUniqueSlotFallbackClass(const FName& InTeamName, int32 InUniqueSlotIndex) const;
 
 	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "Create, Initialize"))
-	FTeamData& AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNum, const TArray<TSubclassOf<class APlayerCharacter>>& InUniqueSlotAllowedClassArray, int32 InMaxHumanPlayers);
+	FTeamData& AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNum);
 
 	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "Create, Initialize"))
 	void RemoveTeam(const FName& InTeamName);
@@ -212,7 +212,7 @@ public:
 	const FIDGameSettings& GetGameSettings() const { return GameSettings; }
 
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TrySetDataAssetByClass(class UIDDataAsset_Base* InAsset);
+	bool TrySetDataAssetByClass(class UAddonDataAsset* InAsset);
 
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
 	bool TrySetGameModeDataAsset(class UGameModeDataAsset* InAsset);
@@ -224,7 +224,7 @@ public:
 	int32 GetConnectionsNumForCurrentSettings() const;
 
 	UFUNCTION(Category = "Settings", BlueprintCallable)
-	TSubclassOf<class UIDSaveGame_Base> GetSaveGameClass() const;
+	TSoftClassPtr<class UIDSaveGame_Base> GetSaveGameClass() const;
 
 	UPROPERTY(Category = "Settings", BlueprintAssignable)
 	FDefaultEventSignature OnGameSettingsChanged;
@@ -240,13 +240,6 @@ protected:
 	UFUNCTION()
 	virtual void OnRep_GameSettings();
 //~ End Settings
-
-//~ Begin DataTables
-public:
-
-	UFUNCTION(Category = "Settings", BlueprintCallable)
-	const UDataTable* GetItemDataTable() const;
-//~ End DataTables
 
 //~ Begin Cached
 protected:

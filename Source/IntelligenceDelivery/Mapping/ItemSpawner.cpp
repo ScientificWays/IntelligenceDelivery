@@ -3,9 +3,10 @@
 #include "Mapping/ItemSpawner.h"
 
 #include "Framework/IDGameState.h"
-#include "Framework/FrameworkFunctionLibrary.h"
 
 #include "Gameplay/IDItem.h"
+#include "Gameplay/Types_Gameplay.h"
+#include "Assets/Inventory/ItemDataAsset.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 
 #include "Mapping/MappingFunctionLibrary.h"
@@ -23,7 +24,8 @@ AItemSpawner::AItemSpawner(const FObjectInitializer& InObjectInitializer)
 	}
 	bSpawnOnBeginPlay = false;
 	bSimulatePhysics = false;
-	bUnLimitedPickUp = false;
+	bUnlimitedPickup = false;
+	bFullAmmo = true;
 	bRemoveSpawnerAfterSpawn = false;
 }
 
@@ -37,7 +39,10 @@ void AItemSpawner::PostEditChangeProperty(FPropertyChangedEvent& InPropertyChang
 	{
 		const FName& PropertyName = InPropertyChangedEvent.Property->GetFName();
 
-		
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, ItemName))
+		{
+			InitializeEditorPreview();
+		}
 	}
 }
 
@@ -51,7 +56,7 @@ void AItemSpawner::EditorReplacedActor(AActor* InOldActor) // AActor
 		ItemName = OldItemSpawnerActor->ItemName;
 		bSpawnOnBeginPlay = OldItemSpawnerActor->bSpawnOnBeginPlay;
 		bSimulatePhysics = OldItemSpawnerActor->bSimulatePhysics;
-		bUnLimitedPickUp = OldItemSpawnerActor->bUnLimitedPickUp;
+		bUnlimitedPickup = OldItemSpawnerActor->bUnlimitedPickup;
 		bRemoveSpawnerAfterSpawn = OldItemSpawnerActor->bRemoveSpawnerAfterSpawn;
 	}
 }
@@ -59,6 +64,11 @@ void AItemSpawner::EditorReplacedActor(AActor* InOldActor) // AActor
 //~ End Editor
 
 //~ Begin Initialize
+void AItemSpawner::OnConstruction(const FTransform& InTransform) // AActor
+{
+	Super::OnConstruction(InTransform);
+}
+
 void AItemSpawner::BeginPlay()
 {
 	Super::BeginPlay();
@@ -72,19 +82,23 @@ void AItemSpawner::BeginPlay()
 void AItemSpawner::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
-
-	
+	//InitializeEditorPreview();
 }
 //~ End Initialize
 
 //~ Begin Filter
 bool AItemSpawner::CheckPassesFilters(const FItemSpawnerFilterData& InData) const
 {
-	if (InData.bFilterItemName && InData.ItemName != GetItemName())
+	if (InData.bFilterAsset)
 	{
-		return false;
+		const UItemDataAsset* SpawnerItemAsset = UGameplayFunctionLibrary::GetItemAssetFromName(this, ItemName);
+
+		if (SpawnerItemAsset != InData.Asset)
+		{
+			return false;
+		}
 	}
-	if (InData.bFilterUnLimitedPickUp && IsUnLimitedPickUp() != InData.bUnLimitedPickUp)
+	if (InData.bFilterUnlimitedPickup && IsUnlimitedPickup() != InData.bUnlimitedPickup)
 	{
 		return false;
 	}
@@ -112,7 +126,23 @@ bool AItemSpawner::K2_IsOccupied_Implementation() const
 
 void AItemSpawner::SpawnItem()
 {
-	AIDItem* SpawnedItem = UGameplayFunctionLibrary::SpawnItem(this, FInventoryItem(ItemName, UGameplayFunctionLibrary::GetExtraDataForItem(this, ItemName)), GetActorTransform(), ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, ShouldSimulatePhysics(), IsUnLimitedPickUp());
+	const UItemDataAsset* Asset = UGameplayFunctionLibrary::GetItemAssetFromName(this, ItemName);
+
+	if (Asset == nullptr)
+	{
+		return;
+	}
+	AIDItem* SpawnedItem = UGameplayFunctionLibrary::SpawnItem(
+		this,
+		FItemPickupData(
+			Asset,
+			UGameplayFunctionLibrary::InitializeAmmoDataForItem(this, Asset, bFullAmmo)
+		),
+		GetActorTransform(),
+		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn,
+		ShouldSimulatePhysics(),
+		IsUnlimitedPickup()
+	);
 	OnSpawnItem(SpawnedItem);
 }
 
@@ -120,8 +150,44 @@ void AItemSpawner::SetItemAsSpawned(AIDItem* InItem)
 {
 	InItem->SetActorTransform(GetActorTransform());
 	InItem->GetItemMeshComponent()->SetSimulatePhysics(ShouldSimulatePhysics());
-	InItem->SetUnLimitedPickUp(IsUnLimitedPickUp());
+	InItem->SetUnlimitedPickup(IsUnlimitedPickup());
 	OnSpawnItem(InItem);
+}
+
+void AItemSpawner::InitializeEditorPreview()
+{
+	UWorld* World = GetWorld();
+	if (!World || World->IsGameWorld() || ItemName.IsNone())
+	{
+		return;
+	}
+	const FItemAssetData* PreviewAssetData = nullptr;
+
+	AWorldSettings* WorldSettings = World->GetWorldSettings();
+
+	if (WorldSettings && WorldSettings->DefaultGameMode)
+	{
+		if (TSubclassOf<AGameStateBase> GameStateClass = WorldSettings->DefaultGameMode.GetDefaultObject()->GameStateClass)
+		{
+			if (AIDGameState* IDGameStateDefaultObject = Cast<AIDGameState>(GameStateClass.GetDefaultObject()))
+			{
+				if (const UDataTable* DataTable = IDGameStateDefaultObject->GetClassData().ItemAssetDataTable)
+				{
+					PreviewAssetData = DataTable->FindRow<FItemAssetData>(ItemName, TEXT("ItemSpawner: Editor Preview"), false);
+				}
+			}
+		}
+	}
+	if (PreviewAssetData)
+	{
+		if (const UItemDataAsset* PreviewAsset = PreviewAssetData->Asset.LoadSynchronous())
+		{
+			if (PreviewAsset->PickupStaticMesh)
+			{
+				PreviewMeshComponent->SetStaticMesh(PreviewAsset->PickupStaticMesh);
+			}
+		}
+	}
 }
 
 void AItemSpawner::OnSpawnItem(AIDItem* InItem)

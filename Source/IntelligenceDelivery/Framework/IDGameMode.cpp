@@ -897,7 +897,7 @@ void AIDGameMode::DisableBlueprintCharacterSpawn(bool bPlayerCharacters, bool bN
 //~ End Respawn
 
 //~ Begin Spectating
-void AIDGameMode::UpdateAllPlayersSpectatingTargets(const FName& InNewMode, const bool bInSkipSpectatorsWithValidTargets)
+void AIDGameMode::UpdateAllPlayersSpectatingTargets(const FName& InOptionalNewMode, const bool bInSkipSpectatorsWithValidTargets)
 {
 	for (TActorIterator<AIDPlayerController> SamplePlayerController(GetWorld()); SamplePlayerController; ++SamplePlayerController)
 	{
@@ -909,7 +909,10 @@ void AIDGameMode::UpdateAllPlayersSpectatingTargets(const FName& InNewMode, cons
 		{
 			continue;
 		}
-		SamplePlayerController->ServerCamera_Implementation(InNewMode);
+		if (!InOptionalNewMode.IsNone())
+		{
+			SamplePlayerController->ServerCamera_Implementation(InOptionalNewMode);
+		}
 		SamplePlayerController->ServerViewNextPlayer_Implementation();
 	}
 }
@@ -966,22 +969,22 @@ void AIDGameMode::ReviveIncappedPlayerCharacters()
 //~ End Incap
 
 //~ Begin Items
-bool AIDGameMode::K2_ShouldSpawnItemDrop_Implementation(const FInventoryItem& InItem, const FVector& InLocation, AIDCharacter_Base* InSpawnInstigator) const
+bool AIDGameMode::K2_ShouldSpawnItemDrop_Implementation(const FItemPickupData& InPickupData, const FVector& InLocation, AIDCharacter_Base* InSpawnInstigator) const
 {
 	if (InSpawnInstigator == nullptr)
 	{
 		return true;
 	}
 	FItemFilterData FilterData;
-	FilterData.bFilterItemName = true;
-	FilterData.ItemName = InItem.ItemName;
+	FilterData.bFilterAsset = true;
+	FilterData.Asset = InPickupData.Asset;
 	FilterData.bFilterLocation = true;
 	FilterData.Location = InSpawnInstigator->GetPawnViewLocation();
-	FilterData.RadiusSquared = FMath::Square(IDGameState->K2_GetInteractMaxDistance(InSpawnInstigator) * 1.5f);
+	FilterData.RadiusSquared = FMath::Square(IDGameState->K2_GetInteractMaxDistance(InSpawnInstigator) * 2.0f);
 	FilterData.bFilterPawnVisibility = true;
 	FilterData.VisibilityTestPawn = InSpawnInstigator;
-	FilterData.bFilterUnLimitedPickUp = true;
-	FilterData.bUnLimitedPickUp = true;
+	FilterData.bFilterUnlimitedPickup = true;
+	FilterData.bUnlimitedPickup = true;
 
 	return UGameplayFunctionLibrary::GetItemFiltered(this, IDGameState->GetClassData().ItemClass, false, FilterData) == nullptr;
 }
@@ -995,8 +998,8 @@ void AIDGameMode::K2_ItemActorOnSpawn_Implementation(AIDItem* InItem)
 		return;
 	}
 	FItemSpawnerFilterData FilterData;
-	FilterData.bFilterItemName = true;
-	FilterData.ItemName = InItem->GetItem().ItemName;
+	FilterData.bFilterAsset = true;
+	FilterData.Asset = InItem->GetPickupData().Asset;
 	FilterData.bFilterLocation = true;
 	FilterData.Location = SpawnInstigator->GetPawnViewLocation();
 	FilterData.RadiusSquared = FMath::Square(IDGameState->K2_GetInteractMaxDistance(SpawnInstigator) * 1.5f);

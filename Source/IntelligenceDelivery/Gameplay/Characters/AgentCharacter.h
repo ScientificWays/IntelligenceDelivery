@@ -47,7 +47,7 @@ protected:
 //~ Begin Interact
 public:
 	bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
-	bool OnReceiveInteractFinish(const bool bWasCancelled) override; // IInteractInterface
+	bool OnReceiveInteractFinish(const bool bInWasCancelled) override; // IInteractInterface
 //~ End Interact
 
 //~ Begin Health
@@ -80,9 +80,9 @@ private:
 public:
 	
 	UFUNCTION(Category = "Intelligence", BlueprintCallable)
-	bool CanTakeIntelligenceFromAgent(const class AAgentCharacter* InAgentCharacter) const;
+	bool CanTakeIntelligenceFromAgent(const class AAgentCharacter* InOther) const;
 	
 	UFUNCTION(Category = "Intelligence", BlueprintCallable)
-	bool TryTakeIntelligenceFromAgent(class AAgentCharacter* InAgentCharacter);
+	bool TryTakeIntelligenceFromAgent(class AAgentCharacter* InOther);
 //~ End Intelligence
 };

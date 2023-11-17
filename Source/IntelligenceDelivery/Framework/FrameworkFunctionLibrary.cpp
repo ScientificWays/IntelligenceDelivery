@@ -159,7 +159,7 @@ void UFrameworkFunctionLibrary::GetOrInitMaterialDataFromStaticMesh(FGeometryMat
 	}
 	else
 	{
-		OutData = FDefaultGeometryMaterialData::Initial;
+		OutData = FGeometryMaterialData::Default;
 		ApplyMaterialDataToStaticMesh(OutData, InStaticMeshComponent);
 	}
 }

@@ -12,12 +12,12 @@ USTRUCT(BlueprintType)
 struct FItemSpawnerFilterData
 {
 	GENERATED_BODY()
-		
-	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterItemName = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	FName ItemName = NAME_None;
+	bool bFilterAsset = false;
+
+	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
+	TObjectPtr<const class UItemDataAsset> Asset = nullptr;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
 	bool bFilterLocation = false;
@@ -35,10 +35,10 @@ struct FItemSpawnerFilterData
 	mutable TObjectPtr<APawn> VisibilityTestPawn = TObjectPtr<APawn>();
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bFilterUnLimitedPickUp = false;
+	bool bFilterUnlimitedPickup = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	bool bUnLimitedPickUp = false;
+	bool bUnlimitedPickup = false;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
 	bool bFilterOccupied = false;
@@ -69,6 +69,7 @@ protected:
 
 //~ Begin Initialize
 protected:
+	virtual void OnConstruction(const FTransform& InTransform) override; // AActor
 	virtual void BeginPlay() override; // AActor
 	virtual void PostInitializeComponents() override; // AActor
 //~ End Initialize
@@ -100,7 +101,7 @@ public:
 	bool ShouldSimulatePhysics() const { return bSimulatePhysics; }
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
-	bool IsUnLimitedPickUp() const { return bUnLimitedPickUp; }
+	bool IsUnlimitedPickup() const { return bUnlimitedPickup; }
 
 	UFUNCTION(Category = "Item", BlueprintCallable, BlueprintNativeEvent)
 	bool K2_IsOccupied() const;
@@ -118,6 +119,7 @@ public:
 	void SetItemAsSpawned(class AIDItem* InItem);
 
 protected:
+	FORCEINLINE void InitializeEditorPreview();
 	void OnSpawnItem(class AIDItem* InItem);
 
 	UFUNCTION()
@@ -133,7 +135,10 @@ protected:
 	bool bSimulatePhysics;
 
 	UPROPERTY(Category = "Properties | Item", EditAnywhere)
-	bool bUnLimitedPickUp;
+	bool bUnlimitedPickup;
+
+	UPROPERTY(Category = "Properties | Item", EditAnywhere)
+	bool bFullAmmo;
 
 	/**
 	 * Spawner will be removed when item is spawned. Keeping actor useful if you want to use occupation feature

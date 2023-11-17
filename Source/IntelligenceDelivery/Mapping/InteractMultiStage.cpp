@@ -109,11 +109,11 @@ bool AInteractMultiStage::CanReceiveInteractFrom(TScriptInterface<IInteractInter
 	return false;
 }
 
-bool AInteractMultiStage::OnReceiveInteractFinish(const bool bWasCancelled)
+bool AInteractMultiStage::OnReceiveInteractFinish(const bool bInWasCancelled)
 {
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
-		if (!bWasCancelled)
+		if (!bInWasCancelled)
 		{
 			TryFinishInteractSubTask(UsingCharacter);
 		}

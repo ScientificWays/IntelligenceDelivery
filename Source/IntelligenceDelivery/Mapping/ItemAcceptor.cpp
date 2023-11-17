@@ -2,6 +2,8 @@
 
 #include "Mapping/ItemAcceptor.h"
 
+#include "Assets/Inventory/WeaponDataAsset.h"
+
 #include "Gameplay/IDItem.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
@@ -102,11 +104,11 @@ bool AItemAcceptor::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> 
 	{
 		return false;
 	}
-	if (const AIDCharacter_Base* GivingCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	if (const AIDCharacter_Base* GivingCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		const FInventoryItem& ActiveItem = GivingCharacter->GetCharacterASC()->GetItemBySlotType(ESlotType::Active);
+		const FItemPickupData& WeaponPickupData = FItemPickupData(GivingCharacter->GetCharacterASC()->GetWeaponBySlotType(ESlotType::Active));
 
-		if (K2_CanAcceptItem(ActiveItem))
+		if (K2_CanAcceptItem(WeaponPickupData, GivingCharacter))
 		{
 			OutInteractDuration = AcceptDuration;
 			return true;
@@ -120,7 +122,7 @@ bool AItemAcceptor::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> 
 	return false;
 }
 
-bool AItemAcceptor::OnReceiveInteractFinish(const bool bWasCancelled)
+bool AItemAcceptor::OnReceiveInteractFinish(const bool bInWasCancelled)
 {
 	if (IsLocked())
 	{
@@ -128,16 +130,16 @@ bool AItemAcceptor::OnReceiveInteractFinish(const bool bWasCancelled)
 	}
 	if (AIDCharacter_Base* GivingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
-		if (HasAuthority() && !bWasCancelled)
+		if (HasAuthority() && !bInWasCancelled)
 		{
 			UIDASC_Character* GivingCharacterASC = GivingCharacter->GetCharacterASC();
 			check(GivingCharacterASC);
 
-			const FInventoryItem& ActiveItem = GivingCharacterASC->GetItemBySlotType(ESlotType::Active);
+			const FItemPickupData& WeaponPickupData = FItemPickupData(GivingCharacter->GetCharacterASC()->GetWeaponBySlotType(ESlotType::Active));
 
-			if (TryAcceptItem(ActiveItem) == ETryResult::Success)
+			if (TryAcceptItem(WeaponPickupData, GivingCharacter) == ETryResult::Success)
 			{
-				GivingCharacterASC->SetInventoryItemBySlotType(ESlotType::Active, FInventoryItem::None);
+				GivingCharacterASC->SetWeaponBySlotType(ESlotType::Active, FInventoryWeapon::None);
 			}
 			else if (TryOpen() == ETryResult::Failure)
 			{
@@ -255,34 +257,34 @@ void AItemAcceptor::OnRep_Locked()
 //~ End Lock
 
 //~ Begin Item
-bool AItemAcceptor::K2_CanAcceptItem_Implementation(const FInventoryItem& InItem) const
+bool AItemAcceptor::K2_CanAcceptItem_Implementation(const FItemPickupData& InPickupData, const AIDCharacter_Base* FromCharacter) const
 {
-	return !InItem.ItemName.IsNone() && IsOpen() && ItemActor == nullptr;
+	return InPickupData.Asset && IsOpen() && ItemActor == nullptr;
 }
 
-const FInventoryItem& AItemAcceptor::GetItemData() const
+const FItemPickupData& AItemAcceptor::GetItemPickupData() const
 {
-	return ItemActor ? ItemActor->GetItem() : FInventoryItem::None;
+	return ItemActor ? ItemActor->GetPickupData() : FItemPickupData::None;
 }
 
-ETryResult AItemAcceptor::TryAcceptItem(const FInventoryItem& InItem)
+ETryResult AItemAcceptor::TryAcceptItem(const FItemPickupData& InPickupData, const AIDCharacter_Base* FromCharacter)
 {
 	check(HasAuthority());
-	if (!K2_CanAcceptItem(InItem))
+	if (!K2_CanAcceptItem(InPickupData, FromCharacter))
 	{
 		return ETryResult::Failure;
 	}
-	OverrideAcceptedItem(InItem);
+	OverrideAcceptedItem(InPickupData, FromCharacter);
 	return ETryResult::Success;
 }
 
-void AItemAcceptor::OverrideAcceptedItem(const FInventoryItem& InItem)
+void AItemAcceptor::OverrideAcceptedItem(const FItemPickupData& InPickupData, const AIDCharacter_Base* FromCharacter)
 {
 	check(HasAuthority());
 
 	TryDestroyItemActor();
 	
-	ItemActor = UGameplayFunctionLibrary::SpawnItem(this, InItem, GetActorTransform(), ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	ItemActor = UGameplayFunctionLibrary::SpawnItem(this, InPickupData, GetActorTransform(), ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	check(ItemActor);
 	ItemActor->AttachToComponent(AcceptorMeshComponent, FAttachmentTransformRules::SnapToTargetNotIncludingScale, ItemAttachmentSocket);
 	ItemActor->OnPickUpDelegate.AddDynamic(this, &AItemAcceptor::OnReturnItem);
@@ -290,8 +292,8 @@ void AItemAcceptor::OverrideAcceptedItem(const FInventoryItem& InItem)
 
 	ItemActor->SetHoldingAcceptor(this);
 
-	K2_OnAcceptItem();
-	OnAcceptDelegate.Broadcast();
+	K2_OnAcceptItem(FromCharacter);
+	OnAcceptDelegate.Broadcast(const_cast<AIDCharacter_Base*>(FromCharacter));
 
 	ForceNetUpdate();
 }
@@ -311,13 +313,13 @@ ETryResult AItemAcceptor::TryDestroyItemActor()
 	}
 }
 
-void AItemAcceptor::OnReturnItem()
+void AItemAcceptor::OnReturnItem(AIDCharacter_Base* FromCharacter)
 {
 	check(HasAuthority());
 
+	K2_OnReturnItem(FromCharacter);
+	OnReturnDelegate.Broadcast(FromCharacter);
 	HandleRemoveItem(ItemActor);
-	K2_OnReturnItem();
-	OnReturnDelegate.Broadcast();
 }
 
 void AItemAcceptor::HandleRemoveItem(AActor* InItemActor)
@@ -335,15 +337,6 @@ void AItemAcceptor::HandleRemoveItem(AActor* InItemActor)
 
 void AItemAcceptor::OnRep_ItemActor()
 {
-	if (ItemActor)
-	{
-		K2_OnAcceptItem();
-		OnAcceptDelegate.Broadcast();
-	}
-	else
-	{
-		K2_OnReturnItem();
-		OnReturnDelegate.Broadcast();
-	}
+	
 }
 //~ End Item

@@ -17,7 +17,7 @@ class INTELLIGENCEDELIVERY_API UIDWidget_ItemHint : public UUserWidget
 //~ Begin Initialize
 public:
 
-	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, BlueprintCosmetic, meta = (DisplayName = "SetItem"))
-	void K2_SetItem(const FInventoryItem& InItem);
+	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, BlueprintCosmetic, meta = (DisplayName = "SetPickupData"))
+	void K2_SetPickupData(const struct FItemPickupData& InPickupData);
 //~ End Initialize
 };

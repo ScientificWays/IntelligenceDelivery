@@ -29,10 +29,10 @@ private:
 public:
 
 	UFUNCTION(Category = "ASC", BlueprintCallable, BlueprintPure)
-	static class UIDASC_Base* GetBaseASCFromActor(const AActor* InActor, bool bLookForComponent = true);
+	static class UIDASC_Base* GetBaseASCFromActor(const AActor* InActor, bool bTryFindComponentIfNoInterface = true);
 
 	UFUNCTION(Category = "ASC", BlueprintCallable, BlueprintPure)
-	static class UIDASC_Character* GetCharacterASCFromActor(const AActor* InActor, bool bLookForComponent = true);
+	static class UIDASC_Character* GetCharacterASCFromActor(const AActor* InActor, bool bTryFindComponentIfNoInterface = true);
 //~ End ASC
 	
 //~ Begin GameplayTags

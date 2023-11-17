@@ -75,18 +75,26 @@ enum class EDangerLevel : uint8
 };
 
 USTRUCT(BlueprintType)
+struct FItemAssetData : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "Asset", BlueprintReadOnly, EditDefaultsOnly)
+	TSoftObjectPtr<const class UItemDataAsset> Asset = nullptr;
+
+	static const FItemAssetData None;
+};
+
+USTRUCT(BlueprintType)
 struct FCharacterClassData : public FTableRowBase
 {
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "Class", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class AIDCharacter_Base> CharacterClass = nullptr;
-};
 
-namespace FDefaultCharacterClassData
-{
-	const FCharacterClassData Invalid = FCharacterClassData();
-}
+	static const FCharacterClassData None;
+};
 
 USTRUCT(BlueprintType)
 struct FIntelligenceData

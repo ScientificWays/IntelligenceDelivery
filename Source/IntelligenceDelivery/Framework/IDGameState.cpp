@@ -2,6 +2,9 @@
 
 #include "Framework/IDGameState.h"
 
+#include "Assets/Inventory/ItemDataAsset.h"
+#include "Assets/Inventory/FirearmDataAsset.h"
+
 #include "Framework/IDGameMode.h"
 #include "Framework/IDPlayerState.h"
 #include "Framework/IDGameInstance.h"
@@ -35,7 +38,7 @@ AIDGameState::AIDGameState()
 	PhysicsImpactHeavyThreshold = 2000.0f;
 
 	FriendlyFireDamageMultiplier = 0.5f;
-	bAlwaysEvadeDamageFromFriendlyBots = true;
+	bIgnoreDamageFromFriendlyBots = true;
 	HighDamageBoneSet = { TEXT("neck_01"), TEXT("head") };
 	HighDamageBoneMultiplier = 2.5f;
 	LowDamageBoneSet = { TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r") };
@@ -438,6 +441,36 @@ float AIDGameState::K2_AdjustFallDamage_Implementation(AIDCharacter_Base* InChar
 	return InDamage;
 }
 
+void AIDGameState::OnCharacterBlockedDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InDamage)
+{
+	check(HasAuthority() && InTargetCharacter);
+
+	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
+	{
+		TargetPlayerState->AddStatValue(FName(TEXT("DamageBlocked:Total")), InDamage);
+
+		if (TargetPlayerState->IsHostile(InInstigatorCharacter))
+		{
+			TargetPlayerState->AddStatValue(FName(TEXT("DamageBlocked:Enemy")), InDamage);
+		}
+	}
+}
+
+void AIDGameState::OnCharacterEvadedDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InDamage)
+{
+	check(HasAuthority() && InTargetCharacter);
+
+	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
+	{
+		TargetPlayerState->AddStatValue(FName(TEXT("DamageEvaded:Total")), InDamage);
+
+		if (TargetPlayerState->IsHostile(InInstigatorCharacter))
+		{
+			TargetPlayerState->AddStatValue(FName(TEXT("DamageEvaded:Enemy")), InDamage);
+		}
+	}
+}
+
 void AIDGameState::OnCharacterTookDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InDamage)
 {
 	check(HasAuthority() && InTargetCharacter);
@@ -471,36 +504,6 @@ void AIDGameState::OnCharacterTookDamage(AIDCharacter_Base* InTargetCharacter, A
 					? TEXT("DamageDealt:Friendly") : TEXT("DamageDealt:Enemy");
 				InstigatorPlayerState->AddStatValue(DealtDamageType, InDamage);
 			}
-		}
-	}
-}
-
-void AIDGameState::OnCharacterBlockedDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InDamage)
-{
-	check(HasAuthority() && InTargetCharacter);
-
-	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
-	{
-		TargetPlayerState->AddStatValue(FName(TEXT("DamageBlocked:Total")), InDamage);
-
-		if (TargetPlayerState->IsHostile(InInstigatorCharacter))
-		{
-			TargetPlayerState->AddStatValue(FName(TEXT("DamageBlocked:Enemy")), InDamage);
-		}
-	}
-}
-
-void AIDGameState::OnCharacterEvadedDamage(AIDCharacter_Base* InTargetCharacter, AIDCharacter_Base* InInstigatorCharacter, float InDamage)
-{
-	check(HasAuthority() && InTargetCharacter);
-
-	if (AIDPlayerState* TargetPlayerState = InTargetCharacter->GetPlayerState<AIDPlayerState>())
-	{
-		TargetPlayerState->AddStatValue(FName(TEXT("DamageEvaded:Total")), InDamage);
-
-		if (TargetPlayerState->IsHostile(InInstigatorCharacter))
-		{
-			TargetPlayerState->AddStatValue(FName(TEXT("DamageEvaded:Enemy")), InDamage);
 		}
 	}
 }
@@ -671,35 +674,35 @@ void AIDGameState::NetMulticast_OnPlayerCharacterRevived_Implementation(APlayerC
 //~ End Incap
 
 //~ Begin Impact
-void AIDGameState::Local_CreateBulletTracerFX(const FFirearmData& InFirearmData, const FVector& InStart, const FVector& InEnd)
+void AIDGameState::Local_CreateBulletTracerFX(const UFirearmDataAsset* InFirearmAsset, const FVector& InStart, const FVector& InEnd)
 {
 	check(!IsNetMode(ENetMode::NM_DedicatedServer));
 
 	const FVector& TracerVector = InEnd - InStart;
 	const FRotator& TracerRotation = TracerVector.Rotation();
 
-	if (InFirearmData.BulletData.TracerFX)
+	if (UNiagaraSystem* TracerFX = InFirearmAsset->BulletData.TracerFX)
 	{
-		UNiagaraComponent* TracerFXComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), InFirearmData.BulletData.TracerFX, InStart, TracerRotation);
-		TracerFXComponent->SetFloatParameter(TEXT("Scale"), InFirearmData.BulletData.TracerFXScale);
+		UNiagaraComponent* TracerFXComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), TracerFX, InStart, TracerRotation);
+		TracerFXComponent->SetFloatParameter(TEXT("Scale"), InFirearmAsset->BulletData.TracerFXScale);
 		TracerFXComponent->SetFloatParameter(TEXT("Length"), TracerVector.Size());
 	}
 	else
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Cyan, TEXT("AIDGameState::Local_CreateBulletTracerFX() Invalid TracerFX!"));
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, TEXT("AIDGameState::Local_CreateBulletTracerFX() Invalid TracerFX!"));
 	}
 }
 
-void AIDGameState::Local_CreateBulletImpactFX(const FFirearmData& InFirearmData, const FHitResult& InHitResult)
+void AIDGameState::Local_CreateBulletImpactFX(const UFirearmDataAsset* InFirearmAsset, const FHitResult& InHitResult)
 {
 	check(!IsNetMode(ENetMode::NM_DedicatedServer));
 
-	FVector DecalSize = FVector::OneVector * InFirearmData.BulletData.ImpactFXScale;
+	FVector DecalSize = FVector::OneVector * InFirearmAsset->BulletData.ImpactFXScale;
 	DecalSize.X = 5.0f;
 
 	UMaterialInterface* DecalMaterial = nullptr;
 	UNiagaraSystem* ImpactFX = nullptr;
-	K2_GetShootTracerImpactDecalMaterialAndFX(InHitResult, InFirearmData, DecalMaterial, ImpactFX);
+	K2_GetShootTracerImpactDecalMaterialAndFX(InHitResult, InFirearmAsset, DecalMaterial, ImpactFX);
 
 	UPrimitiveComponent* AttachComponent = InHitResult.GetComponent();
 
@@ -963,9 +966,9 @@ float AIDGameState::K2_GetInteractMaxDistance_Implementation(const TScriptInterf
 //~ End Interact
 
 //~ Begin Items
-float AIDGameState::K2_GetItemQualityOverrideFor_Implementation(const APawn* InPawn, const FName& InItemName, float InDefaultQuality) const
+float AIDGameState::K2_GetItemQualityOverrideFor_Implementation(const APawn* InPawn, const UItemDataAsset* InItemAsset) const
 {
-	return InDefaultQuality;
+	return InItemAsset->DefaultQuality;
 }
 //~ End Items
 

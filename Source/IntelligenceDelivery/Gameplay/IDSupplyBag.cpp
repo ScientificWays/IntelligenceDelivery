@@ -156,11 +156,11 @@ bool AIDSupplyBag::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> I
 	return false;
 }
 
-bool AIDSupplyBag::OnReceiveInteractFinish(const bool bWasCancelled)
+bool AIDSupplyBag::OnReceiveInteractFinish(const bool bInWasCancelled)
 {
 	if (AIDCharacter_Base* UsingCharacter = Cast<AIDCharacter_Base>(NativeInteractData.SourceActor))
 	{
-		if (!bWasCancelled)
+		if (!bInWasCancelled)
 		{
 			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 			check(IDGameState);

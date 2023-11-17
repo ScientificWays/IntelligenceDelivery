@@ -2,9 +2,9 @@
 
 #include "Assets/IDAssetManager.h"
 
-#include "Assets/MapDataAsset.h"
-#include "Assets/GameModeDataAsset.h"
-#include "Assets/AddonInfoDataAsset.h"
+#include "Assets/Addons/MapDataAsset.h"
+#include "Assets/Addons/GameModeDataAsset.h"
+#include "Assets/Addons/AddonInfoDataAsset.h"
 
 #include "GAS/IDGameplayTags.h"
 

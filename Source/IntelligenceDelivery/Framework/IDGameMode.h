@@ -257,8 +257,8 @@ protected:
 //~ Begin Spectating
 public:
 
-	UFUNCTION(Category = "Spectating", BlueprintCallable, meta = (AutoCreateRefTerm = "InNewMode"))
-	void UpdateAllPlayersSpectatingTargets(const FName& InNewMode, const bool bInSkipSpectatorsWithValidTargets);
+	UFUNCTION(Category = "Spectating", BlueprintCallable, meta = (AutoCreateRefTerm = "InOptionalNewMode"))
+	void UpdateAllPlayersSpectatingTargets(const FName& InOptionalNewMode, const bool bInSkipSpectatorsWithValidTargets);
 //~ End Spectating
 
 //~ Begin Teams
@@ -290,7 +290,7 @@ public:
 	void K2_PostCharacterInitializeInventory(class AIDCharacter_Base* InCharacter);
 	
 	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "ShouldSpawnItemDrop"))
-	bool K2_ShouldSpawnItemDrop(const FInventoryItem& InItem, const FVector& InLocation, class AIDCharacter_Base* InSpawnInstigator) const;
+	bool K2_ShouldSpawnItemDrop(const FItemPickupData& InPickupData, const FVector& InLocation, class AIDCharacter_Base* InSpawnInstigator) const;
 	
 	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "ItemActor: OnSpawn"))
 	void K2_ItemActorOnSpawn(class AIDItem* InItem);
