@@ -15,13 +15,12 @@ AItemSpawner::AItemSpawner(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer.DoNotCreateDefaultSubobject(TEXT("RootComponent")).DoNotCreateDefaultSubobject(TEXT("BillboardComponent")).DoNotCreateDefaultSubobject(TEXT("ArrowComponent")))
 {
 	PreviewMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PreviewMeshComponent"));
+	PreviewMeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	PreviewMeshComponent->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	PreviewMeshComponent->SetHiddenInGame(true);
+	PreviewMeshComponent->Mobility = EComponentMobility::Movable;
+	RootComponent = PreviewMeshComponent;
 
-	if (PreviewMeshComponent)
-	{
-		PreviewMeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		PreviewMeshComponent->Mobility = EComponentMobility::Movable;
-		RootComponent = PreviewMeshComponent;
-	}
 	bSpawnOnBeginPlay = false;
 	bSimulatePhysics = false;
 	bUnlimitedPickup = false;
@@ -82,9 +81,19 @@ void AItemSpawner::BeginPlay()
 void AItemSpawner::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
-	//InitializeEditorPreview();
+
+
 }
 //~ End Initialize
+
+//~ Begin Visibility
+FVector AItemSpawner::GetTargetLocation(AActor* InRequestedBy) const // AActor
+{
+	FVector Origin, Extent;
+	GetActorBounds(false, Origin, Extent, false);	
+	return Origin;
+}
+//~ End Visibility
 
 //~ Begin Filter
 bool AItemSpawner::CheckPassesFilters(const FItemSpawnerFilterData& InData) const
@@ -102,7 +111,7 @@ bool AItemSpawner::CheckPassesFilters(const FItemSpawnerFilterData& InData) cons
 	{
 		return false;
 	}
-	if (InData.bFilterOccupied && K2_IsOccupied() == InData.bFilterOccupied)
+	if (InData.bFilterOccupied && K2_IsOccupied() != InData.bOccupied)
 	{
 		return false;
 	}
@@ -198,12 +207,12 @@ void AItemSpawner::OnSpawnItem(AIDItem* InItem)
 	}
 	else
 	{
-		InItem->OnDestroyed.AddDynamic(this, &AItemSpawner::OnSpawnedItemDestroyed);
+		InItem->OnEndPlay.AddDynamic(this, &AItemSpawner::OnSpawnedItemEndPlay);
 		SpawnedItems.Add(InItem);
 	}
 }
 
-void AItemSpawner::OnSpawnedItemDestroyed(AActor* InActor)
+void AItemSpawner::OnSpawnedItemEndPlay(AActor* InActor, EEndPlayReason::Type InReason)
 {
 	SpawnedItems.Remove((AIDItem*)InActor);
 }

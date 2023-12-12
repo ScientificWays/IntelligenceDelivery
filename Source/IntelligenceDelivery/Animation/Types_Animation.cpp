@@ -29,7 +29,7 @@ UAnimMontage* FCharacterMontageData::GetRelevantTimingMontage() const
 		}
 		default:
 		{
-			ensureAlwaysMsgf(false, TEXT("FCharacterMontageData has invalid TimingMontageIndex! (%i)"), TimingMontageIndex);
+			ensureAlwaysMsgf(false, TEXT("FCharacterMontageData::GetRelevantTimingMontage() has invalid TimingMontageIndex! (%i)"), TimingMontageIndex);
 			return nullptr;
 		}
 	}

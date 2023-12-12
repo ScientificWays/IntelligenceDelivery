@@ -42,7 +42,7 @@ protected:
 	virtual void GetKeyArray(TArray<FName>& OutArray) const override; // AMapRandomCase_Base
 	virtual void GetWeightArray(TArray<float>& OutArray) const override; // AMapRandomCase_Base
 
-	virtual void OnRandomCasePick(const FName& InCase); // AMapRandomCase_Base
+	virtual void OnRandomCaseTrigger(const FName& InCase); // AMapRandomCase_Base
 
 	UPROPERTY(Category = "Properties | Cases", EditAnywhere)
 	TMap<FName, FMapRandomCaseData_DestroyActors> CaseDestroyActorsMap;

@@ -171,9 +171,10 @@ bool ALadder_Spline::OnReceiveInteractFailed(TScriptInterface<IInteractInterface
 		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 		{
 			NetMulticast_OnUseDisabled(SourceCharacter);
+			return true;
 		}
 	}
-	return true;
+	return false;
 }
 
 bool ALadder_Spline::OnReceiveInteractFinish(const bool bInWasCancelled)
@@ -192,9 +193,9 @@ bool ALadder_Spline::OnReceiveInteractFinish(const bool bInWasCancelled)
 				{
 					SourceCharacter->TryEnterLadder(this);
 				}
+				return true;
 			}
 		}
-		return true;
 	}
 	return false;
 }

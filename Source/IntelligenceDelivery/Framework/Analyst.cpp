@@ -7,6 +7,7 @@
 #include "Assets/Inventory/ItemDataAsset.h"
 #include "Assets/Inventory/AmmoDataAsset.h"
 #include "Assets/Inventory/WeaponDataAsset.h"
+#include "Assets/Inventory/FirearmDataAsset.h"
 
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
@@ -302,58 +303,41 @@ AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AIDAIController* 
 	if (InQueryType == TEXT("Item"))
 	{
 		APawn* QuerierPawn = InQuerier->GetPawn();
+		TScriptInterface<IInteractInterface> QuierierInteractInterface = QuerierPawn;
 
-		if (UIDASC_Character* QuerierASC = UIDAbilitySystemGlobals::GetCharacterASCFromActor(QuerierPawn))
-		{
-			TArray<AIDItem*> ItemArray;
-			UGameplayFunctionLibrary::GetAllItemsInRadius(this, QuerierPawn->GetActorLocation(), 1000.0f, IDGameState->GetClassData().ItemClass, NAME_None, ItemArray);
+		TArray<AIDItem*> ItemArray;
+		UGameplayFunctionLibrary::GetAllItemsInRadius(this, QuerierPawn->GetActorLocation(), 1000.0f, IDGameState->GetClassData().ItemClass, NAME_None, ItemArray);
 
-			UNavigationSystemV1* NavigationSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem());
-			check(NavigationSystem);
+		UNavigationSystemV1* NavigationSystem = Cast<UNavigationSystemV1>(GetWorld()->GetNavigationSystem());
+		check(NavigationSystem);
 
-			const ANavigationData* NavigationData = NavigationSystem->GetNavDataForProps(InQuerier->GetNavAgentPropertiesRef(), InQuerier->GetNavAgentLocation());
+		const ANavigationData* NavigationData = NavigationSystem->GetNavDataForProps(InQuerier->GetNavAgentPropertiesRef(), InQuerier->GetNavAgentLocation());
 			
-			FSharedConstNavQueryFilter QueryFilter = UNavigationQueryFilter::GetQueryFilter(*NavigationData, InQuerier, nullptr);
+		FSharedConstNavQueryFilter QueryFilter = UNavigationQueryFilter::GetQueryFilter(*NavigationData, InQuerier, nullptr);
 
-			for (AIDItem* SampleItem : ItemArray) // TODO: Skip items that players might need more
+		for (AIDItem* SampleItem : ItemArray) // TODO: Skip items that players might need more
+		{
+			if (InQuerier->CheckInteractTraceFailedWith(SampleItem))
 			{
-				const FItemPickupData& PickupData = SampleItem->GetPickupData();
-
-				if (QuerierASC->CanPickUpItem(PickupData))
-				{
-					if (const UWeaponDataAsset* WeaponAsset = Cast<UWeaponDataAsset>(SampleItem->GetPickupData().Asset))
-					{
-						int32 TargetSlotIndex = QuerierASC->GetRelevantSlotIndexForWeaponAsset(WeaponAsset);
-
-						float SampleItemQuality = IDGameState->K2_GetItemQualityOverrideFor(QuerierPawn, WeaponAsset);
-						float QuerierItemQuality = QuerierASC->GetWeaponQualityBySlotIndex(TargetSlotIndex);
-						if (SampleItemQuality <= QuerierItemQuality) // New item has less quality for us
-						{
-							if (!QuerierASC->CheckIsWeaponDepletedBySlotIndex(TargetSlotIndex)) // Old item is not depleted
-							{
-								continue;
-							}
-						}
-					}
-					else if (const UAmmoDataAsset* AmmoAsset = Cast<UAmmoDataAsset>(SampleItem->GetPickupData().Asset))
-					{
-
-					}
-				}
-				else if (QuerierASC->CanPickUpAmmoFromWeapon(PickupData))
-				{
-
-				}
-				else
-				{
-					continue;
-				}
-				if (NavigationData && !NavigationSystem->TestPathSync(FPathFindingQuery(InQuerier, *NavigationData, QuerierPawn->GetActorLocation(), SampleItem->GetActorLocation(), QueryFilter), EPathFindingMode::Hierarchical))
-				{
-					continue;
-				}
-				return SampleItem;
+				continue;
 			}
+			const FItemPickupData& PickupData = SampleItem->GetPickupData();
+
+			/* Basically means that pickup is depleted. */
+			if (PickupData.IsDataZeroed())
+			{
+				continue;
+			}
+			float InteractDuration;
+			if (!SampleItem->CanReceiveInteractFrom(QuierierInteractInterface, InteractDuration))
+			{
+				continue;
+			}
+			if (NavigationData && !NavigationSystem->TestPathSync(FPathFindingQuery(InQuerier, *NavigationData, QuerierPawn->GetActorLocation(), SampleItem->GetActorLocation(), QueryFilter), EPathFindingMode::Hierarchical))
+			{
+				continue;
+			}
+			return SampleItem;
 		}
 	}
 	return nullptr;

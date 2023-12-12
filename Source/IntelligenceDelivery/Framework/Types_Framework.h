@@ -105,6 +105,9 @@ struct FGameStateClassData
 	TSubclassOf<UGameplayEffect> BlockAllEffectClass = nullptr;
 
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
+	TSubclassOf<UGameplayEffect> EquipHolsterEffectClass = nullptr;
+
+	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> IncapEffectClass = nullptr;
 	
 	UPROPERTY(Category = "Effects", BlueprintReadOnly, EditDefaultsOnly)
@@ -256,4 +259,6 @@ struct FTraceDebugData
 
 	UPROPERTY(Category = Trace, BlueprintReadWrite)
 	FLinearColor TraceHitColor = FLinearColor::Red;
+
+	static const FTraceDebugData None;
 };

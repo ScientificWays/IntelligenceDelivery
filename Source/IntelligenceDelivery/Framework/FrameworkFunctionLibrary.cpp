@@ -428,3 +428,5 @@ float UFrameworkFunctionLibrary::GetMaterialScalarParameterValue(UMaterialInterf
 	return OutResult;
 }
 //~ End Materials
+
+#undef LOCTEXT_NAMESPACE

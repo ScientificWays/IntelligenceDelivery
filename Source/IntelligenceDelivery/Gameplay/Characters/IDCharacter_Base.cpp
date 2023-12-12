@@ -19,9 +19,10 @@
 //#include "Framework/IDLevelScriptActor.h"
 
 #include "Gameplay/IDVehicle.h"
-#include "Gameplay/HiddenInGameManagerComponent.h"
+#include "Gameplay/IDDamageType_Fall.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/HiddenInGameManagerComponent.h"
 #include "Gameplay/Characters/FirstPersonMeshComponent.h"
 #include "Gameplay/Characters/ThirdPersonMeshPivotComponent.h"
 
@@ -169,17 +170,18 @@ void AIDCharacter_Base::BeginPlay() // AActor
 			Analyst->OnCharacterSpawned(this);
 			Analyst->TryAddPawnToMovementAnalysis(this);
 		}
-		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([this]
+		TWeakObjectPtr<ThisClass> WeakThis = this;
+		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([WeakThis]
 		{
-			if (IDCrowdManager)
+			ThisClass* This = WeakThis.Get();
+			if (This && This->IDCrowdManager)
 			{
-				IDCrowdManager->RequestAddCrowdPawn(this);
+				This->IDCrowdManager->RequestAddCrowdPawn(This);
 			}
 		}));
 	}
-	UpdateHealthBasedState();
+	BP_UpdateHealthBasedState(GetHealth(), HealthStateColor);
 	HandleStateFullUpdate();
-
 	Super::BeginPlay();
 }
 
@@ -203,7 +205,7 @@ void AIDCharacter_Base::EndPlay(const EEndPlayReason::Type InReason) // AActor
 		}
 		if (AAnalyst* Analyst = IDGameMode->GetAnalyst())
 		{
-			if (Analyst->GetAliveCharacterArray().Contains(this)) // If this character did not EndPlay via Kill() path
+			if (Analyst->GetAliveCharacterArray().Contains(this)) // Looks like this character did not EndPlay via Kill() path
 			{
 				Analyst->OnCharacterDiedOrEndedPlay(this);
 			}
@@ -288,6 +290,14 @@ void AIDCharacter_Base::EndViewTarget(APlayerController* InPlayerController) // 
 void AIDCharacter_Base::SetInteractData(const FInteractData& InInteractData) // IInteractInterface
 {
 	ReplicatedInteractData = InInteractData;
+}
+
+void AIDCharacter_Base::HandleInteractTraceFailed()
+{
+	if (AIDAIController* OwnerController = GetController<AIDAIController>())
+	{
+		OwnerController->HandlePawnInteractTraceFailed();
+	}
 }
 
 void AIDCharacter_Base::OnRep_ReplicatedInteractData(const FInteractData& InOldInteractData)
@@ -528,7 +538,7 @@ void AIDCharacter_Base::OnHealthChanged(float InHealth)
 			OnZeroHealth();
 		}
 	}
-	UpdateHealthBasedState();
+	BP_UpdateHealthBasedState(InHealth, HealthStateColor);
 }
 
 void AIDCharacter_Base::OnMaxHealthChanged(float InMaxHealth)
@@ -543,7 +553,7 @@ void AIDCharacter_Base::OnZeroHealth()
 //~ End Health
 
 //~ Begin Death
-void AIDCharacter_Base::Kill()
+void AIDCharacter_Base::Kill() // IPawnInterface
 {
 	check(HasAuthority());
 
@@ -579,7 +589,7 @@ void AIDCharacter_Base::BP_OnDied_Implementation()
 //~ End Death
 
 //~ Begin Inventory
-int32 AIDCharacter_Base::GetRelevantSlotIndexForWeaponAsset(const UWeaponDataAsset* InWeaponAsset) const
+/*int32 AIDCharacter_Base::GetRelevantSlotIndexForWeaponAsset(const UWeaponDataAsset* InWeaponAsset) const
 {
 	return CharacterASC->GetRelevantSlotIndexForWeaponAsset(InWeaponAsset);
 }
@@ -612,7 +622,7 @@ int32 AIDCharacter_Base::GetCurrentReserveAmmoByAmmoAsset(const UAmmoDataAsset* 
 int32 AIDCharacter_Base::GetMaxReserveAmmoByAmmoAsset(const UAmmoDataAsset* InAsset) const
 {
 	return CharacterASC->GetMaxReserveAmmoByAmmoAsset(InAsset);
-}
+}*/
 
 void AIDCharacter_Base::BP_OnDropItem_Implementation(const FItemPickupData& InPickupData, float InDropImpulseMul)
 {
@@ -707,7 +717,7 @@ void AIDCharacter_Base::Landed(const FHitResult& InHitResult) // ACharacter
 		{
 			float FallDamage = SampleVelocityToFallDamageCurve->GetFloatValue(FallVelocity);
 			FallDamage = IDGameState->K2_AdjustFallDamage(this, FallDamage, FallVelocity, InHitResult);
-			UGameplayFunctionLibrary::ApplyPointDamage(this, this, FallDamage, FVector::UpVector, InHitResult, GetController(), UDamageType::StaticClass());
+			UGameplayFunctionLibrary::ApplyPointDamage(InHitResult.GetActor(), this, FallDamage, FVector::UpVector, InHitResult, GetController(), UIDDamageType_Fall::StaticClass());
 			//UE_LOG(LogServer, Log, TEXT("Land FallDamage = %f"), FallDamage);
 		}
 	}

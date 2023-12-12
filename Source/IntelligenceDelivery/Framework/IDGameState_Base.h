@@ -212,13 +212,13 @@ public:
 	const FIDGameSettings& GetGameSettings() const { return GameSettings; }
 
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TrySetDataAssetByClass(class UAddonDataAsset* InAsset);
+	bool TrySetDataAssetByClass(const class UAddonDataAsset* InAsset);
 
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TrySetGameModeDataAsset(class UGameModeDataAsset* InAsset);
+	bool TrySetGameModeDataAsset(const class UGameModeDataAsset* InAsset);
 
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TrySetMapDataAsset(class UMapDataAsset* InAsset);
+	bool TrySetMapDataAsset(const class UMapDataAsset* InAsset);
 
 	UFUNCTION(Category = "Settings", BlueprintCallable)
 	int32 GetConnectionsNumForCurrentSettings() const;

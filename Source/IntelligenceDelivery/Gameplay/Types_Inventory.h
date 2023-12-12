@@ -17,7 +17,7 @@ UENUM(BlueprintType)
 enum class EInventoryType : uint8
 {
 	Array,
-	ArrayArray,
+	//ArrayArray,
 	UniqueSlots,
 	Num				UMETA(Hidden)
 };
@@ -36,6 +36,9 @@ struct FItemPickupData
 	FItemPickupData(const class UItemDataAsset* InAsset = nullptr, TArray<int32> InData = {}) : Asset(InAsset), Data(InData) {}
 	FItemPickupData(const FInventoryWeapon& InWeapon);
 	FItemPickupData(const FInventoryReserveAmmo& InReserveAmmo);
+
+	bool IsDataZeroed() const;
+
 	static const FItemPickupData None;
 };
 

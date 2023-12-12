@@ -9,7 +9,7 @@
 #include "IDAnimNotify_PlaySound_IfVisible.generated.h"
 
 /**
- *	Same as UAnimNotify_PlaySound but checks for common and owner's visibility
+ *	Same as UAnimNotify_PlaySound but checks if animated mesh rendered for its owner
  */
 UCLASS(const, HideCategories = "Object", CollapseCategories, Config = "Game", meta = (DisplayName = "Play Sound (If visible)"))
 class INTELLIGENCEDELIVERY_API UIDAnimNotify_PlaySound_IfVisible : public UAnimNotify

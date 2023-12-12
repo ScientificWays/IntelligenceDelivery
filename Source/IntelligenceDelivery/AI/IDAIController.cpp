@@ -2,6 +2,7 @@
 
 #include "AI/IDAIController.h"
 
+#include "AI/Types_AI.h"
 #include "AI/IDPFC_Base.h"
 #include "AI/IDCrowdManager.h"
 #include "AI/IDAIPerceptionComponent.h"
@@ -23,6 +24,13 @@ AIDAIController::AIDAIController(const FObjectInitializer& InObjectInitializer)
 
 	IDAIPerceptionComponent = CreateDefaultSubobject<UIDAIPerceptionComponent>("IDAIPerceptionComponent");
 	SetPerceptionComponent(*IDAIPerceptionComponent);
+
+	InteractFailedActorResetTime = 15.0f;
+
+	bNoPerceptionAutoDestroyPawn = false;
+	NoPerceptionCounter = 0;
+	NoPerceptionCounterMax = 2;
+	NoPerceptionCheckTimeMinMax = { 15.0f, 20.0f };
 
 	FocusInterpSpeed = 50.0f;
 
@@ -49,9 +57,33 @@ void AIDAIController::Tick(float InDeltaSeconds) // AActor
 {
 	Super::Tick(InDeltaSeconds);
 
-
+	if (bNoPerceptionAutoDestroyPawnTick)
+	{
+		NoPerceptionAutoDestroyPawnTick(InDeltaSeconds);
+	}
 }
 //~ End Initialize
+
+//~ Begin Interact
+void AIDAIController::HandlePawnInteractTraceFailed()
+{
+	if (AActor* TargetActor = Cast<AActor>(Blackboard->GetValueAsObject(FIDBlackboard::KeyInteractActor)))
+	{
+		TWeakObjectPtr<AActor> WeakTargetActor = TargetActor;
+		InteractFailedActorSet.Add(WeakTargetActor);
+
+		FTimerHandle TimerHandle;
+		TWeakObjectPtr<AIDAIController> WeakThis = this;
+		GetWorldTimerManager().SetTimer(TimerHandle, FTimerDelegate::CreateLambda([WeakThis, WeakTargetActor]
+		{
+			if (AIDAIController* RawThis = WeakThis.Get())
+			{
+				RawThis->InteractFailedActorSet.Remove(WeakTargetActor);
+			}
+		}), InteractFailedActorResetTime, false);
+	}
+}
+//~ End Interact
 
 //~ Begin Pawn
 void AIDAIController::OnPossess(APawn* InPawn) // AController
@@ -63,7 +95,13 @@ void AIDAIController::OnPossess(APawn* InPawn) // AController
 	}
 	Super::OnPossess(InPawn);
 
-	if (TScriptInterface<IPawnInterface> PawnInterface = GetPawn())
+	if (bNoPerceptionAutoDestroyPawn)
+	{
+		NoPerceptionCounter = 0;
+		bNoPerceptionAutoDestroyPawnTick = true;
+		NoPerceptionCheckTimeLeft = FMath::RandRange(NoPerceptionCheckTimeMinMax.X, NoPerceptionCheckTimeMinMax.Y);
+	}
+	if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(GetPawn()))
 	{
 		for (const FName& SampleState : StateSet)
 		{
@@ -77,7 +115,7 @@ void AIDAIController::OnUnPossess() // AController
 {
 	TryUnOccupyCurrentAIHint();
 
-	if (TScriptInterface<IPawnInterface> PawnInterface = GetPawn())
+	if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(GetPawn()))
 	{
 		for (const FName& SampleState : StateSet)
 		{
@@ -99,6 +137,50 @@ void AIDAIController::PawnPendingDestroy(APawn* InPawn) // AController
 	{
 		Super::PawnPendingDestroy(InPawn);
 	}
+}
+
+void AIDAIController::NoPerceptionAutoDestroyPawnTick(float InDeltaSeconds)
+{
+	NoPerceptionCheckTimeLeft -= InDeltaSeconds;
+	
+	if (NoPerceptionCheckTimeLeft > 0.0f)
+	{
+
+	}
+	else
+	{
+		if (BP_NoPerceptionAutoDestroyPawnCheck())
+		{
+			++NoPerceptionCounter;
+			if (NoPerceptionCounter >= NoPerceptionCounterMax)
+			{
+				NoPerceptionCounter = 0;
+
+				if (APawn* ControlledPawn = GetPawn())
+				{
+					if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(ControlledPawn))
+					{
+						PawnInterface->Kill();
+					}
+					else
+					{
+						ControlledPawn->Destroy();
+					}
+				}
+				bNoPerceptionAutoDestroyPawnTick = false;
+			}
+		}
+		else
+		{
+			NoPerceptionCounter = 0;
+		}
+		NoPerceptionCheckTimeLeft = FMath::RandRange(NoPerceptionCheckTimeMinMax.X, NoPerceptionCheckTimeMinMax.Y);
+	}
+}
+
+bool AIDAIController::BP_NoPerceptionAutoDestroyPawnCheck_Implementation() const
+{
+	return IDAIPerceptionComponent ? !IDAIPerceptionComponent->HasAnyCurrentlyPerceivedActors() : false;
 }
 //~ End Pawn
 
@@ -132,9 +214,7 @@ FVector AIDAIController::GetFocalPointOnActor(const AActor* InActor) const // AA
 
 void AIDAIController::UpdateControlRotation(float InDeltaSeconds, bool bInUpdatePawn) // AAIController
 {
-	APawn* OwnerPawn = GetPawn();
-
-	if (OwnerPawn)
+	if (APawn* ControlledPawn = GetPawn())
 	{
 		FRotator NewControlRotation = GetControlRotation();
 
@@ -145,7 +225,7 @@ void AIDAIController::UpdateControlRotation(float InDeltaSeconds, bool bInUpdate
 			if (FAISystem::IsValidLocation(FocalPoint))
 			{
 				FQuat CurrentQuat = GetControlRotation().Quaternion();
-				FQuat TargetQuat = (FocalPoint - OwnerPawn->GetPawnViewLocation()).ToOrientationQuat();
+				FQuat TargetQuat = (FocalPoint - ControlledPawn->GetPawnViewLocation()).ToOrientationQuat();
 
 				if (!CurrentQuat.Equals(TargetQuat, 1e-3f))
 				{
@@ -155,17 +235,17 @@ void AIDAIController::UpdateControlRotation(float InDeltaSeconds, bool bInUpdate
 			}
 			else if (bSetControlRotationFromPawnOrientation)
 			{
-				NewControlRotation = OwnerPawn->GetActorRotation();
+				NewControlRotation = ControlledPawn->GetActorRotation();
 				SetControlRotation(NewControlRotation);
 			}
 		}
 		if (bInUpdatePawn)
 		{
-			const FRotator CurrentPawnRotation = OwnerPawn->GetActorRotation();
+			const FRotator CurrentPawnRotation = ControlledPawn->GetActorRotation();
 
 			if (!CurrentPawnRotation.Equals(NewControlRotation, 1e-3f))
 			{
-				OwnerPawn->FaceRotation(NewControlRotation, InDeltaSeconds);
+				ControlledPawn->FaceRotation(NewControlRotation, InDeltaSeconds);
 			}
 		}
 	}
@@ -208,7 +288,7 @@ void AIDAIController::NotifyAIStateStart(const FName& InStateName)
 	StateSet.Add(InStateName);
 	K2_OnAIStateStart(InStateName);
 
-	if (TScriptInterface<IPawnInterface> PawnInterface = GetPawn())
+	if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(GetPawn()))
 	{
 		PawnInterface->NotifyAIStateStart(InStateName, false);
 	}
@@ -219,7 +299,7 @@ void AIDAIController::NotifyAIStateEnd(const FName& InStateName)
 	StateSet.Remove(InStateName);
 	K2_OnAIStateEnd(InStateName);
 
-	if (TScriptInterface<IPawnInterface> PawnInterface = GetPawn())
+	if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(GetPawn()))
 	{
 		PawnInterface->NotifyAIStateEnd(InStateName, false);
 	}
@@ -278,49 +358,3 @@ void AIDAIController::UpdateAIDisabled()
 	}
 }
 //~ End Debug
-
-/*bool AIDAIController::CanShoot()
-{
-	UWorld* World = GetWorld();
-	APawn* OwnerPawn = GetPawn();
-
-	FVector Start = OwnerPawn->GetPawnViewLocation();
-	FRotator ViewDirection = GetControlRotation();
-	ViewDirection.Yaw -= 10.f;
-	FVector End;
-
-	TArray<AActor*> ActorsToIgnore;
-	ActorsToIgnore.Add(OwnerPawn);
-	FHitResult HitResult;
-
-	for (int32 i = 0; i <= 10; i++)
-	{
-		End = Start + ViewDirection.Vector() * 10000.f;
-
-		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, UEngineTypes::ConvertToTraceType(ECC_Visibility), false, ActorsToIgnore, EDrawDebugTrace::Type::None, HitResult, true))
-		{
-			if (APawn* HitPawn = Cast<APawn>(HitResult.GetActor()))
-			{
-				//DrawDebugBox(GetWorld(), HitResult.ImpactPoint, FVector(3, 3, 3), FColor::Green, false, 1.f, 1, 2);
-
-				if (HitPawn != OwnerPawn && IsFriendly(HitPawn)) return false;
-			}
-		}
-		ViewDirection.Yaw += 2.f;
-	}
-	float FalseRadius = 100.f;
-
-	for (int32 i = 0; i <= 8; i++)
-	{
-		End = Start + FRotator(0.f, i * 45.f, 0.f).RotateVector(ViewDirection.Vector() * FalseRadius);
-
-		if (UKismetSystemLibrary::LineTraceSingle(World, Start, End, UEngineTypes::ConvertToTraceType(ECC_Visibility), false, ActorsToIgnore, EDrawDebugTrace::Type::None, HitResult, true))
-		{
-			if (APawn* HitPawn = Cast<APawn>(HitResult.GetActor()))
-			{
-				if (HitPawn != OwnerPawn && IsFriendly(HitPawn)) return false;
-			}
-		}
-	}
-	return true;
-}*/

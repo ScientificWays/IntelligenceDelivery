@@ -76,15 +76,36 @@ protected:
 //~ End Initialize
 
 //~ Begin Interact
-protected:
+public:
 	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
+	virtual bool OnReceiveInteractFailed(TScriptInterface<IInteractInterface> InSourceInteractInterface) override; // IInteractInterface
 	virtual bool OnReceiveInteractFinish(const bool bInWasCancelled) override; // IInteractInterface
+protected:
+
+	/*
+	 *	Default implementation checks if item is firearm.
+	 *	@param InCharacter			Bot-controlled character
+	 *	@return						True if item passed filters.
+	 */
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "BotCanPickUpByItemType"))
+	bool BP_BotCanPickUpByItemType(const class AIDCharacter_Base* InCharacter) const;
+
+	/*
+	 *	Default implementation checks if this item has better quality or current item (weapon) is depleted.
+	 *	@param InCharacter			Bot-controlled character
+	 *	@return						True if item passed filters.
+	 */
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "BotCanPickUpByItemQuality"))
+	bool BP_BotCanPickUpByItemQuality(const class AIDCharacter_Base* InCharacter) const;
 
 	UPROPERTY(Category = "Interact", EditDefaultsOnly, BlueprintReadOnly)
 	float PickUpDuration;
 
 	UPROPERTY(Category = "Interact", EditDefaultsOnly, BlueprintReadOnly)
 	float PickUpAmmoFromWeaponDuration;
+
+	UPROPERTY(Category = "Interact", EditDefaultsOnly, BlueprintReadOnly)
+	bool bCanBotsPickUpFromInAcceptor;
 //~ End Interact
 
 //~ Begin Focus

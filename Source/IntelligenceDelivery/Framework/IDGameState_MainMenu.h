@@ -19,7 +19,6 @@ enum class EAddonsReloadState : uint8
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAssetTypeLoadStartSignature, const FPrimaryAssetType&, InPrimaryAssetType);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAssetTypeLoadFinishSignature, const FPrimaryAssetType&, InPrimaryAssetType);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAddonsReloadStateSignature, const EAddonsReloadState, InNewState);
 
 /**
  * 
@@ -103,10 +102,10 @@ public:
 	void LoadSessionSettings();
 	
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
-	bool RequestCreateLobbyFromCurrentSettings(APlayerController* InPlayerController, bool bCheckAssets = false);
+	bool RequestCreateLobbyFromCurrentSettings(APlayerController* InPlayerController, bool bInCheckAssets = false);
 	
 	UFUNCTION(Category = "Settings", BlueprintCallable, BlueprintAuthorityOnly)
-	bool RequestStartGameFromLobby(bool bCheckAssets = true);
+	bool RequestStartGameFromLobby(bool bInCheckAssets = true);
 	
 protected:
 	virtual void HandleGameModeDataAssetChanged() override; // AIDGameState_Base
@@ -117,9 +116,6 @@ protected:
 
 //~ Begin Addons
 public:
-
-	UFUNCTION(Category = "Addons", BlueprintCallable)
-	EAddonsReloadState GetAddonsReloadState() const { return AddonsReloadState; }
 
 	UFUNCTION(Category = "Addons", BlueprintCallable)
 	void ReloadAddons();
@@ -145,13 +141,7 @@ public:
 	UPROPERTY(Category = "Addons", BlueprintAssignable)
 	FAssetTypeLoadFinishSignature OnAssetTypeLoadFinishDelegate;
 	
-	UPROPERTY(Category = "Addons", BlueprintAssignable)
-	FAddonsReloadStateSignature OnAddonsReloadStateChanged;
-
 protected:
 	void OnPrimaryAssetTypeLoadFinish(FPrimaryAssetType InPrimaryAssetType);
-
-	UPROPERTY()
-	EAddonsReloadState AddonsReloadState;
 //~ End Addons
 };

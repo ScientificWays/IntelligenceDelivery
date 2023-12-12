@@ -40,7 +40,7 @@ void AMapRandomCase_SpawnItems::GetWeightArray(TArray<float>& OutArray) const //
 	}
 }
 
-void AMapRandomCase_SpawnItems::OnRandomCasePick(const FName& InCase) // AMapRandomCase
+void AMapRandomCase_SpawnItems::OnRandomCaseTrigger(const FName& InCase) // AMapRandomCase
 {
 	if (FMapRandomCaseData_SpawnItems* SampleSpawnItemsData = CaseSpawnItemsMap.Find(InCase))
 	{

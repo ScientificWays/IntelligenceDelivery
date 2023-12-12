@@ -41,4 +41,11 @@ public:
 	virtual void NotifyAIStateStart(const FName& InStateName, const bool bFromOwnerChange) = 0;
 	virtual void NotifyAIStateEnd(const FName& InStateName, const bool bFromOwnerChange) = 0;
 //~ End AI
+	
+//~ Begin Death
+public:
+
+	UFUNCTION(Category = "Death", BlueprintCallable)
+	virtual void Kill() = 0;
+//~ End Death
 };

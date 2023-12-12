@@ -966,7 +966,7 @@ float AIDGameState::K2_GetInteractMaxDistance_Implementation(const TScriptInterf
 //~ End Interact
 
 //~ Begin Items
-float AIDGameState::K2_GetItemQualityOverrideFor_Implementation(const APawn* InPawn, const UItemDataAsset* InItemAsset) const
+float AIDGameState::BP_GetItemQualityOverrideForPawn_Implementation(const APawn* InPawn, const UItemDataAsset* InItemAsset) const
 {
 	return InItemAsset->DefaultQuality;
 }

@@ -29,6 +29,6 @@ public:
 
 	// Default variable used in editor preview mode
 	UPROPERTY(Category = DataAssets, Replicated, EditAnywhere, BlueprintReadOnly)
-	TObjectPtr<class UMapDataAsset> MapDataAsset;
+	TObjectPtr<const class UMapDataAsset> MapDataAsset;
 //~ End DataAssets
 };

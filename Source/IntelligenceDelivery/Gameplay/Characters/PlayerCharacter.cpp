@@ -317,7 +317,7 @@ void APlayerCharacter::Server_Give_Implementation(const FName& InItemName)
 		ItemAsset,
 		UGameplayFunctionLibrary::InitializeAmmoDataForItem(this, ItemAsset, true)
 	};
-	bool bSuccess = TryPickUpItem(PickupData);
+	bool bSuccess = CharacterASC->TryPickUpItem(PickupData);
 	
 	if (PickupData.Asset)
 	{
@@ -1473,6 +1473,8 @@ void APlayerCharacter::SetCurrentIncapNum(int32 InNum)
 
 void APlayerCharacter::HandleIncappedChanged()
 {
+	RecalculateBaseEyeHeight();
+
 	if (IsIncapped())
 	{
 		ThirdPersonMeshPivot->IncrementForceUpdateRotationDeltaYawCounter();
@@ -1485,7 +1487,7 @@ void APlayerCharacter::HandleIncappedChanged()
 		AddForcedOutline(9);
 
 		check(CameraSpringArm);
-		CameraSpringArm->BlendToRelativeLocation(FVector(0.0f, 0.0f, IncappedEyeHeight), 0.25f, 5.0f);
+		CameraSpringArm->BlendToRelativeLocation(FVector(0.0f, 0.0f, BaseEyeHeight), 0.25f, 5.0f);
 
 		K2_OnIncapped();
 		OnIncappedDelegate.Broadcast();
@@ -1582,19 +1584,19 @@ void APlayerCharacter::HandleBeingRevivedChanged()
 {
 	if (IsBeingRevived())
 	{
-		if (ReplicatedInteractData.TargetActor != this) // Wait for interact data replication
+		if (ReplicatedInteractData.TargetActor != this) // Probably interact data is not replicated yet
 		{
 			return;
 		}
 		float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
 
 		check(CameraSpringArm);
-		CameraSpringArm->BlendToRelativeLocation(FVector(0.0f, 0.0f, BaseEyeHeight), ReplicatedInteractData.FinishTime - TimeSeconds);
+		CameraSpringArm->BlendToRelativeLocation(FVector(0.0f, 0.0f, GetDefault<APawn>(GetClass())->BaseEyeHeight), ReplicatedInteractData.FinishTime - TimeSeconds);
 	}
 	else if (IsIncapped())
 	{
 		check(CameraSpringArm);
-		CameraSpringArm->BlendToRelativeLocation(FVector(0.0f, 0.0f, IncappedEyeHeight), 0.4f);
+		CameraSpringArm->BlendToRelativeLocation(FVector(0.0f, 0.0f, BaseEyeHeight), 0.4f);
 	}
 }
 //~ End Incap

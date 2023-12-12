@@ -112,6 +112,10 @@ UFXSystemComponent* UIDAnimNotify_NiagaraSystem_IfVisible::SpawnNiagaraSystem(US
 		}
 		if (OutComponent != nullptr)
 		{
+			if (!FloatParameterToSet.IsNone())
+			{
+				OutComponent->SetFloatParameter(FloatParameterToSet, FloatParameterToSetValue);
+			}
 			OutComponent->SetUsingAbsoluteScale(bAbsoluteScale);
 			OutComponent->SetRelativeScale3D_Direct(Scale);
 		}

@@ -159,9 +159,10 @@ bool AMeshMovable_Base::OnReceiveInteractFailed(TScriptInterface<IInteractInterf
 		if (AIDCharacter_Base* SourceCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 		{
 			NetMulticast_OnUseLocked(SourceCharacter);
+			return true;
 		}
 	}
-	return true;
+	return false;
 }
 
 bool AMeshMovable_Base::OnReceiveInteractFinish(const bool bInWasCancelled) // IInteractInterface

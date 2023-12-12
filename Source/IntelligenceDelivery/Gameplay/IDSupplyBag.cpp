@@ -168,9 +168,9 @@ bool AIDSupplyBag::OnReceiveInteractFinish(const bool bInWasCancelled)
 			if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacter) && IDGameState->K2_CanCharacterUseSupplyBag(UsingCharacter, this))
 			{
 				HandleCharacterUse(UsingCharacter);
+				return true;
 			}
 		}
-		return true;
 	}
 	return false;
 }

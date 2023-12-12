@@ -107,13 +107,16 @@ public:
 	const FDefaultEventSignature* GetOnInteractStartDelegatePtr() const { return &OnInteractStartDelegate; };
 	const FDefaultEventSignature* GetOnInteractFinishDelegatePtr() const { return &OnInteractFinishDelegate; };
 
-	UPROPERTY(Category = "Vehicle", BlueprintAssignable)
+	UFUNCTION(Category = "Interact", BlueprintCallable)
+	void HandleInteractTraceFailed();
+
+	UPROPERTY(Category = "Interact", BlueprintAssignable)
 	FDefaultEventSignature OnInteractStartDelegate;
 
-	UPROPERTY(Category = "Vehicle", BlueprintAssignable)
+	UPROPERTY(Category = "Interact", BlueprintAssignable)
 	FDefaultEventSignature OnInteractFinishDelegate;
 
-	virtual bool OnReceiveInteractFinish(const bool bInWasCancelled) override { return true; } // IInteractInterface
+	virtual bool OnReceiveInteractFinish(const bool bInWasCancelled) override { return false; } // IInteractInterface
 protected:
 
 	UPROPERTY(ReplicatedUsing = "OnRep_ReplicatedInteractData")
@@ -240,28 +243,27 @@ public:
 	UFUNCTION(Category = "Health", BlueprintCallable)
 	void SetHealth(float InHealth);
 	
-	UFUNCTION(Category = "Attributes", BlueprintCallable)
+	UFUNCTION(Category = "Health", BlueprintCallable)
 	void SetRestorableHealth(float InRestorableHealth);
 
 	UFUNCTION(Category = "Health", BlueprintCallable)
 	FLinearColor GetHealthStateColor() const { return HealthStateColor; }
-	
+
 protected:
 	virtual float TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) override; // AActor
 	virtual void OnHealthChanged(float InHealth);
 	virtual void OnMaxHealthChanged(float InMaxHealth);
 	virtual void OnZeroHealth();
 
-	virtual void UpdateHealthBasedState() {};
+	UFUNCTION(Category = "Health", BlueprintImplementableEvent, meta = (DisplayName = "UpdateHealthBasedState"))
+	void BP_UpdateHealthBasedState(float InHealth, FLinearColor& OutNewHealthStateColor);
 
 	FLinearColor HealthStateColor;
 //~ End Health
 	
 //~ Begin Death
 public:
-
-	UFUNCTION(Category = "Death", BlueprintCallable)
-	virtual void Kill();
+	virtual void Kill() override; // IPawnInterface
 
 	/* Called when character died, but not yet destroyed. */
 	UFUNCTION(Category = "Death", BlueprintNativeEvent, meta = (DisplayName = "OnDied"))
@@ -271,13 +273,13 @@ public:
 //~ Begin Inventory
 public:
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (AutoCreateRefTerm = "InWeaponName"))
+	/*UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (AutoCreateRefTerm = "InWeaponName"))
 	int32 GetRelevantSlotIndexForWeaponAsset(const class UWeaponDataAsset* InWeaponAsset) const;
 
 	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintPure)
 	bool CanPickUpItem(const FItemPickupData& InPickupData, int32 InTargetSlotIndex = -1, const bool bInFalseIfOccupied = false) const;
 
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
+	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (KeyWords = "TryGiveItem"))
 	bool TryPickUpItem(UPARAM(Ref) FItemPickupData& InOutPickupData, int32 InTargetSlotIndex = -1, const bool bInReplaceOccupied = true, const bool bInSwitchToItem = true);
 
 	UFUNCTION(Category = "Inventory", BlueprintCallable)
@@ -290,7 +292,7 @@ public:
 	int32 GetCurrentReserveAmmoByAmmoAsset(const class UAmmoDataAsset* InAsset) const;
 
 	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (KeyWords = "GetAmmo, GetReserveAmmo"))
-	int32 GetMaxReserveAmmoByAmmoAsset(const class UAmmoDataAsset* InAsset) const;
+	int32 GetMaxReserveAmmoByAmmoAsset(const class UAmmoDataAsset* InAsset) const;*/
 
 protected:
 	

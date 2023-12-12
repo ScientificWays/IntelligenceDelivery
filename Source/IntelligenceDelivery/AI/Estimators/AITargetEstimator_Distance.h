@@ -48,10 +48,10 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bVerticalDistance;
 
-	UPROPERTY(Category = "Settings", EditAnywhere, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Settings", EditAnywhere)
 	float ReferenceDistance;
 
-	UPROPERTY(Category = "Settings", EditAnywhere)
-	float ReferenceDistanceCost;
+	UPROPERTY(Category = "Settings", EditAnywhere, meta = (ClampMin = "0.0"))
+	float CostPerReferenceDistance;
 //~ End Settings
 };

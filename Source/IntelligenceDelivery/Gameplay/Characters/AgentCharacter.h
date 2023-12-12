@@ -50,32 +50,6 @@ public:
 	bool OnReceiveInteractFinish(const bool bInWasCancelled) override; // IInteractInterface
 //~ End Interact
 
-//~ Begin Health
-protected:
-	virtual void UpdateHealthBasedState() override; // AIDCharacter_Base
-	
-	UPROPERTY(Category = "Health", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> NormalHealthThresholdEffectClass;
-
-	UPROPERTY(Category = "Health", BlueprintReadOnly, EditDefaultsOnly)
-	float AverageHealthThreshold;
-	
-	UPROPERTY(Category = "Health", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> AverageHealthThresholdEffectClass;
-
-	UPROPERTY(Category = "Health", BlueprintReadOnly, EditDefaultsOnly)
-	float LowHealthThreshold;
-	
-	UPROPERTY(Category = "Health", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> LowHealthThresholdEffectClass;
-
-private:
-	FActiveGameplayEffectHandle CurrentHealthBasedGameplayEffectHandle;
-
-	UPROPERTY()
-	TSubclassOf<UGameplayEffect> CurrentHealthBasedEffectClass;
-//~ End Health
-
 //~ Begin Intelligence
 public:
 	

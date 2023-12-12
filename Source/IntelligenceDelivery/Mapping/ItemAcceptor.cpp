@@ -108,7 +108,7 @@ bool AItemAcceptor::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> 
 	{
 		const FItemPickupData& WeaponPickupData = FItemPickupData(GivingCharacter->GetCharacterASC()->GetWeaponBySlotType(ESlotType::Active));
 
-		if (K2_CanAcceptItem(WeaponPickupData, GivingCharacter))
+		if (WeaponPickupData.Asset && K2_CanAcceptItem(WeaponPickupData, GivingCharacter))
 		{
 			OutInteractDuration = AcceptDuration;
 			return true;
@@ -270,12 +270,12 @@ const FItemPickupData& AItemAcceptor::GetItemPickupData() const
 ETryResult AItemAcceptor::TryAcceptItem(const FItemPickupData& InPickupData, const AIDCharacter_Base* FromCharacter)
 {
 	check(HasAuthority());
-	if (!K2_CanAcceptItem(InPickupData, FromCharacter))
+	if (InPickupData.Asset && K2_CanAcceptItem(InPickupData, FromCharacter))
 	{
-		return ETryResult::Failure;
+		OverrideAcceptedItem(InPickupData, FromCharacter);
+		return ETryResult::Success;
 	}
-	OverrideAcceptedItem(InPickupData, FromCharacter);
-	return ETryResult::Success;
+	return ETryResult::Failure;
 }
 
 void AItemAcceptor::OverrideAcceptedItem(const FItemPickupData& InPickupData, const AIDCharacter_Base* FromCharacter)

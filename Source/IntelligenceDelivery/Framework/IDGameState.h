@@ -410,8 +410,8 @@ public:
 //~ Begin Items
 public:
 
-	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "GetItemQualityOverrideFor"))
-	float K2_GetItemQualityOverrideFor(const APawn* InPawn, const class UItemDataAsset* InItemAsset) const;
+	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "GetItemQualityOverrideForPawn"))
+	float BP_GetItemQualityOverrideForPawn(const APawn* InPawn, const class UItemDataAsset* InItemAsset) const;
 //~ End Items
 
 //~ Begin Vehicles

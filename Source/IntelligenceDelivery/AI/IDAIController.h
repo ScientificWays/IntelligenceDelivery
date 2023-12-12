@@ -27,6 +27,31 @@ protected:
 	virtual void Tick(float InDeltaSeconds) override; // AActor
 //~ End Initialize
 
+//~ Begin Interact
+public:
+
+	UFUNCTION(Category = "Interact", BlueprintCallable)
+	bool CheckInteractTraceFailedWith(AActor* InTargetActor) const { return InteractFailedActorSet.Contains(InTargetActor); }
+
+	UFUNCTION(Category = "Interact", BlueprintCallable)
+	void HandlePawnInteractTraceFailed();
+
+protected:
+
+	UPROPERTY(Category = "Interact", BlueprintReadOnly, EditDefaultsOnly)
+	float InteractFailedActorResetTime;
+
+	struct FInteractFailedActorData
+	{
+		TWeakObjectPtr<AActor> Actor;
+		int32 FailedNum;
+
+		FORCEINLINE bool operator==(const FInteractFailedActorData& InOther) const { return Actor == InOther.Actor; }
+		FORCEINLINE bool operator!=(const FInteractFailedActorData& InOther) const { return !(*this == InOther); }
+	};
+	TSet<FInteractFailedActorData> InteractFailedActorSet;
+//~ End Interact
+
 //~ Begin Pawn
 public:
 	void AddControlRotationBlock(UObject* InObject) { ControlRotationBlockSet.Add(InObject); }
@@ -35,9 +60,28 @@ protected:
 	virtual void OnPossess(APawn* InPawn) override; // AController
 	virtual void OnUnPossess() override; // AController
 	virtual void PawnPendingDestroy(APawn* InPawn) override; // AController
+	void NoPerceptionAutoDestroyPawnTick(float InDeltaSeconds);
+
+	UFUNCTION(Category = "Pawn", BlueprintNativeEvent, BlueprintPure, meta = (DisplayName = "NoPerceptionAutoDestroyPawnCheck"))
+	bool BP_NoPerceptionAutoDestroyPawnCheck() const;
 
 	UPROPERTY(Category = "Pawn", BlueprintReadOnly)
 	TSet<UObject*> ControlRotationBlockSet;
+
+	UPROPERTY(Category = "Pawn", EditDefaultsOnly, BlueprintReadOnly)
+	bool bNoPerceptionAutoDestroyPawn;
+
+	UPROPERTY(Category = "Pawn", BlueprintReadOnly)
+	int32 NoPerceptionCounter;
+
+	UPROPERTY(Category = "Pawn", EditDefaultsOnly, BlueprintReadOnly)
+	int32 NoPerceptionCounterMax;
+
+	UPROPERTY(Category = "Pawn", EditDefaultsOnly, BlueprintReadOnly)
+	FVector2D NoPerceptionCheckTimeMinMax;
+
+	bool bNoPerceptionAutoDestroyPawnTick;
+	float NoPerceptionCheckTimeLeft;
 //~ End Pawn
 
 //~ Begin Path
@@ -144,14 +188,8 @@ protected:
 	bool bAIDisabled;
 //~ End Debug
 
-	//UFUNCTION(BlueprintCallable)
-	//bool CanShoot();
-
 	//UPROPERTY(BlueprintReadWrite)
 	//TObjectPtr<class UIDCrowdManager> CrowdManager;
-
-	//UPROPERTY(BlueprintReadOnly)
-	//TObjectPtr<class ASquadHint_Defence> StoredDefenceTarget;
 
 	//struct FTacticTask* StoredTacticTask;
 };

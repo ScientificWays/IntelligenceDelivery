@@ -44,6 +44,10 @@ UIDASC_Character::UIDASC_Character()
 	InventoryType = EInventoryType::Array;
 	InventorySlotNum = 1;
 
+	LastSwitchRequestedSlotIndex = 0;
+	LastSwitchMontageStartTime = 0.0f;
+	LastSwitchMontageEndTime = 0.0f;
+
 	bScrollInputInverse = false;
 }
 
@@ -72,19 +76,8 @@ void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvat
 	OwnerCharacter = Cast<AIDCharacter_Base>(InAvatarActor ? InAvatarActor : InOwnerActor);
 	check(OwnerCharacter);
 
-	//UpdateWeaponMeshData();
+	//UpdateWeaponData();
 	//InitializeScopeSceneCaptureComponent();
-}
-
-void UIDASC_Character::DestroyActiveState() // UAbilitySystemComponent
-{
-	Super::DestroyActiveState();
-
-	if (GetWorld())
-	{
-		GetWorld()->GetTimerManager().ClearTimer(HolsterDelayHandle);
-		GetWorld()->GetTimerManager().ClearTimer(HolsterBlockDelayHandle);
-	}
 }
 
 void UIDASC_Character::InitializeComponent() // UActorComponent
@@ -138,13 +131,19 @@ void UIDASC_Character::BeginPlay() // UActorComponent
 			InitializeInventory();
 		}
 	}
-	UpdateWeaponMeshData();
+	UpdateWeaponData();
 
 	if (OwnerCharacter->GetFlashlightComponent())
 	{
 		UpdateFlashlightAttachment();
 	}
 	InitializeScopeSceneCaptureComponent();
+}
+
+void UIDASC_Character::DestroyActiveState() // UAbilitySystemComponent
+{
+	Super::DestroyActiveState();
+	ResetEquipHolsterState();
 }
 //~ End Initialize
 
@@ -388,7 +387,7 @@ void UIDASC_Character::NotifyOwnerBecomeViewTarget(APlayerController* InPlayerCo
 {
 	if (InPlayerController->IsLocalController())
 	{
-		UpdateWeaponMeshData();
+		UpdateWeaponData();
 	}
 }
 
@@ -396,7 +395,7 @@ void UIDASC_Character::NotifyOwnerEndViewTarget(APlayerController* InPlayerContr
 {
 	if (InPlayerController->IsLocalController())
 	{
-		//UpdateWeaponMeshData();
+		//UpdateWeaponData();
 	}
 }
 //~ End ViewTarget
@@ -422,6 +421,10 @@ void UIDASC_Character::ApplyInventoryData(const FInventoryData& InInventoryData)
 	InventoryData.ReserveAmmoArray = InInventoryData.ReserveAmmoArray;
 	InitializeInventoryDataFromWeaponArray(WeaponArray);
 
+	LastSwitchRequestedSlotIndex = InInventoryData.ActiveSlotIndex;
+	LastSwitchMontageStartTime = 0.0f;
+	LastSwitchMontageEndTime = 0.0f;
+
 	TrySwitchWeaponBySlotIndex(InInventoryData.ActiveSlotIndex);
 }
 
@@ -431,7 +434,7 @@ bool UIDASC_Character::CanPickUpItem(const FItemPickupData& InPickupData, int32 
 	{
 		return false;
 	}
-	if (UWeaponDataAsset* WeaponAsset = Cast<UWeaponDataAsset>(InPickupData.Asset))
+	if (const UWeaponDataAsset* WeaponAsset = Cast<UWeaponDataAsset>(InPickupData.Asset))
 	{
 		if (InTargetSlotIndex == INDEX_NONE)
 		{
@@ -440,11 +443,15 @@ bool UIDASC_Character::CanPickUpItem(const FItemPickupData& InPickupData, int32 
 			ensure(InTargetSlotIndex != INDEX_NONE);
 		}
 		const FInventoryWeapon& CurrentWeapon = GetWeaponBySlotIndex(InTargetSlotIndex);
-		return bInFalseIfOccupied ? (CurrentWeapon.Asset == nullptr) : (CurrentWeapon.Asset != WeaponAsset);
+		return bInFalseIfOccupied
+			? (CurrentWeapon.Asset == nullptr)
+			: (CurrentWeapon.Asset != WeaponAsset);
 	}
-	else if (UAmmoDataAsset* AmmoAsset = Cast<UAmmoDataAsset>(InPickupData.Asset))
+	else if (const UAmmoDataAsset* AmmoAsset = Cast<UAmmoDataAsset>(InPickupData.Asset))
 	{
-		// True if can pick up more ammo
+		ensureAlwaysMsgf(!InPickupData.Data.IsEmpty() && InPickupData.Data[0], TEXT("UIDASC_Character::CanPickUpItem() Invalid InPickupData.Data: empty or Data[0] <= 0!"));
+
+		/* True if we can pick up more ammo */
 		return GetCurrentReserveAmmoByAmmoAsset(AmmoAsset) < GetMaxReserveAmmoByAmmoAsset(AmmoAsset);
 	}
 	else if (UCollectableDataAsset* CollectableAsset = Cast<UCollectableDataAsset>(InPickupData.Asset))
@@ -469,7 +476,7 @@ bool UIDASC_Character::TryPickUpItem(FItemPickupData& InOutPickupData, int32 InT
 	{
 		FItemPickupData PickedUpPart = FItemPickupData::None;
 
-		if (UWeaponDataAsset* WeaponAsset = Cast<UWeaponDataAsset>(InOutPickupData.Asset))
+		if (const UWeaponDataAsset* WeaponAsset = Cast<UWeaponDataAsset>(InOutPickupData.Asset))
 		{
 			if (InTargetSlotIndex == INDEX_NONE)
 			{
@@ -483,21 +490,20 @@ bool UIDASC_Character::TryPickUpItem(FItemPickupData& InOutPickupData, int32 InT
 			// If updated slot index is not active slot index, switch to it
 			if (bInSwitchToItem && InTargetSlotIndex != InventoryData.ActiveSlotIndex)
 			{
-				HandleEquipWeapon(InTargetSlotIndex);
+				ResetEquipHolsterState();
+				LastSwitchRequestedSlotIndex = InTargetSlotIndex;
+				SwitchToRequestedSlotIndex();
 			}
 			PickedUpPart = InOutPickupData;
 			InOutPickupData = FItemPickupData::None;
 		}
-		else if (UAmmoDataAsset* AmmoAsset = Cast<UAmmoDataAsset>(InOutPickupData.Asset))
+		else if (const UAmmoDataAsset* AmmoAsset = Cast<UAmmoDataAsset>(InOutPickupData.Asset))
 		{
-			ensure(InOutPickupData.Data.IsValidIndex(0)); if (!InOutPickupData.Data.IsValidIndex(0)) return false;
+			check(!InOutPickupData.Data.IsEmpty()); // Should be true if passed CanPickUpItem()
 			PickedUpPart = InOutPickupData;
 			PickedUpPart.Data = { AddReserveAmmoByAmmoAsset(AmmoAsset, InOutPickupData.Data[0]) };
-
-			if (PickedUpPart.Data[0] == 0)
-			{
-				return false;
-			}
+			check(PickedUpPart.Data[0] > 0); // Should be true if passed CanPickUpItem()
+			
 			InOutPickupData.Data[0] -= PickedUpPart.Data[0];
 			check(InOutPickupData.Data[0] >= 0);
 			if (InOutPickupData.Data[0] == 0)
@@ -505,7 +511,7 @@ bool UIDASC_Character::TryPickUpItem(FItemPickupData& InOutPickupData, int32 InT
 				InOutPickupData = FItemPickupData::None;
 			}
 		}
-		else if (UCollectableDataAsset* CollectableAsset = Cast<UCollectableDataAsset>(InOutPickupData.Asset))
+		else if (const UCollectableDataAsset* CollectableAsset = Cast<UCollectableDataAsset>(InOutPickupData.Asset))
 		{
 			checkNoEntry();
 			return false;
@@ -531,9 +537,12 @@ void UIDASC_Character::Server_TryPickUpItem_Implementation(const FItemPickupData
 
 bool UIDASC_Character::CanPickUpAmmoFromWeapon(const FItemPickupData& InPickupData) const
 {
-	if (UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(InPickupData.Asset))
+	if (!InPickupData.Data.IsEmpty() && InPickupData.Data[0] > 0)
 	{
-		return CanPickUpItem(FItemPickupData(FirearmAsset->BulletData.AmmoAsset, { InPickupData.Data[0] }));
+		if (UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(InPickupData.Asset))
+		{
+			return CanPickUpItem(FItemPickupData(FirearmAsset->BulletData.AmmoAsset, { InPickupData.Data[0] }));
+		}
 	}
 	return false;
 }
@@ -549,7 +558,7 @@ bool UIDASC_Character::TryPickUpAmmoFromWeapon(FItemPickupData& InOutPickupData,
 	FItemPickupData PickedUpPart = FItemPickupData::None;
 
 	const UAmmoDataAsset* AmmoAsset = nullptr;
-	if (UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(InOutPickupData.Asset))
+	if (const UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(InOutPickupData.Asset))
 	{
 		AmmoAsset = FirearmAsset->BulletData.AmmoAsset;
 	}
@@ -586,6 +595,7 @@ void UIDASC_Character::RemoveAllItems(const bool bInDrop, const float InDropImpu
 	{
 		for (int32 SampleIndex = 0; SampleIndex < InventoryData.ReserveAmmoArray.Num(); ++SampleIndex)
 		{
+			check(InventoryData.ReserveAmmoArray[SampleIndex].Num > 0);
 			OnDropItemDelegate.Broadcast(FItemPickupData(InventoryData.ReserveAmmoArray[SampleIndex]), InDropImpulseMul);
 		}
 	}
@@ -629,7 +639,7 @@ int32 UIDASC_Character::RemoveWeapons(const UWeaponDataAsset* InFilterAsset, int
 
 void UIDASC_Character::OnRep_InventoryData()
 {
-	UpdateWeaponMeshData();
+	UpdateWeaponData();
 }
 //~ End Inventory | Common
 
@@ -661,7 +671,7 @@ UIDAnimInstance_Weapon* UIDASC_Character::GetThirdPersonActiveWeaponAnimInstance
 	return ItemMeshComponent ? Cast<UIDAnimInstance_Weapon>(ItemMeshComponent->GetAnimInstance()) : nullptr;
 }
 
-void UIDASC_Character::UpdateWeaponMeshData()
+void UIDASC_Character::UpdateWeaponData()
 {
 	if (IDGameState == nullptr)
 	{
@@ -777,6 +787,10 @@ void UIDASC_Character::UpdateFirstThirdPersonActiveWeaponMesh()
 
 	if (ActiveSlot.Weapon.Asset)
 	{
+		if (WeaponAnimInstanceClass == nullptr)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, FString::Printf(TEXT("%s UIDASC_Character::UpdateFirstThirdPersonActiveWeaponMesh() Invalid WeaponAnimInstanceClass!"), *GetName()));
+		}
 		InventoryData.ThirdPersonActiveWeaponMesh->SetSkeletalMeshAsset(ActiveSlot.Weapon.Asset->ActiveSkeletalMesh);
 		InventoryData.ThirdPersonActiveWeaponMesh->AttachToComponent(OwnerCharacter->GetThirdPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveWeaponAttachment"));
 		InventoryData.ThirdPersonActiveWeaponMesh->SetAnimClass(WeaponAnimInstanceClass);
@@ -878,7 +892,7 @@ void UIDASC_Character::SetWeaponBySlotIndex(int32 InIndex, const FInventoryWeapo
 	if (InventoryData.SlotArray.IsValidIndex(InIndex))
 	{
 		SetWeaponBySlotIndex_Direct(InIndex, InNewWeapon);
-		UpdateWeaponMeshData();
+		UpdateWeaponData();
 	}
 }
 
@@ -893,14 +907,21 @@ int32 UIDASC_Character::GetRelevantSlotIndexForWeaponAsset(const UWeaponDataAsse
 	{
 		return INDEX_NONE;
 	}
-	if (InventoryType == EInventoryType::UniqueSlots)
+	switch (InventoryType)
 	{
-		return static_cast<int32>(InAsset->SlotType);
-	}
-	else
-	{
-		checkf(false, TEXT("UIDASC_Character::GetRelevantSlotIndexForWeaponAsset() Only EInventoryType::UniqueSlots is supported for now!"));
-		return INDEX_NONE;
+		case EInventoryType::Array:
+		{
+			return InventoryData.ActiveSlotIndex;
+		}
+		case EInventoryType::UniqueSlots:
+		{
+			return static_cast<int32>(InAsset->SlotType);
+		}
+		default:
+		{
+			checkf(false, TEXT("UIDASC_Character::GetRelevantSlotIndexForWeaponAsset() Unknown inventory type!"));
+			return INDEX_NONE;
+		}
 	}
 }
 
@@ -957,7 +978,7 @@ void UIDASC_Character::InitializeInventoryDataFromWeaponArray(const TArray<FInve
 {
 	check(IsOwnerActorAuthoritative());
 
-	if (InventoryData.FirstPersonActiveWeaponMesh)
+	/*if (InventoryData.FirstPersonActiveWeaponMesh)
 	{
 		InventoryData.FirstPersonActiveWeaponMesh->ConditionalBeginDestroy();
 		InventoryData.FirstPersonActiveWeaponMesh = nullptr;
@@ -969,7 +990,7 @@ void UIDASC_Character::InitializeInventoryDataFromWeaponArray(const TArray<FInve
 			SampleSlot.InactiveWeaponMesh->ConditionalBeginDestroy();
 			SampleSlot.InactiveWeaponMesh = nullptr;
 		}
-	}
+	}*/
 	InventoryData.SlotArray.Init(FInventorySlot(), InventorySlotNum);
 
 	for (int32 SampleIndex = 0; SampleIndex < InArray.Num(); ++SampleIndex)
@@ -980,7 +1001,7 @@ void UIDASC_Character::InitializeInventoryDataFromWeaponArray(const TArray<FInve
 		}
 		SetWeaponBySlotIndex_Direct(SampleIndex, InArray[SampleIndex]);
 	}
-	UpdateWeaponMeshData();
+	UpdateWeaponData();
 
 	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
 	{
@@ -1001,7 +1022,7 @@ void UIDASC_Character::GetWeaponAmmoBySlotIndex(int32 InIndex, int32& OutCurrent
 	}
 	if (UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(TargetWeapon.Asset))
 	{
-		check(TargetWeapon.AmmoData.IsValidIndex(0));
+		check(!TargetWeapon.AmmoData.IsEmpty());
 		OutCurrentAmmo = TargetWeapon.AmmoData[0];
 		OutMaxAmmo = FirearmAsset->MagazineCapacity;
 	}
@@ -1012,19 +1033,19 @@ void UIDASC_Character::GetWeaponAmmoBySlotIndex(int32 InIndex, int32& OutCurrent
 	}
 	else if (UThrowableDataAsset* ThrowableAsset = Cast<UThrowableDataAsset>(TargetWeapon.Asset))
 	{
-		check(TargetWeapon.AmmoData.IsValidIndex(0));
+		check(!TargetWeapon.AmmoData.IsEmpty());
 		OutCurrentAmmo = TargetWeapon.AmmoData[0];
 		OutMaxAmmo = ThrowableAsset->ThrowMaxCharges;
 	}
 	else if (UConsumableDataAsset* ConsumableAsset = Cast<UConsumableDataAsset>(TargetWeapon.Asset))
 	{
-		check(TargetWeapon.AmmoData.IsValidIndex(0));
+		check(!TargetWeapon.AmmoData.IsEmpty());
 		OutCurrentAmmo = TargetWeapon.AmmoData[0];
 		OutMaxAmmo = ConsumableAsset->ConsumeMaxCharges;
 	}
 	else if (UPlaceableDataAsset* PlaceableAsset = Cast<UPlaceableDataAsset>(TargetWeapon.Asset))
 	{
-		check(TargetWeapon.AmmoData.IsValidIndex(0));
+		check(!TargetWeapon.AmmoData.IsEmpty());
 		OutCurrentAmmo = TargetWeapon.AmmoData[0];
 		OutMaxAmmo = PlaceableAsset->PlaceMaxCharges;
 	}
@@ -1035,27 +1056,22 @@ void UIDASC_Character::GetWeaponAmmoBySlotIndex(int32 InIndex, int32& OutCurrent
 	}
 }
 
-void UIDASC_Character::GetWeaponReserveAmmoBySlotIndex(int32 InIndex, int32& OutCurrentAmmo, int32& OutMaxAmmo) const
+void UIDASC_Character::GetWeaponReserveAmmoByWeaponAsset(const UWeaponDataAsset* InAsset, int32& OutCurrentAmmo, int32& OutMaxAmmo) const
 {
 	OutCurrentAmmo = 0;
 	OutMaxAmmo = 0;
 
-	const FInventoryWeapon& TargetWeapon = GetWeaponBySlotIndex(InIndex);
-
-	if (const UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(TargetWeapon.Asset))
+	if (const UAmmoDataAsset* AmmoAsset = UGameplayFunctionLibrary::GetAmmoAssetByWeaponAsset(InAsset))
 	{
-		if (FirearmAsset->BulletData.AmmoAsset)
-		{
-			OutCurrentAmmo = GetCurrentReserveAmmoByAmmoAsset(FirearmAsset->BulletData.AmmoAsset);
-			OutMaxAmmo = GetMaxReserveAmmoByAmmoAsset(FirearmAsset->BulletData.AmmoAsset);
-		}
+		OutCurrentAmmo = GetCurrentReserveAmmoByAmmoAsset(AmmoAsset);
+		OutMaxAmmo = GetMaxReserveAmmoByAmmoAsset(AmmoAsset);
 	}
 }
 
 void UIDASC_Character::SetWeaponAmmoBySlotIndex(int32 InIndex, int32 InAmmo, const bool bInOverride)
 {
 	const FInventoryWeapon& TargetWeapon = GetWeaponBySlotIndex(InIndex);
-	if (TargetWeapon.Asset == nullptr || !TargetWeapon.AmmoData.IsValidIndex(0))
+	if (TargetWeapon.Asset == nullptr || TargetWeapon.AmmoData.IsEmpty())
 	{
 		return;
 	}
@@ -1174,22 +1190,32 @@ bool UIDASC_Character::CheckIsWeaponDepletedBySlotIndex(int32 InIndex) const
 
 	if (SampleWeapon.Asset)
 	{
-		if (SampleWeapon.AmmoData.Num() > 1)
+		if (const UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(SampleWeapon.Asset))
+		{
+			if (FirearmAsset->bInfiniteReserveAmmo)
+			{
+				return false;
+			}
+		}
+		if (SampleWeapon.AmmoData.Num() > 1) // Magazine or alt-fire ammo by convention
 		{
 			ensure(SampleWeapon.AmmoData[0] >= 0 && SampleWeapon.AmmoData[1] >= 0);
-			return SampleWeapon.AmmoData[0] == 0 && SampleWeapon.AmmoData[1] == 0;  // Magazine or alt-fire ammo by convention
+			if (SampleWeapon.AmmoData[0] > 0 || SampleWeapon.AmmoData[1] > 0) return false;
 		}
-		else if (SampleWeapon.AmmoData.Num() > 0)
+		else if (SampleWeapon.AmmoData.Num() > 0) // Current ammo by convention
 		{
 			ensure(SampleWeapon.AmmoData[0] >= 0);
-			return SampleWeapon.AmmoData[0] == 0; // Current ammo by convention
+			if (SampleWeapon.AmmoData[0] > 0) return false;
 		}
-		else
+		else // Weapon can't have ammo, so reserve ammo doesn't make sense
 		{
 			return false;
 		}
+		int32 CurrentReserveAmmo = GetCurrentReserveAmmoByAmmoAsset(UGameplayFunctionLibrary::GetAmmoAssetByWeaponAsset(SampleWeapon.Asset));
+		ensure(CurrentReserveAmmo >= 0);
+		return CurrentReserveAmmo == 0;
 	}
-	return true;
+	return false;
 }
 
 int32 UIDASC_Character::MoveReserveAmmoToWeapon(int32 InWeaponSlotIndex, int32 InAmmo, const bool bInOverrideWeaponAmmo, const bool bInKeepReserveIfInfinite, const bool bInIgnoreReserveAmmoLimits)
@@ -1201,7 +1227,24 @@ int32 UIDASC_Character::MoveReserveAmmoToWeapon(int32 InWeaponSlotIndex, int32 I
 			int32 ReserveAmmo = GetCurrentReserveAmmoByAmmoAsset(AmmoAsset);
 
 			int32 OldFirearmAmmo = BP_GetFirearmAmmo();
-			BP_AddFirearmAmmo(FMath::Min(InAmmo, ReserveAmmo), bInOverrideWeaponAmmo);
+			int32 AddFirearmAmmo = 0;
+
+			if (ActiveFirearmAsset->bInfiniteReserveAmmo)
+			{
+				AddFirearmAmmo = InAmmo;
+			}
+			else
+			{
+				if (bInOverrideWeaponAmmo)
+				{
+					AddFirearmAmmo = FMath::Min(InAmmo, ReserveAmmo + OldFirearmAmmo);
+				}
+				else
+				{
+					AddFirearmAmmo = FMath::Min(InAmmo, ReserveAmmo);
+				}
+			}
+			BP_AddFirearmAmmo(AddFirearmAmmo, bInOverrideWeaponAmmo);
 			int32 NewFirearmAmmo = BP_GetFirearmAmmo();
 
 			if (!bInKeepReserveIfInfinite || !ActiveFirearmAsset->bInfiniteReserveAmmo)
@@ -1264,7 +1307,7 @@ float UIDASC_Character::GetBestWeaponQualityByWeaponAsset(const UWeaponDataAsset
 		const UWeaponDataAsset* SampleWeaponAsset = SampleSlot.Weapon.Asset;
 		if (SampleWeaponAsset && SampleWeaponAsset == InAsset)
 		{
-			OutQuality = IDGameState->K2_GetItemQualityOverrideFor(OwnerPawn, SampleWeaponAsset);
+			OutQuality = IDGameState->BP_GetItemQualityOverrideForPawn(OwnerPawn, SampleWeaponAsset);
 		}
 	}
 	return OutQuality;
@@ -1273,7 +1316,7 @@ float UIDASC_Character::GetBestWeaponQualityByWeaponAsset(const UWeaponDataAsset
 float UIDASC_Character::GetWeaponQualityBySlotIndex(int32 InIndex) const
 {
 	const FInventoryWeapon& Weapon = GetWeaponBySlotIndex(InIndex);
-	return Weapon.Asset ? IDGameState->K2_GetItemQualityOverrideFor(OwnerPawn, Weapon.Asset) : 0.0f;
+	return Weapon.Asset ? IDGameState->BP_GetItemQualityOverrideForPawn(OwnerPawn, Weapon.Asset) : 0.0f;
 }
 //~ End Inventory | Quality
 
@@ -1294,7 +1337,7 @@ bool UIDASC_Character::TrySwitchToValidWeapon()
 	{
 		if (InventoryData.SlotArray[SampleIndex].Weapon.Asset)
 		{
-			return HolsterActiveWeaponAndRequestSwitch(SampleIndex);
+			return TryHolsterActiveWeaponAndRequestSwitch(SampleIndex);
 		}
 	}
 	return false;
@@ -1302,7 +1345,7 @@ bool UIDASC_Character::TrySwitchToValidWeapon()
 
 bool UIDASC_Character::TrySwitchWeaponBySlotIndex(int32 InSlotIndex)
 {
-	return HolsterActiveWeaponAndRequestSwitch(InSlotIndex);
+	return TryHolsterActiveWeaponAndRequestSwitch(InSlotIndex);
 }
 
 bool UIDASC_Character::TrySwitchWeaponByWeaponAsset(const UWeaponDataAsset* InAsset, const bool bInSkipDepleted)
@@ -1321,7 +1364,7 @@ bool UIDASC_Character::TrySwitchWeaponByWeaponAsset(const UWeaponDataAsset* InAs
 		{
 			return true;
 		}
-		return HolsterActiveWeaponAndRequestSwitch(SampleIndex);
+		return TryHolsterActiveWeaponAndRequestSwitch(SampleIndex);
 	}
 	return false;
 }
@@ -1343,7 +1386,7 @@ bool UIDASC_Character::TrySwitchWeaponByWeaponAssetClass(const TSubclassOf<UWeap
 		{
 			return true;
 		}
-		return HolsterActiveWeaponAndRequestSwitch(SampleIndex);
+		return TryHolsterActiveWeaponAndRequestSwitch(SampleIndex);
 	}
 	return false;
 }
@@ -1354,7 +1397,7 @@ bool UIDASC_Character::TrySwitchWeaponFromScrollInput(bool bInScrollUp)
 	{
 		bInScrollUp = !bInScrollUp;
 	}
-	int32 NewSlotIndex = InventoryData.ActiveSlotIndex;
+	int32 NewSlotIndex = LastSwitchRequestedSlotIndex;
 
 	if (bInScrollUp)
 	{
@@ -1377,13 +1420,16 @@ bool UIDASC_Character::TrySwitchWeaponFromScrollInput(bool bInScrollUp)
 	return TrySwitchWeaponBySlotIndex(NewSlotIndex);
 }
 
-bool UIDASC_Character::CanHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex)
+bool UIDASC_Character::CanCancelHolsterActiveWeapon() const
 {
-	// Reject when index is invalid, trying to select active slot or weapons are blocked
+	const UWeaponDataAsset* WeaponAsset = GetWeaponBySlotType(ESlotType::Active).Asset;
+	return WeaponAsset && WeaponAsset->bCanInterruptEquipHolster && HolsterEffectHandle.IsValid();
+}
+
+bool UIDASC_Character::CanHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex) const
+{
 	return InventoryData.SlotArray.IsValidIndex(InSlotIndex)
-		&& InventoryData.ActiveSlotIndex != InSlotIndex
-		&& !HolsterDelayHandle.IsValid()
-		&& !HasMatchingGameplayTag(FIDGameplayTags::Effect_BlockActivation_Weapon);
+		&& InventoryData.ActiveSlotIndex != InSlotIndex;
 }
 
 void UIDASC_Character::InputWeaponSwitchScroll(const FInputActionInstance& InActionInstance)
@@ -1398,76 +1444,126 @@ void UIDASC_Character::InputWeaponSwitchDirect(const FInputActionInstance& InAct
 	TrySwitchWeaponBySlotIndex((int32)InputValue - 1);
 }
 
-bool UIDASC_Character::HolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex)
+void UIDASC_Character::ResetEquipHolsterState()
 {
+	if (UWorld* World = GetWorld())
+	{
+		FTimerManager& TimerManager = World->GetTimerManager();
+		TimerManager.ClearTimer(HolsterDelayHandle);
+		TimerManager.ClearTimer(HolsterBlockDelayHandle);
+	}
+}
+
+bool UIDASC_Character::TryCancelHolsterActiveWeapon()
+{
+	if (CanCancelHolsterActiveWeapon())
+	{
+		if (!IsOwnerActorAuthoritative())
+		{
+			Server_HolsterActiveWeaponAndRequestSwitch(InventoryData.ActiveSlotIndex);
+		}
+		const UWeaponDataAsset* WeaponAsset = GetWeaponBySlotType(ESlotType::Active).Asset;
+		check(WeaponAsset);
+		StopCharacterMontages_Replicated(WeaponAsset->HolsterMontageData, true, 0.1f);
+
+		LastSwitchRequestedSlotIndex = InventoryData.ActiveSlotIndex; // Return to active slot
+		ResetEquipHolsterState();
+		ApplyEquipEffectsAndPlayMontages();
+
+		if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+		{
+			IDWidgetSubsystem->OnCharacterHolsterMontageToggleDelegate.Broadcast(OwnerCharacter);
+		}
+		return true;
+	}
+	return false;
+}
+
+bool UIDASC_Character::TryHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex)
+{
+	if (InSlotIndex == InventoryData.ActiveSlotIndex)
+	{
+		return TryCancelHolsterActiveWeapon();
+	}
 	if (!CanHolsterActiveWeaponAndRequestSwitch(InSlotIndex))
 	{
 		return false;
 	}
+	ResetEquipHolsterState();
+
 	if (const UWeaponDataAsset* ActiveWeaponAsset = GetWeaponBySlotType(ESlotType::Active).Asset)
 	{
 		if (IsOwnerActorAuthoritative())
 		{
+			CancelAbilities(&FIDGameplayTags::Ability_CancelBy_EquipHolster.GetTag().GetSingleTagContainer());
+
 			const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
 			check(AttributeSet);
 
-			float DurationMul = 1.0f / AttributeSet->GetWeaponSwitchSpeedMul();
-			float HolsterDuration = UGameplayFunctionLibrary::GetCharacterMontagePlayLength(ActiveWeaponAsset->HolsterMontageData) * DurationMul;
-			if (HolsterDuration > 0.0f)
+			float HolsterUnscaledDuration = UGameplayFunctionLibrary::GetCharacterMontagePlayLength(ActiveWeaponAsset->HolsterMontageData);
+			
+			if (HolsterUnscaledDuration > 0.0f)
 			{
-				// Skip playing montages for owner if owner is not local player
-				// (therefore not listen server, based on previous check)
-				NetMulticast_PlayHolsterCharacterMontages(!OwnerCharacter->IsLocallyPlayerControlled());
+				float StartTime = HolsterUnscaledDuration * GetRelevantSwitchMontageCurrentFraction();
+				HolsterUnscaledDuration -= StartTime;
 
-				TSubclassOf<UGameplayEffect> BlockEffectClass = IDGameState->GetClassData().BlockWeaponEffectClass;
+				float DurationMul = 1.0f / AttributeSet->GetWeaponSwitchSpeedMul();
+				float HolsterDuration = HolsterUnscaledDuration * DurationMul;
+				ensure(HolsterDuration > 0.0f);
+
+				TSubclassOf<UGameplayEffect> EffectClass = IDGameState->GetClassData().EquipHolsterEffectClass;
 				UAnimMontage* TimingMontage = UGameplayFunctionLibrary::GetCharacterRelevantTimingMontage(ActiveWeaponAsset->HolsterMontageData);
-
 				FTimerManager& TimerManager = GetWorld()->GetTimerManager();
 				if (TimingMontage->GetNumSections() > 1)
 				{
-					float HolsterBlockDelay = TimingMontage->GetSectionLength(0) * DurationMul;
-
-					ensure(!TimerManager.TimerExists(HolsterBlockDelayHandle));
-					TimerManager.SetTimer(HolsterBlockDelayHandle, FTimerDelegate::CreateLambda([this, BlockEffectClass, HolsterDuration, HolsterBlockDelay]
+					float HolsterBlockDelay = (TimingMontage->GetSectionLength(0) - StartTime) * DurationMul;
+					if (HolsterBlockDelay > 0.0f)
 					{
-						TryApplyGameplayEffectByClass(BlockEffectClass, HolsterDuration - HolsterBlockDelay);
-					}), HolsterBlockDelay, false);
+						float HolsterBlockDuration = HolsterDuration - HolsterBlockDelay;
+						TimerManager.SetTimer(HolsterBlockDelayHandle, FTimerDelegate::CreateLambda([this, EffectClass, HolsterBlockDuration]
+						{
+							HolsterEffectHandle = TryApplyGameplayEffectByClass(EffectClass, HolsterBlockDuration);
+						}), HolsterBlockDelay, false);
+					}
 				}
 				else
 				{
-					TryApplyGameplayEffectByClass(BlockEffectClass, HolsterDuration);
+					HolsterEffectHandle = TryApplyGameplayEffectByClass(EffectClass, HolsterDuration);
 				}
-				ensure(!TimerManager.TimerExists(HolsterDelayHandle));
-				TimerManager.SetTimer(HolsterDelayHandle, FTimerDelegate::CreateLambda([this, InSlotIndex]
-				{
-					HandleEquipWeapon(InSlotIndex);
-					HolsterDelayHandle.Invalidate();
-				}), HolsterDuration, false);
+				LastSwitchRequestedSlotIndex = InSlotIndex;
+				//LastSwitchMontageStartTime = GetWorld()->GetTimeSeconds();
+				//LastSwitchMontageEndTime = LastSwitchMontageStartTime + HolsterDuration;
+				TimerManager.SetTimer(HolsterDelayHandle, this, &ThisClass::SwitchToRequestedSlotIndex, HolsterDuration, false);
+
+				/* Skip playing montages for owner if owner is not local player(remote client, based on previous check) */
+				NetMulticast_PlayHolsterCharacterMontages(!OwnerCharacter->IsLocallyPlayerControlled());
 				return true;
 			}
 		}
 		else
 		{
+			LastSwitchRequestedSlotIndex = InSlotIndex;
 			PlayHolsterCharacterMontages_Local();
 		}
 	}
 	if (IsOwnerActorAuthoritative())
 	{
-		HandleEquipWeapon(InSlotIndex);
+		LastSwitchRequestedSlotIndex = InSlotIndex;
+		SwitchToRequestedSlotIndex();
 	}
 	else
 	{
-		Server_HolsterAndSwitchActiveWeapon(InSlotIndex);
+		Server_HolsterActiveWeaponAndRequestSwitch(InSlotIndex);
 	}
 	return true;
 }
 
-void UIDASC_Character::Server_HolsterAndSwitchActiveWeapon_Implementation(int32 InSlotIndex)
+void UIDASC_Character::Server_HolsterActiveWeaponAndRequestSwitch_Implementation(int32 InSlotIndex)
 {
-	HolsterActiveWeaponAndRequestSwitch(InSlotIndex);
+	TryHolsterActiveWeaponAndRequestSwitch(InSlotIndex);
 }
 
-void UIDASC_Character::HandleEquipWeapon(int32 InSlotIndex)
+void UIDASC_Character::SwitchToRequestedSlotIndex()
 {
 	check(IsOwnerActorAuthoritative());
 
@@ -1475,10 +1571,14 @@ void UIDASC_Character::HandleEquipWeapon(int32 InSlotIndex)
 	{
 		return;
 	}
-	InventoryData.ActiveSlotIndex = InSlotIndex;
+	LastSwitchMontageStartTime = GetWorld()->GetTimeSeconds();
+	LastSwitchMontageEndTime = LastSwitchMontageStartTime;
 
-	UpdateWeaponMeshData();
-	OnEquipNewWeapon();
+	ensure(InventoryData.ActiveSlotIndex != LastSwitchRequestedSlotIndex);	
+	InventoryData.ActiveSlotIndex = LastSwitchRequestedSlotIndex;
+	check(InventoryData.SlotArray.IsValidIndex(InventoryData.ActiveSlotIndex));
+
+	UpdateWeaponData();
 }
 
 void UIDASC_Character::OnEquipNewWeapon()
@@ -1506,27 +1606,63 @@ void UIDASC_Character::OnEquipNewWeapon()
 	OnActiveWeaponChangedDelegate.Broadcast();
 }
 
-bool UIDASC_Character::ApplyEquipEffectsAndPlayMontages()
+void UIDASC_Character::ApplyEquipEffectsAndPlayMontages()
 {
+	CancelAbilities(&FIDGameplayTags::Ability_CancelBy_EquipHolster.GetTag().GetSingleTagContainer());
+
+	if (HolsterEffectHandle.IsValid())
+	{
+		RemoveActiveGameplayEffect(HolsterEffectHandle);
+	}
+	HolsterEffectHandle.Invalidate();
+	float EquipAdjustedDuration = 0.0f;
+
 	if (const UWeaponDataAsset* ActiveWeaponAsset = GetWeaponBySlotType(ESlotType::Active).Asset)
 	{
 		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
 		check(AttributeSet);
 
 		float DurationMul = 1.0f / AttributeSet->GetWeaponSwitchSpeedMul();
-		float EquipDuration = UGameplayFunctionLibrary::GetCharacterMontagePlayLength(ActiveWeaponAsset->EquipMontageData) * DurationMul;
-		UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, false, EquipDuration * 0.5f);
+		float EquipUnscaledDuration = UGameplayFunctionLibrary::GetCharacterMontagePlayLength(ActiveWeaponAsset->EquipMontageData);
+		float EquipDuration = EquipUnscaledDuration * DurationMul;
+
+		float StartTime = EquipUnscaledDuration * GetRelevantSwitchMontageCurrentFraction();
+		EquipAdjustedDuration = EquipDuration - StartTime;
+
+		UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, false, EquipAdjustedDuration * 0.5f);
 
 		if (EquipDuration > 0.0f)
 		{
-			PlayCharacterMontages_Local(ActiveWeaponAsset->EquipMontageData, 0.0f, 1.0f, EquipDuration);
+			ensure(EquipAdjustedDuration > 0.0f);
+			StopCharacterMontages_Local(ActiveWeaponAsset->HolsterMontageData, 0.1f);
+			PlayCharacterMontages_Local(ActiveWeaponAsset->EquipMontageData, StartTime, 1.0f, EquipDuration, StartTime == 0.0f);
 
-			float EquipBlockDuration = UGameplayFunctionLibrary::GetCharacterMontageSectionLength(ActiveWeaponAsset->EquipMontageData, 0) * DurationMul;
-			TryApplyGameplayEffectByClass(IDGameState->GetClassData().BlockWeaponEffectClass, EquipBlockDuration);
+			float AdjustedEquipBlockDuration = (UGameplayFunctionLibrary::GetCharacterMontageSectionLength(ActiveWeaponAsset->EquipMontageData, 0) - StartTime) * DurationMul;
+
+			if (AdjustedEquipBlockDuration > 0.0f)
+			{
+				EquipEffectHandle = TryApplyGameplayEffectByClass(IDGameState->GetClassData().EquipHolsterEffectClass, AdjustedEquipBlockDuration);
+			}
 		}
-		return true;
 	}
-	return false;
+	LastSwitchMontageStartTime = GetWorld()->GetTimeSeconds();
+	LastSwitchMontageEndTime = LastSwitchMontageStartTime + EquipAdjustedDuration;
+}
+
+float UIDASC_Character::GetRelevantSwitchMontageCurrentFraction() const
+{
+	float OutFraction = 0.0f;
+
+	float TimeSeconds = GetWorld()->GetTimeSeconds();
+	if (TimeSeconds < LastSwitchMontageEndTime)
+	{
+		ensure(LastSwitchMontageEndTime > LastSwitchMontageStartTime);
+		float Duration = LastSwitchMontageEndTime - LastSwitchMontageStartTime;
+		float PassedTime = TimeSeconds - LastSwitchMontageStartTime;
+		OutFraction = 1.0f - PassedTime / Duration;
+	}
+	//GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Cyan, FString::Printf(TEXT("%s UIDASC_Character::GetRelevantSwitchMontageCurrentFraction() OutStartTime == %.2f"), *GetName(), OutStartTime));
+	return OutFraction;
 }
 //~ End Inventory | WeaponSwitch
 
@@ -1551,7 +1687,7 @@ void UIDASC_Character::Local_SetInventoryDisabled(const bool bNewState)
 	{
 		if (!InventoryDisableEffectHandle.IsValid())
 		{
-			check(InventoryDisableEffectClass);
+			ensure(InventoryDisableEffectClass);
 			InventoryDisableEffectHandle = TryApplyGameplayEffectByClass(InventoryDisableEffectClass);
 		}
 		if (const UWeaponDataAsset* ActiveWeaponAsset = GetWeaponBySlotType(ESlotType::Active).Asset)
@@ -1646,37 +1782,51 @@ void UIDASC_Character::PlayFirearmShootMontages_Local() // UIDASC_Base
 	}
 }
 
-void UIDASC_Character::PlayCharacterMontages_Replicated(const FCharacterMontageData& InMontageData, bool bInPredictIfOwner, float InStartTime, float InCameraShakeScale, float InOverrideTimeMul)
+void UIDASC_Character::PlayCharacterMontages_Replicated(const FCharacterMontageData& InMontageData, bool bInPredictIfOwner, float InStartTime, float InCameraShakeScale, float InOverrideTimeMul, const bool bInPlayImmediately)
 {
 	if (bInPredictIfOwner && OwnerCharacter->IsLocallyPlayerControlled())
 	{
-		PlayCharacterMontages_Local(InMontageData, InStartTime, InCameraShakeScale, InOverrideTimeMul);
+		PlayCharacterMontages_Local(InMontageData, InStartTime, InCameraShakeScale, InOverrideTimeMul, bInPlayImmediately);
 	}
-	NetMulticast_PlayCharacterMontages(InMontageData, bInPredictIfOwner, InStartTime, InCameraShakeScale, InOverrideTimeMul);
+	NetMulticast_PlayCharacterMontages(InMontageData, bInPredictIfOwner, InStartTime, InCameraShakeScale, InOverrideTimeMul, bInPlayImmediately);
 }
 
-void UIDASC_Character::PlayCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InStartTime, float InCameraShakeScale, float InOverrideTimeMul)
+void UIDASC_Character::PlayCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InStartTime, float InCameraShakeScale, float InOverrideTimeMul, const bool bInPlayImmediately)
 {
 	//check(!IsRunningDedicatedServer());
 
-	float TimeMul = InOverrideTimeMul > 0.0f ? InOverrideTimeMul : InMontageData.TimeMul;
+	float TimeMul = InOverrideTimeMul != 0.0f ? InOverrideTimeMul : InMontageData.TimeMul;
 
+	FMontageBlendSettings BlendInSettings = FMontageBlendSettings(0.0f);
+	UAnimMontage* TimingMontage = InMontageData.GetRelevantTimingMontage();
+
+	if (TimingMontage == nullptr)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Red, FString::Printf(TEXT("%s UIDASC_Character::PlayCharacterMontages_Local() Invalid TimingMontage!"), *GetName()));
+		return;
+	}
+	if (!bInPlayImmediately)
+	{
+		BlendInSettings.Blend = FMath::Min((TimingMontage->GetPlayLength() - InStartTime) * TimeMul, TimingMontage->GetDefaultBlendInTime());
+		BlendInSettings.BlendMode = TimingMontage->BlendModeIn;
+		BlendInSettings.BlendProfile = TimingMontage->BlendProfileIn;
+	}
 	if (OwnerCharacter->IsLocallyViewed()) // Support first-third person view toggle during montage play
 	{
 		if (UAnimMontage* FirstPersonMontage = InMontageData.FirstPersonMontage)
 		{
 			if (UIDAnimInstance_FirstPerson* FirstPersonAnimInstance = OwnerCharacter->GetFirstPersonAnimInstance())
 			{
-				FirstPersonAnimInstance->Montage_Stop(FirstPersonMontage->GetDefaultBlendOutTime(), FirstPersonMontage);
-				FirstPersonAnimInstance->Montage_Play(FirstPersonMontage, 1.0f / TimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
+				FirstPersonAnimInstance->Montage_StopWithBlendSettings(BlendInSettings, FirstPersonMontage);
+				FirstPersonAnimInstance->Montage_PlayWithBlendSettings(FirstPersonMontage, BlendInSettings, 1.0f / TimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
 			}
 		}
 		if (UAnimMontage* FirstPersonWeaponMontage = InMontageData.FirstPersonActiveWeaponMontage)
 		{
 			if (UIDAnimInstance_Weapon* FirstPersonActiveWeaponAnimInstance = GetFirstPersonActiveWeaponAnimInstance())
 			{
-				FirstPersonActiveWeaponAnimInstance->Montage_Stop(FirstPersonWeaponMontage->GetDefaultBlendOutTime(), FirstPersonWeaponMontage);
-				FirstPersonActiveWeaponAnimInstance->Montage_Play(FirstPersonWeaponMontage, 1.0f / TimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
+				FirstPersonActiveWeaponAnimInstance->Montage_StopWithBlendSettings(BlendInSettings, FirstPersonWeaponMontage);
+				FirstPersonActiveWeaponAnimInstance->Montage_PlayWithBlendSettings(FirstPersonWeaponMontage, BlendInSettings, 1.0f / TimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
 			}
 		}
 		if (APlayerCharacter* OwnerPlayerCharacter = Cast<APlayerCharacter>(OwnerCharacter))
@@ -1697,43 +1847,43 @@ void UIDASC_Character::PlayCharacterMontages_Local(const FCharacterMontageData& 
 			}
 		}
 	}
-	if (true)
+	if (OwnerCharacter->GetThirdPersonMesh()->ShouldRender())
 	{
 		if (UAnimMontage* ThirdPersonMontage = InMontageData.ThirdPersonMontage)
 		{
 			if (UIDAnimInstance_ThirdPerson* ThirdPersonAnimInstance = OwnerCharacter->GetThirdPersonAnimInstance())
 			{
-				ThirdPersonAnimInstance->Montage_Stop(ThirdPersonMontage->GetDefaultBlendOutTime(), ThirdPersonMontage);
-				ThirdPersonAnimInstance->Montage_Play(ThirdPersonMontage, 1.0f / TimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
+				ThirdPersonAnimInstance->Montage_StopWithBlendSettings(BlendInSettings, ThirdPersonMontage);
+				ThirdPersonAnimInstance->Montage_PlayWithBlendSettings(ThirdPersonMontage, BlendInSettings, 1.0f / TimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
 			}
 		}
 		if (UAnimMontage* ThirdPersonWeaponMontage = InMontageData.ThirdPersonActiveWeaponMontage)
 		{
 			if (UIDAnimInstance_Weapon* ThirdPersonActiveWeaponAnimInstance = GetThirdPersonActiveWeaponAnimInstance())
 			{
-				ThirdPersonActiveWeaponAnimInstance->Montage_Stop(ThirdPersonWeaponMontage->GetDefaultBlendOutTime(), ThirdPersonWeaponMontage);
-				ThirdPersonActiveWeaponAnimInstance->Montage_Play(ThirdPersonWeaponMontage, 1.0f / TimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
+				ThirdPersonActiveWeaponAnimInstance->Montage_StopWithBlendSettings(BlendInSettings, ThirdPersonWeaponMontage);
+				ThirdPersonActiveWeaponAnimInstance->Montage_PlayWithBlendSettings(ThirdPersonWeaponMontage, BlendInSettings, 1.0f / TimeMul, EMontagePlayReturnType::MontageLength, InStartTime, false);
 			}
 		}
 	}
 }
 
-void UIDASC_Character::NetMulticast_PlayCharacterMontages_Implementation(const FCharacterMontageData& InMontageData, bool bInSkipForOwner, float InStartTime, float InCameraShakeScale, float InOverrideTimeMul)
+void UIDASC_Character::NetMulticast_PlayCharacterMontages_Implementation(const FCharacterMontageData& InMontageData, bool bInSkipForOwner, float InStartTime, float InCameraShakeScale, float InOverrideTimeMul, const bool bInPlayImmediately)
 {
 	if (bInSkipForOwner && OwnerCharacter->IsLocallyPlayerControlled())
 	{
 		return;
 	}
-	PlayCharacterMontages_Local(InMontageData, InStartTime, InCameraShakeScale, InOverrideTimeMul);
+	PlayCharacterMontages_Local(InMontageData, InStartTime, InCameraShakeScale, InOverrideTimeMul, bInPlayImmediately);
 }
 
-void UIDASC_Character::StopCharacterMontages_Replicated(bool bInPredictIfOwner, const FCharacterMontageData& InMontageData, float InBlendOutTime)
+void UIDASC_Character::StopCharacterMontages_Replicated(const FCharacterMontageData& InMontageData, bool bInPredictIfOwner, float InBlendOutTime)
 {
 	if (bInPredictIfOwner && OwnerCharacter->IsLocallyPlayerControlled())
 	{
 		StopCharacterMontages_Local(InMontageData, InBlendOutTime);
 	}
-	NetMulticast_StopCharacterMontages(bInPredictIfOwner, InMontageData, InBlendOutTime);
+	NetMulticast_StopCharacterMontages(InMontageData, bInPredictIfOwner, InBlendOutTime);
 }
 
 void UIDASC_Character::StopCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InBlendOutTime)
@@ -1783,7 +1933,7 @@ void UIDASC_Character::StopCharacterMontages_Local(const FCharacterMontageData& 
 	}
 }
 
-void UIDASC_Character::NetMulticast_StopCharacterMontages_Implementation(bool bInSkipForOwner, const FCharacterMontageData& InMontageData, float InBlendOutTime)
+void UIDASC_Character::NetMulticast_StopCharacterMontages_Implementation(const FCharacterMontageData& InMontageData, bool bInSkipForOwner, float InBlendOutTime)
 {
 	if (bInSkipForOwner && OwnerCharacter->IsLocallyPlayerControlled())
 	{
@@ -1805,18 +1955,35 @@ void UIDASC_Character::PlayHolsterCharacterMontages_Local()
 {
 	check(!IsRunningDedicatedServer());
 
-	if (const UWeaponDataAsset* ActiveWeapon = GetWeaponBySlotType(ESlotType::Active).Asset)
+	float HolsterAdjustedDuration = 0.0f;
+
+	if (const UWeaponDataAsset* ActiveWeaponAsset = GetWeaponBySlotType(ESlotType::Active).Asset)
 	{
 		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
 		check(AttributeSet);
 
-		float HolsterDuration = UGameplayFunctionLibrary::GetCharacterMontagePlayLength(ActiveWeapon->HolsterMontageData) / AttributeSet->GetWeaponSwitchSpeedMul();
+		float HolsterDurationMul = 1.0f / AttributeSet->GetWeaponSwitchSpeedMul();
+		float HolsterUnscaledDuration = UGameplayFunctionLibrary::GetCharacterMontagePlayLength(ActiveWeaponAsset->HolsterMontageData);
+		float HolsterDuration = HolsterUnscaledDuration * HolsterDurationMul;
+
+		float StartTime = HolsterUnscaledDuration * GetRelevantSwitchMontageCurrentFraction();
+		HolsterAdjustedDuration = HolsterDuration - StartTime;
+
+		UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, true, HolsterAdjustedDuration);
+
 		if (HolsterDuration > 0.0f)
 		{
-			UAnimationFunctionLibrary::ToggleCharacterHolsterStaticAnimationData(OwnerCharacter, true, HolsterDuration);
-			PlayCharacterMontages_Local(ActiveWeapon->HolsterMontageData, 0.0f, 1.0f, HolsterDuration);
+			ensure(HolsterAdjustedDuration > 0.0f);
+			StopCharacterMontages_Local(ActiveWeaponAsset->EquipMontageData, 0.1f);
+			PlayCharacterMontages_Local(ActiveWeaponAsset->HolsterMontageData, StartTime, 1.0f, HolsterDuration);
+		}
+		if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
+		{
+			IDWidgetSubsystem->OnCharacterHolsterMontageToggleDelegate.Broadcast(OwnerCharacter);
 		}
 	}
+	LastSwitchMontageStartTime = GetWorld()->GetTimeSeconds();
+	LastSwitchMontageEndTime = LastSwitchMontageStartTime + HolsterAdjustedDuration;
 }
 
 void UIDASC_Character::NetMulticast_PlayHolsterCharacterMontages_Implementation(bool bInSkipForOwner)
@@ -1851,7 +2018,7 @@ int32 UIDASC_Character::BP_GetFirearmAmmo_Implementation() const // UIDASC_Base
 
 	if (const UFirearmDataAsset* ActiveFirearm = Cast<UFirearmDataAsset>(ActiveWeapon.Asset))
 	{
-		check(ActiveWeapon.AmmoData.IsValidIndex(0));
+		check(!ActiveWeapon.AmmoData.IsEmpty());
 		return ActiveWeapon.AmmoData[0];
 	}
 	else
@@ -1866,7 +2033,7 @@ void UIDASC_Character::BP_AddFirearmAmmo_Implementation(int32 InAmmo, const bool
 
 	if (const UFirearmDataAsset* ActiveFirearmAsset = Cast<UFirearmDataAsset>(ActiveWeapon.Asset))
 	{
-		check(ActiveWeapon.AmmoData.IsValidIndex(0));
+		check(!ActiveWeapon.AmmoData.IsEmpty());
 		int32& TargetAmmo = const_cast<int32&>(ActiveWeapon.AmmoData[0]);
 		// TODO: Ammo types with limits in ActiveFirearmAsset
 		TargetAmmo = FMath::Clamp(bInOverride ? (InAmmo) : (TargetAmmo + InAmmo), 0, ActiveFirearmAsset->MagazineCapacity);
@@ -1914,10 +2081,8 @@ void UIDASC_Character::HandlePostShoot()
 	}
 }
 
-void UIDASC_Character::HandleFirearmAmmoDepleted()
+void UIDASC_Character::BP_FirearmAmmoDepleted_Implementation()
 {
-	Super::HandleFirearmAmmoDepleted();
-
 	if (Server_ReloadAbilityHandle.IsValid())
 	{
 		TryActivateAbility(Server_ReloadAbilityHandle);

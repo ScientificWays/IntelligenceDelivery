@@ -39,22 +39,23 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Cases", BlueprintCallable)
-	bool ShouldPickOnBeginPlay() const { return bPickOnBeginPlay; }
+	bool ShouldTriggerOnBeginPlay() const { return bTriggerOnBeginPlay; }
 	
-	UFUNCTION(Category = "Cases", BlueprintCallable, meta = (KeyWords = "SpawnItems"))
-	const FName& PickRandom();
+	/* Triggers random case event and returns triggered case name. */
+	UFUNCTION(Category = "Cases", BlueprintCallable, meta = (KeyWords = "PickRandom, SpawnItems"))
+	const FName& TriggerRandom();
 
-	UPROPERTY(Category = "Cases", BlueprintAssignable, meta = (DisplayName = "On Random Case Pick"))
-	FRandomCaseSignature OnRandomCasePickDelegate;
+	UPROPERTY(Category = "Cases", BlueprintAssignable, meta = (DisplayName = "OnRandomCaseTrigger"))
+	FRandomCaseSignature OnRandomCaseTriggerDelegate;
 
 protected:
 	virtual void GetKeyArray(TArray<FName>& OutArray) const {}
 	virtual void GetWeightArray(TArray<float>& OutArray) const {}
 
-	virtual void OnRandomCasePick(const FName& InCase) {}
+	virtual void OnRandomCaseTrigger(const FName& InCase) {}
 
 	UPROPERTY(Category = "Properties | Cases", EditAnywhere)
-	bool bPickOnBeginPlay;
+	bool bTriggerOnBeginPlay;
 
 	UPROPERTY(Category = "Properties | Cases", EditAnywhere, meta = (EditCondition = "!bForceRandomSeed"))
 	bool bUseSessionSeed;

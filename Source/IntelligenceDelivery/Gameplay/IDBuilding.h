@@ -133,7 +133,7 @@ protected:
 
 //~ Begin Death
 protected:
-	virtual void HandleDeath();
+	virtual void Kill() override; // IPawnInterface
 //~ End Death
 
 //~ Begin Animation

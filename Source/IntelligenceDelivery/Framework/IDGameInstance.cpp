@@ -446,3 +446,11 @@ void UIDGameInstance::ReturnToMainMenu() // UGameInstance
 
 }
 //~ End Game
+
+//~ Begin Addons
+void UIDGameInstance::SetAddonsReloadState(EAddonsReloadState InNewState)
+{
+	AddonsReloadState = InNewState;
+	OnAddonsReloadStateChanged.Broadcast(AddonsReloadState);
+}
+//~ End Addons

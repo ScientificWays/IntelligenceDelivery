@@ -29,7 +29,7 @@ void AMapRandomCase_DestroyActors::GetWeightArray(TArray<float>& OutArray) const
 	}
 }
 
-void AMapRandomCase_DestroyActors::OnRandomCasePick(const FName& InCase) // AMapRandomCase
+void AMapRandomCase_DestroyActors::OnRandomCaseTrigger(const FName& InCase) // AMapRandomCase
 {
 	if (FMapRandomCaseData_DestroyActors* SampleDestroyActorsData = CaseDestroyActorsMap.Find(InCase))
 	{

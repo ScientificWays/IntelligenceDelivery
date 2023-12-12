@@ -74,6 +74,11 @@ protected:
 	virtual void PostInitializeComponents() override; // AActor
 //~ End Initialize
 
+//~ Begin Visibility
+protected:
+	virtual FVector GetTargetLocation(AActor* InRequestedBy) const override; // AActor
+//~ End Visibility
+
 //~ Begin Componentss
 protected:
 	
@@ -123,7 +128,7 @@ protected:
 	void OnSpawnItem(class AIDItem* InItem);
 
 	UFUNCTION()
-	void OnSpawnedItemDestroyed(AActor* InActor);
+	void OnSpawnedItemEndPlay(AActor* InActor, EEndPlayReason::Type InReason);
 
 	UPROPERTY(Category = "Properties | Item", EditAnywhere)
 	FName ItemName;
@@ -137,7 +142,7 @@ protected:
 	UPROPERTY(Category = "Properties | Item", EditAnywhere)
 	bool bUnlimitedPickup;
 
-	UPROPERTY(Category = "Properties | Item", EditAnywhere)
+	UPROPERTY(Category = "Properties | Item", EditAnywhere, meta = (EditCondition = "!bUnlimitedPickup"))
 	bool bFullAmmo;
 
 	/**

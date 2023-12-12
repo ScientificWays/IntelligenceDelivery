@@ -21,6 +21,7 @@ namespace FIDGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Ladder, "Ability.Ladder", "TODO: Add description");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_CancelBy_AimActivate, "Ability.CancelBy.AimActivate", "TODO: Add description");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_CancelBy_EquipHolster, "Ability.CancelBy.EquipHolster", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_CancelBy_MeleeActivate, "Ability.CancelBy.MeleeActivate", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_CancelBy_ReloadInputPress, "Ability.CancelBy.ReloadInputPress", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_CancelBy_SprintActivate, "Ability.CancelBy.SprintActivate", "TODO: Add description");
@@ -61,6 +62,7 @@ namespace FIDGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Captured, "State.Captured", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Capturing, "State.Capturing", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Crouching, "State.Crouching", "TODO: Add description");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_EquipHolster, "State.EquipHolster", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_FlashlightOn, "State.FlashlightOn", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Ghost, "State.Ghost", "TODO: Add description");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Incapped, "State.Incapped", "TODO: Add description");

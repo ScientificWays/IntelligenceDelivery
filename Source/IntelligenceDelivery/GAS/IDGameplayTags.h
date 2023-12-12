@@ -17,6 +17,7 @@ namespace FIDGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Ladder);
 
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_AimActivate);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_EquipHolster);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_MeleeActivate);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_ReloadInputPress);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_CancelBy_SprintActivate);
@@ -58,6 +59,7 @@ namespace FIDGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Captured);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Capturing);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Crouching);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_EquipHolster);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_FlashlightOn);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Ghost);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Incapped);

@@ -38,7 +38,7 @@ void AMapRandomCase_Base::EditorReplacedActor(AActor* InOldActor) // AActor
 
 	if (AMapRandomCase_Base* OldBaseMapRandomCase = Cast<AMapRandomCase_Base>(InOldActor))
 	{
-		bPickOnBeginPlay = OldBaseMapRandomCase->bPickOnBeginPlay;
+		bTriggerOnBeginPlay = OldBaseMapRandomCase->bTriggerOnBeginPlay;
 		bUseSessionSeed = OldBaseMapRandomCase->bUseSessionSeed;
 		BaseSeed = OldBaseMapRandomCase->BaseSeed;
 		bForceRandomSeed = OldBaseMapRandomCase->bForceRandomSeed;
@@ -52,15 +52,15 @@ void AMapRandomCase_Base::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (bPickOnBeginPlay)
+	if (bTriggerOnBeginPlay)
 	{
-		PickRandom();
+		TriggerRandom();
 	}
 }
 //~ End Initialize
 
 //~ Begin Cases
-const FName& AMapRandomCase_Base::PickRandom()
+const FName& AMapRandomCase_Base::TriggerRandom()
 {
 	TArray<FName> KeyArray;
 	GetKeyArray(KeyArray);
@@ -93,8 +93,8 @@ const FName& AMapRandomCase_Base::PickRandom()
 	int32 SampleIndex = UFrameworkFunctionLibrary::GetRandomIndexFromWeightArrayFromStream(WeightArray, RandomStream);
 	const FName& SampleCase = KeyArray[SampleIndex];
 
-	OnRandomCasePickDelegate.Broadcast(SampleCase);
-	OnRandomCasePick(SampleCase);
+	OnRandomCaseTriggerDelegate.Broadcast(SampleCase);
+	OnRandomCaseTrigger(SampleCase);
 
 	return SampleCase;
 }

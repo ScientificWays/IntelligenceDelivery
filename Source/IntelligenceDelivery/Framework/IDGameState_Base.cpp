@@ -752,22 +752,22 @@ void AIDGameState_Base::NetMulticast_OnSendChatMessage_Implementation(AIDPlayerS
 //~ End Chat
 
 //~ Begin Settings
-bool AIDGameState_Base::TrySetDataAssetByClass(UAddonDataAsset* InAsset)
+bool AIDGameState_Base::TrySetDataAssetByClass(const UAddonDataAsset* InAsset)
 {
 	check(HasAuthority());
 
-	if (UGameModeDataAsset* GameModeDataAsset = Cast<UGameModeDataAsset>(InAsset))
+	if (const UGameModeDataAsset* GameModeDataAsset = Cast<UGameModeDataAsset>(InAsset))
 	{
 		return TrySetGameModeDataAsset(GameModeDataAsset);
 	}
-	else if (UMapDataAsset* MapDataAsset = Cast<UMapDataAsset>(InAsset))
+	else if (const UMapDataAsset* MapDataAsset = Cast<UMapDataAsset>(InAsset))
 	{
 		return TrySetMapDataAsset(MapDataAsset);
 	}
 	return false;
 }
 
-bool AIDGameState_Base::TrySetGameModeDataAsset(UGameModeDataAsset* InAsset)
+bool AIDGameState_Base::TrySetGameModeDataAsset(const UGameModeDataAsset* InAsset)
 {
 	check(HasAuthority());
 
@@ -781,7 +781,7 @@ bool AIDGameState_Base::TrySetGameModeDataAsset(UGameModeDataAsset* InAsset)
 	return false;
 }
 
-bool AIDGameState_Base::TrySetMapDataAsset(UMapDataAsset* InAsset)
+bool AIDGameState_Base::TrySetMapDataAsset(const UMapDataAsset* InAsset)
 {
 	check(HasAuthority());
 

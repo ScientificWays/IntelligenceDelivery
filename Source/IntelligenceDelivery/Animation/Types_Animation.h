@@ -11,10 +11,10 @@ struct FWeaponStaticAnimationData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Static", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UAnimSequence> BasePose = nullptr;
 
-	UPROPERTY(Category = "Static", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UAnimSequence> AlternativeBasePose = nullptr;
 
 	bool IsValid() const { return BasePose && AlternativeBasePose; }
@@ -26,23 +26,29 @@ struct FFirstPersonStaticAnimationData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Base pose", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Base", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UAnimSequence> BasePose = nullptr;
 	
-	UPROPERTY(Category = "Base pose", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Base", BlueprintReadOnly, EditAnywhere, meta = (ClampMin = "0.0"))
 	bool bBasePosePitchIK = true;
 	
-	UPROPERTY(Category = "Base pose", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bBasePosePitchIK", ClampMin = "0.0"))
+	UPROPERTY(Category = "Base", BlueprintReadOnly, EditAnywhere, meta = (EditCondition = "bBasePosePitchIK", ClampMin = "0.0"))
 	float BasePosePitchIKScale = 0.05f;
+
+	UPROPERTY(Category = "Base", BlueprintReadOnly, EditAnywhere, meta = (ClampMin = "0.0"))
+	float BasePoseWalkBlendAlphaScale = 0.5f;
 	
-	UPROPERTY(Category = "Alternative base pose", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Alternative", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UAnimSequence> AlternativeBasePose = nullptr;
 	
-	UPROPERTY(Category = "Alternative base pose", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0"))
+	UPROPERTY(Category = "Alternative", BlueprintReadOnly, EditAnywhere, meta = (ClampMin = "0.0"))
 	bool bAlternativeBasePosePitchIK = false;
 	
-	UPROPERTY(Category = "Alternative base pose", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bAlternativeBasePosePitchIK", ClampMin = "0.0"))
+	UPROPERTY(Category = "Alternative", BlueprintReadOnly, EditAnywhere, meta = (EditCondition = "bAlternativeBasePosePitchIK", ClampMin = "0.0"))
 	float AlternativeBasePosePitchIKScale = 0.05f;
+
+	UPROPERTY(Category = "Alternative", BlueprintReadOnly, EditAnywhere, meta = (ClampMin = "0.0"))
+	float AlternativeBasePoseWalkBlendAlphaScale = 0.05f;
 
 	bool IsValid() const { return BasePose && AlternativeBasePose; }
 	static const FFirstPersonStaticAnimationData None;
@@ -53,13 +59,13 @@ struct FThirdPersonStaticAnimationData
 {
 	GENERATED_BODY()
 		
-	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UAnimSequence> UpperBodyIdle = nullptr;
 
-	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UAimOffsetBlendSpace> UpperBodyAimOffset = nullptr;
 
-	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "UpperBody", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UAimOffsetBlendSpace> UpperBodyAlternativeAimOffset = nullptr;
 
 	bool IsValid() const { return UpperBodyIdle && UpperBodyAimOffset && UpperBodyAlternativeAimOffset; }
@@ -71,7 +77,7 @@ struct FBuildingStaticAnimationData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(Category = "Static", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "Static", BlueprintReadOnly, EditAnywhere)
 	TObjectPtr<UAnimSequence> BasePose = nullptr;
 
 	bool IsValid() const { return (bool)BasePose; }
@@ -79,7 +85,7 @@ struct FBuildingStaticAnimationData
 };
 
 USTRUCT(BlueprintType)
-struct INTELLIGENCEDELIVERY_API FCharacterMontageData
+struct FCharacterMontageData
 {
 	GENERATED_BODY()
 
@@ -104,11 +110,11 @@ struct INTELLIGENCEDELIVERY_API FCharacterMontageData
 	UPROPERTY(Category = "Time", EditAnywhere, BlueprintReadWrite)
 	float TimeMul = 1.0f;
 
-	FORCEINLINE UAnimMontage* GetRelevantTimingMontage() const;
+	INTELLIGENCEDELIVERY_API UAnimMontage* GetRelevantTimingMontage() const;
 };
 
 USTRUCT(BlueprintType)
-struct INTELLIGENCEDELIVERY_API FBuildingMontageData
+struct FBuildingMontageData
 {
 	GENERATED_BODY()
 
@@ -118,5 +124,5 @@ struct INTELLIGENCEDELIVERY_API FBuildingMontageData
 	UPROPERTY(Category = "Time", EditAnywhere, BlueprintReadWrite)
 	float TimeMul = 1.0f;
 
-	FORCEINLINE UAnimMontage* GetRelevantTimingMontage() const;
+	INTELLIGENCEDELIVERY_API UAnimMontage* GetRelevantTimingMontage() const;
 };

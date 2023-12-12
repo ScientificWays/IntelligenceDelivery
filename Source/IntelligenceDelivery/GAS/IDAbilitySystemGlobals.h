@@ -41,4 +41,21 @@ public:
 	UFUNCTION(Category = "GameplayTags", BlueprintCallable, meta = (DeterminesOutputType = "InActorArray"))
 	static TArray<AActor*> FilterActorsByGameplayTagQuery(const TArray<AActor*>& InActorArray, const FGameplayTagQuery& InQuery, const bool bInReturnAllInsteadOfNothing = false, const bool bInReturnFirstValidActor = false);
 //~ End GameplayTags
+
+//~ Begin Effects
+public:
+
+	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintPure)
+	static bool IsValidEffectHandle(UPARAM(Ref) const FActiveGameplayEffectHandle& InHandle) { return InHandle.IsValid(); }
+
+	UFUNCTION(Category = "Effects", BlueprintCallable)
+	static FActiveGameplayEffectHandle& InvalidateEffectHandle(UPARAM(Ref) FActiveGameplayEffectHandle& InHandle)
+	{
+		InHandle.Invalidate();
+		return InHandle;
+	}
+
+	UFUNCTION(Category = "Effects", BlueprintCallable, BlueprintPure)
+	static bool WasSuccessfullyAppliedEffectHandle(UPARAM(Ref) const FActiveGameplayEffectHandle& InHandle) { return InHandle.WasSuccessfullyApplied(); }
+//~ End Effects
 };

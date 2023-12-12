@@ -41,3 +41,5 @@ EDataValidationResult UItemDataAsset::IsDataValid(FDataValidationContext& InCont
 }
 #endif
 //~ End Editor
+
+#undef LOCTEXT_NAMESPACE

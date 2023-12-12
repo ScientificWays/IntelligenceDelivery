@@ -107,7 +107,7 @@ void UAssetsFunctionLibrary::GetGameModeDataAssets(TArray<UGameModeDataAsset*>& 
 	}
 }
 
-void UAssetsFunctionLibrary::GetMapDataAssets(TArray<UMapDataAsset*>& OutArray, UGameModeDataAsset* InGameModeFilter)
+void UAssetsFunctionLibrary::GetMapDataAssets(TArray<UMapDataAsset*>& OutArray, const UGameModeDataAsset* InGameModeFilter)
 {
 	FString GameModeFilter = InGameModeFilter ? InGameModeFilter->UniqueName : FString();
 	UIDAssetManager& IDAssetManager = UIDAssetManager::Get();
@@ -136,6 +136,8 @@ void UAssetsFunctionLibrary::GetMapDataAssets(TArray<UMapDataAsset*>& OutArray, 
 //~ Begin Textures
 void UAssetsFunctionLibrary::FinishTexturesCompilation(const TArray<UTexture*>& InTextureArray)
 {
+#if WITH_EDITOR
 	FTextureCompilingManager::Get().FinishCompilation(InTextureArray);
+#endif // WITH_EDITOR
 }
 //~ End Textures

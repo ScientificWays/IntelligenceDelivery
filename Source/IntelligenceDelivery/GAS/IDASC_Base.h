@@ -197,6 +197,7 @@ public:
 	
 	bool ReceiveDamage(float InDamage, const FReceiveDamageData& InData);
 protected:
+	FORCEINLINE bool ShouldIgnoreAnyAttackFrom(AController* InInstigator) const;
 	FORCEINLINE bool TryIgnoreDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData);
 	FORCEINLINE bool TryBlockDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData);
 	FORCEINLINE bool TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData);
@@ -292,7 +293,7 @@ public:
 	virtual void HandlePostShoot();
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
-	virtual void HandleFirearmAmmoDepleted();
+	void HandleFirearmAmmoDepleted();
 
 	UPROPERTY(Category = "Firearm", BlueprintAssignable)
 	FDefaultEventSignature OnShootDelegate;
@@ -301,6 +302,9 @@ public:
 	FDefaultEventSignature OnFirearmAmmoDepletedDelegate;
 
 protected:
+
+	UFUNCTION(Category = "Firearm", BlueprintNativeEvent, meta = (DisplayName = "FirearmAmmoDepleted"))
+	void BP_FirearmAmmoDepleted();
 
 	UPROPERTY()
 	float LastShootTime;

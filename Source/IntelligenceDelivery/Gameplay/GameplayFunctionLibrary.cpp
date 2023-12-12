@@ -432,6 +432,15 @@ const UItemDataAsset* UGameplayFunctionLibrary::GetItemAssetFromName(const UObje
 	return nullptr;
 }
 
+const UAmmoDataAsset* UGameplayFunctionLibrary::GetAmmoAssetByWeaponAsset(const UWeaponDataAsset* InWeaponAsset)
+{
+	if (const UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(InWeaponAsset))
+	{
+		return FirearmAsset->BulletData.AmmoAsset;
+	}
+	return nullptr;
+}
+
 AIDItem* UGameplayFunctionLibrary::SpawnItem(const UObject* InWCO, const FItemPickupData& InPickupData, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod, const bool bSimulatePhysics, const bool bUnlimitedPickup, const bool bLockPickUp, AIDCharacter_Base* InInstigator, float InDropImpulseMul)
 {
 	UWorld* World = InWCO->GetWorld();
@@ -823,7 +832,7 @@ void UGameplayFunctionLibrary::HandleFirearmBulletHit(UIDASC_Base* InShootingASC
 		}
 		TryApplyHitImpulse(InHitResult, InFirearmAsset->ShootImpactImpulseScale);
 	}
-	UAISense_Hearing::ReportNoiseEvent(InShootingASC, InHitResult.ImpactPoint, 1.0f, InShootingASC->GetOwnerPawn(), InFirearmAsset->BulletData.HitMaxHearingRange);
+	//UAISense_Hearing::ReportNoiseEvent(InShootingASC, InHitResult.ImpactPoint, 1.0f, InShootingASC->GetOwnerPawn(), InFirearmAsset->BulletData.HitMaxHearingRange);
 }
 
 void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingASC, const FHitResult& InHitResult, const UMeleeDataAsset* InMeleeAsset)
@@ -874,7 +883,7 @@ void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingA
 		}
 		TryApplyHitImpulse(InHitResult, InMeleeAsset->SwingImpactImpulseScale);
 	}
-	UAISense_Hearing::ReportNoiseEvent(InSwingingASC, InHitResult.ImpactPoint, 1.0f, InSwingingASC->GetOwnerPawn(), InMeleeAsset->SwingHitMaxHearingRange);
+	//UAISense_Hearing::ReportNoiseEvent(InSwingingASC, InHitResult.ImpactPoint, 1.0f, InSwingingASC->GetOwnerPawn(), InMeleeAsset->SwingHitMaxHearingRange);
 }
 
 void UGameplayFunctionLibrary::HandleShoveHit(UIDASC_Character* InShovingASC, const FHitResult& InHitResult, const FShoveData& InShoveData)
@@ -903,8 +912,7 @@ void UGameplayFunctionLibrary::HandleShoveHit(UIDASC_Character* InShovingASC, co
 		}
 	}
 	TryApplyHitImpulse(InHitResult, InShoveData.ImpactImpulseScale);
-
-	UAISense_Hearing::ReportNoiseEvent(InShovingASC, InHitResult.ImpactPoint, 1.0f, InShovingASC->GetOwnerPawn(), InShoveData.ShoveHitMaxHearingRange);
+	//UAISense_Hearing::ReportNoiseEvent(InShovingASC, InHitResult.ImpactPoint, 1.0f, InShovingASC->GetOwnerPawn(), InShoveData.ShoveHitMaxHearingRange);
 }
 //~ End Damage
 
@@ -990,17 +998,16 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptIn
 	check(IDGameState);
 
 	const float InteractDistance = IDGameState->K2_GetInteractMaxDistance(InSourceInteractInterface);
-
 	const FInteractData& InteractData = InSourceInteractInterface->GetInteractData();
 
-	if (!IsValid(InteractData.SourceActor))
+	if (!IsValid(InteractData.SourceActor) || !IsValid(InteractData.TargetActor))
 	{
 		return true;
 	}
 	const bool bForceCancel = bInWasCancelled || (InteractData.SourceActor->GetActorLocation() - InTargetInteractLocation).SizeSquared() > FMath::Square(InteractDistance);
 
 	float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
-	if (IsValid(InteractData.TargetActor) && (bForceCancel || TimeSeconds >= InteractData.FinishTime))
+	if (bForceCancel || TimeSeconds >= InteractData.FinishTime)
 	{
 		TScriptInterface<IInteractInterface> TargetInteractInterface = InteractData.TargetActor;
 		TargetInteractInterface->OnReceiveInteractFinish(bForceCancel);
@@ -1024,6 +1031,8 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptIn
 	}
 	return false;
 }
+
+//UE_DISABLE_OPTIMIZATION
 
 TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTargetInLocation(const UObject* InWCO, const FVector& InLocation, const float InRadius, const FTraceDebugData& InTraceDebugData, const TArray<AActor*>& InActorFilterArray)
 {
@@ -1063,6 +1072,8 @@ TScriptInterface<IInteractInterface> UGameplayFunctionLibrary::TryGetInteractTar
 	return OutInterface;
 }
 //~ End Interact
+
+//UE_ENABLE_OPTIMIZATION
 
 //~ Begin Firearm
 float UGameplayFunctionLibrary::GetCharacterFirearmSpread(const UIDASC_Character* InCharacterASC, UCharacterMovementComponent* InCharacterMovement, const UFirearmDataAsset* InFirearmAsset, const bool bInWithLastTimeShootAdditive)
