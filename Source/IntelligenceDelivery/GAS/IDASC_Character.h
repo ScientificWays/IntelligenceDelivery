@@ -32,11 +32,12 @@ protected:
 //~ Begin Initialize
 public:
 	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override; // UAbilitySystemComponent
-	virtual void DestroyActiveState() override; // UAbilitySystemComponent
 protected:
 	virtual void InitializeComponent() override; // UActorComponent
 	virtual void OnRegister() override; // UActorComponent
 	virtual void BeginPlay() override; // UActorComponent
+public:
+	virtual void DestroyActiveState() override; // UAbilitySystemComponent
 //~ End Initialize
 	
 //~ Begin Team
@@ -147,7 +148,7 @@ public:
 	 *	@param	bInSwitchToItem			Force equip given item as active
 	 *	@return	True if given at least part of item data
 	 */
-	UFUNCTION(Category = "Inventory | Common", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Common", BlueprintCallable, meta = (KeyWords = "TryGiveItem"))
 	bool TryPickUpItem(UPARAM(Ref) FItemPickupData& InOutPickupData, int32 InTargetSlotIndex = -1, const bool bInReplaceOccupied = true, const bool bInSwitchToItem = true);
 	
 	UFUNCTION(Server, UnReliable)
@@ -189,8 +190,6 @@ protected:
 	FInventoryData InventoryData;
 
 	FActiveGameplayEffectHandle InventoryDisableEffectHandle;
-	FTimerHandle HolsterDelayHandle;
-	FTimerHandle HolsterBlockDelayHandle;
 
 	UFUNCTION()
 	virtual void OnRep_InventoryData();
@@ -215,7 +214,7 @@ public:
 	class UIDAnimInstance_Weapon* GetThirdPersonActiveWeaponAnimInstance() const;
 
 	UFUNCTION(Category = "Inventory | Meshes", BlueprintCallable)
-	void UpdateWeaponMeshData();
+	void UpdateWeaponData();
 
 protected:
 	virtual void CreateFirstPersonActiveWeaponMeshComponent(TObjectPtr<class UFirstPersonMeshComponent>& InMeshComponent);
@@ -319,19 +318,19 @@ public:
 		GetWeaponAmmoBySlotIndex(GetWeaponSlotIndexByWeaponAsset(InAsset), OutCurrentAmmo, OutMaxAmmo);
 	}
 
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, meta = (KeyWords = "GetItemReserveAmmo"))
+	void GetWeaponReserveAmmoByWeaponAsset(const class UWeaponDataAsset* InAsset, int32& OutCurrentAmmo, int32& OutMaxAmmo) const;
+
 	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, meta = (KeyWords = "GetItemAmmo"))
-	void GetWeaponReserveAmmoBySlotIndex(int32 InIndex, int32& OutCurrentAmmo, int32& OutMaxAmmo) const;
+	void GetWeaponReserveAmmoBySlotIndex(int32 InIndex, int32& OutCurrentAmmo, int32& OutMaxAmmo) const
+	{
+		GetWeaponReserveAmmoByWeaponAsset(GetWeaponBySlotIndex(InIndex).Asset, OutCurrentAmmo, OutMaxAmmo);
+	}
 
 	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, meta = (InType = "Active", KeyWords = "GetItemReserveAmmo"))
 	void GetWeaponReserveAmmoBySlotType(ESlotType InType, int32& OutCurrentAmmo, int32& OutMaxAmmo) const
 	{
 		GetWeaponReserveAmmoBySlotIndex(SlotTypeToSlotIndex(InType), OutCurrentAmmo, OutMaxAmmo);
-	}
-
-	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, meta = (KeyWords = "GetItemReserveAmmo"))
-	void GetWeaponReserveAmmoByWeaponAsset(const class UWeaponDataAsset* InAsset, int32& OutCurrentAmmo, int32& OutMaxAmmo) const
-	{
-		GetWeaponReserveAmmoBySlotIndex(GetWeaponSlotIndexByWeaponAsset(InAsset), OutCurrentAmmo, OutMaxAmmo);
 	}
 
 	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable, meta = (KeyWords = "SetItemAmmo"))
@@ -495,31 +494,40 @@ public:
 	bool TrySwitchWeaponFromScrollInput(bool bInScrollUp);
 
 	UFUNCTION(Category = "Inventory | WeaponSwitch", BlueprintCallable)
-	bool CanHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex);
-	
-	// Called when new active item set
-	UPROPERTY(Category = "Inventory | WeaponSwitch", BlueprintAssignable, meta = (KeyWords = "OnSwitchWeapon, OnWeaponSwitch"))
+	bool CanCancelHolsterActiveWeapon() const;
+
+	UFUNCTION(Category = "Inventory | WeaponSwitch", BlueprintCallable)
+	bool CanHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex) const;
+
+	UFUNCTION(Category = "Inventory | WeaponSwitch", BlueprintCallable, meta = (KeyWords = "GetActive, GetRequested, GetSwitch"))
+	int32 GetLastSwitchRequestedSlotIndex() const { return LastSwitchRequestedSlotIndex; }
+
+	/* Called when new active item set */
+	UPROPERTY(Category = "Inventory | WeaponSwitch", BlueprintAssignable, meta = (KeyWords = "OnHolster, OnSwitchWeapon, OnWeaponSwitch"))
 	FDefaultEventSignature OnActiveWeaponChangedDelegate;
 
 	virtual void InputWeaponSwitchScroll(const FInputActionInstance& InActionInstance);
 	virtual void InputWeaponSwitchDirect(const FInputActionInstance& InActionInstance);
 protected:
-	
-	UFUNCTION()
-	bool HolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex);
+	FORCEINLINE void ResetEquipHolsterState();
+	bool TryCancelHolsterActiveWeapon();
+	bool TryHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex);
 	
 	UFUNCTION(Server, UnReliable)
-	void Server_HolsterAndSwitchActiveWeapon(int32 InSlotIndex);
+	void Server_HolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex);
 
-	UFUNCTION()
-	void HandleEquipWeapon(int32 InSlotIndex);
-	
-	UFUNCTION()
+	void SwitchToRequestedSlotIndex();
 	void OnEquipNewWeapon();
-	
-	UFUNCTION()
-	bool ApplyEquipEffectsAndPlayMontages();
+	void ApplyEquipEffectsAndPlayMontages();
+	float GetRelevantSwitchMontageCurrentFraction() const;
 
+	int32 LastSwitchRequestedSlotIndex;
+	float LastSwitchMontageStartTime;
+	float LastSwitchMontageEndTime;
+	FTimerHandle HolsterDelayHandle;
+	FTimerHandle HolsterBlockDelayHandle;
+	FActiveGameplayEffectHandle HolsterEffectHandle;
+	FActiveGameplayEffectHandle EquipEffectHandle;
 public:
 
 	UFUNCTION(Category = "Inventory | WeaponSwitch", BlueprintCallable)
@@ -589,23 +597,25 @@ protected:
 public:
 	virtual void PlayFirearmShootMontages_Local() override; // UIDASC_Base
 
+	/* Plays character anim montage and replicates it if called on server. Uses timing montage blend settings. */
 	UFUNCTION(Category = "Animation", BlueprintCallable)
-	void PlayCharacterMontages_Replicated(const FCharacterMontageData& InMontageData, bool bInPredictIfOwner = true, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f, float InOverrideTimeMul = -1.0f);
+	void PlayCharacterMontages_Replicated(const FCharacterMontageData& InMontageData, bool bInPredictIfOwner = true, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f, float InOverrideTimeMul = 0.0f, const bool bInPlayImmediately = false);
 
+	/* Plays character anim montage locally (not replicated). Uses timing montage blend settings. */
 	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
-	void PlayCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f, float InOverrideTimeMul = -1.0f);
-	
-	UFUNCTION(Category = "Animation", BlueprintCallable, NetMulticast, UnReliable)
-	void NetMulticast_PlayCharacterMontages(const FCharacterMontageData& InMontageData, bool bInSkipForOwner = false, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f, float InOverrideTimeMul = -1.0f);
+	void PlayCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InStartTime = 0.0f, float InCameraShakeScale = 1.0f, float InOverrideTimeMul = -0.0f, const bool bInPlayImmediately = false);
+
+	UFUNCTION(Category = "Animation", NetMulticast, UnReliable)
+	void NetMulticast_PlayCharacterMontages(const FCharacterMontageData& InMontageData, bool bInSkipForOwner , float InStartTime, float InCameraShakeScale, float InOverrideTimeMul, const bool bInPlayImmediately);
 
 	UFUNCTION(Category = "Animation", BlueprintCallable)
-	void StopCharacterMontages_Replicated(bool bInPredictIfOwner, const FCharacterMontageData& InMontageData, float InBlendOutTime = 0.25f);
+	void StopCharacterMontages_Replicated(const FCharacterMontageData& InMontageData, bool bInPredictIfOwner = true, float InBlendOutTime = 0.25f);
 
 	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintCosmetic)
 	void StopCharacterMontages_Local(const FCharacterMontageData& InMontageData, float InBlendOutTime = 0.25f);
 	
-	UFUNCTION(Category = "Animation", BlueprintCallable, NetMulticast, UnReliable)
-	void NetMulticast_StopCharacterMontages(bool bInSkipForOwner, const FCharacterMontageData& InMontageData, float InBlendOutTime = 0.25f);
+	UFUNCTION(Category = "Animation", NetMulticast, UnReliable)
+	void NetMulticast_StopCharacterMontages(const FCharacterMontageData& InMontageData, bool bInSkipForOwner, float InBlendOutTime);
 	
 	UFUNCTION(Category = "Animation", BlueprintCallable)
 	void PlayHolsterCharacterMontages_Replicated(bool bInPredictIfOwner);
@@ -634,7 +644,8 @@ public:
 	virtual FRotator GetShootRotation() const override; // UIDASC_Base
 	virtual float GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const override; // UIDASC_Base
 	virtual void HandlePostShoot() override; // UIDASC_Base
-	virtual void HandleFirearmAmmoDepleted() override; // UIDASC_Base
+protected:
+	virtual void BP_FirearmAmmoDepleted_Implementation() override; // UIDASC_Base
 //~ End Firearm
 	
 //~ Begin Melee

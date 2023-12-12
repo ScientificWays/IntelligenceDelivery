@@ -6,15 +6,14 @@
 
 #include "IDAttributeSet_Base.generated.h"
 
-#define ATTRIBUTE_ACCESSORS(InClassName, InPropertyName)								\
-	GAMEPLAYATTRIBUTE_PROPERTY_GETTER(InClassName, InPropertyName)						\
+#define ATTRIBUTE_ACCESSORS(InClassName, InPropertyName)							\
+	GAMEPLAYATTRIBUTE_PROPERTY_GETTER(InClassName, InPropertyName)					\
 	GAMEPLAYATTRIBUTE_VALUE_GETTER(InPropertyName)									\
 	GAMEPLAYATTRIBUTE_VALUE_SETTER(InPropertyName)									\
 	GAMEPLAYATTRIBUTE_VALUE_INITTER(InPropertyName)
 
-/** Tried to use macros like DECLARE_ATTRIBUTE_AND_ONREP(InSetType, InName) because all declarations differ only by AttributeSet type
- *  and attribute name, but unreal header tool can't see UPROPERTY() and UFUNCTION() macros inside DECLARE_ATTRIBUTE_AND_ONREP()
- * 
+/**
+ *	Base attribute set for any vulnerable pawn (character, building)
  */
 UCLASS()
 class INTELLIGENCEDELIVERY_API UIDAttributeSet_Base : public UAttributeSet
@@ -25,13 +24,16 @@ public:
 
 	UIDAttributeSet_Base();
 
-//~ Begin Overrides
+//~ Begin Replication
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
-	void PreAttributeChange(const FGameplayAttribute& InAttribute, float& InNewValue) override; // UAttributeSet
-	void PostAttributeChange(const FGameplayAttribute& InAttribute, float InOldValue, float InNewValue) override; // UAttributeSet
-	void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& InData) override; // UAttributeSet
-//~ End Overrides
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
+
+//~ Begin Change
+protected:
+	virtual void PreAttributeChange(const FGameplayAttribute& InAttribute, float& InOutNewValue) override; // UAttributeSet
+	virtual void PostAttributeChange(const FGameplayAttribute& InAttribute, float InOldValue, float InNewValue) override; // UAttributeSet
+//~ End Change
 
 //~ Begin Attributes
 public:
@@ -61,18 +63,18 @@ public:
 protected:
 
 	UFUNCTION()
-	virtual void OnRep_Health(const FGameplayAttributeData& InOldHealth);
+	virtual void OnRep_Health(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
-	virtual void OnRep_MaxHealth(const FGameplayAttributeData& InOldMaxHealth);
+	virtual void OnRep_MaxHealth(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
-	virtual void OnRep_BulletEvasionChance(const FGameplayAttributeData& InOldBulletEvasionChance);
+	virtual void OnRep_BulletEvasionChance(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
-	virtual void OnRep_MeleeEvasionChance(const FGameplayAttributeData& InOldMeleeEvasionChance);
+	virtual void OnRep_MeleeEvasionChance(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
-	virtual void OnRep_ShoveEvasionChance(const FGameplayAttributeData& InOldShoveEvasionChance);
+	virtual void OnRep_ShoveEvasionChance(const FGameplayAttributeData& InOldValue);
 //~ End Replication
 };

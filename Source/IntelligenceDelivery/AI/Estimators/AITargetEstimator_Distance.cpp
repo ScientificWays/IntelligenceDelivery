@@ -14,7 +14,7 @@ UAITargetEstimator_Distance::UAITargetEstimator_Distance()
 	ReferenceLocationKey.SelectedKeyName = FBlackboard::KeySelf;
 
 	ReferenceDistance = 100.0f;
-	ReferenceDistanceCost = -0.1f;
+	CostPerReferenceDistance = -0.1f;
 }
 
 //~ Begin Editor
@@ -82,6 +82,6 @@ float UAITargetEstimator_Distance::GetActorCost(const AActor* InActor, const TAr
 	{
 		SquaredDistance = DistanceVector.SizeSquared();
 	}
-	return FMath::Sqrt(SquaredDistance) / ReferenceDistance * ReferenceDistanceCost;
+	return (FMath::Sqrt(SquaredDistance) / ReferenceDistance) * CostPerReferenceDistance;
 }
 //~ End Estimator

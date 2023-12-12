@@ -9,7 +9,7 @@
 #include "IDAnimNotify_NiagaraSystem_IfVisible.generated.h"
 
 /**
- *	Same as UAnimNotify_PlayNiagaraEffect but checks for common and owner's visibility
+ *	Same as UAnimNotify_PlayNiagaraEffect but checks if animated mesh rendered for its owner
  */
 UCLASS(const, HideCategories = "Object", CollapseCategories, Config = "Game", meta = (DisplayName = "Play Niagara Particle Effect (If visible)"))
 class INTELLIGENCEDELIVERY_API UIDAnimNotify_NiagaraSystem_IfVisible : public UAnimNotify
@@ -51,7 +51,7 @@ public:
 	UPROPERTY(Category = "Niagara", EditAnywhere, AdvancedDisplay)
 	bool bAttachParticles;
 
-	UPROPERTY(Category = "Niagara", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "bAttachParticles", ExposeOnSpawn = "true"))
+	UPROPERTY(Category = "Niagara", EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "bAttachParticles"))
 	FName AttachmentPoint;
 
 	UPROPERTY(Category = "Niagara", EditAnywhere, BlueprintReadWrite)
@@ -65,6 +65,12 @@ public:
 
 	UPROPERTY(Category = "Niagara", EditAnywhere, AdvancedDisplay)
 	bool bAbsoluteScale;
+
+	UPROPERTY(Category = "Niagara", EditAnywhere, BlueprintReadWrite)
+	FName FloatParameterToSet;
+
+	UPROPERTY(Category = "Niagara", EditAnywhere, BlueprintReadWrite)
+	float FloatParameterToSetValue;
 
 protected:
 	UFXSystemComponent* SpawnNiagaraSystem(USkeletalMeshComponent* InMeshComponent, UAnimSequenceBase* InAnimationSequenceBase);

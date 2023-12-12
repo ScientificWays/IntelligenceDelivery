@@ -12,6 +12,7 @@
 
 #include "IDGameInstance.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAddonsReloadStateSignature, const EAddonsReloadState, InNewState);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnReceiveLogMessageSignature, FText, InMessage, FLinearColor, InColor);
 
 /**
@@ -138,12 +139,24 @@ public:
 	bool GetShouldReloadAddons() const { return bShouldReloadAddons; }
 	
 	UFUNCTION(Category = "Addons", BlueprintCallable)
-	void SetShouldReloadAddons(bool InValue) { bShouldReloadAddons = InValue; }
+	void SetShouldReloadAddons(bool bInValue) { bShouldReloadAddons = bInValue; }
+
+	UFUNCTION(Category = "Addons", BlueprintCallable)
+	EAddonsReloadState GetAddonsReloadState() const { return AddonsReloadState; }
+
+	UFUNCTION(Category = "Addons", BlueprintCallable)
+	void SetAddonsReloadState(EAddonsReloadState InNewState);
+
+	UPROPERTY(Category = "Addons", BlueprintAssignable)
+	FAddonsReloadStateSignature OnAddonsReloadStateChanged;
 
 protected:
 	
 	UPROPERTY()
 	bool bShouldReloadAddons;
+
+	UPROPERTY()
+	EAddonsReloadState AddonsReloadState;
 //~ End Addons
 	
 //~ Begun Log

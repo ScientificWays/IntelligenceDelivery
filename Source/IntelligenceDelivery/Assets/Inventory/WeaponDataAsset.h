@@ -76,11 +76,14 @@ public:
 	UPROPERTY(Category = "Abilities", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<class UIDGA_Base> AbilityDrop = nullptr;
 
-	UPROPERTY(Category = "Equip", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "EquipHolster", BlueprintReadOnly, EditDefaultsOnly)
 	FCharacterMontageData EquipMontageData = FCharacterMontageData();
 
-	UPROPERTY(Category = "Holster", BlueprintReadOnly, EditDefaultsOnly)
+	UPROPERTY(Category = "EquipHolster", BlueprintReadOnly, EditDefaultsOnly)
 	FCharacterMontageData HolsterMontageData = FCharacterMontageData();
+
+	UPROPERTY(Category = "EquipHolster", BlueprintReadOnly, EditDefaultsOnly)
+	bool bCanInterruptEquipHolster = true;
 
 	UPROPERTY(Category = "Meshes", BlueprintReadOnly, EditDefaultsOnly)
 	TObjectPtr<USkeletalMesh> ActiveSkeletalMesh = nullptr;

@@ -36,7 +36,7 @@ void AIDGameState_MainMenu::BeginPlay() // AActor
 {
 	Super::BeginPlay();
 
-	if (IDGameInstance->GetShouldReloadAddons()) // Reload addons and set game settings
+	if (IDGameInstance->GetShouldReloadAddons()) // Reload addons and update lobby settings if succeeded
 	{
 		ReloadAddons();
 		IDGameInstance->SetShouldReloadAddons(false);
@@ -79,12 +79,12 @@ void AIDGameState_MainMenu::SpawnLobbyProxyActor()
 
 	if (GameSettings.GameModeDataAsset != nullptr)
 	{
-		if (TSoftClassPtr<AActor> ProxyClass = GameSettings.GameModeDataAsset->LobbyProxyActorClass)
+		if (TSubclassOf<AActor> ProxyClass = GameSettings.GameModeDataAsset->LobbyProxyActorClass.LoadSynchronous())
 		{
 			FActorSpawnParameters SpawnParameters;
 			SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-			GetWorld()->SpawnActor<AIDGameModeLobbyProxy>(ProxyClass.LoadSynchronous(), FTransform(), SpawnParameters);
+			GetWorld()->SpawnActor<AIDGameModeLobbyProxy>(ProxyClass, FTransform(), SpawnParameters);
 			check(LobbyProxyActor);
 
 			AIDGameMode_MainMenu* IDGameMode_MainMenu = Cast<AIDGameMode_MainMenu>(AuthorityGameMode);
@@ -160,9 +160,9 @@ void AIDGameState_MainMenu::LoadSessionSettings()
 	SessionSettings = IDGameUserSettings->GetDefaultSessionSettings();
 }
 
-bool AIDGameState_MainMenu::RequestCreateLobbyFromCurrentSettings(APlayerController* InPlayerController, bool bCheckAssets)
+bool AIDGameState_MainMenu::RequestCreateLobbyFromCurrentSettings(APlayerController* InPlayerController, bool bInCheckAssets)
 {
-	if (bCheckAssets && !GameSettings.HasAllAssets())
+	if (bInCheckAssets && !GameSettings.HasAllAssets())
 	{
 		return false;
 	}
@@ -183,11 +183,11 @@ bool AIDGameState_MainMenu::RequestCreateLobbyFromCurrentSettings(APlayerControl
 	return true;
 }
 
-bool AIDGameState_MainMenu::RequestStartGameFromLobby(bool bCheckAssets)
+bool AIDGameState_MainMenu::RequestStartGameFromLobby(bool bInCheckAssets)
 {
 	check(HasAuthority());
 
-	if (bCheckAssets && !GameSettings.HasAllAssets())
+	if (bInCheckAssets && !GameSettings.HasAllAssets())
 	{
 		return false;
 	}
@@ -221,8 +221,7 @@ void AIDGameState_MainMenu::HandleGameModeDataAssetChanged() // AIDGameState_Bas
 //~ Begin Addons
 void AIDGameState_MainMenu::ReloadAddons()
 {
-	AddonsReloadState = EAddonsReloadState::Reloading;
-	OnAddonsReloadStateChanged.Broadcast(AddonsReloadState);
+	IDGameInstance->SetAddonsReloadState(EAddonsReloadState::Reloading);
 	K2_ReloadAddons();
 }
 
@@ -230,7 +229,7 @@ void AIDGameState_MainMenu::HandleReloadAddonsFinish(const bool bInSuccess)
 {
 	if (bInSuccess)
 	{
-		AddonsReloadState = EAddonsReloadState::Success;
+		IDGameInstance->SetAddonsReloadState(EAddonsReloadState::Success);
 
 		if (HasAuthority())
 		{
@@ -239,9 +238,8 @@ void AIDGameState_MainMenu::HandleReloadAddonsFinish(const bool bInSuccess)
 	}
 	else
 	{
-		AddonsReloadState = EAddonsReloadState::Failed;
+		IDGameInstance->SetAddonsReloadState(EAddonsReloadState::Failed);
 	}
-	OnAddonsReloadStateChanged.Broadcast(AddonsReloadState);
 }
 
 void AIDGameState_MainMenu::StartPrimaryAssetTypeLoad(const FPrimaryAssetType& InPrimaryAssetType)

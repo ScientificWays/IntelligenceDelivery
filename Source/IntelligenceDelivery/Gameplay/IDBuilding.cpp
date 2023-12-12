@@ -200,12 +200,12 @@ void AIDBuilding::OnMaxHealthChanged(float InMaxHealth)
 
 void AIDBuilding::OnZeroHealth()
 {
-	HandleDeath();
+	Kill();
 }
 //~ End Health
 
 //~ Begin Death
-void AIDBuilding::HandleDeath()
+void AIDBuilding::Kill() // IPawnInterface
 {
 	check(HasAuthority());
 

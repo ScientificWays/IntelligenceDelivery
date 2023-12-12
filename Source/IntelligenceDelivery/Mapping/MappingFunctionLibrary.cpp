@@ -325,7 +325,7 @@ void UMappingFunctionLibrary::GetItemSpawnersInRadius(const UObject* InWCO, cons
 	}
 }
 
-AItemSpawner* UMappingFunctionLibrary::GetItemSpawnerFiltered(const UObject* InWCO, TSubclassOf<AItemSpawner> InFilterItemSpawnerClass, const bool bFindNearest, FItemSpawnerFilterData& InFilterData)
+AItemSpawner* UMappingFunctionLibrary::GetItemSpawnerFiltered(const UObject* InWCO, TSubclassOf<AItemSpawner> InFilterItemSpawnerClass, const bool bInFindNearest, FItemSpawnerFilterData& InFilterData)
 {
 	if (InWCO == nullptr)
 	{
@@ -339,13 +339,13 @@ AItemSpawner* UMappingFunctionLibrary::GetItemSpawnerFiltered(const UObject* InW
 		{
 			continue;
 		}
-		float SampleDistanceSquared = bFindNearest ? (SampleItemSpawner->GetActorLocation() - InFilterData.Location).SizeSquared() : 0.0f;
+		float SampleDistanceSquared = bInFindNearest ? (SampleItemSpawner->GetActorLocation() - InFilterData.Location).SizeSquared() : 0.0f;
 		InFilterData.RadiusSquared = FMath::Min(InFilterData.RadiusSquared, NearestDistanceSquared);
 
 		if (SampleItemSpawner->CheckPassesFilters(InFilterData))
 		{
 			FilteredItemSpawner = *SampleItemSpawner;
-			if (bFindNearest)
+			if (bInFindNearest)
 			{
 				NearestDistanceSquared = SampleDistanceSquared;
 			}

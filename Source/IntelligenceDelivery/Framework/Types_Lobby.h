@@ -12,10 +12,10 @@ struct FIDGameSettings
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "GameMode", EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<class UGameModeDataAsset> GameModeDataAsset = nullptr;
+	TObjectPtr<const class UGameModeDataAsset> GameModeDataAsset = nullptr;
 	
 	UPROPERTY(Category = "SaveGame", BlueprintReadOnly)
-	TObjectPtr<class UMapDataAsset> MapDataAsset = nullptr;
+	TObjectPtr<const class UMapDataAsset> MapDataAsset = nullptr;
 
 	UPROPERTY(Category = "SaveGame", EditDefaultsOnly, BlueprintReadOnly)
 	FString SaveGameSlot = FString();

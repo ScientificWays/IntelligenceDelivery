@@ -1665,7 +1665,9 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 
 	if (NavSystem->IsNavigationBeingBuiltOrLocked(World)) return;
 
+#if WITH_EDITOR
 	if (NavSystem->IsNavigationUpdateLocked()) return;
+#endif // WITH_EDITOR
 
 	CrowdPawnDataArrayMutex.LockForReadOnly();
 
@@ -1673,7 +1675,9 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 
 	CrowdPawnAndAIGridPointLinkDataArrayMutex.Lock();
 
+#if WITH_EDITOR
 	NavSystem->AddNavigationUpdateLock(1);
+#endif // WITH_EDITOR
 
 	NavSystem->AddNavigationBuildLock(1);
 
@@ -1699,7 +1703,9 @@ void UIDCrowdManager::TryUpdateCrowdPawnAndAIGridPointLinkData()
 
 			CrowdPawnAndAIGridPointLinkDataArrayMutex.TryUnlock();
 
+#if WITH_EDITOR
 			NavSystem->RemoveNavigationUpdateLock(1);
+#endif // WITH_EDITOR
 
 			NavSystem->RemoveNavigationBuildLock(1);
 

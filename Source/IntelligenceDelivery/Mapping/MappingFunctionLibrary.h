@@ -95,6 +95,6 @@ public:
 	static void GetItemSpawnersInRadius(const UObject* InWCO, const FName& InItemName, const FVector& InLocation, float InRadius, TArray<AItemSpawner*>& OutItemSpawnerArray);
 
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName"))
-	static AItemSpawner* GetItemSpawnerFiltered(const UObject* InWCO, TSubclassOf<AItemSpawner> InFilterItemSpawnerClass, const bool bFindNearest, FItemSpawnerFilterData& InFilterData);
+	static AItemSpawner* GetItemSpawnerFiltered(const UObject* InWCO, TSubclassOf<AItemSpawner> InFilterItemSpawnerClass, const bool bInFindNearest, FItemSpawnerFilterData& InFilterData);
 //~ End Items
 };

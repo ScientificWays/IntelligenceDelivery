@@ -25,6 +25,22 @@ FItemPickupData::FItemPickupData(const FInventoryReserveAmmo& InReserveAmmo)
 	Data = { InReserveAmmo.Num };
 }
 
+bool FItemPickupData::IsDataZeroed() const
+{
+	if (Data.IsEmpty())
+	{
+		return false;
+	}
+	for (int32 SampleDataValue : Data)
+	{
+		if (SampleDataValue > 0)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 FInventoryWeapon::FInventoryWeapon(const FItemPickupData& InPickupData)
 {
 	Asset = Cast<UWeaponDataAsset>(InPickupData.Asset);

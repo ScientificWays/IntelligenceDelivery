@@ -22,9 +22,6 @@ AAgentCharacter::AAgentCharacter()
 	CharacterASC->SetInventoryType(EInventoryType::UniqueSlots);
 	CharacterASC->SetInventorySlotNum(5);
 
-	AverageHealthThreshold = 40.0f;
-	LowHealthThreshold = 20.0f;
-
 	IncapMaxNum = 3;
 }
 
@@ -85,57 +82,6 @@ bool AAgentCharacter::OnReceiveInteractFinish(const bool bInWasCancelled) // IIn
 }
 //~ End Interact
 
-//~ Begin Health
-void AAgentCharacter::UpdateHealthBasedState() // AIDCharacter_Base
-{
-	if (!IDGameState)
-	{
-		return;
-	}
-	float CurrentHealth = CharacterASC->GetHealth();
-
-	if (CurrentHealth == 0.0f || IsIncapped())
-	{
-		HealthStateColor = FLinearColor(0.5f, 0.0f, 0.0f, 1.0f);
-		return;
-	}
-	TSubclassOf<UGameplayEffect> NewHealthBasedEffectClass = nullptr;
-
-	if (CurrentHealth < AverageHealthThreshold)
-	{
-		if (CurrentHealth < LowHealthThreshold)
-		{
-			HealthStateColor = FLinearColor::Red;
-			NewHealthBasedEffectClass = LowHealthThresholdEffectClass;
-		}
-		else
-		{
-			HealthStateColor = FLinearColor::Yellow;
-			NewHealthBasedEffectClass = AverageHealthThresholdEffectClass;
-		}
-	}
-	else
-	{
-		HealthStateColor = FLinearColor::Green;
-		NewHealthBasedEffectClass = NormalHealthThresholdEffectClass;
-	}
-	if (NewHealthBasedEffectClass != CurrentHealthBasedEffectClass)
-	{
-		if (CurrentHealthBasedGameplayEffectHandle.IsValid())
-		{
-			CharacterASC->RemoveActiveGameplayEffect(CurrentHealthBasedGameplayEffectHandle);
-		}
-		if (NewHealthBasedEffectClass)
-		{
-			FGameplayEffectSpecHandle NewHealthBasedEffectHandle = CharacterASC->MakeOutgoingSpec(NewHealthBasedEffectClass, 1.0f, CharacterASC->MakeEffectContext());
-			CurrentHealthBasedGameplayEffectHandle = CharacterASC->ApplyGameplayEffectSpecToSelf(*NewHealthBasedEffectHandle.Data);
-
-			CurrentHealthBasedEffectClass = NewHealthBasedEffectClass;
-		}
-	}
-}
-//~ End Health
-
 //~ Begin Intelligence
 bool AAgentCharacter::CanTakeIntelligenceFromAgent(const AAgentCharacter* InOther) const
 {
@@ -156,7 +102,7 @@ bool AAgentCharacter::TryTakeIntelligenceFromAgent(AAgentCharacter* InOther)
 	if (const UWeaponDataAsset* IntelligenceAsset = Cast<UWeaponDataAsset>(UGameplayFunctionLibrary::GetItemAssetFromName(this, FDefaultItemNames::Intelligence)))
 	{
 		FItemPickupData PickupData = FItemPickupData(IntelligenceAsset);
-		if (CanTakeIntelligenceFromAgent(InOther) && TryPickUpItem(PickupData))
+		if (CanTakeIntelligenceFromAgent(InOther) && CharacterASC->TryPickUpItem(PickupData))
 		{
 			InOther->GetCharacterASC()->RemoveWeapons(IntelligenceAsset, 1);
 			return true;

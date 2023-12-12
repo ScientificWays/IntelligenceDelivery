@@ -64,7 +64,7 @@ private:
 	virtual bool ProcessConsoleExec(const TCHAR* InCmd, FOutputDevice& InAr, UObject* InExecutor) override; // UObject
 public:
 
-	UFUNCTION(Exec, Category = "Commands", BlueprintCallable)
+	UFUNCTION(Exec, Category = "Commands", BlueprintCallable, meta = (KeyWords = "PickUp"))
 	void Give(const FName& InItemName) { Server_Give(InItemName); }
 
 	UFUNCTION(Server, UnReliable)

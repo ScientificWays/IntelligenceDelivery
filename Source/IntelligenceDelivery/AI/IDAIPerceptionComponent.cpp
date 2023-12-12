@@ -46,6 +46,25 @@ void UIDAIPerceptionComponent::BeginPlay() // UActorComponent
 }
 //~ End Initialize
 
+//~ Begin Perception
+bool UIDAIPerceptionComponent::HasAnyCurrentlyPerceivedActors(TSubclassOf<UAISense> InFilterSense) const
+{
+	const FAISenseID SenseID = UAISense::GetSenseID(InFilterSense);
+
+	for (FActorPerceptionContainer::TConstIterator DataIt = GetPerceptualDataConstIterator(); DataIt; ++DataIt)
+	{
+		if (InFilterSense ? DataIt->Value.IsSenseActive(SenseID) : DataIt->Value.HasAnyCurrentStimulus())
+		{
+			if (AActor* Actor = DataIt->Value.Target.Get())
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+//~ End Perception
+
 //~ Begin Services
 void UIDAIPerceptionComponent::RegisterGetPerceptionTargetService(UBTS_GetPerceptionTarget& InNode, UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory)
 {

@@ -22,6 +22,13 @@ public:
 protected:
 	virtual void BeginPlay() override; // UActorComponent
 //~ End Initialize
+
+//~ Begin Perception
+public:
+
+	UFUNCTION(Category = "Perception", BlueprintCallable)
+	bool HasAnyCurrentlyPerceivedActors(TSubclassOf<UAISense> InFilterSense = nullptr) const;
+//~ End Perception
 	
 //~ Begin Services
 public:

@@ -309,6 +309,41 @@ bool UIDASC_Base::ReceiveDamage(float InDamage, const FReceiveDamageData& InData
 	}
 }
 
+bool UIDASC_Base::ShouldIgnoreAnyAttackFrom(AController* InInstigator) const
+{
+	if (InInstigator == nullptr || InInstigator == OwnerController)
+	{
+		return false;
+	}
+	if (IDGameState->ShouldIgnoreDamageFromFriendlyBots() && !InInstigator->IsPlayerController())
+	{
+		if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
+		{
+			if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InInstigator))
+			{
+				if (PawnTeamInterface->GetTeamName() == InstigatorTeamInterface->GetTeamName())
+				{
+					return true;
+				}
+			}
+		}
+	}
+	if (HasMatchingGameplayTag(FIDGameplayTags::State_Captured))
+	{
+		if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
+		{
+			if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InInstigator))
+			{
+				if (PawnTeamInterface->GetTeamName() == InstigatorTeamInterface->GetTeamName())
+				{
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
 bool UIDASC_Base::TryIgnoreDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData)
 {
 	check(IsOwnerActorAuthoritative());
@@ -321,18 +356,9 @@ bool UIDASC_Base::TryIgnoreDamage(float& InOutAdjustedDamage, const FReceiveDama
 	{
 		return true;
 	}
-	else if (IDGameState->ShouldIgnoreDamageFromFriendlyBots() && InData.Instigator && !InData.Instigator->IsPlayerController())
+	else if (ShouldIgnoreAnyAttackFrom(InData.Instigator))
 	{
-		if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
-		{
-			if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InData.Instigator))
-			{
-				if (PawnTeamInterface->GetTeamName() == InstigatorTeamInterface->GetTeamName())
-				{
-					return true;
-				}
-			}
-		}
+		return true;
 	}
 	return false;
 }
@@ -488,6 +514,10 @@ bool UIDASC_Base::TryIgnoreShove(float& InOutAdjustedDuration, const FReceiveSho
 	{
 		return true;
 	}
+	else if (InData.ShovingASC && ShouldIgnoreAnyAttackFrom(InData.ShovingASC->GetOwnerController()))
+	{
+		return true;
+	}
 	return false;
 }
 
@@ -594,15 +624,13 @@ void UIDASC_Base::HandlePostShoot()
 
 void UIDASC_Base::HandleFirearmAmmoDepleted()
 {
+	BP_FirearmAmmoDepleted();
 	OnFirearmAmmoDepletedDelegate.Broadcast();
+}
 
-	if (const UFirearmDataAsset* ActiveFirearmAsset = BP_GetRelevantFirearmAsset())
-	{
-		//if (ActiveFirearmAsset->OnAmmoDepletedAbilityClass)
-		{
+void UIDASC_Base::BP_FirearmAmmoDepleted_Implementation()
+{
 
-		}
-	}
 }
 //~ End Firearm
 

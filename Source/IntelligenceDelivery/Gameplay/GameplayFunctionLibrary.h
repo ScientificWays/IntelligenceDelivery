@@ -99,21 +99,21 @@ public:
 
 	/**
 	 *	Advanced version of SphereTrace from KismetSystemLibrary.
-	 * @param InWCO						World Context Object
-	 * @param bMulti					Set to true to use SphereTraceMulti instead of SphereTraceSingle.
-	 * @param bHitActorOnce				Set to true to filter secondary actor hits.
-	 * @param InTraceStart				Trace start location
-	 * @param InBaseDirection			Trace base direction
-	 * @param InTraceTypeQuery			Trace channel to use
-	 * @param InTraceDebugData			Optional debug settings
-	 * @param InTraceNum				Number of traces to perform
-	 * @param InRadius					Trace sphere radius
-	 * @param InMaxSpread				Max trace direction deviation in degrees
-	 * @param InMaxRange				Distance of trace from start location
-	 * @param InActorFilterArray		Actors to ignor during trace. Does not seem to work with multi trace
-	 * @param OutTraceEndLocationArray	A list of all traces end locations
-	 * @param OutHitResultArray			A list of all hits
-	 * @return							True if there was a blocking hit, false otherwise.
+	 *	@param InWCO						World Context Object
+	 *	@param bMulti					Set to true to use SphereTraceMulti instead of SphereTraceSingle.
+	 *	@param bHitActorOnce				Set to true to filter secondary actor hits.
+	 *	@param InTraceStart				Trace start location
+	 *	@param InBaseDirection			Trace base direction
+	 *	@param InTraceTypeQuery			Trace channel to use
+	 *	@param InTraceDebugData			Optional debug settings
+	 *	@param InTraceNum				Number of traces to perform
+	 *	@param InRadius					Trace sphere radius
+	 *	@param InMaxSpread				Max trace direction deviation in degrees
+	 *	@param InMaxRange				Distance of trace from start location
+	 *	@param InActorFilterArray		Actors to ignor during trace. Does not seem to work with multi trace
+	 *	@param OutTraceEndLocationArray	A list of all traces end locations
+	 *	@param OutHitResultArray			A list of all hits
+	 *	@return							True if there was a blocking hit, false otherwise.
 	 */
 	UFUNCTION(Category = "Trace", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InActorFilterArray"))
 	static bool SphereTraceAdvanced(const UObject* InWCO, bool bMulti, bool bHitActorOnce, FVector InTraceStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray);
@@ -154,8 +154,11 @@ public:
 //~ Begin Items
 public:
 
-	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InName"))
+	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InName", KeyWords = "GetItemDataAssetFromName"))
 	static const class UItemDataAsset* GetItemAssetFromName(const UObject* InWCO, const FName& InName);
+
+	UFUNCTION(Category = "Inventory | Ammo", BlueprintCallable)
+	static const class UAmmoDataAsset* GetAmmoAssetByWeaponAsset(const class UWeaponDataAsset* InWeaponAsset);
 
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintAuthorityOnly, meta = (WorldContext = "InWCO"))
 	static class AIDItem* SpawnItem(const UObject* InWCO, const struct FItemPickupData& InPickupData, const FTransform& InTransform, ESpawnActorCollisionHandlingMethod InCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, const bool bSimulatePhysics = false, const bool bUnlimitedPickup = false, const bool bLockPickUp = false, class AIDCharacter_Base* InInstigator = nullptr, float InDropImpulseMul = -1.0f);
@@ -186,7 +189,7 @@ public:
 	 *	@param	InFilterTeam			Character's team filter
 	 *	@return	How many weapons were removed
 	 */
-	UFUNCTION(Category = "Items", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InFilterWeaponName, InFilterTeam", InNum = "-1"))
+	UFUNCTION(Category = "Items", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InFilterWeaponName, InFilterTeam", InMaxNum = "-1"))
 	static int32 RemoveWeaponsFromCharacters(const UObject* InWCO, const FName& InFilterWeaponName, int32 InMaxNum, const bool bInDrop, TSubclassOf<class AIDCharacter_Base> InFilterChClass, const FName& InFilterTeam);
 	
 	/**
@@ -196,7 +199,7 @@ public:
 	 *	@param	InFilterItemClass		Item's class filter
 	 *	@return	How many items were removed
 	 */
-	UFUNCTION(Category = "Items", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName, InFilterTeam", InNum = "-1"))
+	UFUNCTION(Category = "Items", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InItemName, InFilterTeam", InMaxNum = "-1"))
 	static int32 RemoveItemsInWorld(const UObject* InWCO, const FName& InItemName, int32 InMaxNum, TSubclassOf<class AIDItem> InFilterItemClass, const bool bSkipItemsInAcceptors, const bool bOnlyItemsInAcceptors);
 //~ End Items
 	
@@ -286,28 +289,28 @@ public:
 //~ Begin Animation
 public:
 
-	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue"))
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue", KeyWords = "GetDuration"))
 	static float GetMontagePlayLength(const UAnimMontage* InMontage, float InTimeMul = 1.0f, float InOptionalFallbackValue = -1.0f);
 
-	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue"))
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue", KeyWords = "GetDuration"))
 	static float GetMontageSectionLength(const UAnimMontage* InMontage, int32 InIndex, float InTimeMul = 1.0f, float InOptionalFallbackValue = -1.0f);
 
-	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (KeyWords = "GetRelevantTimingMontage"))
 	static UAnimMontage* GetCharacterRelevantTimingMontage(const struct FCharacterMontageData& InData);
 
-	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue"))
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue", KeyWords = "GetMontage, GetDuration"))
 	static float GetCharacterMontagePlayLength(const struct FCharacterMontageData& InData, float InOptionalFallbackValue = -1.0f);
 
-	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue"))
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue", KeyWords = "GetMontage, GetDuration"))
 	static float GetCharacterMontageSectionLength(const struct FCharacterMontageData& InData, int32 InIndex, float InOptionalFallbackValue = -1.0f);
 
-	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure)
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (KeyWords = "GetRelevantTimingMontage"))
 	static UAnimMontage* GetBuildingRelevantTimingMontage(const struct FBuildingMontageData& InData);
 
-	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue"))
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue", KeyWords = "GetMontage, GetDuration"))
 	static float GetBuildingMontagePlayLength(const struct FBuildingMontageData& InData, float InOptionalFallbackValue = -1.0f);
 
-	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue"))
+	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintPure, meta = (AdvancedDisplay = "InOptionalFallbackValue", KeyWords = "GetMontage, GetDuration"))
 	static float GetBuildingMontageSectionLength(const struct FBuildingMontageData& InData, int32 InIndex, float InOptionalFallbackValue = -1.0f);
 
 	UFUNCTION(Category = "Animation", BlueprintCallable, BlueprintAuthorityOnly, meta = (AutoCreateRefTerm = "InDeltaRotation"))

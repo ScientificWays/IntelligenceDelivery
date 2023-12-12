@@ -3,12 +3,16 @@
 #include "Gameplay/IDItem.h"
 
 #include "Assets/Inventory/ItemDataAsset.h"
+#include "Assets/Inventory/AmmoDataAsset.h"
+#include "Assets/Inventory/FirearmDataAsset.h"
 
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
 
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/IDCharacter_Base.h"
+
+#include "GAS/IDASC_Character.h"
 
 #include "Widgets/IDWidget_ItemHint.h"
 
@@ -23,6 +27,7 @@ AIDItem::AIDItem()
 
 	PickUpDuration = 0.0f;
 	PickUpAmmoFromWeaponDuration = 0.4f;
+	bCanBotsPickUpFromInAcceptor = false;
 
 	InstigatorDropImpulseBase = 250.0f;
 
@@ -72,14 +77,12 @@ void AIDItem::BeginPlay() // AActor
 	{
 		if (InstigatorDropImpulseMul > 0.0f)
 		{
-			//GetWorldTimerManager().SetTimerForNextTick(this, &AIDItem::ApplyInstigatorDropImpulse);
 			ApplyInstigatorDropImpulse();
 		}
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 		check(IDGameMode);
 
 		IDGameMode->K2_ItemActorOnSpawn(this);
-
 		UE_LOG(LogGameplay, Verbose, TEXT("%s AIDItem::BeginPlay() item spawned"), *GetName());
 	}
 }
@@ -104,24 +107,48 @@ void AIDItem::EndPlay(const EEndPlayReason::Type InReason) // AActor
 //~ Begin Interact
 bool AIDItem::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const // IInteractInterface
 {
-	if (const AIDCharacter_Base* PickingUpCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	if (const AIDCharacter_Base* PickingUpCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
+		if (bLockPickUp)
+		{
+			return false;
+		}
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
 
-		if (!bLockPickUp && IDGameState->K2_CanCharacterPickUpItem(PickingUpCharacter, this))
+		AController* PickingUpController = PickingUpCharacter->GetController();
+		if (!PickingUpController->IsPlayerController())
 		{
-			if (PickingUpCharacter->CanPickUpItem(PickupData))
+			if ((!bCanBotsPickUpFromInAcceptor && IsInAcceptor())
+				|| !BP_BotCanPickUpByItemType(PickingUpCharacter)
+				|| !BP_BotCanPickUpByItemQuality(PickingUpCharacter))
+			{
+				return false;
+			}
+		}
+		if (IDGameState->K2_CanCharacterPickUpItem(PickingUpCharacter, this))
+		{
+			UIDASC_Character* CharacterASC = PickingUpCharacter->GetCharacterASC();
+			if (CharacterASC->CanPickUpItem(PickupData))
 			{
 				OutInteractDuration = PickUpDuration;
 				return true;
 			}
-			else if (PickingUpCharacter->CanPickUpAmmoFromWeapon(PickupData))
+			else if (CharacterASC->CanPickUpAmmoFromWeapon(PickupData))
 			{
 				OutInteractDuration = PickUpAmmoFromWeaponDuration;
 				return true;
 			}
 		}
+	}
+	return false;
+}
+
+bool AIDItem::OnReceiveInteractFailed(TScriptInterface<IInteractInterface> InSourceInteractInterface) // IInteractInterface
+{
+	if (const AIDCharacter_Base* PickingUpCharacter = Cast<AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
+	{
+		
 	}
 	return false;
 }
@@ -135,16 +162,18 @@ bool AIDItem::OnReceiveInteractFinish(const bool bInWasCancelled) // IInteractIn
 			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 			check(IDGameState);
 
+			/* No check for bots - pre-interact check is enough. */
 			if (!bLockPickUp && IDGameState->K2_CanCharacterPickUpItem(PickingUpCharacter, this))
 			{
+				UIDASC_Character* CharacterASC = PickingUpCharacter->GetCharacterASC();
 				if (HasAuthority())
 				{
 					FItemPickupData PrePickUpData = PickupData;
-					if (PickingUpCharacter->TryPickUpItem(PickupData))
+					if (CharacterASC->TryPickUpItem(PickupData))
 					{
 						if (IsUnlimitedPickup())
 						{
-							PickingUpCharacter->TryPickUpAmmoFromWeapon(PrePickUpData, true);
+							CharacterASC->TryPickUpAmmoFromWeapon(PrePickUpData, true);
 						}
 						OnPickUp(PickingUpCharacter);
 
@@ -153,7 +182,7 @@ bool AIDItem::OnReceiveInteractFinish(const bool bInWasCancelled) // IInteractIn
 							PickupData = PrePickUpData;
 						}
 					}
-					else if (PickingUpCharacter->TryPickUpAmmoFromWeapon(PickupData))
+					else if (CharacterASC->TryPickUpAmmoFromWeapon(PickupData, IsUnlimitedPickup()))
 					{
 						OnPickUp(PickingUpCharacter);
 
@@ -163,17 +192,59 @@ bool AIDItem::OnReceiveInteractFinish(const bool bInWasCancelled) // IInteractIn
 						}
 					}
 				}
-				else if (PickingUpCharacter->CanPickUpItem(PickupData) || PickingUpCharacter->CanPickUpAmmoFromWeapon(PickupData))
+				else if (CharacterASC->CanPickUpItem(PickupData) || CharacterASC->CanPickUpAmmoFromWeapon(PickupData))
 				{
 					OnPickUp(PickingUpCharacter);
 				}
+				return true;
 			}
 		}
-		return true;
 	}
 	return false;
 }
 
+bool AIDItem::BP_BotCanPickUpByItemType_Implementation(const AIDCharacter_Base* InCharacter) const
+{
+	if (const UWeaponDataAsset* WeaponAsset = Cast<UWeaponDataAsset>(PickupData.Asset))
+	{
+		return PickupData.Asset->IsA(UFirearmDataAsset::StaticClass());
+	}
+	return PickupData.Asset->IsA(UAmmoDataAsset::StaticClass());
+}
+
+bool AIDItem::BP_BotCanPickUpByItemQuality_Implementation(const AIDCharacter_Base* InCharacter) const
+{
+	if (const UWeaponDataAsset* WeaponAsset = Cast<UWeaponDataAsset>(PickupData.Asset))
+	{
+		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
+		check(IDGameState);
+
+		UIDASC_Character* CharacterASC = InCharacter->GetCharacterASC();
+		int32 TargetSlotIndex = CharacterASC->GetRelevantSlotIndexForWeaponAsset(WeaponAsset);
+
+		float SampleWeaponQuality = IDGameState->BP_GetItemQualityOverrideForPawn(InCharacter, WeaponAsset);
+		float CurrentWeaponQuality = CharacterASC->GetWeaponQualityBySlotIndex(TargetSlotIndex);
+
+		/* New weapon has more quality. */
+		if (SampleWeaponQuality > CurrentWeaponQuality)
+		{
+
+		}
+		/* New weapon doesn't have more quality, but current weapon is depleted. */
+		else if (CharacterASC->CheckIsWeaponDepletedBySlotIndex(TargetSlotIndex))
+		{
+
+		}
+		else
+		{
+			return false;
+		}
+	}
+	return true;
+}
+//~ End Interact
+
+//~ Begin Focus
 void AIDItem::OnReceiveLocalFocus() // IInteractInterface
 {
 	ItemMeshComponent->SetRenderCustomDepth(true);
@@ -183,7 +254,7 @@ void AIDItem::OnLostLocalFocus() // IInteractInterface
 {
 	ItemMeshComponent->SetRenderCustomDepth(false);
 }
-//~ End Interact
+//~ End Focus
 
 //~ Begin Filter
 bool AIDItem::CheckPassesFilters(const FItemFilterData& InData) const

@@ -690,7 +690,7 @@ void AIDPlayerController::InteractFocusUpdate()
 
 		if (bWasHit)
 		{
-			if (TScriptInterface<IInteractInterface> InteractTarget = UGameplayFunctionLibrary::TryGetInteractTargetInLocation(this, TraceHitResult.Location, 32.0f, FTraceDebugData(), TArray<AActor*>()))
+			if (TScriptInterface<IInteractInterface> InteractTarget = UGameplayFunctionLibrary::TryGetInteractTargetInLocation(this, TraceHitResult.Location, 32.0f, FTraceDebugData::None, TArray<AActor*>()))
 			{
 				float InteractDuration = 0.0f;
 				if (InteractTarget->CanHaveLocalFocus() && InteractTarget->CanReceiveInteractFrom(InteractInterface, InteractDuration))

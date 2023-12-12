@@ -72,7 +72,7 @@ public:
 
 	AAnalyst();
 
-	UFUNCTION(Category = "Analyst", BlueprintCallable, BlueprintPure, meta = (WorldContextObject = "InWCO"))
+	UFUNCTION(Category = "Analyst", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
 	static AAnalyst* GetAnalyst(const UObject* InWCO);
 	
 //~ Begin Editor

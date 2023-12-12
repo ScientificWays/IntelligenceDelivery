@@ -19,14 +19,17 @@ class INTELLIGENCEDELIVERY_API UIDAttributeSet_Character : public UIDAttributeSe
 public:
 
 	UIDAttributeSet_Character();
-
-//~ Begin Overrides
+	
+//~ Begin Replication
 protected:
-	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
-	void PreAttributeChange(const FGameplayAttribute& InAttribute, float& InNewValue) override; // UAttributeSet
-	void PostAttributeChange(const FGameplayAttribute& InAttribute, float InOldValue, float InNewValue) override; // UAttributeSet
-	void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& InData) override; // UAttributeSet
-//~ End Overrides
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override; // UObject
+//~ End Replication
+
+//~ Begin Change
+protected:
+	virtual void PreAttributeChange(const FGameplayAttribute& InAttribute, float& InOutNewValue) override; // UAttributeSet
+	virtual void PostAttributeChange(const FGameplayAttribute& InAttribute, float InOldValue, float InNewValue) override; // UAttributeSet
+//~ End Change
 
 //~ Begin Attributes
 public:
@@ -35,14 +38,17 @@ public:
 	FGameplayAttributeData RestorableHealth;
 	ATTRIBUTE_ACCESSORS(ThisClass, RestorableHealth)
 
+	/* Server-side */
 	UPROPERTY(BlueprintReadOnly)
 	FGameplayAttributeData RestoreSpeed;
 	ATTRIBUTE_ACCESSORS(ThisClass, RestoreSpeed)
-
+		
+	/* Server-side */
 	UPROPERTY(BlueprintReadOnly)
 	FGameplayAttributeData RestorePercentage;
 	ATTRIBUTE_ACCESSORS(ThisClass, RestorePercentage)
-
+		
+	/* Server-side */
 	UPROPERTY(BlueprintReadOnly)
 	FGameplayAttributeData RestoreCooldown;
 	ATTRIBUTE_ACCESSORS(ThisClass, RestoreCooldown)
@@ -63,21 +69,29 @@ public:
 	FGameplayAttributeData BrakingDecelerationWalking;
 	ATTRIBUTE_ACCESSORS(ThisClass, BrakingDecelerationWalking)
 		
+	/* Server-side */
 	UPROPERTY(BlueprintReadOnly)
-	FGameplayAttributeData MoveSpeedMul; // Server-side
+	FGameplayAttributeData MoveSpeedMul;
 	ATTRIBUTE_ACCESSORS(ThisClass, MoveSpeedMul)
-
+		
+	/* Server-side */
 	UPROPERTY(BlueprintReadOnly)
-	FGameplayAttributeData MoveSpeedBase; // Server-side
+	FGameplayAttributeData MoveSpeedMax;
+	ATTRIBUTE_ACCESSORS(ThisClass, MoveSpeedMax)
+		
+	/* Server-side */
+	UPROPERTY(BlueprintReadOnly)
+	FGameplayAttributeData MoveSpeedBase;
 	ATTRIBUTE_ACCESSORS(ThisClass, MoveSpeedBase)
-
+		
+	/* Server-side */
 	UPROPERTY(BlueprintReadOnly)
-	FGameplayAttributeData MoveSpeedCrouchedBase; // Server-side
+	FGameplayAttributeData MoveSpeedCrouchedBase;
 	ATTRIBUTE_ACCESSORS(ThisClass, MoveSpeedCrouchedBase)
-
-	//UPROPERTY(ReplicatedUsing = "OnRep_SprintEnergy", BlueprintReadOnly)
-	//FGameplayAttributeData SprintEnergy;
-	//ATTRIBUTE_ACCESSORS(ThisClass, SprintEnergy)
+		
+	UPROPERTY(ReplicatedUsing = "OnRep_SprintEnergy", BlueprintReadOnly)
+	FGameplayAttributeData SprintEnergy;
+	ATTRIBUTE_ACCESSORS(ThisClass, SprintEnergy)
 
 	UPROPERTY(ReplicatedUsing = "OnRep_GravityScale", BlueprintReadOnly)
 	FGameplayAttributeData GravityScale;
@@ -104,36 +118,36 @@ public:
 protected:
 
 	UFUNCTION()
-	virtual void OnRep_RestorableHealth(const FGameplayAttributeData& InOldRestorableHealth);
+	virtual void OnRep_RestorableHealth(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
-	virtual void OnRep_MaxWalkSpeed(const FGameplayAttributeData& InOldMaxWalkSpeed);
+	virtual void OnRep_MaxWalkSpeed(const FGameplayAttributeData& InOldValue);
 	
 	UFUNCTION()
-	virtual void OnRep_MaxWalkSpeedCrouched(const FGameplayAttributeData& InOldMaxWalkSpeedCrouched);
+	virtual void OnRep_MaxWalkSpeedCrouched(const FGameplayAttributeData& InOldValue);
 	
 	UFUNCTION()
-	virtual void OnRep_MaxAcceleration(const FGameplayAttributeData& InOldMaxAcceleration);
+	virtual void OnRep_MaxAcceleration(const FGameplayAttributeData& InOldValue);
 	
 	UFUNCTION()
-	virtual void OnRep_BrakingDecelerationWalking(const FGameplayAttributeData& InOldBrakingDecelerationWalking);
-
-	//UFUNCTION()
-	//virtual void OnRep_SprintEnergy(const FGameplayAttributeData& InOldSprintEnergy);
+	virtual void OnRep_BrakingDecelerationWalking(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
-	virtual void OnRep_GravityScale(const FGameplayAttributeData& InOldGravityScale);
+	virtual void OnRep_SprintEnergy(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
-	virtual void OnRep_AirControl(const FGameplayAttributeData& InOldAirControl);
+	virtual void OnRep_GravityScale(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
-	virtual void OnRep_InteractSpeedMul(const FGameplayAttributeData& InOldInteractSpeedMul);
+	virtual void OnRep_AirControl(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
-	virtual void OnRep_WeaponSwitchSpeedMul(const FGameplayAttributeData& InOldWeaponSwitchSpeedMul);
+	virtual void OnRep_InteractSpeedMul(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
-	virtual void OnRep_MeleeDamageMul(const FGameplayAttributeData& InOldMeleeDamageMul);
+	virtual void OnRep_WeaponSwitchSpeedMul(const FGameplayAttributeData& InOldValue);
+
+	UFUNCTION()
+	virtual void OnRep_MeleeDamageMul(const FGameplayAttributeData& InOldValue);
 //~ End Replication
 };

@@ -7,12 +7,12 @@ UIDAttributeSet_Base::UIDAttributeSet_Base()
 	InitBulletEvasionChance(0.0f);
 	InitMeleeEvasionChance(0.0f);
 	InitShoveEvasionChance(0.0f);
-	//InitHealth(100.0f);
-	//InitMaxHealth(100.0f);
+	InitHealth(100.0f);
+	InitMaxHealth(100.0f);
 }
 
-//~ Begin Overrides
-void UIDAttributeSet_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+//~ Begin Replication
+void UIDAttributeSet_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const // UObject
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
@@ -22,34 +22,22 @@ void UIDAttributeSet_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
 	DOREPLIFETIME(ThisClass, MeleeEvasionChance);
 	DOREPLIFETIME(ThisClass, ShoveEvasionChance);
 }
+//~ End Replication
 
-void UIDAttributeSet_Base::PreAttributeChange(const FGameplayAttribute& InAttribute, float& InNewValue)
+//~ Begin Change
+void UIDAttributeSet_Base::PreAttributeChange(const FGameplayAttribute& InAttribute, float& InOutNewValue) // UAttributeSet
 {
-	Super::PreAttributeChange(InAttribute, InNewValue);
-	
 	if (InAttribute == GetHealthAttribute())
 	{
-		InNewValue = FMath::Clamp(InNewValue, 0.0f, GetMaxHealth());
+		InOutNewValue = FMath::Clamp(InOutNewValue, 0.0f, GetMaxHealth());
 	}
-	else if (InAttribute == GetMaxHealthAttribute())
+	else
 	{
-		InNewValue = FMath::Max(0.0f, InNewValue);
-	}
-	else if (InAttribute == GetBulletEvasionChanceAttribute())
-	{
-		InNewValue = FMath::Clamp(InNewValue, 0.0f, 1.0f);
-	}
-	else if (InAttribute == GetMeleeEvasionChanceAttribute())
-	{
-		InNewValue = FMath::Clamp(InNewValue, 0.0f, 1.0f);
-	}
-	else if (InAttribute == GetShoveEvasionChanceAttribute())
-	{
-		InNewValue = FMath::Clamp(InNewValue, 0.0f, 1.0f);
+		InOutNewValue = FMath::Max(InOutNewValue, 0.0f);
 	}
 }
 
-void UIDAttributeSet_Base::PostAttributeChange(const FGameplayAttribute& InAttribute, float InOldValue, float InNewValue)
+void UIDAttributeSet_Base::PostAttributeChange(const FGameplayAttribute& InAttribute, float InOldValue, float InNewValue) // UAttributeSet
 {
 	Super::PostAttributeChange(InAttribute, InOldValue, InNewValue);
 
@@ -65,48 +53,41 @@ void UIDAttributeSet_Base::PostAttributeChange(const FGameplayAttribute& InAttri
 		}
 	}
 }
-
-void UIDAttributeSet_Base::PostGameplayEffectExecute(const FGameplayEffectModCallbackData& InData)
-{
-	Super::PostGameplayEffectExecute(InData);
-
-	
-}
-//~ End Overrides
+//~ End Change
 
 //~ Begin Replication
-void UIDAttributeSet_Base::OnRep_Health(const FGameplayAttributeData& InOldHealth)
+void UIDAttributeSet_Base::OnRep_Health(const FGameplayAttributeData& InOldValue)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, Health, InOldHealth);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, Health, InOldValue);
 
 	
 }
 
 
-void UIDAttributeSet_Base::OnRep_MaxHealth(const FGameplayAttributeData& InOldMaxHealth)
+void UIDAttributeSet_Base::OnRep_MaxHealth(const FGameplayAttributeData& InOldValue)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MaxHealth, InOldMaxHealth);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MaxHealth, InOldValue);
 
 
 }
 
-void UIDAttributeSet_Base::OnRep_BulletEvasionChance(const FGameplayAttributeData& InOldBulletEvasionChance)
+void UIDAttributeSet_Base::OnRep_BulletEvasionChance(const FGameplayAttributeData& InOldValue)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, BulletEvasionChance, InOldBulletEvasionChance);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, BulletEvasionChance, InOldValue);
 
 
 }
 
-void UIDAttributeSet_Base::OnRep_MeleeEvasionChance(const FGameplayAttributeData& InOldMeleeEvasionChance)
+void UIDAttributeSet_Base::OnRep_MeleeEvasionChance(const FGameplayAttributeData& InOldValue)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MeleeEvasionChance, InOldMeleeEvasionChance);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MeleeEvasionChance, InOldValue);
 
 
 }
 
-void UIDAttributeSet_Base::OnRep_ShoveEvasionChance(const FGameplayAttributeData& InOldShoveEvasionChance)
+void UIDAttributeSet_Base::OnRep_ShoveEvasionChance(const FGameplayAttributeData& InOldValue)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, ShoveEvasionChance, InOldShoveEvasionChance);
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, ShoveEvasionChance, InOldValue);
 
 
 }

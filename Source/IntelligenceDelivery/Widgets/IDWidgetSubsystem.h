@@ -77,10 +77,13 @@ public:
 //~ Begin Inventory
 public:
 
-	UPROPERTY(Category = "Inventory", BlueprintAssignable, BlueprintCallable)
+	UPROPERTY(Category = "Inventory", BlueprintAssignable, BlueprintCallable, meta = (KeyWords = "OnInventory"))
 	FInventoryChangedSignature OnCharacterInventoryChanged;
-	
-	UPROPERTY(Category = "Inventory", BlueprintAssignable, BlueprintCallable)
+
+	UPROPERTY(Category = "Inventory", BlueprintAssignable, meta = (KeyWords = "OnHolsterMontage"))
+	FCharacterSignature OnCharacterHolsterMontageToggleDelegate;
+
+	UPROPERTY(Category = "Inventory", BlueprintAssignable, BlueprintCallable, meta = (KeyWords = "OnRelevantWeapon"))
 	FCharacterSignature OnCharacterRelevantWeaponArrayChanged;
 //~ End Inventory
 

@@ -33,13 +33,13 @@ public:
 	static void GetGameModeDataAssets(TArray<class UGameModeDataAsset*>& OutArray);
 
 	UFUNCTION(Category = "Addons", BlueprintCallable)
-	static void GetMapDataAssets(TArray<class UMapDataAsset*>& OutArray, class UGameModeDataAsset* InGameModeFilter);
+	static void GetMapDataAssets(TArray<class UMapDataAsset*>& OutArray, const class UGameModeDataAsset* InGameModeFilter);
 //~ End Addons
 
 //~ Begin Textures
 public:
 
-	UFUNCTION(Category = "Textures", BlueprintCallable, meta = (KeyWords = "FinishTextureCompile"))
+	UFUNCTION(Category = "Textures", BlueprintCallable, meta = (DisplayName = "FinishTexturesCompilation (EditorOnly)", KeyWords = "FinishTextureCompile"))
 	static void FinishTexturesCompilation(const TArray<UTexture*>& InTextureArray);
 //~ End Textures
 };
