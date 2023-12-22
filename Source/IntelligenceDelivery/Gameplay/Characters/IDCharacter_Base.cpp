@@ -2,9 +2,9 @@
 
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
-#include "AI/IDAIController.h"
 #include "AI/IDCrowdManager.h"
 #include "AI/Tactics/IDTactic.h"
+#include "AI/IDAIController_Character.h"
 
 #include "Animation/AnimationFunctionLibrary.h"
 #include "Animation/IDAnimInstance_FirstPerson.h"
@@ -36,7 +36,7 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	AIControllerClass = AIDAIController::StaticClass();
+	AIControllerClass = AIDAIController_Character::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 
 	BaseEyeHeight = 70.0f;
@@ -197,6 +197,8 @@ void AIDCharacter_Base::Tick(float InDeltaSeconds) // AActor
 
 void AIDCharacter_Base::EndPlay(const EEndPlayReason::Type InReason) // AActor
 {
+	SetInteractData(FInteractData());
+
 	if (HasAuthority())
 	{
 		if (IDCrowdManager)
@@ -343,13 +345,13 @@ void AIDCharacter_Base::PossessedBy(AController* InController) // APawn
 
 	if (InController->IsPlayerController())
 	{
-		check(BotController->GetPawn() == nullptr);
+		ensure(BotController->GetPawn() == nullptr);
 		CharacterASC->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
 	}
 	else
 	{
-		BotController = Cast<AIDAIController>(InController);
-		BlackboardComponent = BotController->GetBlackboardComponent();
+		BotController = Cast<AIDAIController_Character>(InController);
+		ensure(BotController);
 
 		if (BotController)
 		{
@@ -432,6 +434,7 @@ void AIDCharacter_Base::OnCapturedTagChanged(const FGameplayTag InCallbackTag, i
 void AIDCharacter_Base::OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
 	UpdateCapsuleCollisionProfile();
+	UAISense_Hearing::ReportNoiseEvent(this, GetActorLocation(), 1.0f, this, 1000.0f);
 }
 
 float AIDCharacter_Base::BP_GetFirearmSpreadMultiplier_Implementation(float InSpread, const UFirearmDataAsset* InFirearmAsset) const
@@ -525,7 +528,7 @@ float AIDCharacter_Base::TakeDamage(float InDamageAmount, FDamageEvent const& In
 	return AdjustedDamage;
 }
 
-void AIDCharacter_Base::OnHealthChanged(float InHealth)
+void AIDCharacter_Base::OnHealthChanged(float InOldHealth, float InNewHealth)
 {
 	if (!IDGameState)
 	{
@@ -533,12 +536,12 @@ void AIDCharacter_Base::OnHealthChanged(float InHealth)
 	}
 	if (HasAuthority())
 	{
-		if (InHealth == 0.0f)
+		if (InNewHealth == 0.0f)
 		{
-			OnZeroHealth();
+			OnZeroHealth(InOldHealth);
 		}
 	}
-	BP_UpdateHealthBasedState(InHealth, HealthStateColor);
+	BP_UpdateHealthBasedState(InNewHealth, HealthStateColor);
 }
 
 void AIDCharacter_Base::OnMaxHealthChanged(float InMaxHealth)
@@ -546,7 +549,7 @@ void AIDCharacter_Base::OnMaxHealthChanged(float InMaxHealth)
 
 }
 
-void AIDCharacter_Base::OnZeroHealth()
+void AIDCharacter_Base::OnZeroHealth(float InOldHealth)
 {
 	Kill();
 }

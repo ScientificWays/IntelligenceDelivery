@@ -95,6 +95,10 @@ public:
 	UPROPERTY(Category = "AI", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0", Delta = "100.0"))
 	float ShootMaxHearingRange = 1500.0f;
 
+	/* Character's Blackboard's CombatDesiredRangeMax key will be set to this when this melee is active. */
+	UPROPERTY(Category = "AI", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0", Delta = "100.0"))
+	float ShootDesiredRangeMax = 5000.0f;
+
 	UPROPERTY(Category = "Analyst", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.0", UIMax = "10.0", Delta = "0.1"))
 	float ShootLoudnessMultiplier = 1.0f;
 

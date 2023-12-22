@@ -42,6 +42,13 @@ public:
 	virtual void NotifyAIStateEnd(const FName& InStateName, const bool bFromOwnerChange) = 0;
 //~ End AI
 	
+//~ Begin Health
+public:
+
+	UFUNCTION(Category = "Health", BlueprintCallable)
+	virtual void HandleZeroHealthDamageRemainder(float InRemainder, const FReceiveDamageData& InData) {};
+//~ End Health
+	
 //~ Begin Death
 public:
 

@@ -317,7 +317,8 @@ AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AIDAIController* 
 
 		for (AIDItem* SampleItem : ItemArray) // TODO: Skip items that players might need more
 		{
-			if (InQuerier->CheckInteractTraceFailedWith(SampleItem))
+			/* Skip items that we couldn't pick up because of occlusion */
+			if (InQuerier->CheckInteractTraceFailedNumFor(SampleItem) > 2)
 			{
 				continue;
 			}

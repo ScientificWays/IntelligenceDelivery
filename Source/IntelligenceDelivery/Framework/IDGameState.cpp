@@ -418,7 +418,7 @@ void AIDGameState::UpdateTeamBasedVisibilityActor(const FTeamBasedVisibilityActo
 //~ End Teams | Visibility
 
 //~ Begin Damage
-float AIDGameState::K2_GetTeamDamageMultiplier_Implementation(const FName& InSourceTeam, const FName& InTargetTeam) const
+float AIDGameState::BP_GetTeamDamageMultiplier_Implementation(const FName& InSourceTeam, const FName& InTargetTeam) const
 {
 	return InSourceTeam == InTargetTeam ? FriendlyFireDamageMultiplier : 1.0f;
 }

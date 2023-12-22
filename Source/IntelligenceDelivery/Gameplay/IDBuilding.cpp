@@ -182,11 +182,11 @@ float AIDBuilding::TakeDamage(float InDamageAmount, FDamageEvent const& InDamage
 	return AdjustedDamage;
 }
 
-void AIDBuilding::OnHealthChanged(float InHealth)
+void AIDBuilding::OnHealthChanged(float InOldHealth, float InNewHealth)
 {
 	if (HasAuthority())
 	{
-		if (InHealth == 0.0f)
+		if (InNewHealth == 0.0f)
 		{
 			OnZeroHealth();
 		}

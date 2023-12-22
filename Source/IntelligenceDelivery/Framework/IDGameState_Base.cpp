@@ -349,6 +349,7 @@ int32 AIDGameState_Base::GetTeamScore(const FName& InTeamName) const
 	const FTeamData& TeamData = GetTeamData(InTeamName);
 	return TeamData.TeamScore;
 }
+
 void AIDGameState_Base::GetTeamPlayerStateArray(const FName& InTeamName, TArray<AIDPlayerState*>& OutArray, const bool bHumansOnly, const bool bSkipBotsWithoutPawn, const bool bSkipUniqueSlots) const
 {
 	UE_LOG(LogServer, Verbose, TEXT("AIDGameState_Base::GetTeamPlayerStateArray() %i"), InTeamName);

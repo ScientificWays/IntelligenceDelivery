@@ -71,7 +71,7 @@ const FTeamIdentity& UIDASC_Building::GetTeamIdentity() const
 void UIDASC_Building::OnHealthChanged(const FOnAttributeChangeData& InData) // UIDASC_Base
 {
 	Super::OnHealthChanged(InData);
-	OwnerBuilding->OnHealthChanged(InData.NewValue);
+	OwnerBuilding->OnHealthChanged(InData.OldValue, InData.NewValue);
 }
 
 void UIDASC_Building::OnMaxHealthChanged(const FOnAttributeChangeData& InData) // UIDASC_Base

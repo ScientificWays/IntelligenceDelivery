@@ -25,4 +25,8 @@ namespace FIDBlackboard
 	const FName KeyInteractActor = TEXT("InteractActor");
 
 	const FName KeyHintActor = TEXT("HintActor");
+
+	const FName CombatDesiredRangeMax = TEXT("CombatDesiredRangeMax");
+	const FName FirearmShootDelay = TEXT("FirearmShootDelay");
+	const FName FirearmShootDuration = TEXT("FirearmShootDuration");
 }

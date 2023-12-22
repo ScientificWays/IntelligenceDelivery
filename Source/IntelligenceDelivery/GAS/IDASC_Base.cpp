@@ -129,7 +129,7 @@ void UIDASC_Base::TickComponent(float InDeltaSeconds, ELevelTick InTickType, FAc
 //~ Begin Info
 const FText& UIDASC_Base::GetOwnerPawnDisplayName() const
 {
-	if (TScriptInterface<IPawnInterface> OwnerPawnInterface = OwnerPawn)
+	if (IPawnInterface* OwnerPawnInterface = Cast<IPawnInterface>(OwnerPawn))
 	{
 		return OwnerPawnInterface->GetPawnDisplayName();
 	}
@@ -426,10 +426,27 @@ bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData
 		DamageEffectContext.AddSourceObject(this);
 		DamageEffectContext.AddInstigator(InData.Instigator, InData.Source);
 
+		float OldHealth = GetHealth();
+		
 		FGameplayEffectSpecHandle DamageEffectHandle = MakeOutgoingSpec(DamageEffectClass, 1.0f, DamageEffectContext);
 		DamageEffectHandle.Data->SetSetByCallerMagnitude(FIDGameplayTags::SetByCaller_Magnitude, -InDamage);
 		FActiveGameplayEffectHandle EffectHandle = ApplyGameplayEffectSpecToSelf(*DamageEffectHandle.Data.Get());
-		return EffectHandle.WasSuccessfullyApplied();
+
+		if (EffectHandle.WasSuccessfullyApplied())
+		{
+			if (InDamage > OldHealth)
+			{
+				if (IPawnInterface* OwnerPawnInterface = Cast<IPawnInterface>(OwnerPawn))
+				{
+					OwnerPawnInterface->HandleZeroHealthDamageRemainder(InDamage - OldHealth, InData);
+				}
+			}
+			return true;
+		}
+		else
+		{
+			return false;
+		}
 	}
 	else
 	{
@@ -446,7 +463,7 @@ void UIDASC_Base::ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamag
 		{
 			const FTeamIdentity& PawnTeam = PawnTeamInterface->GetTeamIdentity();
 			const FTeamIdentity& InstigatorTeam = InstigatorTeamInterface->GetTeamIdentity();
-			InOutDamage *= IDGameState->K2_GetTeamDamageMultiplier(InstigatorTeam, PawnTeam);
+			InOutDamage *= IDGameState->BP_GetTeamDamageMultiplier(InstigatorTeam, PawnTeam);
 		}
 	}
 	if (!InData.HitResult.BoneName.IsNone())

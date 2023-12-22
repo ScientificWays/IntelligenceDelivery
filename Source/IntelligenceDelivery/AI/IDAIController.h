@@ -31,7 +31,7 @@ protected:
 public:
 
 	UFUNCTION(Category = "Interact", BlueprintCallable)
-	bool CheckInteractTraceFailedWith(AActor* InTargetActor) const { return InteractFailedActorSet.Contains(InTargetActor); }
+	int32 CheckInteractTraceFailedNumFor(AActor* InTargetActor) const;
 
 	UFUNCTION(Category = "Interact", BlueprintCallable)
 	void HandlePawnInteractTraceFailed();
@@ -41,15 +41,8 @@ protected:
 	UPROPERTY(Category = "Interact", BlueprintReadOnly, EditDefaultsOnly)
 	float InteractFailedActorResetTime;
 
-	struct FInteractFailedActorData
-	{
-		TWeakObjectPtr<AActor> Actor;
-		int32 FailedNum;
-
-		FORCEINLINE bool operator==(const FInteractFailedActorData& InOther) const { return Actor == InOther.Actor; }
-		FORCEINLINE bool operator!=(const FInteractFailedActorData& InOther) const { return !(*this == InOther); }
-	};
-	TSet<FInteractFailedActorData> InteractFailedActorSet;
+	UPROPERTY()
+	TMap<TWeakObjectPtr<AActor>, int32> InteractFailedActorMap;
 //~ End Interact
 
 //~ Begin Pawn
@@ -163,15 +156,23 @@ protected:
 	TObjectPtr<class AAIHint> OccupiedAIHint;
 //~ End Hints
 	
-//~ Begin Firearm
+//~ Begin Weapons
+public:
+
+	UFUNCTION(Category = "Weapons", BlueprintCallable)
+	void UpdateFirearmShootDelay(float InDelay);
+
+	UFUNCTION(Category = "Weapons", BlueprintCallable)
+	void UpdateFirearmShootDuration(float InDuration);
+
 protected:
 
-	UPROPERTY(Category = "Firearm", EditDefaultsOnly, BlueprintReadOnly)
-	float FirearmShootDelay;
+	UPROPERTY(Category = "Weapons", EditDefaultsOnly, BlueprintReadOnly)
+	float DefaultFirearmShootDelay;
 
-	UPROPERTY(Category = "Firearm", EditDefaultsOnly, BlueprintReadOnly)
-	float FirearmShootDuration;
-//~ End Firearm
+	UPROPERTY(Category = "Weapons", EditDefaultsOnly, BlueprintReadOnly)
+	float DefaultFirearmShootDuration;
+//~ End Weapons
 
 //~ Begin Debug
 public:

@@ -172,12 +172,13 @@ protected:
 //~ Begin Controller
 public:
 	virtual bool IsLocallyPlayerControlled() const { return IsLocallyControlled() && IsPlayerControlled(); } // APawn
+	class AIDAIController_Character* GetBotController() const { return BotController; }
 protected:
 	void PossessedBy(AController* InController) override; // APawn
 	void UnPossessed() override; // APawn
 	
 	UPROPERTY(Category = "Controller", BlueprintReadOnly)
-	TObjectPtr<class AIDAIController> BotController;
+	TObjectPtr<class AIDAIController_Character> BotController;
 //~ End Controller
 
 //~ Begin PlayerState
@@ -251,9 +252,9 @@ public:
 
 protected:
 	virtual float TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) override; // AActor
-	virtual void OnHealthChanged(float InHealth);
+	virtual void OnHealthChanged(float InOldHealth, float InNewHealth);
 	virtual void OnMaxHealthChanged(float InMaxHealth);
-	virtual void OnZeroHealth();
+	virtual void OnZeroHealth(float InOldHealth);
 
 	UFUNCTION(Category = "Health", BlueprintImplementableEvent, meta = (DisplayName = "UpdateHealthBasedState"))
 	void BP_UpdateHealthBasedState(float InHealth, FLinearColor& OutNewHealthStateColor);
@@ -383,9 +384,6 @@ protected:
 
 	UPROPERTY(Category = "AI", EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<UBehaviorTree> DefaultBehaviorTree;
-
-	UPROPERTY(Category = "AI", BlueprintReadOnly)
-	TObjectPtr<class UBlackboardComponent> BlackboardComponent;
 	
 	UPROPERTY(Category = "AI", BlueprintReadOnly)
 	TObjectPtr<class UIDCrowdManager> IDCrowdManager;

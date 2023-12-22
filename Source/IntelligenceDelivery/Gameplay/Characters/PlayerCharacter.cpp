@@ -1170,9 +1170,9 @@ void APlayerCharacter::UpdateThreatenedPawnArray()
 //~ End AbilitySystem
 
 //~ Begin Health
-void APlayerCharacter::OnHealthChanged(float InHealth) // AIDCharacter_Base
+void APlayerCharacter::OnHealthChanged(float InOldHealth, float InNewHealth) // AIDCharacter_Base
 {
-	Super::OnHealthChanged(InHealth);
+	Super::OnHealthChanged(InOldHealth, InNewHealth);
 
 	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
@@ -1183,7 +1183,7 @@ void APlayerCharacter::OnHealthChanged(float InHealth) // AIDCharacter_Base
 	}
 }
 
-void APlayerCharacter::OnZeroHealth()
+void APlayerCharacter::OnZeroHealth(float InOldHealth)
 {
 	if (IsIncapped() || CurrentIncapNum >= IncapMaxNum)
 	{
@@ -1192,6 +1192,14 @@ void APlayerCharacter::OnZeroHealth()
 	else
 	{
 		TryIncap();
+	}
+}
+
+void APlayerCharacter::HandleZeroHealthDamageRemainder(float InRemainder, const FReceiveDamageData& InData) // IPawnInterface
+{
+	if (IsIncapped())
+	{
+		CharacterASC->ReceiveDamage(InRemainder, InData);
 	}
 }
 //~ End Health

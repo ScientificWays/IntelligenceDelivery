@@ -86,6 +86,7 @@ public:
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly)
 	float SwingDamage = 10.0f;
 
+	/* Character's Blackboard's CombatDesiredRangeMax key will be set to this when this melee is active. */
 	UPROPERTY(Category = "Swing", BlueprintReadOnly, EditDefaultsOnly, meta = (ClampMin = "0.001"))
 	float SwingRange = 200.0f;
 
