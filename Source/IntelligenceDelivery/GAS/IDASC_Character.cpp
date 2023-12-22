@@ -2,6 +2,8 @@
 
 #include "GAS/IDASC_Character.h"
 
+#include "AI/IDAIController_Character.h"
+
 #include "Animation/IDAnimInstance_Weapon.h"
 #include "Animation/AnimationFunctionLibrary.h"
 #include "Animation/IDAnimInstance_FirstPerson.h"
@@ -233,7 +235,7 @@ void UIDASC_Character::SetRestorableHealth(float InHealth)
 void UIDASC_Character::OnHealthChanged(const FOnAttributeChangeData& InData) // UIDASC_Base
 {
 	Super::OnHealthChanged(InData);
-	OwnerCharacter->OnHealthChanged(InData.NewValue);
+	OwnerCharacter->OnHealthChanged(InData.OldValue, InData.NewValue);
 }
 
 void UIDASC_Character::OnMaxHealthChanged(const FOnAttributeChangeData& InData) // UIDASC_Base
@@ -1583,6 +1585,8 @@ void UIDASC_Character::SwitchToRequestedSlotIndex()
 
 void UIDASC_Character::OnEquipNewWeapon()
 {
+	const UWeaponDataAsset* ActiveWeaponAsset = GetWeaponBySlotType(ESlotType::Active).Asset;
+
 	if (IsOwnerActorAuthoritative())
 	{
 		CancelAbilities(&FIDGameplayTags::Ability_Weapon.GetTag().GetSingleTagContainer());
@@ -1593,7 +1597,7 @@ void UIDASC_Character::OnEquipNewWeapon()
 		TryRemoveAbility(Server_ReloadAbilityHandle);
 		TryRemoveAbility(Server_DropAbilityHandle);
 
-		if (const UWeaponDataAsset* ActiveWeaponAsset = GetWeaponBySlotType(ESlotType::Active).Asset)
+		if (ActiveWeaponAsset)
 		{
 			Server_UsePrimaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UsePrimary, ActiveWeaponAsset->AbilityPrimary);
 			Server_UseSecondaryAbilityHandle = AddInputAbility(EIDAbilityInputID::UseSecondary, ActiveWeaponAsset->AbilitySecondary);
@@ -1604,6 +1608,11 @@ void UIDASC_Character::OnEquipNewWeapon()
 	}
 	ApplyEquipEffectsAndPlayMontages();
 	OnActiveWeaponChangedDelegate.Broadcast();
+
+	if (AIDAIController_Character* OwnerBotController = OwnerCharacter->GetBotController())
+	{
+		OwnerBotController->BP_HandleActiveWeaponChanged(ActiveWeaponAsset);
+	}
 }
 
 void UIDASC_Character::ApplyEquipEffectsAndPlayMontages()

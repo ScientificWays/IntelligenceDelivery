@@ -126,7 +126,7 @@ public:
 //~ Begin Health
 protected:
 	virtual float TakeDamage(float InDamageAmount, FDamageEvent const& InDamageEvent, AController* InEventInstigator, AActor* InDamageCauser) override; // AActor
-	virtual void OnHealthChanged(float InHealth);
+	virtual void OnHealthChanged(float InOldHealth, float InNewHealth);
 	virtual void OnMaxHealthChanged(float InMaxHealth);
 	virtual void OnZeroHealth();
 //~ End Health

@@ -329,8 +329,9 @@ protected:
 
 //~ Begin Health
 protected:
-	virtual void OnHealthChanged(float InHealth) override; // AIDCharacter_Base
-	virtual void OnZeroHealth() override; // AIDCharacter_Base
+	virtual void OnHealthChanged(float InOldHealth, float InNewHealth) override; // AIDCharacter_Base
+	virtual void OnZeroHealth(float InOldHealth) override; // AIDCharacter_Base
+	virtual void HandleZeroHealthDamageRemainder(float InRemainder, const FReceiveDamageData& InData) override; // IPawnInterface
 //~ End Health
 	
 //~ Begin Death

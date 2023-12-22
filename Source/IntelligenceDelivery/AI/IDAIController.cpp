@@ -34,8 +34,8 @@ AIDAIController::AIDAIController(const FObjectInitializer& InObjectInitializer)
 
 	FocusInterpSpeed = 50.0f;
 
-	FirearmShootDelay = 0.2f;
-	FirearmShootDuration = 1.0f;
+	DefaultFirearmShootDelay = 0.2f;
+	DefaultFirearmShootDuration = 1.0f;
 }
 
 //~ Begin Initialize
@@ -65,12 +65,21 @@ void AIDAIController::Tick(float InDeltaSeconds) // AActor
 //~ End Initialize
 
 //~ Begin Interact
+int32 AIDAIController::CheckInteractTraceFailedNumFor(AActor* InTargetActor) const
+{
+	if (const int32* FailedNum = InteractFailedActorMap.Find(InTargetActor))
+	{
+		return *FailedNum;
+	}
+	return 0;
+}
+
 void AIDAIController::HandlePawnInteractTraceFailed()
 {
 	if (AActor* TargetActor = Cast<AActor>(Blackboard->GetValueAsObject(FIDBlackboard::KeyInteractActor)))
 	{
 		TWeakObjectPtr<AActor> WeakTargetActor = TargetActor;
-		InteractFailedActorSet.Add(WeakTargetActor);
+		++InteractFailedActorMap.FindOrAdd(WeakTargetActor);
 
 		FTimerHandle TimerHandle;
 		TWeakObjectPtr<AIDAIController> WeakThis = this;
@@ -78,7 +87,13 @@ void AIDAIController::HandlePawnInteractTraceFailed()
 		{
 			if (AIDAIController* RawThis = WeakThis.Get())
 			{
-				RawThis->InteractFailedActorSet.Remove(WeakTargetActor);
+				if (int32* FailedNum = RawThis->InteractFailedActorMap.Find(WeakTargetActor))
+				{
+					if (--(*FailedNum) <= 0)
+					{
+						RawThis->InteractFailedActorMap.Remove(WeakTargetActor);
+					}
+				}
 			}
 		}), InteractFailedActorResetTime, false);
 	}
@@ -90,6 +105,7 @@ void AIDAIController::OnPossess(APawn* InPawn) // AController
 {
 	if (InPawn == GetPawn())
 	{
+		ensure(false);
 		UE_LOG(LogServer, Log, TEXT("%s AIDAIController::OnPossess() Trying to possess pawn %s twice! Ignoring."), *GetName(), *InPawn->GetName());
 		return;
 	}
@@ -101,7 +117,7 @@ void AIDAIController::OnPossess(APawn* InPawn) // AController
 		bNoPerceptionAutoDestroyPawnTick = true;
 		NoPerceptionCheckTimeLeft = FMath::RandRange(NoPerceptionCheckTimeMinMax.X, NoPerceptionCheckTimeMinMax.Y);
 	}
-	if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(GetPawn()))
+	if (IPawnInterface* PawnInterface = GetPawn<IPawnInterface>())
 	{
 		for (const FName& SampleState : StateSet)
 		{
@@ -115,7 +131,7 @@ void AIDAIController::OnUnPossess() // AController
 {
 	TryUnOccupyCurrentAIHint();
 
-	if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(GetPawn()))
+	if (IPawnInterface* PawnInterface = GetPawn<IPawnInterface>())
 	{
 		for (const FName& SampleState : StateSet)
 		{
@@ -141,6 +157,12 @@ void AIDAIController::PawnPendingDestroy(APawn* InPawn) // AController
 
 void AIDAIController::NoPerceptionAutoDestroyPawnTick(float InDeltaSeconds)
 {
+	APawn* ControlledPawn = GetPawn();
+
+	if (ControlledPawn == nullptr)
+	{
+		return;
+	}
 	NoPerceptionCheckTimeLeft -= InDeltaSeconds;
 	
 	if (NoPerceptionCheckTimeLeft > 0.0f)
@@ -156,16 +178,13 @@ void AIDAIController::NoPerceptionAutoDestroyPawnTick(float InDeltaSeconds)
 			{
 				NoPerceptionCounter = 0;
 
-				if (APawn* ControlledPawn = GetPawn())
+				if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(ControlledPawn))
 				{
-					if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(ControlledPawn))
-					{
-						PawnInterface->Kill();
-					}
-					else
-					{
-						ControlledPawn->Destroy();
-					}
+					PawnInterface->Kill();
+				}
+				else
+				{
+					ControlledPawn->Destroy();
 				}
 				bNoPerceptionAutoDestroyPawnTick = false;
 			}
@@ -189,8 +208,8 @@ bool AIDAIController::InitializeBlackboard(UBlackboardComponent& InBlackboardCom
 {
 	if (Super::InitializeBlackboard(InBlackboardComponent, InBlackboardAsset))
 	{
-		InBlackboardComponent.SetValueAsFloat(GET_MEMBER_NAME_CHECKED(ThisClass, FirearmShootDelay), FirearmShootDelay);
-		InBlackboardComponent.SetValueAsFloat(GET_MEMBER_NAME_CHECKED(ThisClass, FirearmShootDuration), FirearmShootDuration);
+		UpdateFirearmShootDelay(DefaultFirearmShootDelay);
+		UpdateFirearmShootDuration(DefaultFirearmShootDuration);
 		return true;
 	}
 	return false;
@@ -259,7 +278,7 @@ const FTeamIdentity& AIDAIController::GetTeamIdentity() const // ITeamInterface
 	{
 		return IDPlayerState->GetTeamIdentity();
 	}
-	else if (TScriptInterface<ITeamInterface> PawnTeamInterface = GetPawn())
+	else if (ITeamInterface* PawnTeamInterface = GetPawn<ITeamInterface>())
 	{
 		return PawnTeamInterface->GetTeamIdentity();
 	}
@@ -275,7 +294,7 @@ void AIDAIController::SetTeamIdentity(const FTeamIdentity& InTeamIdentity) // IT
 	{
 		IDPlayerState->SetTeamIdentity(InTeamIdentity);
 	}
-	else if (TScriptInterface<ITeamInterface> PawnTeamInterface = GetPawn())
+	else if (ITeamInterface* PawnTeamInterface = GetPawn<ITeamInterface>())
 	{
 		return PawnTeamInterface->SetTeamIdentity(InTeamIdentity);
 	}
@@ -288,7 +307,7 @@ void AIDAIController::NotifyAIStateStart(const FName& InStateName)
 	StateSet.Add(InStateName);
 	K2_OnAIStateStart(InStateName);
 
-	if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(GetPawn()))
+	if (IPawnInterface* PawnInterface = GetPawn<IPawnInterface>())
 	{
 		PawnInterface->NotifyAIStateStart(InStateName, false);
 	}
@@ -299,7 +318,7 @@ void AIDAIController::NotifyAIStateEnd(const FName& InStateName)
 	StateSet.Remove(InStateName);
 	K2_OnAIStateEnd(InStateName);
 
-	if (IPawnInterface* PawnInterface = Cast<IPawnInterface>(GetPawn()))
+	if (IPawnInterface* PawnInterface = GetPawn<IPawnInterface>())
 	{
 		PawnInterface->NotifyAIStateEnd(InStateName, false);
 	}
@@ -328,6 +347,24 @@ void AIDAIController::TryUnOccupyCurrentAIHint()
 	}
 }
 //~ End Hints
+
+//~ Begin Weapons
+void AIDAIController::UpdateFirearmShootDelay(float InDelay)
+{
+	if (Blackboard)
+	{
+		Blackboard->SetValueAsFloat(FIDBlackboard::FirearmShootDelay, InDelay);
+	}
+}
+
+void AIDAIController::UpdateFirearmShootDuration(float InDuration)
+{
+	if (Blackboard)
+	{
+		Blackboard->SetValueAsFloat(FIDBlackboard::FirearmShootDuration, InDuration);
+	}
+}
+//~ End Weapons
 
 //~ Begin Debug
 void AIDAIController::UpdateAIDisabled()

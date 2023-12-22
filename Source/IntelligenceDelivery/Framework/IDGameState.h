@@ -202,7 +202,7 @@ public:
 	bool ShouldIgnoreDamageFromFriendlyBots() const { return bIgnoreDamageFromFriendlyBots; }
 
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetTeamDamageMultiplier"))
-	float K2_GetTeamDamageMultiplier(const FName& InSourceTeam, const FName& InTargetTeam) const;
+	float BP_GetTeamDamageMultiplier(const FName& InSourceTeam, const FName& InTargetTeam) const;
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetBoneDamageMultiplier"))
 	float K2_GetBoneDamageMultiplier(const FName& InTargetBoneName) const;
