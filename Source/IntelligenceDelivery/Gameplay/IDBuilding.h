@@ -71,8 +71,8 @@ protected:
 //~ Begin Info
 public:
 	const FText& GetPawnDisplayName() const override { return BuildingDisplayName; } // IPawnInterface
-	UTexture2D* GetPawnImage() const { return BuildingImage; } // IPawnInterface
-	UTexture2D* GetPawnImageDead() const { return BuildingImageDead; } // IPawnInterface
+	TSoftObjectPtr<UTexture2D> GetPawnImage() const { return BuildingImage; } // IPawnInterface
+	TSoftObjectPtr<UTexture2D> GetPawnImageDead() const { return BuildingImageDead; } // IPawnInterface
 	const FString& GetPawnBotName() const { return BuildingBotName; } // IPawnInterface
 protected:
 
@@ -80,10 +80,10 @@ protected:
 	FText BuildingDisplayName;
 	
 	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
-	TObjectPtr<UTexture2D> BuildingImage;
+	TSoftObjectPtr<UTexture2D> BuildingImage;
 	
 	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
-	TObjectPtr<UTexture2D> BuildingImageDead;
+	TSoftObjectPtr<UTexture2D> BuildingImageDead;
 	
 	UPROPERTY(Category = "Info", EditAnywhere, BlueprintReadOnly)
 	FString BuildingBotName;
@@ -96,10 +96,10 @@ public:
 	void GetOwnerStateSet(TSet<FName>& OutStateSet) const;
 
 	UFUNCTION(Category = "AI", BlueprintImplementableEvent, meta = (DisplayName = "On AI state start"))
-	void K2_OnAIStateStart(const FName& InStateName, const bool bInFromOwnerChange);
+	void BP_OnAIStateStart(const FName& InStateName, const bool bInFromOwnerChange);
 
 	UFUNCTION(Category = "AI", BlueprintImplementableEvent, meta = (DisplayName = "On AI state end"))
-	void K2_OnAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange);
+	void BP_OnAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange);
 
 protected:
 	virtual void NotifyAIStateStart(const FName& InStateName, const bool bInFromOwnerChange) override; // IPawnInterface

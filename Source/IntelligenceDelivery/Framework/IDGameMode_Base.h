@@ -25,10 +25,10 @@ protected:
 	virtual void StartPlay() override; // AGameModeBase
 	
 	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "Init Options"))
-	void K2_InitOptions(const FString& InOptions);
+	void BP_InitOptions(const FString& InOptions);
 
 	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, meta = (DisplayName = "On Init Game State"))
-	void K2_OnInitGameState();
+	void BP_OnInitGameState();
 //~ End Initialize
 
 //~ Begin Game
@@ -55,7 +55,7 @@ public:
 protected:
 
 	UFUNCTION(Category = "Session", BlueprintNativeEvent, meta = (DisplayName = "Init Session Seed"))
-	int32 K2_InitSessionSeed() const;
+	int32 BP_InitSessionSeed() const;
 
 	UPROPERTY()
 	int32 SessionSeed;
@@ -76,10 +76,10 @@ protected:
 	void RemovePlayerFromLobbyJoiningArray(AController* InController);
 	
 	UFUNCTION(Category = "Login", BlueprintImplementableEvent, meta = (DisplayName = "OnLobbyJoiningPlayerArrayInitialized"))
-	void K2_OnLobbyJoiningPlayerArrayInitialized();
+	void BP_OnLobbyJoiningPlayerArrayInitialized();
 	
 	UFUNCTION(Category = "Login", BlueprintNativeEvent, meta = (DisplayName = "OnAllLobbyPlayersJoined"))
-	void K2_OnAllLobbyPlayersJoined();
+	void BP_OnAllLobbyPlayersJoined();
 
 	UPROPERTY()
 	TArray<FUniqueNetIdRepl> LobbyJoiningPlayerArray;
@@ -102,6 +102,7 @@ public:
 	virtual void OnPlayerLeaveTeam(class AIDPlayerState* InPlayerState, const struct FTeamIdentity& InTeamIdentity);
 	virtual void HandleTeamUniqueSlotClassChanged(const FTeamIdentity& InTeamIdentity) {}
 
+	/* TODO: Maybe move it to IDGameState_Base? */
 	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", KeyWords = "SetTeamScore"))
 	void AddTeamScore(const FName& InTeamName, int32 InScore, const bool bInOverride = false);
 	
@@ -109,21 +110,21 @@ public:
 	void SwapTeams(const FName& InFirstTeamName, const FName& InSecondTeamName, const bool bInSwapScore = true);
 
 	UFUNCTION(Category = "Teams", BlueprintImplementableEvent, meta = (DisplayName = "OnTeamsWereSwapped"))
-	void K2_OnTeamsWereSwapped(const FName& InFirstTeamName, const FName& InSecondTeamName, const bool bInScoreSwapped);
+	void BP_OnTeamsWereSwapped(const FName& InFirstTeamName, const FName& InSecondTeamName, const bool bInScoreSwapped);
 
 protected:
 
 	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (DisplayName = "TryGetPreferredTeamIdentityForNewPlayer"))
-	bool K2_TryGetPreferredTeamIdentityForNewPlayer(class AIDPlayerState* InPlayerState, FTeamIdentity& OutTeamIdentity) const;
+	bool BP_TryGetPreferredTeamIdentityForNewPlayer(class AIDPlayerState* InPlayerState, FTeamIdentity& OutTeamIdentity) const;
 
 	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (DisplayName = "TryGetNewTeamForNewPlayer"))
-	bool K2_TryGetNewTeamForNewPlayer(class AIDPlayerState* InPlayerState, FName& OutNewTeamName) const;
+	bool BP_TryGetNewTeamForNewPlayer(class AIDPlayerState* InPlayerState, FName& OutNewTeamName) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (DisplayName = "TrySelectUniqueSlotForPlayerJoiningNewTeam", AutoCreateRefTerm = "InNewTeamName"))
-	bool K2_TrySelectUniqueSlotForPlayerJoiningNewTeam(class AIDPlayerState* InPlayerState, const FName& InNewTeamName, const TArray<int32>& InFreeUniqueSlotArray, int32& OutNewUniqueSlotIndex) const;
+	bool BP_TrySelectUniqueSlotForPlayerJoiningNewTeam(class AIDPlayerState* InPlayerState, const FName& InNewTeamName, const TArray<int32>& InFreeUniqueSlotArray, int32& OutNewUniqueSlotIndex) const;
 
 	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (DisplayName = "HandlePlayerLeaveTeam"))
-	void K2_HandlePlayerLeaveTeam(class AIDPlayerState* InPlayerState, const FTeamIdentity& InTeamIdentity);
+	void BP_HandlePlayerLeaveTeam(class AIDPlayerState* InPlayerState, const FTeamIdentity& InTeamIdentity);
 //~ End Teams
 	
 //~ Begin SaveGame
@@ -154,7 +155,7 @@ protected:
 	virtual void HandleSaveGameSlotChanged(const FString& InSaveGameSlot, const int32 InUserIndex, USaveGame* InSaveGameObject);
 
 	UFUNCTION(Category = "SaveGame", BlueprintImplementableEvent, meta = (DisplayName = "OnAsyncSaveGameToSlotFinished"))
-	void K2_OnAsyncSaveGameToSlotFinishedSaving(const FString& InSaveGameSlot, const int32 InUserIndex, bool bInSuccess);
+	void BP_OnAsyncSaveGameToSlotFinishedSaving(const FString& InSaveGameSlot, const int32 InUserIndex, bool bInSuccess);
 
 	/**
 	 *	Recommended place to apply save data.
@@ -164,7 +165,7 @@ protected:
 	 *	@param InSaveGameObject			Save game object, can be null
 	 */
 	UFUNCTION(Category = "SaveGame", BlueprintImplementableEvent, meta = (DisplayName = "HandleSaveGameSlotChanged"))
-	void K2_HandleSaveGameSlotChanged(const FString& InSaveGameSlot, const int32 InUserIndex, class UIDSaveGame_Base* InSaveGameObject);
+	void BP_HandleSaveGameSlotChanged(const FString& InSaveGameSlot, const int32 InUserIndex, class UIDSaveGame_Base* InSaveGameObject);
 	
 	UPROPERTY(Transient)
 	TObjectPtr<class UIDSaveGame_Base> CurrentSaveGameObject;

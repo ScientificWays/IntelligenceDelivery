@@ -65,13 +65,13 @@ protected:
 	void SetCurrentCharges(int32 InCharges);
 	
 	UFUNCTION(Category = "Charges", BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUse"))
-	bool K2_CanCharacterUse(const class AIDCharacter_Base* InCharacter) const;
+	bool BP_CanCharacterUse(const class AIDCharacter_Base* InCharacter) const;
 	
 	UFUNCTION(Category = "Charges", BlueprintImplementableEvent, meta = (DisplayName = "OnCharacterUse"))
-	void K2_OnCharacterUse(class AIDCharacter_Base* InCharacter);
+	void BP_OnCharacterUse(class AIDCharacter_Base* InCharacter);
 	
 	UFUNCTION(Category = "Charges", BlueprintImplementableEvent, meta = (DisplayName = "OnChargesExpired"))
-	void K2_OnChargesExpired();
+	void BP_OnChargesExpired();
 
 	UPROPERTY(Category = "Charges", BlueprintReadOnly, EditDefaultsOnly)
 	TMap<int32, FSupplyBagStateData> StateDataForChargesNumMap;

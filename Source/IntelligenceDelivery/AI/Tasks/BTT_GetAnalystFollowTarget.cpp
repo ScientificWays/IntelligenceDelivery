@@ -39,7 +39,7 @@ EBTNodeResult::Type UBTT_GetAnalystFollowTarget::Common_Execute(UBTNode& InTarge
 	{
 		if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 		{
-			if (AActor* FollowTarget = Analyst->K2_GetFollowTargetFor(OwnerController, InQueryType))
+			if (AActor* FollowTarget = Analyst->BP_GetFollowTargetFor(OwnerController, InQueryType))
 			{
 				InOwnerTree.GetBlackboardComponent()->SetValueAsObject(InOutHintKey.SelectedKeyName, FollowTarget);
 				return EBTNodeResult::Succeeded;

@@ -80,6 +80,13 @@ public:
 
 protected:
 
+	/**
+	 *	Called after TryUpdateWidgetSet() successfully updated IDLocalPlayer's widget set.
+	 *	This means everything required for widgets to initialize properly (Player State, Game State, etc) is ready.
+	 */
+	UFUNCTION(Category = "Mood", BlueprintImplementableEvent, meta = (DisplayName = "OnWidgetSetUpdated"))
+	void BP_OnWidgetSetUpdated(const bool bInUsingMainMenuWidgetSet);
+
 	UPROPERTY(Category = "Widgets", BlueprintReadOnly, EditDefaultsOnly)
 	bool bUseMainMenuWidgetSet;
 //~ End Widgets

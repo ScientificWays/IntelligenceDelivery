@@ -39,10 +39,10 @@ public:
 	void ResetToDefaultStaticAnimationData() { SetStaticAnimationData(DefaultStaticAnimationData); }
 	
 	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateStaticAnimationData"))
-	void K2_OnUpdateStaticAnimationData();
+	void BP_OnUpdateStaticAnimationData();
 	
 	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateStaticAnimationData"))
-	void K2_OnUpdateDefaultStaticAnimationData();
+	void BP_OnUpdateDefaultStaticAnimationData();
 	
 protected:
 

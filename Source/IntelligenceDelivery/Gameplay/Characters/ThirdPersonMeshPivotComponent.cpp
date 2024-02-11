@@ -44,9 +44,7 @@ void UThirdPersonMeshPivotComponent::OnRegister() // UActorComponent
 
 	
 }
-//~ End Initialize
 
-//~ Begin Update
 void UThirdPersonMeshPivotComponent::BeginPlay() // UActorComponent
 {
 	Super::BeginPlay();
@@ -60,7 +58,9 @@ void UThirdPersonMeshPivotComponent::BeginPlay() // UActorComponent
 		OwnerTransformUpdatedHandle = RootComponent->TransformUpdated.AddUObject(this, &UThirdPersonMeshPivotComponent::OnOwnerTransformChanged);
 	}
 }
+//~ End Initialize
 
+//~ Begin Update
 void UThirdPersonMeshPivotComponent::TickComponent(float InDeltaSeconds, ELevelTick InTickType, FActorComponentTickFunction* InThisTickFunction) // UActorComponent
 {
 	Super::TickComponent(InDeltaSeconds, InTickType, InThisTickFunction);

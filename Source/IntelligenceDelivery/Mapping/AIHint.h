@@ -36,7 +36,7 @@ public:
 	void SetHintTag(const FName& InTag, const bool bUpdateAnalystData = true);
 
 	UFUNCTION(Category = "Properties | Hint", BlueprintNativeEvent, BlueprintCallable, meta = (DisplayName = "IsValidHintFor"))
-	bool K2_IsValidHintFor(const class AIDAIController* InQuerier) const;
+	bool BP_IsValidHintFor(const class AIDAIController* InQuerier) const;
 
 protected:
 
@@ -55,10 +55,10 @@ public:
 protected:
 
 	UFUNCTION(Category = "Occupation", BlueprintImplementableEvent, meta = (DisplayName = "OnOccupied"))
-	void K2_OnOccupied(class AIDAIController* ByController) const;
+	void BP_OnOccupied(class AIDAIController* ByController) const;
 
 	UFUNCTION(Category = "Occupation", BlueprintImplementableEvent, meta = (DisplayName = "OnUnOccupied"))
-	void K2_OnUnOccupied(class AIDAIController* ByController) const;
+	void BP_OnUnOccupied(class AIDAIController* ByController) const;
 
 	UPROPERTY(Category = "Occupation", BlueprintReadOnly)
 	TArray<class AIDAIController*> OccupiedByArray;

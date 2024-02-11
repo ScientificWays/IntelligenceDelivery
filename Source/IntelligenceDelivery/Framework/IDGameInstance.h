@@ -75,7 +75,7 @@ protected:
 	void OnStartSessionComplete(FName SessionName, bool bWasSuccessful);
 
 	UFUNCTION(Category = "Session", BlueprintImplementableEvent, meta = (DisplayName = "StartSessionCallback"))
-	void K2_StartSessionCallback(const FString& InOwningUserName, bool bWasSuccessful);
+	void BP_StartSessionCallback(const FString& InOwningUserName, bool bWasSuccessful);
 
 	FOnCreateSessionCompleteDelegate OnCreateSessionCompleteDelegate;
 	FOnStartSessionCompleteDelegate OnStartSessionCompleteDelegate;
@@ -94,7 +94,7 @@ protected:
 	void OnFindSessionsComplete(bool bWasSuccessful);
 
 	UFUNCTION(Category = "Session", BlueprintImplementableEvent, meta = (DisplayName = "FindSessionsCallback"))
-	void K2_FindSessionsCallback(const TArray<FBlueprintSessionResult>& InFindResult);
+	void BP_FindSessionsCallback(const TArray<FBlueprintSessionResult>& InFindResult);
 
 	bool bRunSecondSearch;
 	bool bIsOnSecondSearch;
@@ -109,14 +109,14 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Session", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "LeaveSession"))
-	void K2_LeaveSession(APlayerController* InPlayerController);
+	void BP_LeaveSession(APlayerController* InPlayerController);
 
 protected:
 
 	void OnSessionUserInviteAccepted(const bool bWasSuccessful, int32 InLocalPlayer, TSharedPtr<const FUniqueNetId> InPersonInviting, const FOnlineSessionSearchResult& InSessionToJoin);
 
 	UFUNCTION(Category = "Session", BlueprintImplementableEvent, meta = (DisplayName = "OnSessionUserInviteAccepted"))
-	void K2_OnSessionUserInviteAccepted(int32 InLocalPlayerNum, const FBlueprintSessionResult& InSessionToJoin);
+	void BP_OnSessionUserInviteAccepted(int32 InLocalPlayerIndex, const FBlueprintSessionResult& InSessionToJoin);
 
 	FOnSessionUserInviteAcceptedDelegate OnSessionUserInviteAcceptedDelegate;
 	FDelegateHandle OnSessionUserInviteAcceptedDelegateHandle;

@@ -106,10 +106,10 @@ protected:
 	void UpdatePressed();
 	
 	UFUNCTION(Category = "Toggle", BlueprintImplementableEvent, meta = (DisplayName = "OnPress"))
-	void K2_OnPress();
+	void BP_OnPress();
 	
 	UFUNCTION(Category = "Toggle", BlueprintImplementableEvent, meta = (DisplayName = "OnRelease"))
-	void K2_OnRelease();
+	void BP_OnRelease();
 
 	UPROPERTY(Category = "Properties | Toggle", EditAnywhere)
 	uint8 bToggle:1;
@@ -151,10 +151,10 @@ protected:
 	void UpdateLocked();
 
 	UFUNCTION(Category = "Lock", BlueprintImplementableEvent, meta = (DisplayName = "OnLock"))
-	void K2_OnLock(const bool bFromStartLocked = false);
+	void BP_OnLock(const bool bFromStartLocked = false);
 	
 	UFUNCTION(Category = "Lock", BlueprintImplementableEvent, meta = (DisplayName = "OnUnLock"))
-	void K2_OnUnLock();
+	void BP_OnUnLock();
 
 	UPROPERTY(Category = "Properties | Lock", EditAnywhere, BlueprintReadOnly)
 	uint8 bStartLocked:1;

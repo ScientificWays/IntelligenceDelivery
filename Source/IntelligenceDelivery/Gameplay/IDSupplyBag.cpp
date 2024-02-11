@@ -103,7 +103,7 @@ void AIDSupplyBag::HandleCharacterUse(AIDCharacter_Base* InCharacter)
 {
 	SetCurrentCharges(CurrentCharges - 1);
 
-	K2_OnCharacterUse(InCharacter);
+	BP_OnCharacterUse(InCharacter);
 
 	if (CurrentCharges <= 0)
 	{
@@ -113,7 +113,7 @@ void AIDSupplyBag::HandleCharacterUse(AIDCharacter_Base* InCharacter)
 
 void AIDSupplyBag::HandleChargesExpired()
 {
-	K2_OnChargesExpired();
+	BP_OnChargesExpired();
 }
 
 void AIDSupplyBag::SetCurrentCharges(int32 InCharges)
@@ -128,7 +128,7 @@ void AIDSupplyBag::SetCurrentCharges(int32 InCharges)
 	}
 }
 
-bool AIDSupplyBag::K2_CanCharacterUse_Implementation(const AIDCharacter_Base* InCharacter) const
+bool AIDSupplyBag::BP_CanCharacterUse_Implementation(const AIDCharacter_Base* InCharacter) const
 {
 	return true;
 }
@@ -147,7 +147,7 @@ bool AIDSupplyBag::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> I
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
 
-		if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacter) && IDGameState->K2_CanCharacterUseSupplyBag(UsingCharacter, this))
+		if (CurrentCharges > 0 && BP_CanCharacterUse(UsingCharacter) && IDGameState->BP_CanCharacterUseSupplyBag(UsingCharacter, this))
 		{
 			OutInteractDuration = InteractDelay;
 			return true;
@@ -165,7 +165,7 @@ bool AIDSupplyBag::OnReceiveInteractFinish(const bool bInWasCancelled)
 			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 			check(IDGameState);
 
-			if (CurrentCharges > 0 && K2_CanCharacterUse(UsingCharacter) && IDGameState->K2_CanCharacterUseSupplyBag(UsingCharacter, this))
+			if (CurrentCharges > 0 && BP_CanCharacterUse(UsingCharacter) && IDGameState->BP_CanCharacterUseSupplyBag(UsingCharacter, this))
 			{
 				HandleCharacterUse(UsingCharacter);
 				return true;

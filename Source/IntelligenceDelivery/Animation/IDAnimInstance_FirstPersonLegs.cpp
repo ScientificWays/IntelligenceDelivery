@@ -11,6 +11,6 @@ UIDAnimInstance_FirstPersonLegs::UIDAnimInstance_FirstPersonLegs()
 void UIDAnimInstance_FirstPersonLegs::SetIncapped(const bool InValue)
 {
 	bIncapped = InValue;
-	K2_OnUpdateIncapped();
+	BP_OnUpdateIncapped();
 }
 //~ End Static

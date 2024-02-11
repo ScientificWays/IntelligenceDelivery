@@ -22,6 +22,7 @@ AAgentCharacter::AAgentCharacter()
 	CharacterASC->SetInventoryType(EInventoryType::UniqueSlots);
 	CharacterASC->SetInventorySlotNum(5);
 
+	bEnableMood = true;
 	IncapMaxNum = 3;
 }
 

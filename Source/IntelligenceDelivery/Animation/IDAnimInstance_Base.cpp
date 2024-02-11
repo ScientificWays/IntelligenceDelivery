@@ -52,7 +52,7 @@ void UIDAnimInstance_Base::SetUseHolsterStaticAnimationData(const bool bUseHolst
 
 	CurrentHolsterStaticAnimationDataBlendTime = InBlendTime;
 
-	K2_OnUpdateUseHolsterStaticAnimationData();
+	BP_OnUpdateUseHolsterStaticAnimationData();
 }
 
 void UIDAnimInstance_Base::SetUseAlternativeBasePose(const bool bUseAlternative, const float InBlendTime)
@@ -61,13 +61,13 @@ void UIDAnimInstance_Base::SetUseAlternativeBasePose(const bool bUseAlternative,
 
 	CurrentAlternativeBasePoseBlendTime = InBlendTime;
 
-	K2_OnUpdateUseAlternativeBasePose();
+	BP_OnUpdateUseAlternativeBasePose();
 }
 
 void UIDAnimInstance_Base::SetEnableIdleAnimation(const bool bEnable)
 {
 	bEnableIdleAnimation = bEnable;
 
-	K2_OnUpdateEnableIdleAnimation();
+	BP_OnUpdateEnableIdleAnimation();
 }
 //~ End Static

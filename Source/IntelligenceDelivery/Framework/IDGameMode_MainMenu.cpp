@@ -64,7 +64,7 @@ void AIDGameMode_MainMenu::UpdateLobbyProxyActorSaveGameData(AIDGameModeLobbyPro
 {
 	if (InLobbyProxyActor)
 	{
-		InLobbyProxyActor->K2_HandleServerSaveGameSlotChanged(CurrentSaveGameSlot, CurrentSaveGameUserIndex, CurrentSaveGameObject);
+		InLobbyProxyActor->BP_HandleServerSaveGameSlotChanged(CurrentSaveGameSlot, CurrentSaveGameUserIndex, CurrentSaveGameObject);
 	}
 }
 //~ End Lobby

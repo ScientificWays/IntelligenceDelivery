@@ -74,14 +74,14 @@ void AInteractMultiStage::BeginPlay() // AActor
 //~ End Initialize
 
 //~ Begin Interact
-bool AInteractMultiStage::K2_CanInteract_Implementation(const AIDCharacter_Base* InSourceCharacter) const
+bool AInteractMultiStage::BP_CanInteract_Implementation(const AIDCharacter_Base* InSourceCharacter) const
 {
 	return true;
 }
 
 bool AInteractMultiStage::TryFinishInteractSubTask(AIDCharacter_Base* InSourceCharacter)
 {
-	if (InteractCurrentStage >= InteractSubTaskNum || !K2_CanInteract(InSourceCharacter))
+	if (InteractCurrentStage >= InteractSubTaskNum || !BP_CanInteract(InSourceCharacter))
 	{
 		return false;
 	}
@@ -100,7 +100,7 @@ bool AInteractMultiStage::CanReceiveInteractFrom(TScriptInterface<IInteractInter
 {
 	if (const AIDCharacter_Base* UsingCharacter = Cast<const AIDCharacter_Base>(InSourceInteractInterface.GetObject()))
 	{
-		if (InteractCurrentStage < InteractSubTaskNum && K2_CanInteract(UsingCharacter))
+		if (InteractCurrentStage < InteractSubTaskNum && BP_CanInteract(UsingCharacter))
 		{
 			OutInteractDuration = InteractSubTaskDuration;
 			return true;

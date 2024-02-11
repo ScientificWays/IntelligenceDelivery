@@ -74,7 +74,7 @@ void AIDLandmine::NotifyActorBeginOverlap(AActor* InOtherActor) // AActor
 {
 	Super::NotifyActorBeginOverlap(InOtherActor);
 
-	if (TriggerCurrentOverlapSet.Contains(InOtherActor) || !K2_CanDetonateFrom(InOtherActor))
+	if (TriggerCurrentOverlapSet.Contains(InOtherActor) || !BP_CanDetonateFrom(InOtherActor))
 	{
 		return;
 	}
@@ -83,7 +83,7 @@ void AIDLandmine::NotifyActorBeginOverlap(AActor* InOtherActor) // AActor
 	if (TriggerCurrentOverlapSet.Num() == 1)
 	{
 		GetWorld()->GetTimerManager().SetTimer(TriggerDelayHandle, this, &AIDLandmine::ForceDetonate, TriggerDelay);
-		K2_OnBeginDetonate();
+		BP_OnBeginDetonate();
 	}
 }
 
@@ -100,7 +100,7 @@ void AIDLandmine::NotifyActorEndOverlap(AActor* InOtherActor) // AActor
 	if (TriggerCurrentOverlapSet.Num() == 0)
 	{
 		GetWorld()->GetTimerManager().ClearTimer(TriggerDelayHandle);
-		K2_OnCancelDetonate();
+		BP_OnCancelDetonate();
 	}
 }
 //~ End Overlap
@@ -121,12 +121,12 @@ void AIDLandmine::ForceDetonate()
 	if (!bDetonated)
 	{
 		bDetonated = true;
-		K2_OnDetonate();
+		BP_OnDetonate();
 		Destroy();
 	}
 }
 
-bool AIDLandmine::K2_CanDetonateFrom_Implementation(AActor* InActor)
+bool AIDLandmine::BP_CanDetonateFrom_Implementation(AActor* InActor)
 {
 	return true;
 }

@@ -140,6 +140,7 @@ void AIDPlayerController_Base::TryUpdateWidgetSet()
 	if (IDLocalPlayer && PlayerState && HasActorBegunPlay())
 	{
 		IDLocalPlayer->UpdateWidgetSet(bUseMainMenuWidgetSet);
+		BP_OnWidgetSetUpdated(bUseMainMenuWidgetSet);
 	}
 }
 //~ End Widgets

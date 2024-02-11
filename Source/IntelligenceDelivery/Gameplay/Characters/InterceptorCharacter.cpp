@@ -42,6 +42,7 @@ AInterceptorCharacter::AInterceptorCharacter(const FObjectInitializer& InObjectI
 	NightvisionComponent->LightFalloffExponent = 2.0f;
 	NightvisionComponent->SetupAttachment(CameraComponent);
 
+	bEnableMood = true;
 	SpawnInGhostMode = ESpawnInGhostMode::Spawned;
 }
 

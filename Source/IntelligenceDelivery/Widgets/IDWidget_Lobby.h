@@ -20,6 +20,6 @@ class INTELLIGENCEDELIVERY_API UIDWidget_Lobby : public UIDWidget_MenuCommon
 public:
 	
 	UFUNCTION(Category = "ClassSelect", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "ToggleClassSelect"))
-	void K2_ToggleClassSelect(const bool bEnable);
+	void BP_ToggleClassSelect(const bool bInEnable);
 //~ End ClassSelect
 };

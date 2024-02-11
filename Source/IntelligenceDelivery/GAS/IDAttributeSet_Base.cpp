@@ -4,11 +4,12 @@
 
 UIDAttributeSet_Base::UIDAttributeSet_Base()
 {
+	InitHealth(100.0f);
+	InitMaxHealth(100.0f);
+
 	InitBulletEvasionChance(0.0f);
 	InitMeleeEvasionChance(0.0f);
 	InitShoveEvasionChance(0.0f);
-	InitHealth(100.0f);
-	InitMaxHealth(100.0f);
 }
 
 //~ Begin Replication
@@ -58,37 +59,37 @@ void UIDAttributeSet_Base::PostAttributeChange(const FGameplayAttribute& InAttri
 //~ Begin Replication
 void UIDAttributeSet_Base::OnRep_Health(const FGameplayAttributeData& InOldValue)
 {
-	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, Health, InOldValue);
-
-	
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, Health, InOldValue);	
 }
 
 
 void UIDAttributeSet_Base::OnRep_MaxHealth(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MaxHealth, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Base::OnRep_BulletEvasionChance(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, BulletEvasionChance, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Base::OnRep_MeleeEvasionChance(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MeleeEvasionChance, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Base::OnRep_ShoveEvasionChance(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, ShoveEvasionChance, InOldValue);
-
-
 }
+
+/*void UIDAttributeSet_Base::OnRep_DamageResistance(const FGameplayAttributeData& InOldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, DamageResistance, InOldValue);
+}
+
+void UIDAttributeSet_Base::OnRep_StumbleResistance(const FGameplayAttributeData& InOldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, StumbleResistance, InOldValue);
+}*/
 //~ End Replication

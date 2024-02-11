@@ -125,10 +125,10 @@ public:
 	const TSet<FName>& GetStateSet() const { return StateSet; }
 
 	UFUNCTION(Category = "State", BlueprintImplementableEvent, meta = (DisplayName = "On AI state start"))
-	void K2_OnAIStateStart(const FName& InStateName);
+	void BP_OnAIStateStart(const FName& InStateName);
 
 	UFUNCTION(Category = "State", BlueprintImplementableEvent, meta = (DisplayName = "On AI state end"))
-	void K2_OnAIStateEnd(const FName& InStateName);
+	void BP_OnAIStateEnd(const FName& InStateName);
 
 	virtual void NotifyAIStateStart(const FName& InStateName);
 	virtual void NotifyAIStateEnd(const FName& InStateName);

@@ -81,16 +81,16 @@ bool UIDGA_Base::CheckCanActivateAbility() const
 
 bool UIDGA_Base::CheckCost(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, FGameplayTagContainer* OutOptionalRelevantTags) const // UGameplayAbility
 {
-	const bool bSuccess = Super::CheckCost(InHandle, InActorInfo, OutOptionalRelevantTags) && K2_CheckCost(*InActorInfo);
+	const bool bSuccess = Super::CheckCost(InHandle, InActorInfo, OutOptionalRelevantTags) && BP_CheckCost(*InActorInfo);
 
 	if (!bSuccess)
 	{
-		K2_OnCheckCostFailed();
+		BP_OnCheckCostFailed();
 	}
 	return bSuccess;
 }
 
-bool UIDGA_Base::K2_CheckCost_Implementation(const FGameplayAbilityActorInfo& InActorInfo) const
+bool UIDGA_Base::BP_CheckCost_Implementation(const FGameplayAbilityActorInfo& InActorInfo) const
 {
 	return true;
 }
@@ -121,7 +121,7 @@ void UIDGA_Base::EndAbility(const FGameplayAbilitySpecHandle InHandle, const FGa
 			{
 				CurrentOwnerASC->SetAbilityPostEndCooldownTime(GetClass()->GetDefaultObject<UIDGA_Base>(), PostEndCooldown);
 				SetCurrentVisualCooldown(PostEndCooldown);
-				K2_OnAbilityEndWithCooldown(PostEndCooldown);
+				BP_OnAbilityEndWithCooldown(PostEndCooldown);
 			}
 		}
 		Super::EndAbility(InHandle, InActorInfo, InActivationInfo, bReplicateEndAbility, bInWasCancelled);

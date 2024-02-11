@@ -27,7 +27,7 @@ public:
 public:
 
 	UFUNCTION(Category = "Update", BlueprintCallable, meta = (DisplayName = "SetLinkData", AutoCreateRefTerm = "InRelativeStart, InRelativeEnd"))
-	void K2_SetLinkData(const FVector& InRelativeStart, const FVector& InRelativeEnd, ENavLinkDirection::Type InDirection);
+	void BP_SetLinkData(const FVector& InRelativeStart, const FVector& InRelativeEnd, ENavLinkDirection::Type InDirection);
 
 	void SetMoveFinishedLink(FOnMoveFinishedLink const& InDelegate);
 

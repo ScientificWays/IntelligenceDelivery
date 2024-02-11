@@ -10,7 +10,8 @@
 
 #include "IDASC_Character.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDropItemSignature, const FItemPickupData&, InPickupData, float, InDropImpulseMul);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPickUpItemSignature, const FItemPickupData&, InPickupData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDropItemSignature, const FItemPickupData&, InPickupData, float, InDropImpulseMul);
 
 /**
  * 
@@ -104,7 +105,6 @@ protected:
 
 //~ Begin Damage
 protected:
-	virtual void ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
 	virtual void PostBlockDamage(float InDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
 	virtual void PostEvadeDamage(float InDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
 	virtual void PostTakeDamage(float InDamage, const FReceiveDamageData& InData) override; // UIDASC_Base
@@ -167,12 +167,21 @@ public:
 	int32 RemoveWeapons(const class UWeaponDataAsset* InFilterAsset, int32 InMaxNum = -1, const bool bInDrop = false);
 
 	UPROPERTY(Category = "Inventory | Common", BlueprintAssignable)
-	FOnDropItemSignature OnDropItemDelegate;
+	FPickUpItemSignature OnPickUpItemDelegate;
+
+	UPROPERTY(Category = "Inventory | Common", BlueprintAssignable)
+	FDropItemSignature OnDropItemDelegate;
 
 	void SetDelayedInventoryInitialize(const bool bInDelayed) { bDelayedInventoryInitialize = bInDelayed; }
 	void SetInventoryType(const EInventoryType InType) { InventoryType = InType; }
 	void SetInventorySlotNum(const int32 InNum) { InventorySlotNum = InNum; }
 protected:
+
+	UFUNCTION(Category = "Inventory", BlueprintImplementableEvent, meta = (DisplayName = "OnPickUpItem"))
+	void BP_OnPickUpItem(UPARAM(Ref) const FItemPickupData& InPickupData);
+
+	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnDropItem"))
+	void BP_OnDropItem(UPARAM(Ref) const FItemPickupData& InPickupData, float InDropImpulseMul);
 
 	UPROPERTY(Category = "Inventory | Common", BlueprintReadOnly, EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> InventoryDisableEffectClass;
@@ -516,6 +525,12 @@ protected:
 	UFUNCTION(Server, UnReliable)
 	void Server_HolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex);
 
+	UFUNCTION(Category = "Inventory | WeaponSwitch", BlueprintNativeEvent, meta = (DisplayName = "GetWeaponEquipData"))
+	void BP_GetWeaponEquipData(const UWeaponDataAsset* InWeaponAsset, int32& OutMontageIndex, float& OutDurationMul) const;
+
+	UFUNCTION(Category = "Inventory | WeaponSwitch", BlueprintNativeEvent, meta = (DisplayName = "GetWeaponHolsterData"))
+	void BP_GetWeaponHolsterData(const UWeaponDataAsset* InWeaponAsset, int32& OutMontageIndex, float& OutDurationMul) const;
+
 	void SwitchToRequestedSlotIndex();
 	void OnEquipNewWeapon();
 	void ApplyEquipEffectsAndPlayMontages();
@@ -538,27 +553,27 @@ public:
 
 protected:
 
-	UPROPERTY(Category = "Inventory | WeaponSwitch", EditDefaultsOnly)
+	UPROPERTY(Category = "Inventory | WeaponSwitch", BlueprintReadOnly, EditDefaultsOnly)
 	bool bScrollInputInverse;
 //~ End Inventory | WeaponSwitch
 	
-//~ Begin Inventory | Disabled
+//~ Begin Inventory | Disable
 public:
 	
-	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable, meta = (KeyWords = "IsInventoryDisabled"))
+	UFUNCTION(Category = "Inventory | Disable", BlueprintCallable, meta = (KeyWords = "IsInventoryDisabled"))
 	bool IsInventoryDisabled() const { return bInventoryDisabled; }
 	
-	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Disable", BlueprintCallable)
 	void UpdateInventoryDisabledState();
 	
 protected:
 	
-	UFUNCTION(Category = "Inventory | Disabled", BlueprintCallable)
+	UFUNCTION(Category = "Inventory | Disable", BlueprintCallable)
 	void Local_SetInventoryDisabled(const bool bNewState);
 	
-	UPROPERTY(BlueprintGetter = "IsInventoryDisabled", BlueprintSetter = "Local_SetInventoryDisabled")
+	UPROPERTY(Category = "Inventory | Disable", BlueprintGetter = "IsInventoryDisabled", BlueprintSetter = "Local_SetInventoryDisabled")
 	bool bInventoryDisabled;
-//~ End Inventory | Disabled
+//~ End Inventory | Disable
 
 //~ Begin Inventory | Abilities
 protected:
@@ -642,7 +657,7 @@ public:
 	virtual void BP_AddFirearmAmmo_Implementation(int32 InAmmo, const bool bInOverride = false) override; // UIDASC_Base
 	virtual FVector GetShootLocation() const override; // UIDASC_Base
 	virtual FRotator GetShootRotation() const override; // UIDASC_Base
-	virtual float GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const override; // UIDASC_Base
+	virtual float BP_GetFirearmSpread_Implementation(const bool bInWithLastTimeShootAdditive) const override; // UIDASC_Base
 	virtual void HandlePostShoot() override; // UIDASC_Base
 protected:
 	virtual void BP_FirearmAmmoDepleted_Implementation() override; // UIDASC_Base
@@ -653,6 +668,17 @@ public:
 	
 	UFUNCTION(Category = "Melee", BlueprintCallable)
 	const class UMeleeDataAsset* GetRelevantMeleeAsset() const;
+	
+	/**
+	 *	Here you can adjust Owner's melee swing damage before any effects applied.
+	 *	Important! Default implementation multiplies base damage by 2.0 if Owner is riposting.
+	 *	If you want to keep this behavior, add call to parent function.
+	 *	@param	InDamage				Incoming damage
+	 *	@param	InReceiveDamageData		Various damage data
+	 *	@return	Adjusted damage
+	 */
+	UFUNCTION(Category = "Melee", BlueprintNativeEvent, meta = (DisplayName = "GetMeleeSwingDamage"))
+	float BP_GetMeleeSwingDamage(const UMeleeDataAsset* InMeleeAsset, const FHitResult& InHitResult) const;
 //~ End Melee
 
 //~ Begin Tracers

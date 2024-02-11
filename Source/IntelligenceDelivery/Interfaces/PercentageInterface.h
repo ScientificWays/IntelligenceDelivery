@@ -25,18 +25,18 @@ class INTELLIGENCEDELIVERY_API IPercentageInterface
 public:
 
 	UFUNCTION(Category = "Percentage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetPercentageMin"))
-	float K2_GetPercentageMin() const;
+	float BP_GetPercentageMin() const;
 
 	UFUNCTION(Category = "Percentage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetPercentageMax"))
-	float K2_GetPercentageMax() const;
+	float BP_GetPercentageMax() const;
 
 	UFUNCTION(Category = "Percentage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "SetPercentageMin"))
-	void K2_SetPercentageMin(float InValue);
+	void BP_SetPercentageMin(float InValue);
 
 	UFUNCTION(Category = "Percentage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "SetPercentageMax"))
-	void K2_SetPercentageMax(float InValue);
+	void BP_SetPercentageMax(float InValue);
 
 	UFUNCTION(Category = "Percentage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "SkipForProcedural"))
-	bool K2_SkipForProcedural() const;
+	bool BP_SkipForProcedural() const;
 //~ End Percentage
 };

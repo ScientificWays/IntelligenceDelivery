@@ -16,6 +16,10 @@
 
 AIDPlayerState::AIDPlayerState()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
+	PrimaryActorTick.TickInterval = 1.0f;
+
 	TeamIdentity = FTeamIdentity::None;
 }
 
@@ -368,7 +372,7 @@ bool AIDPlayerState::TrySendChatMessage(const FString& InMessageString, const bo
 	AIDGameState_Base* IDGameState_Base = GetWorld()->GetGameState<AIDGameState_Base>();
 	check(IDGameState_Base);
 
-	FString ModifiedMessageString = IDGameState_Base->K2_ModifyChatMessage(this, InMessageString, bTeamOnly);
+	FString ModifiedMessageString = IDGameState_Base->BP_ModifyChatMessage(this, InMessageString, bTeamOnly);
 
 	// TODO: Send frequency limit
 	if (ModifiedMessageString.Len() <= 0)

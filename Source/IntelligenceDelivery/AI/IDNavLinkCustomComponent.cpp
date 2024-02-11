@@ -8,7 +8,7 @@ UIDNavLinkCustomComponent::UIDNavLinkCustomComponent()
 }
 
 //~ Begin Update
-void UIDNavLinkCustomComponent::K2_SetLinkData(const FVector& InRelativeStart, const FVector& InRelativeEnd, ENavLinkDirection::Type InDirection)
+void UIDNavLinkCustomComponent::BP_SetLinkData(const FVector& InRelativeStart, const FVector& InRelativeEnd, ENavLinkDirection::Type InDirection)
 {
 	if (HasBegunPlay())
 	{

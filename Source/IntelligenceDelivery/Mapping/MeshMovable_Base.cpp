@@ -139,7 +139,7 @@ bool AMeshMovable_Base::CanReceiveInteractFrom(TScriptInterface<IInteractInterfa
 			AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 			check(IDGameState);
 
-			if (IDGameState->K2_CanCharacterUseMovableMesh(SourceCharacter, this))
+			if (IDGameState->BP_CanCharacterUseMovableMesh(SourceCharacter, this))
 			{
 				if (!bIsLocked)
 				{
@@ -256,7 +256,7 @@ void AMeshMovable_Base::ToggleMove(const EMoveDirection InStartMoveDirection)
 	}
 }
 
-void AMeshMovable_Base::K2_SetCurrentFraction_Linear(float InFraction, const bool bSweep, FHitResult& OutSweepHitResult)
+void AMeshMovable_Base::BP_SetCurrentFraction_Linear(float InFraction, const bool bSweep, FHitResult& OutSweepHitResult)
 {
 	CurrentFraction_Linear = InFraction;
 

@@ -104,13 +104,13 @@ float APathNode::GetPathNodeWeightedPercentage(const TArray<APathNode*>& InSorte
 	}
 	if (SecondNearestPathNodeIndex == INDEX_NONE)
 	{
-		return InSortedPathNodeArray[NearestPathNodeIndex]->K2_GetPercentageMin_Implementation();
+		return InSortedPathNodeArray[NearestPathNodeIndex]->BP_GetPercentageMin_Implementation();
 	}
 	float NearestPathNodeDistanceSquaredSum = NearestPathNodeDistanceSquared + SecondNearestPathNodeDistanceSquared;
 	float NearestPathNodeWeight = (1.0f - NearestPathNodeDistanceSquared / NearestPathNodeDistanceSquaredSum);
 
 	float SecondNearestPathNodeWeight = (1.0f - SecondNearestPathNodeDistanceSquared / NearestPathNodeDistanceSquaredSum);
-	float OutWeightedPercentage = NearestPathNodeWeight * InSortedPathNodeArray[NearestPathNodeIndex]->K2_GetPercentageMin_Implementation() + SecondNearestPathNodeWeight * InSortedPathNodeArray[SecondNearestPathNodeIndex]->K2_GetPercentageMin_Implementation();
+	float OutWeightedPercentage = NearestPathNodeWeight * InSortedPathNodeArray[NearestPathNodeIndex]->BP_GetPercentageMin_Implementation() + SecondNearestPathNodeWeight * InSortedPathNodeArray[SecondNearestPathNodeIndex]->BP_GetPercentageMin_Implementation();
 
 	/*float OutWeightedPercentage = 0.0f;
 	float TotalDistanceSquared = 0.0f;
@@ -131,7 +131,7 @@ float APathNode::GetPathNodeWeightedPercentage(const TArray<APathNode*>& InSorte
 	{
 		APathNode* SamplePathNode = InSortedPathNodeArray[SampleIndex];
 		float SampleDistanceSquared = SortedPathNodeDistanceSquaredArray[SampleIndex];
-		OutWeightedPercentage += (1.0f - SampleDistanceSquared / TotalDistanceSquared) * ExtraScale * SamplePathNode->K2_GetPercentageMin_Implementation();
+		OutWeightedPercentage += (1.0f - SampleDistanceSquared / TotalDistanceSquared) * ExtraScale * SamplePathNode->BP_GetPercentageMin_Implementation();
 	}*/
 	return OutWeightedPercentage;
 }

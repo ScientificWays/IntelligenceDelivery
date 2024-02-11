@@ -35,6 +35,7 @@ class INTELLIGENCEDELIVERY_API ITeamInterface : public IGenericTeamAgentInterfac
 
 //~ Begin Team
 public:
+	static ETeamAttitude::Type GetAttitude(const FName& InTeamA, const FName& InTeamB);
 	static void RegisterTeamName(const FName& InTeamName);
 	static void UnRegisterTeamName(const FName& InTeamName);
 	static FGenericTeamId GetTeamId(const FName& FromTeamName);
@@ -59,16 +60,16 @@ public:
 	virtual int32 GetTeamUniqueSlotIndex() const { return GetTeamIdentity().UniqueSlotIndex; }
 
 	UFUNCTION(Category = "Team", BlueprintCallable, meta = (DisplayName = "GetTeamAttitudeTowards", KeyWords = "Same, Friendly, Enemy, Hostile, Neutral"))
-	virtual ETeamAttitude::Type K2_GetTeamAttitudeTowards(TScriptInterface<ITeamInterface> InOther) const;
+	virtual ETeamAttitude::Type BP_GetTeamAttitudeTowards(TScriptInterface<ITeamInterface> InOther) const;
 
 	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsEnemyTeam"))
-	virtual bool IsHostile(TScriptInterface<ITeamInterface> InOther) const { return K2_GetTeamAttitudeTowards(InOther) == ETeamAttitude::Hostile; }
+	virtual bool IsHostile(TScriptInterface<ITeamInterface> InOther) const { return BP_GetTeamAttitudeTowards(InOther) == ETeamAttitude::Hostile; }
 
 	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsNotEnemyTeam, IsNotHostileTeam"))
-	virtual bool IsFriendly(TScriptInterface<ITeamInterface> InOther) const { return K2_GetTeamAttitudeTowards(InOther) == ETeamAttitude::Friendly; }
+	virtual bool IsFriendly(TScriptInterface<ITeamInterface> InOther) const { return BP_GetTeamAttitudeTowards(InOther) == ETeamAttitude::Friendly; }
 
 	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsNoneTeam"))
-	virtual bool IsNeutral(TScriptInterface<ITeamInterface> InOther) const { return K2_GetTeamAttitudeTowards(InOther) == ETeamAttitude::Neutral; }
+	virtual bool IsNeutral(TScriptInterface<ITeamInterface> InOther) const { return BP_GetTeamAttitudeTowards(InOther) == ETeamAttitude::Neutral; }
 
 	UFUNCTION(Category = "Team", BlueprintCallable, meta = (KeyWords = "IsNoneTeam"))
 	virtual bool IsSpectator() const { return GetTeamName() == FDefaultTeamNames::Spectators; }

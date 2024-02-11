@@ -19,7 +19,7 @@ class INTELLIGENCEDELIVERY_API UMappingFunctionLibrary : public UBlueprintFuncti
 //~ Begin Filter
 public:
 
-	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InMappingActorClass"))
+	UFUNCTION(BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InMappingActorClass", KeyWords = "GetAllMappingActorsOffClass"))
 	static TArray<class AMappingActor_Base*> GetMappingActorsOfClass(const UObject* InWCO, TSubclassOf<class AMappingActor_Base> InMappingActorClass, const bool bEnabledOnly);
 
 	UFUNCTION(BlueprintCallable, meta = (DeterminesOutputType = "InMappingActorArray"))

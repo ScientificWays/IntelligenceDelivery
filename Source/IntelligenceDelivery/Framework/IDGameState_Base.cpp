@@ -107,7 +107,7 @@ void AIDGameState_Base::UpdateGameInstanceTravelData() const
 	IDGameInstance->UpdateTravelTeamUniqueSlotClassOverrideData(TeamDataArray);
 }
 
-bool AIDGameState_Base::K2_ShouldRememberTravelTeamUniqueSlotClassOverrideData_Implementation(const FName& InTeamName, const FUniqueSlot& InUniqueSlot, int32 InSlotIndex) const
+bool AIDGameState_Base::BP_ShouldRememberTravelTeamUniqueSlotClassOverrideData_Implementation(const FName& InTeamName, const FUniqueSlot& InUniqueSlot, int32 InSlotIndex) const
 {
 	return true;
 }
@@ -137,7 +137,7 @@ void AIDGameState_Base::RemovePlayerState(APlayerState* InPlayerState)
 //~ End Players
 
 //~ Begin Teams | Classes
-TSubclassOf<APlayerCharacter> AIDGameState_Base::GetTeamUniqueSlotClassByArrayIndex(const FName& InTeamName, int32 InClassArrayIndex) const
+TSubclassOf<APlayerCharacter> AIDGameState_Base::GetTeamUniqueSlotClassByClassArrayIndex(const FName& InTeamName, int32 InClassArrayIndex) const
 {
 	const FTeamDefinition& TeamDefinition = GetTeamDefinition(InTeamName);
 	if (!TeamDefinition.UniqueSlotAllowedClassArray.IsValidIndex(InClassArrayIndex))
@@ -188,7 +188,7 @@ bool AIDGameState_Base::TrySetTeamUniqueSlotClassTo(const FTeamIdentity& InTeamI
 		check(TeamDataEditable.UniqueSlotArray.IsValidIndex(InTeamIdentity.UniqueSlotIndex));
 		FUniqueSlot& SampleUniqueSlot = TeamDataEditable.UniqueSlotArray[InTeamIdentity.UniqueSlotIndex];
 
-		TSubclassOf<APlayerCharacter> NewSelectedClass = GetTeamUniqueSlotClassByArrayIndex(InTeamIdentity.TeamName, InClassArrayIndex);
+		TSubclassOf<APlayerCharacter> NewSelectedClass = GetTeamUniqueSlotClassByClassArrayIndex(InTeamIdentity.TeamName, InClassArrayIndex);
 		SampleUniqueSlot.PlayerCharacterClass = NewSelectedClass;
 
 		AIDGameMode_Base* IDGameMode_Base = GetWorld()->GetAuthGameMode<AIDGameMode_Base>();
@@ -571,15 +571,15 @@ bool AIDGameState_Base::CanPlayerJoinTeam(const AIDPlayerState* InPlayerState, c
 			return false;
 		}
 	}
-	if (!K2_CanPlayerJoinTeam(InPlayerState, InTeamIdentity))
+	if (!BP_CanPlayerJoinTeam(InPlayerState, InTeamIdentity))
 	{
-		UE_LOG(LogServer, Verbose, TEXT("AIDGameState_Base::CanPlayerJoinTeam() %s can't join team %s: blueprint check K2_CanPlayerJoinTeam() cancelled."), *InPlayerState->GetName(), *InTeamIdentity.TeamName.ToString());
+		UE_LOG(LogServer, Verbose, TEXT("AIDGameState_Base::CanPlayerJoinTeam() %s can't join team %s: blueprint check BP_CanPlayerJoinTeam() cancelled."), *InPlayerState->GetName(), *InTeamIdentity.TeamName.ToString());
 		return false;
 	}
 	return true;
 }
 
-bool AIDGameState_Base::K2_CanPlayerJoinTeam_Implementation(const AIDPlayerState* InPlayerState, const FTeamIdentity& InTeamIdentity) const
+bool AIDGameState_Base::BP_CanPlayerJoinTeam_Implementation(const AIDPlayerState* InPlayerState, const FTeamIdentity& InTeamIdentity) const
 {
 	return true;
 }
@@ -598,7 +598,7 @@ const FTeamUniqueSlotClassOverrideData& AIDGameState_Base::GetTeamUniqueSlotClas
 	return FTeamUniqueSlotClassOverrideData::None;
 }
 
-TSubclassOf<APlayerCharacter> AIDGameState_Base::K2_GetNewTeamUniqueSlotFallbackClass_Implementation(const FName& InTeamName, int32 InUniqueSlotIndex) const
+TSubclassOf<APlayerCharacter> AIDGameState_Base::BP_GetNewTeamUniqueSlotFallbackClass_Implementation(const FName& InTeamName, int32 InUniqueSlotIndex) const
 {
 	return nullptr;
 }
@@ -634,7 +634,7 @@ FTeamData& AIDGameState_Base::AddNewTeam(const FName& InTeamName, int32 InUnique
 				{
 					OutTeamData.UniqueSlotArray[SampleIndex].PlayerCharacterClass = *ClassPtr;
 				}
-				else if (TSubclassOf<APlayerCharacter> FallbackClass = K2_GetNewTeamUniqueSlotFallbackClass(InTeamName, SampleIndex))
+				else if (TSubclassOf<APlayerCharacter> FallbackClass = BP_GetNewTeamUniqueSlotFallbackClass(InTeamName, SampleIndex))
 				{
 					OutTeamData.UniqueSlotArray[SampleIndex].PlayerCharacterClass = FallbackClass;
 				}
@@ -736,7 +736,7 @@ void AIDGameState_Base::UpdateTeamDataFromGameModeDataAsset()
 //~ End Teams
 
 //~ Begin Chat
-FString AIDGameState_Base::K2_ModifyChatMessage_Implementation(AIDPlayerState* InSenderPlayerState, const FString& InMessageString, const bool bTeamOnly) const
+FString AIDGameState_Base::BP_ModifyChatMessage_Implementation(AIDPlayerState* InSenderPlayerState, const FString& InMessageString, const bool bTeamOnly) const
 {
 	FString OutString = InMessageString.TrimStartAndEnd();
 	if (OutString.Len() > ChatMessageLengthLimit)

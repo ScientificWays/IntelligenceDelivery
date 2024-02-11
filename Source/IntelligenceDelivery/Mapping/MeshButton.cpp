@@ -103,7 +103,7 @@ bool AMeshButton::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> In
 		AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 		check(IDGameState);
 
-		if (!IsLocked() && IDGameState->K2_CanCharacterPressButton(UsingCharacter, this))
+		if (!IsLocked() && IDGameState->BP_CanCharacterUseButton(UsingCharacter, this))
 		{
 			OutInteractDuration = InteractDuration;
 			return true;
@@ -198,12 +198,12 @@ void AMeshButton::UpdatePressed()
 {
 	if (bPressed)
 	{
-		K2_OnPress();
+		BP_OnPress();
 		OnPressDelegate.Broadcast();
 	}
 	else
 	{
-		K2_OnRelease();
+		BP_OnRelease();
 		OnReleaseDelegate.Broadcast();
 	}
 }
@@ -235,12 +235,12 @@ void AMeshButton::UpdateLocked()
 {
 	if (IsLocked())
 	{
-		K2_OnLock();
+		BP_OnLock();
 		OnLockDelegate.Broadcast();
 	}
 	else
 	{
-		K2_OnUnLock();
+		BP_OnUnLock();
 		OnUnLockDelegate.Broadcast();
 	}
 	ForceNetUpdate();

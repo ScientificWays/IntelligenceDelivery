@@ -222,7 +222,7 @@ void AIDGameState_MainMenu::HandleGameModeDataAssetChanged() // AIDGameState_Bas
 void AIDGameState_MainMenu::ReloadAddons()
 {
 	IDGameInstance->SetAddonsReloadState(EAddonsReloadState::Reloading);
-	K2_ReloadAddons();
+	BP_ReloadAddons();
 }
 
 void AIDGameState_MainMenu::HandleReloadAddonsFinish(const bool bInSuccess)
@@ -248,13 +248,13 @@ void AIDGameState_MainMenu::StartPrimaryAssetTypeLoad(const FPrimaryAssetType& I
 
 	UIDAssetManager::Get().LoadPrimaryAssetsWithType(InPrimaryAssetType, TArray<FName>(), LoadCallback, FStreamableManager::AsyncLoadHighPriority);
 
-	K2_OnAssetTypeLoadStart(InPrimaryAssetType);
+	BP_OnAssetTypeLoadStart(InPrimaryAssetType);
 	OnAssetTypeLoadStartDelegate.Broadcast(InPrimaryAssetType);
 }
 
 void AIDGameState_MainMenu::OnPrimaryAssetTypeLoadFinish(FPrimaryAssetType InPrimaryAssetType)
 {
-	K2_OnAssetTypeLoadFinish(InPrimaryAssetType);
+	BP_OnAssetTypeLoadFinish(InPrimaryAssetType);
 	OnAssetTypeLoadFinishDelegate.Broadcast(InPrimaryAssetType);
 }
 //~ End Addons

@@ -49,14 +49,14 @@ protected:
 	
 //~ Begin Login
 protected:
-	virtual void K2_OnAllLobbyPlayersJoined_Implementation() override; // AIDGameMode_Base
+	virtual void BP_OnAllLobbyPlayersJoined_Implementation() override; // AIDGameMode_Base
 //~ End Login
 
 //~ Begin Game
 public:
 	
 	UFUNCTION(Category = "Game", BlueprintNativeEvent, meta = (DisplayName = "Can Start Game "))
-	bool K2_CanStartGame() const;
+	bool BP_CanStartGame() const;
 	
 	UFUNCTION(Exec, Category = "Game", BlueprintCallable, meta = (KeyWords = "GameStart"))
 	bool TryStartGame();
@@ -82,18 +82,18 @@ public:
 	 *	@param	OutDebugDataArray		Output array with debug data to draw
 	 */
 	UFUNCTION(Category = "Game", BlueprintNativeEvent, meta = (DisplayName = "Collect data for Gameplay Debugger"))
-	void K2_CollectDataForGameplayDebugger(APlayerController* InPlayerController, AActor* InDebugActor, TArray<struct FGameModeGameplayDebugData>& OutDebugDataArray) const;
+	void BP_CollectDataForGameplayDebugger(APlayerController* InPlayerController, AActor* InDebugActor, TArray<struct FGameModeGameplayDebugData>& OutDebugDataArray) const;
 
 protected:
 	
 	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "Handle PreGame Setup"))
-	void K2_HandlePreGameSetup();
+	void BP_HandlePreGameSetup();
 
 	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "Post BeginPlay"))
-	void K2_PostBeginPlay();
+	void BP_PostBeginPlay();
 	
 	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "On Game Ended"))
-	void K2_OnGameEnded();
+	void BP_OnGameEnded();
 
 	UPROPERTY(Category = "Game", BlueprintReadOnly)
 	bool bPreGameSetupHandled;
@@ -106,14 +106,14 @@ protected:
 public:
 
 	UFUNCTION(Category = "Requests", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "HandleCustomRequest (GameMode)", AutoCreateRefTerm = "InRequestType"))
-	int32 K2_HandleCustomRequest(const FName& InRequestType, UObject* InOptionalObject = nullptr);
+	int32 BP_HandleCustomRequest(const FName& InRequestType, UObject* InOptionalObject = nullptr);
 //~ End Requests
 
 //~ Begin Mapping
 public:
 	
 	UFUNCTION(Category = "Mapping", BlueprintImplementableEvent, meta = (DisplayName = "Receive Map Setting"))
-	void K2_ReceiveMapSetting(const FName& InKey, const FString& InValue);
+	void BP_ReceiveMapSetting(const FName& InKey, const FString& InValue);
 //~ End Mapping
 
 //~ Begin Procedural
@@ -148,11 +148,11 @@ public:
 
 	// Call order: Ended before Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseStarted"))
-	void K2_OnPhaseStarted(const FName& InPhase);
+	void BP_OnPhaseStarted(const FName& InPhase);
 
 	// Call order: Ended before Started, AIDGameMode->AIDLevelScriptActor->AIDGameState
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseEnded"))
-	void K2_OnPhaseEnded(const FName& InPhase);
+	void BP_OnPhaseEnded(const FName& InPhase);
 //~ End Phases
 
 //~ Begin Lobby
@@ -166,16 +166,16 @@ public:
 public:
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerCharacterSpawn"))
-	void K2_OnPlayerCharacterSpawn(class APlayerCharacter* InPlayerCharacter);
+	void BP_OnPlayerCharacterSpawn(class APlayerCharacter* InPlayerCharacter);
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnDiedShouldRespawnPlayer"))
-	bool K2_OnDiedShouldRespawnPlayer(class APlayerCharacter* InPlayerCharacter, AController* InController, float& OutDelay) const;
+	bool BP_OnDiedShouldRespawnPlayer(class APlayerCharacter* InPlayerCharacter, AController* InController, float& OutDelay) const;
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "ShouldDestroyUnPossessedPawn"))
-	bool K2_ShouldDestroyUnPossessedPawn(class AIDPlayerController* InPlayerController, APawn* InPawn) const;
+	bool BP_ShouldDestroyUnPossessedPawn(class AIDPlayerController* InPlayerController, APawn* InPawn) const;
 
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "ShouldDestroyAIControllerWhenPawnDestroyed"))
-	bool K2_ShouldDestroyAIControllerWhenPawnDestroyed(class AIDAIController* InAIController, APawn* InPawn) const;
+	bool BP_ShouldDestroyAIControllerWhenPawnDestroyed(class AIDAIController* InAIController, APawn* InPawn) const;
 
 	UFUNCTION(Category = "Respawn", BlueprintCallable)
 	bool TryRespawnPlayer(AController* InController);
@@ -200,7 +200,7 @@ public:
 	void KillTeamCharacters(const FName& InTeamName, const bool bDestroyImmediately = false, const bool bBotsOnly = false, const bool bSkipUniqueSlots = false);
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, meta = (DisplayName = "SpawnNewPlayerCharacter", AutoCreateRefTerm = "InPlayerCharacterClass, InTeamIdentity", KeyWords = "Create, SpawnPlayerCharacter"))
-	class APlayerCharacter* K2_SpawnNewPlayerCharacter(const TSubclassOf<class APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
+	class APlayerCharacter* BP_SpawnNewPlayerCharacter(const TSubclassOf<class APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
 	class APlayerCharacter* SpawnNewPlayerCharacter(const TSubclassOf<class APlayerCharacter>& InPlayerCharacterClass, const FTeamIdentity& InTeamIdentity, FString InOverrideBotName = TEXT(""), const bool bOverrideTransform = false, FVector InOverrideLocation = FVector::ZeroVector, FRotator InOverrideRotation = FRotator::ZeroRotator);
 protected:
 	virtual bool UpdatePlayerStartSpot(AController* InController, const FString& InPortalString, FString& OutErrorMessage); // AGameModeBase
@@ -214,19 +214,19 @@ protected:
 	virtual void FinishRestartPlayer(AController* InController, const FRotator& InStartRotation) override; // AGameModeBase
 
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetRespawnTypeForPlayer"))
-	ERespawnType K2_GetRespawnTypeForPlayer(AController* InController) const;
+	ERespawnType BP_GetRespawnTypeForPlayer(AController* InController) const;
 	
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InTeamName", DisplayName = "GetBestTeamSpawnForPlayer"))
-	AActor* K2_GetBestTeamSpawnForPlayer(AController* InController, const FName& InTeamName, const TArray<AMapPointSpawn*>& InTeamSpawnPointArray) const;
+	AActor* BP_GetBestTeamSpawnForPlayer(AController* InController, const FName& InTeamName, const TArray<AMapPointSpawn*>& InTeamSpawnPointArray) const;
 
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetClassSelectArrayForRestartPlayer"))
-	bool K2_GetClassSelectArrayForRestartPlayer(class AIDPlayerController* InPlayerController, TArray<FName>& OutClassSelectArray) const;
+	bool BP_GetClassSelectArrayForRestartPlayer(class AIDPlayerController* InPlayerController, TArray<FName>& OutClassSelectArray) const;
 
 	UFUNCTION(Category = "Respawn", BlueprintImplementableEvent, meta = (DisplayName = "GetNewPawnClassForRestartPlayer"))
-	TSubclassOf<APawn> K2_GetNewPawnClassForRestartPlayer(class AIDPlayerController* InPlayerController) const;
+	TSubclassOf<APawn> BP_GetNewPawnClassForRestartPlayer(class AIDPlayerController* InPlayerController) const;
 
 	UFUNCTION(Category = "Respawn", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "TryGetExistingPawnForRestartPlayer"))
-	APawn* K2_TryGetExistingPawnForRestartPlayer(class AIDPlayerController* InPlayerController) const;
+	APawn* BP_TryGetExistingPawnForRestartPlayer(class AIDPlayerController* InPlayerController) const;
 
 public:
 
@@ -270,7 +270,7 @@ public:
 public:
 	
 	UFUNCTION(Category = "GhostMode", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetGhostModeTeleportDestination"))
-	bool K2_GetGhostModeTeleportDestination(class APlayerCharacter* InPlayerCharacter, FVector& OutLocation, FRotator& OutRotation) const;
+	bool BP_GetGhostModeTeleportDestination(class APlayerCharacter* InPlayerCharacter, FVector& OutLocation, FRotator& OutRotation) const;
 	
 	UFUNCTION(Category = "GhostMode", Exec, BlueprintCallable)
 	void UnGhostAllPlayerCharacters(const bool bBotsOnly);
@@ -287,16 +287,16 @@ public:
 public:
 	
 	UFUNCTION(Category = "Items", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "PostCharacterInitializeInventory"))
-	void K2_PostCharacterInitializeInventory(class AIDCharacter_Base* InCharacter);
+	void BP_PostCharacterInitializeInventory(class AIDCharacter_Base* InCharacter);
 	
 	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "ShouldSpawnItemDrop"))
-	bool K2_ShouldSpawnItemDrop(const FItemPickupData& InPickupData, const FVector& InLocation, class AIDCharacter_Base* InSpawnInstigator) const;
+	bool BP_ShouldSpawnItemDrop(const FItemPickupData& InPickupData, const FVector& InLocation, class AIDCharacter_Base* InSpawnInstigator) const;
 	
 	UFUNCTION(Category = "Items", BlueprintNativeEvent, meta = (DisplayName = "ItemActor: OnSpawn"))
-	void K2_ItemActorOnSpawn(class AIDItem* InItem);
+	void BP_ItemActorOnSpawn(class AIDItem* InItem);
 	
 	UFUNCTION(Category = "Items", BlueprintImplementableEvent, meta = (DisplayName = "ItemActor: PreEndPlay"))
-	void K2_ItemActorPreEndPlay(class AIDItem* InItem);
+	void BP_ItemActorPreEndPlay(class AIDItem* InItem);
 //~ End Items
 
 //~ Begin NPCs
@@ -306,11 +306,11 @@ public:
 	int32 GetRegisteredNPCNum() const { return NPCSet.Num(); }
 
 	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPC"))
-	bool K2_SpawnNPC(const TSubclassOf<class ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation);
+	bool BP_SpawnNPC(const TSubclassOf<class ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation);
 	bool SpawnNPC(const TSubclassOf<class ANonPlayerCharacter>& InNPCClass, const FVector& InLocation, const FRotator& InRotation);
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable, meta = (DisplayName = "SpawnNPCSquad", AutoCreateRefTerm = "InNPCClass, InSpawnPointTag", KeyWords = "SpawnSquad"))
-	int32 K2_SpawnNPCSquad(const FName& InNPCClass, int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10, const bool bInDisableFilters = false, const bool bInAdjustSquadSize = true);
+	int32 BP_SpawnNPCSquad(const FName& InNPCClass, int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10, const bool bInDisableFilters = false, const bool bInAdjustSquadSize = true);
 	int32 SpawnNPCSquad(const FName& InNPCClass, int32 InSquadSize, const FName& InSpawnPointTag, const int32 InMaxSpawnPoints = 10, const bool bInDisableFilters = false, const bool bInAdjustSquadSize = true);
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
@@ -331,10 +331,10 @@ public:
 protected:
 	
 	UFUNCTION(Category = "NPCs", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InNPCClass", DisplayName = "FilterSquadSpawnPoints"))
-	TArray<AActor*> K2_FilterSquadSpawnPoints(const FName& InNPCClass, const TArray<class AActor*>& InSpawnActorArray) const;
+	TArray<AActor*> BP_FilterSquadSpawnPoints(const FName& InNPCClass, const TArray<class AActor*>& InSpawnActorArray) const;
 
 	UFUNCTION(Category = "NPCs", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InNPCClass", DisplayName = "AdjustSquadSize"))
-	int32 K2_AdjustSquadSize(const FName& InNPCClass, int32 InSquadSize) const;
+	int32 BP_AdjustSquadSize(const FName& InNPCClass, int32 InSquadSize) const;
 
 	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite, meta = (ClampMin = "0", UIMax = "999"))
 	int32 MaxNPCs;
@@ -346,44 +346,14 @@ protected:
 	bool bNPCAssaultForced;
 //~ End NPCs
 	
-//~ Begin Mood
-public:
-	
-	UFUNCTION(Category = "Mood", BlueprintCallable)
-	float GetCurrentPlayerMoodAdditive() const { return CurrentPlayerMoodAdditive; }
-	
-	UFUNCTION(Category = "Mood", BlueprintCallable)
-	void SetCurrentPlayerMoodAdditive(float InAdditive);
-	
-	UFUNCTION(Category = "Mood", BlueprintCallable)
-	float GetCurrentPlayerMoodOverride() const { return CurrentPlayerMoodOverride; }
-	
-	UFUNCTION(Category = "Mood", BlueprintCallable)
-	void SetCurrentPlayerMoodOverride(float InOverride = -1.0f);
-	
-	UFUNCTION(Category = "Mood", BlueprintCallable)
-	float GetPlayerMoodValue(class APlayerCharacter* InPlayerCharacter) const;
-	
-protected:
-	
-	UFUNCTION(Category = "Mood", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "AdjustCurrentPlayerMoodValue"))
-	float K2_AdjustPlayerMoodValue(class APlayerCharacter* InPlayerCharacter, float InCurrentValue) const;
-	
-	UPROPERTY()
-	float CurrentPlayerMoodAdditive;
-	
-	UPROPERTY()
-	float CurrentPlayerMoodOverride;
-//~ End Mood
-
 //~ Begin Vehicles
 public:
 
 	UFUNCTION(Category = "Vehicles", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerEnterVehicle"))
-	bool K2_PostCharacterEnterVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle);
+	bool BP_PostCharacterEnterVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle);
 
 	UFUNCTION(Category = "Vehicles", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerLeaveVehicle"))
-	bool K2_PostCharacterLeaveVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle);
+	bool BP_PostCharacterLeaveVehicle(class AIDCharacter_Base* InCharacter, class AIDVehicle* InVehicle);
 //~ End Vehicles
 	
 //~ Begin Analyst
@@ -409,7 +379,7 @@ public:
 	const bool IsAIDisabled() const { return bAIDisabled; }
 
 	UFUNCTION(Category = "AI | Debug", Exec, BlueprintCallable)
-	void SetAIDisabled(bool bDisabled);
+	void SetAIDisabled(bool bInDisabled);
 
 	UFUNCTION(Category = "AI", BlueprintCallable)
 	const TArray<TSubclassOf<class AIDTactic>>& GetTacticSubclassArray() { return TacticSubclassArray; }

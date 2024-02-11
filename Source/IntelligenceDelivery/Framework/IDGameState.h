@@ -87,7 +87,7 @@ protected:
 
 //~ Begin Travel
 public:
-	virtual bool K2_ShouldRememberTravelTeamUniqueSlotClassOverrideData_Implementation(const FName& InTeamName, const FUniqueSlot& InUniqueSlot, int32 InSlotIndex) const override; // AIDGameState_Base
+	virtual bool BP_ShouldRememberTravelTeamUniqueSlotClassOverrideData_Implementation(const FName& InTeamName, const FUniqueSlot& InUniqueSlot, int32 InSlotIndex) const override; // AIDGameState_Base
 //~ End Travel
 
 //~ Begin Game
@@ -106,10 +106,10 @@ public:
 	bool HasGameEnded() const { return HasMatchEnded(); }
 	
 	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "On Game Started"))
-	void K2_PostBeginPlay();
+	void BP_PostBeginPlay();
 	
 	UFUNCTION(Category = "Game", BlueprintImplementableEvent, meta = (DisplayName = "On Game Ended"))
-	void K2_OnGameEnded();
+	void BP_OnGameEnded();
 	
 	UPROPERTY(Category = "Game", BlueprintAssignable, meta = (DisplayName = "On Game Started"))
 	FDefaultEventSignature OnGameStartedDelegate;
@@ -167,10 +167,10 @@ public:
 	class APlayerCharacter* GetPlayerCharacterFromRandomTeamUniqueSlot(const FName& InTeamName, const bool bHumansOnly) const;
 	
 	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InObserverTeamIdentity, InTargetTeamIdentity", DisplayName = "GetTeamBasedOcclusionOutline"))
-	bool K2_GetTeamBasedOcclusionOutline(const FTeamIdentity& InObserverTeamIdentity, const FTeamIdentity& InTargetTeamIdentity, int32& OutOutlineID) const;
+	bool BP_GetTeamBasedOcclusionOutline(const FTeamIdentity& InObserverTeamIdentity, const FTeamIdentity& InTargetTeamIdentity, int32& OutOutlineID) const;
 
 protected:
-	TSubclassOf<class APlayerCharacter> K2_GetNewTeamUniqueSlotFallbackClass_Implementation(const FName& InTeamName, int32 InUniqueSlotIndex) const; // AIDGameState_Base
+	TSubclassOf<class APlayerCharacter> BP_GetNewTeamUniqueSlotFallbackClass_Implementation(const FName& InTeamName, int32 InUniqueSlotIndex) const; // AIDGameState_Base
 //~ End Teams
 
 //~ Begin Teams | Visibility
@@ -205,10 +205,10 @@ public:
 	float BP_GetTeamDamageMultiplier(const FName& InSourceTeam, const FName& InTargetTeam) const;
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetBoneDamageMultiplier"))
-	float K2_GetBoneDamageMultiplier(const FName& InTargetBoneName) const;
+	float BP_GetBoneDamageMultiplier(const FName& InTargetBoneName) const;
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "AdjustFallDamage"))
-	float K2_AdjustFallDamage(class AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const;
+	float BP_AdjustFallDamage(class AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const;
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnCharacterBlockedDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InDamage);
@@ -224,23 +224,23 @@ protected:
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	bool bIgnoreDamageFromFriendlyBots;
 
-	/* Used for K2_GetBoneDamageMultiplier() default implementation */
+	/* Used for BP_GetBoneDamageMultiplier() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	float FriendlyFireDamageMultiplier;
 
-	/* Used for K2_GetBoneDamageMultiplier() default implementation */
+	/* Used for BP_GetBoneDamageMultiplier() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	TSet<FName> HighDamageBoneSet;
 
-	/* Used for K2_GetBoneDamageMultiplier() default implementation */
+	/* Used for BP_GetBoneDamageMultiplier() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	float HighDamageBoneMultiplier;
 
-	/* Used for K2_GetBoneDamageMultiplier() default implementation */
+	/* Used for BP_GetBoneDamageMultiplier() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	TSet<FName> LowDamageBoneSet;
 
-	/* Used for K2_GetBoneDamageMultiplier() default implementation */
+	/* Used for BP_GetBoneDamageMultiplier() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	float LowDamageBoneMultiplier;
 //~ End Damage
@@ -250,13 +250,13 @@ public:
 	void HandlePawnDied(APawn* InDiedPawn);
 
 	UFUNCTION(Category = "Death", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "ShouldNotifyPawnDied"))
-	bool K2_ShouldNotifyPawnDied(APawn* InPawn) const;
+	bool BP_ShouldNotifyPawnDied(APawn* InPawn) const;
 	
 	UFUNCTION(NetMulticast, UnReliable)
 	void NetMulticast_OnPawnDied(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn);
 
 	UFUNCTION(Category = "Death", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "OnPawnDied"))
-	void K2_OnPawnDied(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn);
+	void BP_OnPawnDied(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, class AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn);
 	
 	UPROPERTY(Category = "Death", BlueprintAssignable)
 	FPawnDiedSignature OnPawnDiedDelegate;
@@ -266,10 +266,10 @@ public:
 public:
 
 	UFUNCTION(Category = "Spectating", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "GetNextSpectatingViewTargetFor"))
-	AActor* K2_GetNextSpectatingViewTargetFor(class AIDPlayerController* InPlayerController, int32 InSwitchDirection);
+	AActor* BP_GetNextSpectatingViewTargetFor(class AIDPlayerController* InPlayerController, int32 InSwitchDirection);
 
 	UFUNCTION(Category = "Spectating", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "GetSpectatingViewTargetBlendParams"))
-	void K2_GetSpectatingViewTargetBlendParams(class AIDPlayerController* InPlayerController, AActor* InViewTarget, FViewTargetTransitionParams& OutParams);
+	void BP_GetSpectatingViewTargetBlendParams(class AIDPlayerController* InPlayerController, AActor* InViewTarget, FViewTargetTransitionParams& OutParams);
 //~ End Spectating
 
 //~ Begin Incap
@@ -277,13 +277,13 @@ public:
 	void HandlePlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter);
 	
 	UFUNCTION(Category = "Incap", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "ShouldNotifyPlayerCharacterIncapped"))
-	bool K2_ShouldNotifyPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter) const;
+	bool BP_ShouldNotifyPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter) const;
 	
 	UFUNCTION(NetMulticast, UnReliable)
 	void NetMulticast_OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn);
 	
 	UFUNCTION(Category = "Incap", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerCharacterIncapped"))
-	void K2_OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn);
+	void BP_OnPlayerCharacterIncapped(class APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn);
 	
 	UPROPERTY(Category = "Incap", BlueprintAssignable, meta = (DisplayName = "OnPlayerCharacterIncapped"))
 	FPlayerCharacterIncappedSignature OnPlayerCharacterIncappedDelegate;
@@ -291,13 +291,13 @@ public:
 	void HandlePlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InRevivingPlayerCharacter);
 	
 	UFUNCTION(Category = "Incap", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "ShouldNotifyPlayerCharacterRevived"))
-	bool K2_ShouldNotifyPlayerCharacterRevived(class APlayerCharacter* InPlayerCharacter) const;
+	bool BP_ShouldNotifyPlayerCharacterRevived(class APlayerCharacter* InPlayerCharacter) const;
 	
 	UFUNCTION(NetMulticast, UnReliable)
 	void NetMulticast_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
 
 	UFUNCTION(Category = "Incap", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerCharacterRevived"))
-	void K2_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
+	void BP_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
 	
 	UPROPERTY(Category = "Incap", BlueprintAssignable, meta = (DisplayName = "OnPlayerCharacterRevived"))
 	FPlayerCharacterRevivedSignature OnPlayerCharacterRevivedDelegate;
@@ -318,13 +318,13 @@ public:
 protected:
 	
 	UFUNCTION(Category = "Impact", BlueprintImplementableEvent, meta = (DisplayName = "GetShootTracerImpactDecalMaterialAndFX"))
-	void K2_GetShootTracerImpactDecalMaterialAndFX(const FHitResult& InHitResult, const class UFirearmDataAsset* InFirearmAsset, UMaterialInterface*& OutMaterial, UNiagaraSystem*& OutFX);
+	void BP_GetShootTracerImpactDecalMaterialAndFX(const FHitResult& InHitResult, const class UFirearmDataAsset* InFirearmAsset, UMaterialInterface*& OutMaterial, UNiagaraSystem*& OutFX);
 
 	UPROPERTY(Category = "Impact", EditAnywhere, BlueprintReadWrite)
 	float ShootImpactDecalLifeSpan;
 	
 	UFUNCTION(Category = "Impact", BlueprintImplementableEvent, meta = (DisplayName = "GetPhysicsImpactFX"))
-	void K2_GetPhysicsImpactFX(EPhysicalSurface InSurface, int32 InImpactStrength, UNiagaraSystem*& OutImpactParticles, USoundBase*& OutImpactSound);
+	void BP_GetPhysicsImpactFX(EPhysicalSurface InSurface, int32 InImpactStrength, UNiagaraSystem*& OutImpactParticles, USoundBase*& OutImpactSound);
 
 	//UPROPERTY(Category = "Impact", EditAnywhere, BlueprintReadWrite)
 	//float PhysicsImpactLightThreshold;
@@ -341,11 +341,11 @@ public:
 
 	/* Should be called from flashlight gameplay ability */
 	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterActivateFlashlight"))
-	bool K2_CanCharacterActivateFlashlight(const class AIDCharacter_Base* InCharacter) const;
+	bool BP_CanCharacterActivateFlashlight(const class AIDCharacter_Base* InCharacter) const;
 
 	/* Should be called from flashlight gameplay ability */
 	UFUNCTION(Category = "Flashlight", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterDeactivateFlashlight"))
-	bool K2_CanCharacterDeactivateFlashlight(const class AIDCharacter_Base* InCharacter) const;
+	bool BP_CanCharacterDeactivateFlashlight(const class AIDCharacter_Base* InCharacter) const;
 //~ End Flashlight
 	
 //~ Begin FX
@@ -386,10 +386,10 @@ public:
 	void OnCharacterStep(class AIDCharacter_Base* InCharacter, const FName& InSocketName);
 
 	UFUNCTION(Category = "Footsteps", BlueprintNativeEvent, meta = (DisplayName = "OnCharacterStep"))
-	void K2_OnCharacterStep(class AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bOutTryPlayDefaultStepSound);
+	void BP_OnCharacterStep(class AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bOutTryPlayDefaultStepSound);
 
 	UFUNCTION(Category = "Footsteps", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetSurfaceStepSound"))
-	USoundBase* K2_GetSurfaceStepSound(EPhysicalSurface InSurface) const;
+	USoundBase* BP_GetSurfaceStepSound(EPhysicalSurface InSurface) const;
 
 	void TryPlayDefaultCharacterStepSound(class AIDCharacter_Base* InCharacter, const FName& InSocketName, float InStepStrength = 0.5f);
 //~ End Footsteps
@@ -398,13 +398,16 @@ public:
 public:
 
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterPickUpItem"))
-	bool K2_CanCharacterPickUpItem(const class AIDCharacter_Base* InCharacter, const class AIDItem* InItem) const;
+	bool BP_CanCharacterPickUpItem(const class AIDCharacter_Base* InCharacter, const class AIDItem* InItem) const;
 	
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseSupplyBag"))
-	bool K2_CanCharacterUseSupplyBag(const class AIDCharacter_Base* InCharacter, const class AIDSupplyBag* InSupplyBag) const;
+	bool BP_CanCharacterUseSupplyBag(const class AIDCharacter_Base* InCharacter, const class AIDSupplyBag* InSupplyBag) const;
+
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "AdjustInteractDuration"))
+	float BP_AdjustInteractDuration(const TScriptInterface<IInteractInterface>& InSourceInteractInterface, const TScriptInterface<IInteractInterface>& InTargetInteractInterface, float InDuration) const;
 
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetInteractMaxDistance"))
-	float K2_GetInteractMaxDistance(const TScriptInterface<IInteractInterface>& InSourceInteractInterface) const;
+	float BP_GetInteractMaxDistance(const TScriptInterface<IInteractInterface>& InSourceInteractInterface) const;
 //~ End Interact
 
 //~ Begin Items
@@ -418,10 +421,10 @@ public:
 public:
 
 	UFUNCTION(Category = "Vehicles", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterEnterVehicle"))
-	bool K2_CanCharacterEnterVehicle(const class AIDCharacter_Base* InCharacter, const class AIDVehicle* InVehicle) const;
+	bool BP_CanCharacterEnterVehicle(const class AIDCharacter_Base* InCharacter, const class AIDVehicle* InVehicle) const;
 	
 	UFUNCTION(Category = "Vehicles", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterLeaveVehicle"))
-	bool K2_CanCharacterLeaveVehicle(const class AIDCharacter_Base* InCharacter, const class AIDVehicle* InVehicle) const;
+	bool BP_CanCharacterLeaveVehicle(const class AIDCharacter_Base* InCharacter, const class AIDVehicle* InVehicle) const;
 //~ End Vehicles
 
 //~ Begin Phases
@@ -438,11 +441,11 @@ public:
 
 	/* Call order : Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState */
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseStarted"))
-	void K2_OnPhaseStarted(const FName& InPhase);
+	void BP_OnPhaseStarted(const FName& InPhase);
 
 	/* Call order : Ended->Started, AIDGameMode->AIDLevelScriptActor->AIDGameState */
 	UFUNCTION(Category = "Phases", BlueprintImplementableEvent, meta = (DisplayName = "OnPhaseEnded"))
-	void K2_OnPhaseEnded(const FName& InPhase);
+	void BP_OnPhaseEnded(const FName& InPhase);
 	
 	UPROPERTY(Category = "Phases", BlueprintAssignable)
 	FPhaseChangedSignature OnPhaseChangedDelegate;
@@ -460,7 +463,7 @@ protected:
 public:
 
 	UFUNCTION(Category = "Widgets", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "GetHUDWidgetClassForPlayer"))
-	TSubclassOf<class UIDWidget_HUD> K2_GetHUDWidgetClassForPlayer(class AIDPlayerController* InPlayerController);
+	TSoftClassPtr<class UIDWidget_HUD> BP_GetHUDWidgetClassForPlayer(class AIDPlayerController* InPlayerController);
 //~ End Widgets
 
 //~ Begin PopUp
@@ -538,16 +541,16 @@ public:
 public:
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseButton"))
-	bool K2_CanCharacterPressButton(const class AIDCharacter_Base* InCharacter, const class AMeshButton* InButton) const;
+	bool BP_CanCharacterUseButton(const class AIDCharacter_Base* InCharacter, const class AMeshButton* InButton) const;
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterUseMeshMovable"))
-	bool K2_CanCharacterUseMovableMesh(const class AIDCharacter_Base* InCharacter, const class AMeshMovable_Base* InMovableMesh) const;
+	bool BP_CanCharacterUseMovableMesh(const class AIDCharacter_Base* InCharacter, const class AMeshMovable_Base* InMovableMesh) const;
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterEnterLadder"))
-	bool K2_CanCharacterEnterLadder(const class AIDCharacter_Base* InCharacter, const class ALadder_Spline* InLadder) const;
+	bool BP_CanCharacterEnterLadder(const class AIDCharacter_Base* InCharacter, const class ALadder_Spline* InLadder) const;
 
 	UFUNCTION(Category = "Mapping", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanCharacterLeaveLadder"))
-	bool K2_CanCharacterLeaveLadder(const class AIDCharacter_Base* InCharacter, const class ALadder_Spline* InLadder) const;
+	bool BP_CanCharacterLeaveLadder(const class AIDCharacter_Base* InCharacter, const class ALadder_Spline* InLadder) const;
 //~ End Mapping
 
 //~ Begin Stats

@@ -83,7 +83,48 @@ public:
 
 	UFUNCTION(Category = "Arrays", BlueprintCallable)
 	static float RoundFloatBySortedFloatArray(const TArray<float>& InArray, float InValue, const bool bRoundUp = true);
-//~ Begin Arrays
+
+	UFUNCTION(Category = "Arrays", BlueprintCallable, meta = (DeterminesOutputType = "InCastClass", KeyWords = "CastArray"))
+	static TArray<UObject*> CastObjectArray(TSubclassOf<UObject> InCastClass, const TArray<UObject*>& InArray);
+
+	UFUNCTION(Category = "Arrays", BlueprintCallable, BlueprintPure, meta = (DisplayName = "GetPathLengthFromActorArray"))
+	static float BP_GetPathLengthFromActorArray(const TArray<AActor*>& InSortedActorArray, const bool bInSquared = false, const bool bInVertical = false);
+
+	template<class T>
+	static float GetPathLengthFromActorArray(const TArray<T*>& InSortedActorArray, const bool bInSquared = false, const bool bInVertical = false)
+	{
+		float OutLength = 0.0f;
+
+		for (int32 SampleIndex = 0; SampleIndex < InSortedActorArray.Num() - 1; ++SampleIndex)
+		{
+			const AActor* CurrentActor = InSortedActorArray[SampleIndex];
+			const AActor* NextActor = InSortedActorArray[SampleIndex + 1];
+
+			if (CurrentActor && NextActor)
+			{
+				FVector LocationDelta = NextActor->GetActorLocation() - CurrentActor->GetActorLocation();
+
+				if (bInSquared && bInVertical)
+				{
+					OutLength += LocationDelta.SizeSquared2D();
+				}
+				else if (bInSquared)
+				{
+					OutLength += LocationDelta.SizeSquared();
+				}
+				else if (bInVertical)
+				{
+					OutLength += LocationDelta.Size2D();
+				}
+				else
+				{
+					OutLength += LocationDelta.Size();
+				}
+			}
+		}
+		return OutLength;
+	}
+//~ End Arrays
 
 //~ Begin Maps
 public:

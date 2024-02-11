@@ -65,15 +65,15 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 	TArray<FHitResult> ImpactHitResultArray;
 	UGameplayFunctionLibrary::SphereTraceAdvanced(
 		this,
-		/*bMulti = */false,
-		/*bHitActorOnce = */false,
+		/*bInMulti = */false,
+		/*bInHitActorOnce = */false,
 		TraceLocation,
 		TraceRotation,
 		TraceTypeQuery_Shoot,
 		FTraceDebugData(),
 		FirearmAsset->ShootBulletNum,
 		FirearmAsset->BulletData.CaliberRadius,
-		BaseASC->GetFirearmSpread(true),
+		BaseASC->BP_GetFirearmSpread(true),
 		FirearmAsset->ShootMaxRange,
 		{ InTarget },
 		TraceEndLocationArray,

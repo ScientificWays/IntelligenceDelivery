@@ -37,11 +37,10 @@ protected:
 	
 //~ Begin Properties
 public:
-	virtual float K2_GetPercentageMin_Implementation() const override { return PathPercentage; } // IPercentageInterface
-	virtual float K2_GetPercentageMax_Implementation() const override { return PathPercentage; } // IPercentageInterface
-	virtual void K2_SetPercentageMin_Implementation(float InValue) override { PathPercentage = InValue; } // IPercentageInterface
-	virtual void K2_SetPercentageMax_Implementation(float InValue) override { PathPercentage = InValue; } // IPercentageInterface
-	
+	virtual float BP_GetPercentageMin_Implementation() const override { return PathPercentage; } // IPercentageInterface
+	virtual float BP_GetPercentageMax_Implementation() const override { return PathPercentage; } // IPercentageInterface
+	virtual void BP_SetPercentageMin_Implementation(float InValue) override { PathPercentage = InValue; } // IPercentageInterface
+	virtual void BP_SetPercentageMax_Implementation(float InValue) override { PathPercentage = InValue; } // IPercentageInterface	
 protected:
 	
 	UPROPERTY(Category = "Properties", EditInstanceOnly, meta = (ClampMin = "0.0", ClampMax = "100.0"))

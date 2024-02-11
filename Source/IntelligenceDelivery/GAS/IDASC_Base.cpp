@@ -400,9 +400,11 @@ bool UIDASC_Base::TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamag
 
 bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData)
 {
-	ApplyDamageMultipliers(InDamage, InData);
+	check(IsOwnerActorAuthoritative());
 
-	if (InDamage == 0.0f)
+	InDamage = BP_AdjustIncomingDamage(InDamage, InData);
+
+	if (InDamage <= 0.0f)
 	{
 		return false;
 	}
@@ -455,7 +457,7 @@ bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData
 	}
 }
 
-void UIDASC_Base::ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamageData& InData)
+float UIDASC_Base::BP_AdjustIncomingDamage_Implementation(float InDamage, const FReceiveDamageData& InData) const
 {
 	if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
 	{
@@ -463,13 +465,14 @@ void UIDASC_Base::ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamag
 		{
 			const FTeamIdentity& PawnTeam = PawnTeamInterface->GetTeamIdentity();
 			const FTeamIdentity& InstigatorTeam = InstigatorTeamInterface->GetTeamIdentity();
-			InOutDamage *= IDGameState->BP_GetTeamDamageMultiplier(InstigatorTeam, PawnTeam);
+			InDamage *= IDGameState->BP_GetTeamDamageMultiplier(InstigatorTeam, PawnTeam);
 		}
 	}
 	if (!InData.HitResult.BoneName.IsNone())
 	{
-		InOutDamage *= IDGameState->K2_GetBoneDamageMultiplier(InData.HitResult.BoneName);
+		InDamage *= IDGameState->BP_GetBoneDamageMultiplier(InData.HitResult.BoneName);
 	}
+	return InDamage;
 }
 //~ End Damage
 
@@ -564,11 +567,22 @@ bool UIDASC_Base::TryTakeShove(float InDuration, const FReceiveShoveData& InData
 {
 	check(IsOwnerActorAuthoritative());
 
+	InDuration = BP_AdjustIncomingStumbleDuration(InDuration, InData);
+
+	if (InDuration <= 0.0f)
+	{
+		return false;
+	}
 	if (TryApplyGameplayEffectByClass(InData.StumbleEffectClass, InDuration).IsValid())
 	{
 		return true;
 	}
 	return false;
+}
+
+float UIDASC_Base::BP_AdjustIncomingStumbleDuration_Implementation(float InDuration, const FReceiveShoveData& InReceiveShoveData) const
+{
+	return InDuration;
 }
 //~ End Shove
 
@@ -616,7 +630,7 @@ FRotator UIDASC_Base::GetShootRotation() const
 	return OwnerPawn ? OwnerPawn->GetBaseAimRotation() : FRotator::ZeroRotator;
 }
 
-float UIDASC_Base::GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const
+float UIDASC_Base::BP_GetFirearmSpread_Implementation(const bool bInWithLastTimeShootAdditive) const
 {
 	const UFirearmDataAsset* RelevantFirearmAsset = BP_GetRelevantFirearmAsset();
 	return RelevantFirearmAsset ? RelevantFirearmAsset->SpreadBase : 0.0f;

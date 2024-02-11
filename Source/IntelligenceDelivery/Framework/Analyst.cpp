@@ -11,6 +11,7 @@
 
 #include "Framework/IDGameMode.h"
 #include "Framework/IDGameState.h"
+#include "Framework/FrameworkFunctionLibrary.h"
 
 #include "Gameplay/IDItem.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
@@ -30,9 +31,7 @@ const FAnalystAIHintData FAnalystAIHintData::Invalid = FAnalystAIHintData();
 AAnalyst::AAnalyst()
 {
 	PrimaryActorTick.bCanEverTick = true;
-
 	PrimaryActorTick.bStartWithTickEnabled = true;
-
 	PrimaryActorTick.TickInterval = 1.0f;
 
 	SetCanBeDamaged(false);
@@ -43,6 +42,9 @@ AAnalyst::AAnalyst()
 
 	bAnalyseNPCs = false;
 	NPCCounterResetTime = 30.0f;
+
+	bAnalyseMood = false;
+	MoodValueOverride = -1.0f;
 
 	bAnalyseLoudness = false;
 	LoudEventDefaultValues = {
@@ -112,7 +114,7 @@ void AAnalyst::BeginPlay() // AActor
 	Super::BeginPlay();
 }
 
-// Tick interval is 1.0f
+/* Default tick interval is 1.0f */
 void AAnalyst::Tick(float InDeltaSeconds) // AActor
 {
 	Super::Tick(InDeltaSeconds);
@@ -120,6 +122,10 @@ void AAnalyst::Tick(float InDeltaSeconds) // AActor
 	if (bAnalyseNPCs)
 	{
 		AnalyseNPCsTick(InDeltaSeconds);
+	}
+	if (bAnalyseMood)
+	{
+		AnalyseMoodTick(InDeltaSeconds);
 	}
 	if (bAnalyseLoudness)
 	{
@@ -135,7 +141,7 @@ void AAnalyst::OnCharacterSpawned(AIDCharacter_Base* InCharacter)
 {
 	check(!AliveCharacterArray.Contains(InCharacter));
 	AliveCharacterArray.Add(InCharacter);
-	K2_OnAliveCharacterArrayUpdated(AliveCharacterArray);
+	BP_OnAliveCharacterArrayUpdated(AliveCharacterArray);
 }
 
 void AAnalyst::OnCharacterDiedOrEndedPlay(AIDCharacter_Base* InCharacter)
@@ -143,51 +149,51 @@ void AAnalyst::OnCharacterDiedOrEndedPlay(AIDCharacter_Base* InCharacter)
 	check(AliveCharacterArray.Contains(InCharacter));
 	if (CapturedCharacterArray.RemoveSwap(InCharacter))
 	{
-		K2_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
+		BP_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
 	}
 	if (APlayerCharacter* PlayerCharacter = Cast<APlayerCharacter>(InCharacter))
 	{
 		if (IncappedPlayerCharacterArray.RemoveSwap(PlayerCharacter) > 0)
 		{
-			K2_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
+			BP_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
 		}
 	}
 	AliveCharacterArray.RemoveSwap(InCharacter);
-	K2_OnAliveCharacterArrayUpdated(AliveCharacterArray);
+	BP_OnAliveCharacterArrayUpdated(AliveCharacterArray);
 }
 
 void AAnalyst::OnCharacterCaptured(AIDCharacter_Base* InCharacter)
 {
 	check(!CapturedCharacterArray.Contains(InCharacter));
 	CapturedCharacterArray.Add(InCharacter);
-	K2_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
+	BP_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
 }
 
 void AAnalyst::OnCharacterUnCaptured(AIDCharacter_Base* InCharacter)
 {
 	check(CapturedCharacterArray.Contains(InCharacter));
 	CapturedCharacterArray.RemoveSwap(InCharacter);
-	K2_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
+	BP_OnCapturedCharacterArrayUpdated(CapturedCharacterArray);
 }
 
 void AAnalyst::OnPlayerCharacterIncapped(APlayerCharacter* InPlayerCharacter)
 {
 	check(!IncappedPlayerCharacterArray.Contains(InPlayerCharacter));
 	IncappedPlayerCharacterArray.Add(InPlayerCharacter);
-	K2_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
+	BP_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
 }
 
 void AAnalyst::OnPlayerCharacterRevived(APlayerCharacter* InPlayerCharacter)
 {
 	check(IncappedPlayerCharacterArray.Contains(InPlayerCharacter));
 	IncappedPlayerCharacterArray.RemoveSwap(InPlayerCharacter);
-	K2_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
+	BP_OnIncappedPlayerCharacterArrayUpdated(IncappedPlayerCharacterArray);
 }
 
-TArray<APawn*> AAnalyst::K2_GetGhostModeCheckPawnsLOSFor_Implementation(APlayerCharacter* InPlayerCharacter) const
+TArray<APawn*> AAnalyst::BP_GetGhostModeCheckPawnsLOSFor_Implementation(APlayerCharacter* InPlayerCharacter) const
 {
+	// There's no autocast from TArray<AIDCharacter_Base*> to TArray<APawn*>, so we can't use QueryCharacters()
 	TArray<APawn*> OutPawnArray;
-
 	for (AIDCharacter_Base* SampleCharacter : AliveCharacterArray)
 	{
 		if (InPlayerCharacter->IsHostile(SampleCharacter))
@@ -196,6 +202,55 @@ TArray<APawn*> AAnalyst::K2_GetGhostModeCheckPawnsLOSFor_Implementation(APlayerC
 		}
 	}
 	return OutPawnArray;
+}
+
+TArray<AIDCharacter_Base*> AAnalyst::QueryCharacters(const FName& InReferenceTeam, const bool bInGetFriendlies, const bool bInGetNeutrals, const bool bInGetHostiles, const FVector& InReferenceLocation, const float InRadius) const
+{
+	TArray<AIDCharacter_Base*> OutCharacterArray;
+	for (AIDCharacter_Base* SampleCharacter : AliveCharacterArray)
+	{
+		bool bTeamPassed = true;
+		if (!InReferenceTeam.IsNone())
+		{
+			bTeamPassed = false;
+			ETeamAttitude::Type Attitude = ITeamInterface::GetAttitude(InReferenceTeam, SampleCharacter->GetTeamName());
+
+			if (bInGetFriendlies && Attitude == ETeamAttitude::Friendly)
+			{
+				bTeamPassed = true;
+			}
+			else if (bInGetNeutrals && Attitude == ETeamAttitude::Neutral)
+			{
+				bTeamPassed = true;
+			}
+			else if (bInGetHostiles && Attitude == ETeamAttitude::Hostile)
+			{
+				bTeamPassed = true;
+			}
+			else
+			{
+				continue;
+			}
+		}
+		bool bLocationPassed = true;
+		if (InRadius > 0.0f)
+		{
+			bLocationPassed = false;
+			if ((SampleCharacter->GetActorLocation() - InReferenceLocation).SizeSquared() <= FMath::Square(InRadius))
+			{
+				bLocationPassed = true;
+			}
+			else
+			{
+				continue;
+			}
+		}
+		if (bTeamPassed && bLocationPassed)
+		{
+			OutCharacterArray.Add(SampleCharacter);
+		}
+	}
+	return OutCharacterArray;
 }
 //~ End Character
 
@@ -216,7 +271,7 @@ TArray<AAIHint*> AAnalyst::GetAIHintArray(const AIDAIController* InQuerier, cons
 		{
 			continue;
 		}
-		if (bInOnlyValidHints && !SampleHint->K2_IsValidHintFor(InQuerier))
+		if (bInOnlyValidHints && !SampleHint->BP_IsValidHintFor(InQuerier))
 		{
 			continue;
 		}
@@ -243,7 +298,7 @@ TArray<AAIHint*> AAnalyst::FilterForValidAIHints(const TArray<AAIHint*>& InHintA
 
 	for (AAIHint* SampleHint : InHintArray)
 	{
-		if (SampleHint->K2_IsValidHintFor(InQuerier))
+		if (SampleHint->BP_IsValidHintFor(InQuerier))
 		{
 			OutHintArray.Add(SampleHint);
 		}
@@ -251,7 +306,7 @@ TArray<AAIHint*> AAnalyst::FilterForValidAIHints(const TArray<AAIHint*>& InHintA
 	return OutHintArray;
 }
 
-AAIHint* AAnalyst::K2_GetAIHintFor_Implementation(const AIDAIController* InQuerier, const FName& InHintTag) const
+AAIHint* AAnalyst::BP_GetAIHintFor_Implementation(const AIDAIController* InQuerier, const FName& InHintTag) const
 {
 	const FAnalystAIHintData& HintData = GetAIHintData(InHintTag);
 	
@@ -271,7 +326,7 @@ void AAnalyst::RegisterAIHint(AAIHint* InHint)
 	FAnalystAIHintData& HintData = TagToAIHintMap.FindOrAdd(HintTag);
 	
 	HintData.HintArray.Add(InHint);
-	K2_OnAIHintRegistered(InHint);
+	BP_OnAIHintRegistered(InHint);
 }
 
 void AAnalyst::UnRegisterAIHint(AAIHint* InHint)
@@ -281,20 +336,20 @@ void AAnalyst::UnRegisterAIHint(AAIHint* InHint)
 	if (FAnalystAIHintData* HintData = TagToAIHintMap.Find(HintTag))
 	{
 		HintData->HintArray.Remove(InHint);
-		K2_OnAIHintUnRegistered(InHint);
+		BP_OnAIHintUnRegistered(InHint);
 	}
 }
 //~ End Hints
 
 //~ Begin Follow
-AActor* AAnalyst::K2_GetFollowTargetFor_Implementation(const AIDAIController* InQuerier, const FName& InQueryType) const
+AActor* AAnalyst::BP_GetFollowTargetFor_Implementation(const AIDAIController* InQuerier, const FName& InQueryType) const
 {
 	return nullptr;
 }
 //~ End Follow
 	
 //~ Begin Interact
-AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AIDAIController* InQuerier, const FName& InQueryType) const
+AActor* AAnalyst::BP_GetInteractTargetFor_Implementation(const AIDAIController* InQuerier, const FName& InQueryType) const
 {
 	if (InQuerier == nullptr)
 	{
@@ -335,6 +390,7 @@ AActor* AAnalyst::K2_GetInteractTargetFor_Implementation(const AIDAIController* 
 				continue;
 			}
 			if (NavigationData && !NavigationSystem->TestPathSync(FPathFindingQuery(InQuerier, *NavigationData, QuerierPawn->GetActorLocation(), SampleItem->GetActorLocation(), QueryFilter), EPathFindingMode::Hierarchical))
+			//if (NavigationData && !NavigationSystem->ProjectPointToNavigation(SampleItem->GetActorLocation(), FVector(), FVector(250.0f)))
 			{
 				continue;
 			}
@@ -372,16 +428,164 @@ void AAnalyst::AnalyseNPCsTick(float InDeltaSeconds)
 //~ End NPCs
 
 //~ Begin Mood
-float AAnalyst::GetPlayerMoodValuePreAdjust(APlayerCharacter* InPlayerCharacter) const
+void AAnalyst::SetMoodValueOverride(float InValue)
 {
-	return 0.0f;
+	MoodValueOverride = InValue;
+	UpdateAllPlayersMoodValues();
+}
+
+void AAnalyst::RegisterPlayerForMood(APlayerCharacter* InPlayerCharacter)
+{
+	if (InPlayerCharacter)
+	{
+		FPlayerMoodData& SamplePlayerMoodData = PlayerMoodDataMap.FindOrAdd(InPlayerCharacter);
+	}
+}
+
+void AAnalyst::UnRegisterPlayerFromMood(APlayerCharacter* InPlayerCharacter)
+{
+	if (InPlayerCharacter)
+	{
+		PlayerMoodDataMap.Remove(InPlayerCharacter);
+	}
+}
+
+void AAnalyst::HandlePlayerMoodFactorEvent(APlayerCharacter* InPlayerCharacter, const FName& InFactorType, float InMagnitude, const EMoodFactorCalcType InCalcType, const bool bInUpdateImmediately)
+{
+	if (!bAnalyseMood)
+	{
+		UE_LOG(LogAnalyst, Warning, TEXT("AAnalyst::HandlePlayerMoodFactorEvent() called when bAnalyseMood == false. Skipping."));
+		return;
+	}
+	if (InPlayerCharacter == nullptr)
+	{
+		UE_LOG(LogAnalyst, Error, TEXT("AAnalyst::HandlePlayerMoodFactorEvent() called with InPlayerCharacter == nullptr!"));
+		return;
+	}
+	FPlayerMoodData* SamplePlayerMoodData = PlayerMoodDataMap.Find(InPlayerCharacter);
+
+	if (SamplePlayerMoodData == nullptr)
+	{
+		UE_LOG(LogAnalyst, Error, TEXT("AAnalyst::HandlePlayerMoodFactorEvent() called for InPlayerCharacter (%s) not in PlayerMoodDataMap!"), *InPlayerCharacter->GetName());
+		return;
+	}
+	const FMoodFactorData* SampleFactorData = MoodFactorDataMap.Find(InFactorType);
+
+	if (SampleFactorData == nullptr)
+	{
+		UE_LOG(LogAnalyst, Error, TEXT("AAnalyst::HandlePlayerMoodFactorEvent() called for InFactorType (%s) not in MoodFactorDataMap!"), *InFactorType.ToString());
+		return;
+	}
+	float& FactorValue = SamplePlayerMoodData->FactorValueMap.FindOrAdd(InFactorType);
+
+	switch (InCalcType)
+	{
+		case EMoodFactorCalcType::Set:
+		{
+			FactorValue = InMagnitude;
+			break;
+		}
+		case EMoodFactorCalcType::Add:
+		{
+			FactorValue += InMagnitude;
+			break;
+		}
+		case EMoodFactorCalcType::Min:
+		{
+			if (InMagnitude < FactorValue)
+			{
+				FactorValue = InMagnitude;
+			}
+			break;
+		}
+		case EMoodFactorCalcType::Max:
+		{
+			if (InMagnitude > FactorValue)
+			{
+				FactorValue = InMagnitude;
+			}
+			break;
+		}
+	}
+	FactorValue = FMath::Clamp(FactorValue, 0.0f, 1.0f);
+
+	if (bInUpdateImmediately && MoodValueOverride < 0.0f)
+	{
+		UpdatePlayerMoodValue(InPlayerCharacter);
+	}
+}
+
+void AAnalyst::AnalyseMoodTick(float InDeltaSeconds)
+{
+	for (TPair<APlayerCharacter*, FPlayerMoodData>& SamplePlayerMoodData : PlayerMoodDataMap)
+	{
+		for (TPair<FName, float>& SampleFactorValue : SamplePlayerMoodData.Value.FactorValueMap)
+		{
+			FMoodFactorData* SampleFactorData = MoodFactorDataMap.Find(SampleFactorValue.Key);
+			check(SampleFactorData);
+
+			if (SampleFactorValue.Value > 0.0f && SampleFactorData->DecaySpeedCurve)
+			{
+				float DecaySpeed = SampleFactorData->DecaySpeedCurve->GetFloatValue(SampleFactorValue.Value);
+				SampleFactorValue.Value = FMath::Clamp(SampleFactorValue.Value - DecaySpeed * InDeltaSeconds, 0.0f, 1.0f);
+			}
+		}
+	}
+	UpdateAllPlayersMoodValues();
+}
+
+void AAnalyst::UpdateAllPlayersMoodValues()
+{
+	for (const TPair<APlayerCharacter*, FPlayerMoodData>& SamplePlayerData : PlayerMoodDataMap)
+	{
+		UpdatePlayerMoodValue(SamplePlayerData.Key);
+	}
+}
+
+void AAnalyst::UpdatePlayerMoodValue(APlayerCharacter* InPlayerCharacter)
+{
+	if (FPlayerMoodData* TargetPlayerMoodData = PlayerMoodDataMap.Find(InPlayerCharacter))
+	{
+		if (MoodValueOverride < 0.0f)
+		{
+			for (const FMoodConditionsData& SampleConditionData : MoodConditionsDataArray)
+			{
+				float TotalValue = 0.0f;
+
+				for (const TPair<FName, float>& SampleFactorMultiplier : SampleConditionData.RequiredFactorMultiplierMap)
+				{
+					if (const float* PlayerFactorValue = TargetPlayerMoodData->FactorValueMap.Find(SampleFactorMultiplier.Key))
+					{
+						TotalValue += *PlayerFactorValue * SampleFactorMultiplier.Value;
+					}
+				}
+				if ((TotalValue < SampleConditionData.TargetTotalFactorsValue) == SampleConditionData.bInvertResult)
+				{
+					if (InPlayerCharacter->SetMoodValue(SampleConditionData.MoodValue))
+					{
+						for (const TPair<FName, FMoodFactorData>& SampleFactorData : MoodFactorDataMap)
+						{
+							float& PlayerFactorValue = TargetPlayerMoodData->FactorValueMap.FindOrAdd(SampleFactorData.Key);
+							PlayerFactorValue += SampleFactorData.Value.BonusValueIfConditionMet;
+						}
+					}
+					return;
+				}
+			}
+			InPlayerCharacter->SetMoodValue(0.0f);
+		}
+		else
+		{
+			InPlayerCharacter->SetMoodValue(MoodValueOverride);
+		}
+	}
 }
 //~ End Mood
 
 //~ Begin Loudness
 void AAnalyst::HandleLoundEvent(const AActor* InSource, ELoudEventType InLoudEventType, float InMultiplier)
 {
-	if (!bAnalyseLoudness || K2_ShouldSupressLoudEvent(InSource, InLoudEventType, InMultiplier))
+	if (!bAnalyseLoudness || BP_ShouldSupressLoudEvent(InSource, InLoudEventType, InMultiplier))
 	{
 		return;
 	}
@@ -389,7 +593,7 @@ void AAnalyst::HandleLoundEvent(const AActor* InSource, ELoudEventType InLoudEve
 
 	float EventDefaultValue = LoudEventDefaultValues.FindRef(InLoudEventType);
 	AddLoudnessDirect(EventDefaultValue * InMultiplier, InLoudEventType);
-	//UE_LOG(LogAnalyst, Log, TEXT("HandleLoundEvent() current loudness value %f"), CurrentLoudnessValue);
+	//UE_LOG(LogAnalyst, Log, TEXT("AAnalyst::HandleLoundEvent() current loudness value %f"), CurrentLoudnessValue);
 }
 
 void AAnalyst::AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType)
@@ -399,7 +603,7 @@ void AAnalyst::AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType)
 
 	if (CurrentLoudnessValue >= LoudnessValueExcess)
 	{
-		K2_OnLoudnessExcess(InLoudEventType);
+		BP_OnLoudnessExcess(InLoudEventType);
 	}
 }
 
@@ -428,8 +632,9 @@ void AAnalyst::SetAnalysisPathData(TArray<APathNode*> InUnsortedPathNodeArray)
 
 	SortedPathNodeArray.Sort([](const APathNode& InFirst, const APathNode& InSecond)
 	{
-		return InFirst.K2_GetPercentageMin_Implementation() < InSecond.K2_GetPercentageMin_Implementation();
+		return InFirst.BP_GetPercentageMin_Implementation() < InSecond.BP_GetPercentageMin_Implementation();
 	});
+	CurrentPathLength = UFrameworkFunctionLibrary::GetPathLengthFromActorArray(SortedPathNodeArray);
 }
 
 float AAnalyst::GetAnalysisPathPercentageForLocation(const FVector& InLocation) const
@@ -444,7 +649,7 @@ float AAnalyst::GetAnalysisPathPercentageForActor(const AActor* InActor) const
 
 void AAnalyst::GetAnalysisPathPercentageForLocationArray(const TArray<FVector>& InLocationArray, TArray<float>& OutPathPercentageArray) const
 {
-	if (SortedPathNodeArray.Num()) // Early out
+	if (SortedPathNodeArray.Num()) // Early out if SortedPathNodeArray is empty
 	{
 		for (const FVector& SampleLocation : InLocationArray)
 		{
@@ -455,7 +660,7 @@ void AAnalyst::GetAnalysisPathPercentageForLocationArray(const TArray<FVector>& 
 
 void AAnalyst::GetAnalysisPathPercentageForActorArray(const TArray<AActor*>& InActorArray, TArray<float>& OutPathPercentageArray) const
 {
-	if (SortedPathNodeArray.Num()) // Early out
+	if (SortedPathNodeArray.Num()) // Early out if SortedPathNodeArray is empty
 	{
 		for (const AActor* SampleActor : InActorArray)
 		{

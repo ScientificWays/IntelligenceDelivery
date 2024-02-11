@@ -11,12 +11,12 @@ UIDAnimInstance_FirstPerson::UIDAnimInstance_FirstPerson()
 void UIDAnimInstance_FirstPerson::SetStaticAnimationData(const FFirstPersonStaticAnimationData& InStaticAnimationData)
 {
 	CurrentStaticAnimationData = InStaticAnimationData;
-	K2_OnUpdateStaticAnimationData();
+	BP_OnUpdateStaticAnimationData();
 }
 
 void UIDAnimInstance_FirstPerson::SetDefaultStaticAnimationData(const FFirstPersonStaticAnimationData& InStaticAnimationData)
 {
 	DefaultStaticAnimationData = InStaticAnimationData;
-	K2_OnUpdateDefaultStaticAnimationData();
+	BP_OnUpdateDefaultStaticAnimationData();
 }
 //~ End Static

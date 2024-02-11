@@ -18,6 +18,6 @@ class INTELLIGENCEDELIVERY_API UIDWidget_ItemHint : public UUserWidget
 public:
 
 	UFUNCTION(Category = "Initialize", BlueprintImplementableEvent, BlueprintCosmetic, meta = (DisplayName = "SetPickupData"))
-	void K2_SetPickupData(const struct FItemPickupData& InPickupData);
+	void BP_SetPickupData(const struct FItemPickupData& InPickupData);
 //~ End Initialize
 };

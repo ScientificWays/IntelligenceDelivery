@@ -30,12 +30,12 @@ void UIDAnimInstance_Building::PostEditChangeProperty(FPropertyChangedEvent& InP
 void UIDAnimInstance_Building::SetStaticAnimationData(const FBuildingStaticAnimationData& InStaticAnimationData)
 {
 	CurrentStaticAnimationData = InStaticAnimationData;
-	K2_OnUpdateStaticAnimationData();
+	BP_OnUpdateStaticAnimationData();
 }
 
 void UIDAnimInstance_Building::SetDefaultStaticAnimationData(const FBuildingStaticAnimationData& InStaticAnimationData)
 {
 	DefaultStaticAnimationData = InStaticAnimationData;
-	K2_OnUpdateDefaultStaticAnimationData();
+	BP_OnUpdateDefaultStaticAnimationData();
 }
 //~ End Static
