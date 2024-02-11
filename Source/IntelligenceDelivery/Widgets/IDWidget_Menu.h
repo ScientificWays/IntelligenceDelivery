@@ -20,9 +20,9 @@ class INTELLIGENCEDELIVERY_API UIDWidget_Menu : public UIDWidget_MenuCommon
 public:
 
 	UFUNCTION(Category = "Party", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "TogglePartyUserInfo"))
-	void K2_TogglePartyUserInfo(const FVector2D& InPosition, const FUniqueNetIdRepl& InUniqueNetId);
+	void BP_TogglePartyUserInfo(const FVector2D& InPosition, const FUniqueNetIdRepl& InUniqueNetId);
 
 	UFUNCTION(Category = "Party", BlueprintImplementableEvent, BlueprintCallable, meta = (DisplayName = "TogglePartyCreate"))
-	void K2_TogglePartyCreate(const bool bEnable);
+	void BP_TogglePartyCreate(const bool bEnable);
 //~ End Party
 };

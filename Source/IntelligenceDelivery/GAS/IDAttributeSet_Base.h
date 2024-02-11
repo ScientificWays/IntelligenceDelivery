@@ -57,6 +57,14 @@ public:
 	UPROPERTY(ReplicatedUsing = "OnRep_ShoveEvasionChance", BlueprintReadOnly)
 	FGameplayAttributeData ShoveEvasionChance;
 	ATTRIBUTE_ACCESSORS(ThisClass, ShoveEvasionChance)
+
+	/*UPROPERTY(ReplicatedUsing = "OnRep_DamageResistance", BlueprintReadOnly)
+	FGameplayAttributeData DamageResistance;
+	ATTRIBUTE_ACCESSORS(ThisClass, DamageResistance)
+
+	UPROPERTY(ReplicatedUsing = "OnRep_StumbleResistance", BlueprintReadOnly)
+	FGameplayAttributeData StumbleResistance;
+	ATTRIBUTE_ACCESSORS(ThisClass, StumbleResistance)*/
 //~ End Attributes
 
 //~ Begin Replication
@@ -76,5 +84,11 @@ protected:
 
 	UFUNCTION()
 	virtual void OnRep_ShoveEvasionChance(const FGameplayAttributeData& InOldValue);
+
+	/*UFUNCTION()
+	virtual void OnRep_DamageResistance(const FGameplayAttributeData& InOldValue);
+
+	UFUNCTION()
+	virtual void OnRep_StumbleResistance(const FGameplayAttributeData& InOldValue);*/
 //~ End Replication
 };

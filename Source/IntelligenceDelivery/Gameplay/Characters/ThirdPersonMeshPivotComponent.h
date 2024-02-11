@@ -30,7 +30,7 @@ protected:
 //~ Begin Initialize
 protected:
 	virtual void OnRegister() override; // UActorComponent
-	virtual void BeginPlay();
+	virtual void BeginPlay() override; // UActorComponent
 //~ End Initialize
 
 //~ Begin Update

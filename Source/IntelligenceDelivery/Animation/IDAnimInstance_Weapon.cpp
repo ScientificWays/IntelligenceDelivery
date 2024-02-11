@@ -11,6 +11,6 @@ UIDAnimInstance_Weapon::UIDAnimInstance_Weapon()
 void UIDAnimInstance_Weapon::SetStaticAnimationData(const FWeaponStaticAnimationData& InStaticAnimationData)
 {
 	CurrentStaticAnimationData = InStaticAnimationData;
-	K2_OnUpdateStaticAnimationData();
+	BP_OnUpdateStaticAnimationData();
 }
 //~ End Static

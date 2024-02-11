@@ -24,6 +24,6 @@ public:
 public:
 
 	UFUNCTION(Category = "Visibility", BlueprintCallable, BlueprintNativeEvent, BlueprintCosmetic, meta = (DisplayName = "Update HUD Visibility"))
-	void K2_UpdateHUDVisibility(const bool bVisible);
+	void BP_UpdateHUDVisibility(const bool bInNewVisible);
 //~ End Visibility
 };

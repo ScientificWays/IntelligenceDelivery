@@ -33,7 +33,7 @@ void FGameplayDebuggerCategory_GameMode::CollectData(APlayerController* InPlayer
 		return;
 	}
 	DebugDataArray.Empty();
-	IDGameMode->K2_CollectDataForGameplayDebugger(InPlayerController, InDebugActor, DebugDataArray);
+	IDGameMode->BP_CollectDataForGameplayDebugger(InPlayerController, InDebugActor, DebugDataArray);
 }
 
 void FGameplayDebuggerCategory_GameMode::DrawData(APlayerController* OwnerPC, FGameplayDebuggerCanvasContext& InOutCanvasContext) // FGameplayDebuggerCategory

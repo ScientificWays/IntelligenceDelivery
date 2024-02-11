@@ -135,7 +135,7 @@ public:
 	template<class T>
 	const T* GetAttributeSet() const { return Cast<const T>(InitializedAttributeSet); }
 	
-	UFUNCTION(Category = "Attributes", BlueprintCallable)
+	UFUNCTION(Category = "Attributes", BlueprintCallable, meta = (KeyWords = "CurrentHealth"))
 	float GetHealth() const { return CachedHealth; }
 	
 	UFUNCTION(Category = "Attributes", BlueprintCallable)
@@ -202,12 +202,22 @@ protected:
 	FORCEINLINE bool TryBlockDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData);
 	FORCEINLINE bool TryEvadeDamage(float& InOutAdjustedDamage, const FReceiveDamageData& InData);
 	FORCEINLINE bool TryTakeDamage(float InDamage, const FReceiveDamageData& InData);
-	virtual void ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamageData& InData);
 
 	virtual void PostBlockDamage(float InDamage, const FReceiveDamageData& InData) {}
 	virtual void PostEvadeDamage(float InDamage, const FReceiveDamageData& InData) {}
 	virtual void PostTakeDamage(float InDamage, const FReceiveDamageData& InData) {}
-	
+
+	/**
+	 *	Here you can adjust incoming damage before any effects applied.
+	 *	Important! Default implementation handles Game State's BP_GetTeamDamageMultiplier() and BP_GetBoneDamageMultiplier().
+	 *	If you don't want to skip these, add call to parent function.
+	 *	@param	InDamage				Incoming damage
+	 *	@param	InData					Various damage data
+	 *	@return	Adjusted damage
+	 */
+	UFUNCTION(Category = "Damage", BlueprintNativeEvent, meta = (DisplayName = "AdjustIncomingDamage", KeyWords = "AdjustDamage, AdjustTakenDamage"))
+	float BP_AdjustIncomingDamage(float InDamage, const struct FReceiveDamageData& InData) const;
+
 	UPROPERTY(Category = "Damage", BlueprintReadOnly, EditAnywhere)
 	float ExplosionStumbleMinDuration;
 
@@ -234,9 +244,19 @@ protected:
 	FORCEINLINE bool TryEvadeShove(float& InOutAdjustedDuration, const FReceiveShoveData& InData);
 	FORCEINLINE bool TryTakeShove(float InDuration, const FReceiveShoveData& InData);
 
-	virtual void PostBlockShove(float InStumbleDuration, const FReceiveShoveData& InData) {};
-	virtual void PostEvadeShove(float InStumbleDuration, const FReceiveShoveData& InData) {};
-	virtual void PostTakeShove(float InStumbleDuration, const FReceiveShoveData& InData) {};
+	virtual void PostBlockShove(float InStumbleDuration, const FReceiveShoveData& InData) {}
+	virtual void PostEvadeShove(float InStumbleDuration, const FReceiveShoveData& InData) {}
+	virtual void PostTakeShove(float InStumbleDuration, const FReceiveShoveData& InData) {}
+
+	/**
+	 *	Here you can adjust incoming shove stumble duration before any effects applied.
+	 *	Default implementation does nothing - only returns back InDuration.
+	 *	@param	InDuration				Incoming stumble duration
+	 *	@param	InData					Various shove data
+	 *	@return	Adjusted stumble duration
+	 */
+	UFUNCTION(Category = "Shove", BlueprintNativeEvent, meta = (DisplayName = "AdjustIncomingStumbleDuration", KeyWords = "AdjustStumbleDuration, AdjustTakenStumbleDuration"))
+	float BP_AdjustIncomingStumbleDuration(float InDuration, const struct FReceiveShoveData& InData) const;
 //~ End Shove
 
 //~ Begin Death
@@ -286,8 +306,8 @@ public:
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual FRotator GetShootRotation() const;
 	
-	UFUNCTION(Category = "Firearm", BlueprintCallable)
-	virtual float GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const;
+	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetFirearmSpread"))
+	float BP_GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const;
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual void HandlePostShoot();

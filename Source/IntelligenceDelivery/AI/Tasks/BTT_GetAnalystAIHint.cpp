@@ -41,7 +41,7 @@ EBTNodeResult::Type UBTT_GetAnalystAIHint::Common_Execute(UBTNode& InTargetNode,
 	{
 		if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 		{
-			if (AAIHint* AIHint = Analyst->K2_GetAIHintFor(OwnerController, InHintTag))
+			if (AAIHint* AIHint = Analyst->BP_GetAIHintFor(OwnerController, InHintTag))
 			{
 				InOwnerTree.GetBlackboardComponent()->SetValueAsObject(InOutHintKey.SelectedKeyName, AIHint);
 				return EBTNodeResult::Succeeded;

@@ -39,19 +39,19 @@ public:
 	void SetEnableIdleAnimation(const bool bEnable);
 	
 	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateStaticAnimationData"))
-	void K2_OnUpdateStaticAnimationData();
+	void BP_OnUpdateStaticAnimationData();
 	
 	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateDefaultStaticAnimationData"))
-	void K2_OnUpdateDefaultStaticAnimationData();
+	void BP_OnUpdateDefaultStaticAnimationData();
 	
 	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateEnableHolsterStaticAnimationData"))
-	void K2_OnUpdateUseHolsterStaticAnimationData();
+	void BP_OnUpdateUseHolsterStaticAnimationData();
 	
 	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateUseAlternativeBasePose"))
-	void K2_OnUpdateUseAlternativeBasePose();
+	void BP_OnUpdateUseAlternativeBasePose();
 	
 	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateEnableIdleAnimation"))
-	void K2_OnUpdateEnableIdleAnimation();
+	void BP_OnUpdateEnableIdleAnimation();
 	
 protected:
 

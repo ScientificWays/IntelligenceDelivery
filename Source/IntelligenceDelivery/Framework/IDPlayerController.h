@@ -4,9 +4,11 @@
 
 #include "IntelligenceDelivery.h"
 
-#include "Gameplay/Types_Interact.h"
+#include "Audio/Types_Audio.h"
 
 #include "Framework/Types_Delegates.h"
+
+#include "Gameplay/Types_Interact.h"
 
 #include "Perception/AIPerceptionListenerInterface.h"
 
@@ -372,6 +374,24 @@ public:
 	UPROPERTY(Category = "DirectionEvent", BlueprintAssignable)
 	FDirectionEventSignature OnDirectionEvent;
 //~ End DirectionEvent
+
+//~ Begin Mood
+public:
+
+	void HandleMoodValueChanged(float InOldValue, float InNewValue);
+protected:
+
+	UFUNCTION(Category = "Mood", BlueprintImplementableEvent, meta = (DisplayName = "OnMoodValueChanged"))
+	void BP_OnMoodValueChanged(float InOldValue, float InNewValue);
+
+	UPROPERTY(Category = "Mood", BlueprintReadOnly, VisibleAnywhere)
+	TObjectPtr<class UMoodAudioComponent> MoodAudioComponent;
+
+	UPROPERTY(Category = "Mood", BlueprintReadOnly, EditDefaultsOnly)
+	TMap<float, FMoodSoundData> MoodSoundDataMap;
+
+	TSortedMap<float, const FMoodSoundData*, FDefaultAllocator, TGreater<float>> SortedMoodSoundDataMap;
+//~ End Mood
 
 //~ Begin Cached
 public:

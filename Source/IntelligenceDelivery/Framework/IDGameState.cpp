@@ -113,7 +113,7 @@ void AIDGameState::PostInitializeComponents() // AActor
 //~ End Initialize
 
 //~ Begin Travel
-bool AIDGameState::K2_ShouldRememberTravelTeamUniqueSlotClassOverrideData_Implementation(const FName& InTeamName, const FUniqueSlot& InUniqueSlot, int32 InSlotIndex) const // AIDGameState_Base
+bool AIDGameState::BP_ShouldRememberTravelTeamUniqueSlotClassOverrideData_Implementation(const FName& InTeamName, const FUniqueSlot& InUniqueSlot, int32 InSlotIndex) const // AIDGameState_Base
 {
 	check(!InUniqueSlot.PlayerState || !InUniqueSlot.PlayerState->IsABot());
 	return InUniqueSlot.PlayerState != nullptr;
@@ -125,7 +125,7 @@ void AIDGameState::HandleBeginPlay() // AGameStateBase
 {
 	Super::HandleBeginPlay(); // World notify BeginPlay and MatchStarted
 
-	K2_PostBeginPlay();
+	BP_PostBeginPlay();
 	OnGameStartedDelegate.Broadcast();
 }
 
@@ -142,7 +142,7 @@ void AIDGameState::HandleEndGame()
 
 	bGameEnded = true;
 
-	K2_OnGameEnded();
+	BP_OnGameEnded();
 	OnGameEndedDelegate.Broadcast();
 }
 
@@ -164,7 +164,7 @@ void AIDGameState::OnRep_ReplicatedHasBegunPlay() // AGameStateBase
 	{
 		if (bReplicatedHasBegunPlay)
 		{
-			K2_PostBeginPlay();
+			BP_PostBeginPlay();
 			OnGameStartedDelegate.Broadcast();
 		}
 	}
@@ -317,7 +317,7 @@ APlayerCharacter* AIDGameState::GetPlayerCharacterFromRandomTeamUniqueSlot(const
 	return FilteredCharacters.Num() > 0 ? TArray_Random(FilteredCharacters) : nullptr;
 }
 
-bool AIDGameState::K2_GetTeamBasedOcclusionOutline_Implementation(const FTeamIdentity& InObserverTeamIdentity, const FTeamIdentity& InTargetTeamIdentity, int32& OutOutlineID) const
+bool AIDGameState::BP_GetTeamBasedOcclusionOutline_Implementation(const FTeamIdentity& InObserverTeamIdentity, const FTeamIdentity& InTargetTeamIdentity, int32& OutOutlineID) const
 {
 	if (InObserverTeamIdentity.TeamName == InTargetTeamIdentity.TeamName)
 	{
@@ -336,7 +336,7 @@ bool AIDGameState::K2_GetTeamBasedOcclusionOutline_Implementation(const FTeamIde
 	}
 }
 
-TSubclassOf<APlayerCharacter> AIDGameState::K2_GetNewTeamUniqueSlotFallbackClass_Implementation(const FName& InTeamName, int32 InUniqueSlotIndex) const
+TSubclassOf<APlayerCharacter> AIDGameState::BP_GetNewTeamUniqueSlotFallbackClass_Implementation(const FName& InTeamName, int32 InUniqueSlotIndex) const
 {
 	if (const FTeamUniqueSlotClassOverrideData* ClassOverrideDataPtr = TeamUniqueSlotClassOverrideDataMap.Find(InTeamName))
 	{
@@ -423,7 +423,7 @@ float AIDGameState::BP_GetTeamDamageMultiplier_Implementation(const FName& InSou
 	return InSourceTeam == InTargetTeam ? FriendlyFireDamageMultiplier : 1.0f;
 }
 
-float AIDGameState::K2_GetBoneDamageMultiplier_Implementation(const FName& InTargetBoneName) const
+float AIDGameState::BP_GetBoneDamageMultiplier_Implementation(const FName& InTargetBoneName) const
 {
 	if (HighDamageBoneSet.Contains(InTargetBoneName))
 	{
@@ -436,7 +436,7 @@ float AIDGameState::K2_GetBoneDamageMultiplier_Implementation(const FName& InTar
 	return 1.0f;
 }
 
-float AIDGameState::K2_AdjustFallDamage_Implementation(AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const
+float AIDGameState::BP_AdjustFallDamage_Implementation(AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const
 {
 	return InDamage;
 }
@@ -553,34 +553,38 @@ void AIDGameState::HandlePawnDied(APawn* InPawn)
 		//InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *DiedPawnDisplayName.ToString(), *KillType.ToString())), 1.0f);
 		InstigatorPlayerState->AddStatValue(FName(KillType), 1.0f);
 	}
-	if (K2_ShouldNotifyPawnDied(InPawn))
+	if (BP_ShouldNotifyPawnDied(InPawn))
 	{
 		NetMulticast_OnPawnDied(InPawn->GetClass(), LastHitByDamageType, DiedPlayerState, InstigatorController ? InstigatorController->GetPawn() : nullptr);
 	}
 }
 
-bool AIDGameState::K2_ShouldNotifyPawnDied_Implementation(APawn* InPawn) const
+bool AIDGameState::BP_ShouldNotifyPawnDied_Implementation(APawn* InPawn) const
 {
 	return InPawn && InPawn->GetClass()->ImplementsInterface(UPawnInterface::StaticClass());
 }
 
 void AIDGameState::NetMulticast_OnPawnDied_Implementation(TSubclassOf<APawn> InDiedPawnClass, TSubclassOf<UDamageType> InLastHitByDamageType, AIDPlayerState* InDiedPlayerState, APawn* InInstigatorPawn)
 {
-	K2_OnPawnDied(InDiedPawnClass, InLastHitByDamageType, InDiedPlayerState, InInstigatorPawn);
+	BP_OnPawnDied(InDiedPawnClass, InLastHitByDamageType, InDiedPlayerState, InInstigatorPawn);
 	OnPawnDiedDelegate.Broadcast(InDiedPawnClass, InLastHitByDamageType, InDiedPlayerState, InInstigatorPawn);
 }
 //~ End Death
 
 //~ Begin Spectating
-AActor* AIDGameState::K2_GetNextSpectatingViewTargetFor_Implementation(AIDPlayerController* InPlayerController, int32 InSwitchDirection)
+AActor* AIDGameState::BP_GetNextSpectatingViewTargetFor_Implementation(AIDPlayerController* InPlayerController, int32 InSwitchDirection)
 {
 	return InPlayerController->GetNextSpectatingPlayerPawn(InSwitchDirection);
 }
 
-void AIDGameState::K2_GetSpectatingViewTargetBlendParams_Implementation(AIDPlayerController* InPlayerController, AActor* InViewTarget, FViewTargetTransitionParams& OutParams)
+void AIDGameState::BP_GetSpectatingViewTargetBlendParams_Implementation(AIDPlayerController* InPlayerController, AActor* InViewTarget, FViewTargetTransitionParams& OutParams)
 {
 	OutParams = FViewTargetTransitionParams();
-	OutParams.BlendTime = 0.2f;
+
+	if (InPlayerController != InViewTarget)
+	{
+		OutParams.BlendTime = 0.25f;
+	}
 }
 //~ End Spectating
 
@@ -626,20 +630,20 @@ void AIDGameState::HandlePlayerCharacterIncapped(APlayerCharacter* InPlayerChara
 		//InstigatorPlayerState->AddStatValue(FName(FString::Printf(TEXT("%s (%s)"), *IncappedPawnDisplayName.ToString(), *IncapType.ToString())), 1.0f);
 		InstigatorPlayerState->AddStatValue(FName(*IncapType), 1.0f);
 	}
-	if (K2_ShouldNotifyPlayerCharacterIncapped(InPlayerCharacter))
+	if (BP_ShouldNotifyPlayerCharacterIncapped(InPlayerCharacter))
 	{
 		NetMulticast_OnPlayerCharacterIncapped(InPlayerCharacter, LastHitByDamageType, InstigatorController ? InstigatorController->GetPawn() : nullptr);
 	}
 }
 
-bool AIDGameState::K2_ShouldNotifyPlayerCharacterIncapped_Implementation(APlayerCharacter* InPlayerCharacter) const
+bool AIDGameState::BP_ShouldNotifyPlayerCharacterIncapped_Implementation(APlayerCharacter* InPlayerCharacter) const
 {
 	return InPlayerCharacter != nullptr;
 }
 
 void AIDGameState::NetMulticast_OnPlayerCharacterIncapped_Implementation(APlayerCharacter* InPlayerCharacter, TSubclassOf<UDamageType> InLastHitByDamageType, APawn* InInstigatorPawn)
 {
-	K2_OnPlayerCharacterIncapped(InPlayerCharacter, InLastHitByDamageType, InInstigatorPawn);
+	BP_OnPlayerCharacterIncapped(InPlayerCharacter, InLastHitByDamageType, InInstigatorPawn);
 	OnPlayerCharacterIncappedDelegate.Broadcast(InPlayerCharacter, InLastHitByDamageType, InInstigatorPawn);
 }
 
@@ -655,20 +659,20 @@ void AIDGameState::HandlePlayerCharacterRevived(APlayerCharacter* InRevivedPlaye
 	{
 		InstigatorPlayerState->AddStatValue(FName(TEXT("Revives:Total")), 1.0f);
 	}
-	if (K2_ShouldNotifyPlayerCharacterRevived(InRevivedPlayerCharacter))
+	if (BP_ShouldNotifyPlayerCharacterRevived(InRevivedPlayerCharacter))
 	{
 		NetMulticast_OnPlayerCharacterRevived(InRevivedPlayerCharacter, InInstigatorPlayerCharacter);
 	}
 }
 
-bool AIDGameState::K2_ShouldNotifyPlayerCharacterRevived_Implementation(APlayerCharacter* InPlayerCharacter) const
+bool AIDGameState::BP_ShouldNotifyPlayerCharacterRevived_Implementation(APlayerCharacter* InPlayerCharacter) const
 {
 	return InPlayerCharacter != nullptr;
 }
 
 void AIDGameState::NetMulticast_OnPlayerCharacterRevived_Implementation(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InRevivingPlayerCharacter)
 {
-	K2_OnPlayerCharacterRevived(InRevivedPlayerCharacter, InRevivingPlayerCharacter);
+	BP_OnPlayerCharacterRevived(InRevivedPlayerCharacter, InRevivingPlayerCharacter);
 	OnPlayerCharacterRevivedDelegate.Broadcast(InRevivedPlayerCharacter, InRevivingPlayerCharacter);
 }
 //~ End Incap
@@ -702,7 +706,7 @@ void AIDGameState::Local_CreateBulletImpactFX(const UFirearmDataAsset* InFirearm
 
 	UMaterialInterface* DecalMaterial = nullptr;
 	UNiagaraSystem* ImpactFX = nullptr;
-	K2_GetShootTracerImpactDecalMaterialAndFX(InHitResult, InFirearmAsset, DecalMaterial, ImpactFX);
+	BP_GetShootTracerImpactDecalMaterialAndFX(InHitResult, InFirearmAsset, DecalMaterial, ImpactFX);
 
 	UPrimitiveComponent* AttachComponent = InHitResult.GetComponent();
 
@@ -758,7 +762,7 @@ void AIDGameState::Local_CreatePhysicsImpactFX(const FVector& InImpactLocation, 
 	}
 	UNiagaraSystem* ImpactParticles = nullptr;
 	USoundBase* ImpactSound = nullptr;
-	K2_GetPhysicsImpactFX(InSurface, ImpactStrength, ImpactParticles, ImpactSound);
+	BP_GetPhysicsImpactFX(InSurface, ImpactStrength, ImpactParticles, ImpactSound);
 
 	if (ImpactParticles)
 	{
@@ -776,12 +780,12 @@ void AIDGameState::Local_CreatePhysicsImpactFX(const FVector& InImpactLocation, 
 //~ End Impact
 
 //~ Begin Flashlight
-bool AIDGameState::K2_CanCharacterActivateFlashlight_Implementation(const AIDCharacter_Base* InCharacter) const
+bool AIDGameState::BP_CanCharacterActivateFlashlight_Implementation(const AIDCharacter_Base* InCharacter) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterDeactivateFlashlight_Implementation(const AIDCharacter_Base* InCharacter) const
+bool AIDGameState::BP_CanCharacterDeactivateFlashlight_Implementation(const AIDCharacter_Base* InCharacter) const
 {
 	return true;
 }
@@ -895,7 +899,7 @@ void AIDGameState::OnRep_ReplicatedSequenceData(const FReplicatedSequenceData& I
 void AIDGameState::OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& InSocketName)
 {
 	bool bTryPlayDefaultStepSound = false;
-	K2_OnCharacterStep(InCharacter, InSocketName, bTryPlayDefaultStepSound);
+	BP_OnCharacterStep(InCharacter, InSocketName, bTryPlayDefaultStepSound);
 
 	if (bTryPlayDefaultStepSound)
 	{
@@ -904,7 +908,7 @@ void AIDGameState::OnCharacterStep(AIDCharacter_Base* InCharacter, const FName& 
 	}
 }
 
-void AIDGameState::K2_OnCharacterStep_Implementation(AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bOutTryPlayDefaultStepSound)
+void AIDGameState::BP_OnCharacterStep_Implementation(AIDCharacter_Base* InCharacter, const FName& InSocketName, bool& bOutTryPlayDefaultStepSound)
 {
 	bOutTryPlayDefaultStepSound = true;
 }
@@ -928,7 +932,7 @@ void AIDGameState::TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharact
 	{
 		EPhysicalSurface StepSurface = UGameplayStatics::GetSurfaceType(TraceHitResult);
 
-		if (USoundBase* StepSound = K2_GetSurfaceStepSound(StepSurface))
+		if (USoundBase* StepSound = BP_GetSurfaceStepSound(StepSurface))
 		{
 			//UGameplayStatics::PlaySoundAtLocation(this, StepSound, StepLocation, InCharacter->GetActorRotation(), InVolumeMultiplier);
 
@@ -949,17 +953,22 @@ void AIDGameState::TryPlayDefaultCharacterStepSound(AIDCharacter_Base* InCharact
 //~ End Footsteps
 
 //~ Begin Interact
-bool AIDGameState::K2_CanCharacterPickUpItem_Implementation(const AIDCharacter_Base* InCharacter, const AIDItem* InItem) const
+bool AIDGameState::BP_CanCharacterPickUpItem_Implementation(const AIDCharacter_Base* InCharacter, const AIDItem* InItem) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterUseSupplyBag_Implementation(const AIDCharacter_Base* InCharacter, const AIDSupplyBag* InSupplyBag) const
+bool AIDGameState::BP_CanCharacterUseSupplyBag_Implementation(const AIDCharacter_Base* InCharacter, const AIDSupplyBag* InSupplyBag) const
 {
 	return true;
 }
 
-float AIDGameState::K2_GetInteractMaxDistance_Implementation(const TScriptInterface<IInteractInterface>& InSourceInteractInterface) const
+float AIDGameState::BP_AdjustInteractDuration_Implementation(const TScriptInterface<IInteractInterface>& InSourceInteractInterface, const TScriptInterface<IInteractInterface>& InTargetInteractInterface, float InDuration) const
+{
+	return InDuration;
+}
+
+float AIDGameState::BP_GetInteractMaxDistance_Implementation(const TScriptInterface<IInteractInterface>& InSourceInteractInterface) const
 {
 	return 250.0f;
 }
@@ -973,12 +982,12 @@ float AIDGameState::BP_GetItemQualityOverrideForPawn_Implementation(const APawn*
 //~ End Items
 
 //~ Begin Vehicles
-bool AIDGameState::K2_CanCharacterEnterVehicle_Implementation(const AIDCharacter_Base* InCharacter, const AIDVehicle* InVehicle) const
+bool AIDGameState::BP_CanCharacterEnterVehicle_Implementation(const AIDCharacter_Base* InCharacter, const AIDVehicle* InVehicle) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterLeaveVehicle_Implementation(const AIDCharacter_Base* InCharacter, const AIDVehicle* InVehicle) const
+bool AIDGameState::BP_CanCharacterLeaveVehicle_Implementation(const AIDCharacter_Base* InCharacter, const AIDVehicle* InVehicle) const
 {
 	return true;
 }
@@ -1001,13 +1010,13 @@ void AIDGameState::SetCurrentPhase(const FName& InNewPhase)
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 		check(IDGameMode);
 
-		IDGameMode->K2_OnPhaseEnded(OldPhase);
-		IDGameMode->K2_OnPhaseStarted(CurrentPhase);
+		IDGameMode->BP_OnPhaseEnded(OldPhase);
+		IDGameMode->BP_OnPhaseStarted(CurrentPhase);
 
 		if (AIDLevelScriptActor* IDLevelScriptActor = IDGameMode->GetIDLevelScriptActor())
 		{
-			IDLevelScriptActor->K2_OnPhaseEnded(OldPhase);
-			IDLevelScriptActor->K2_OnPhaseStarted(CurrentPhase);
+			IDLevelScriptActor->BP_OnPhaseEnded(OldPhase);
+			IDLevelScriptActor->BP_OnPhaseStarted(CurrentPhase);
 		}
 	}
 	OnRep_CurrentPhase(OldPhase);
@@ -1015,8 +1024,8 @@ void AIDGameState::SetCurrentPhase(const FName& InNewPhase)
 
 void AIDGameState::OnRep_CurrentPhase(const FName& InOldPhase)
 {
-	K2_OnPhaseEnded(InOldPhase);
-	K2_OnPhaseStarted(CurrentPhase);
+	BP_OnPhaseEnded(InOldPhase);
+	BP_OnPhaseStarted(CurrentPhase);
 	OnPhaseChangedDelegate.Broadcast(InOldPhase, CurrentPhase);
 }
 //~ End Phases
@@ -1073,22 +1082,22 @@ void AIDGameState::SetAllCharactersInvulnerable(const bool bInInvulnerable)
 //~ End Effects
 
 //~ Begin Mapping
-bool AIDGameState::K2_CanCharacterPressButton_Implementation(const AIDCharacter_Base* InCharacter, const AMeshButton* InButton) const
+bool AIDGameState::BP_CanCharacterUseButton_Implementation(const AIDCharacter_Base* InCharacter, const AMeshButton* InButton) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterUseMovableMesh_Implementation(const AIDCharacter_Base* InCharacter, const AMeshMovable_Base* InMovableMesh) const
+bool AIDGameState::BP_CanCharacterUseMovableMesh_Implementation(const AIDCharacter_Base* InCharacter, const AMeshMovable_Base* InMovableMesh) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterEnterLadder_Implementation(const AIDCharacter_Base* InCharacter, const ALadder_Spline* InLadder) const
+bool AIDGameState::BP_CanCharacterEnterLadder_Implementation(const AIDCharacter_Base* InCharacter, const ALadder_Spline* InLadder) const
 {
 	return true;
 }
 
-bool AIDGameState::K2_CanCharacterLeaveLadder_Implementation(const AIDCharacter_Base* InCharacter, const ALadder_Spline* InLadder) const
+bool AIDGameState::BP_CanCharacterLeaveLadder_Implementation(const AIDCharacter_Base* InCharacter, const ALadder_Spline* InLadder) const
 {
 	return true;
 }

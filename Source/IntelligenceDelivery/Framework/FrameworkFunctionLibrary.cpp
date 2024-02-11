@@ -10,7 +10,7 @@
 #include "Framework/IDPlayerController.h"
 #include "Framework/IDGameState_MainMenu.h"
 
-#include "Gameplay/HiddenInGameManagerComponent.h"
+#include "Gameplay/HideOwnerComponent.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 
 #include "Mapping/MapPointSpawn.h"
@@ -232,9 +232,9 @@ void UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(AActor* InActor
 {
 	if (bAddSource)
 	{
-		if (UHiddenInGameManagerComponent* HiddenInGameManagerComponent = InActor->FindComponentByClass<UHiddenInGameManagerComponent>())
+		if (UHideOwnerComponent* HideOwnerComponent = InActor->FindComponentByClass<UHideOwnerComponent>())
 		{
-			HiddenInGameManagerComponent->AddHiddenInGameSource_Local(InSource);
+			HideOwnerComponent->AddHiddenInGameSource_Local(InSource);
 		}
 		else
 		{
@@ -243,9 +243,9 @@ void UFrameworkFunctionLibrary::TryUpdateActorHiddenInGameSource(AActor* InActor
 	}
 	else
 	{
-		if (UHiddenInGameManagerComponent* HiddenInGameManagerComponent = InActor->FindComponentByClass<UHiddenInGameManagerComponent>())
+		if (UHideOwnerComponent* HideOwnerComponent = InActor->FindComponentByClass<UHideOwnerComponent>())
 		{
-			HiddenInGameManagerComponent->RemoveHiddenInGameSource_Local(InSource);
+			HideOwnerComponent->RemoveHiddenInGameSource_Local(InSource);
 		}
 		else
 		{
@@ -355,6 +355,16 @@ float UFrameworkFunctionLibrary::RoundFloatBySortedFloatArray(const TArray<float
 		}
 	}
 	return -1.0f;
+}
+
+TArray<UObject*> UFrameworkFunctionLibrary::CastObjectArray(TSubclassOf<UObject> InCastClass, const TArray<UObject*>& InArray)
+{
+	return InArray;
+}
+
+float UFrameworkFunctionLibrary::BP_GetPathLengthFromActorArray(const TArray<AActor*>& InSortedActorArray, const bool bInSquared, const bool bInVertical)
+{
+	return GetPathLengthFromActorArray(InSortedActorArray, bInSquared, bInVertical);
 }
 //~ End Arrays
 

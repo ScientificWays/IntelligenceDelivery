@@ -20,9 +20,9 @@
 
 #include "Gameplay/IDVehicle.h"
 #include "Gameplay/IDDamageType_Fall.h"
+#include "Gameplay/HideOwnerComponent.h"
 #include "Gameplay/Characters/IDCMC_Base.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
-#include "Gameplay/HiddenInGameManagerComponent.h"
 #include "Gameplay/Characters/FirstPersonMeshComponent.h"
 #include "Gameplay/Characters/ThirdPersonMeshPivotComponent.h"
 
@@ -58,7 +58,7 @@ AIDCharacter_Base::AIDCharacter_Base(const FObjectInitializer& InObjectInitializ
 	CharacterASC->SetIsReplicated(true);
 	CharacterASC->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
 
-	HiddenInGameManagerComponent = CreateDefaultSubobject<UHiddenInGameManagerComponent>(TEXT("HiddenInGameManagerComponent"));
+	HideOwnerComponent = CreateDefaultSubobject<UHideOwnerComponent>(TEXT("HideOwnerComponent"));
 
 	GetCapsuleComponent()->InitCapsuleSize(30.0f, 90.0f);
 	GetCapsuleComponent()->SetCollisionProfileName(DefaultCapsuleCollisionProfile);
@@ -154,7 +154,6 @@ void AIDCharacter_Base::BeginPlay() // AActor
 	GetThirdPersonMesh()->OnAnimInitialized.AddDynamic(this, &AIDCharacter_Base::OnThirdPersonMeshAnimInstanceInitialize);
 	OnThirdPersonMeshAnimInstanceInitialize();
 
-	CharacterASC->OnDropItemDelegate.AddDynamic(this, &AIDCharacter_Base::BP_OnDropItem);
 	CharacterASC->InitAbilityActorInfo(GetOwner() ? GetOwner() : this, this);
 	CharacterASC->UpdateLocalThirdPersonAnimationState();
 
@@ -225,9 +224,9 @@ UActorComponent* AIDCharacter_Base::FindComponentByClass(const TSubclassOf<UActo
 	{
 		return nullptr;
 	}
-	if (HiddenInGameManagerComponent && HiddenInGameManagerComponent->IsA(InComponentClass))
+	if (HideOwnerComponent && HideOwnerComponent->IsA(InComponentClass))
 	{
-		return HiddenInGameManagerComponent;
+		return HideOwnerComponent;
 	}
 	return Super::FindComponentByClass(InComponentClass);
 }
@@ -436,16 +435,6 @@ void AIDCharacter_Base::OnCapturingTagChanged(const FGameplayTag InCallbackTag, 
 	UpdateCapsuleCollisionProfile();
 	UAISense_Hearing::ReportNoiseEvent(this, GetActorLocation(), 1.0f, this, 1000.0f);
 }
-
-float AIDCharacter_Base::BP_GetFirearmSpreadMultiplier_Implementation(float InSpread, const UFirearmDataAsset* InFirearmAsset) const
-{
-	return 1.0f;
-}
-
-float AIDCharacter_Base::BP_GetTakenDamageMultiplier_Implementation(float InDamage, const FReceiveDamageData& InReceiveDamageData) const
-{
-	return 1.0f;
-}
 //~ End AbilitySystem
 
 //~ Begin GameplayTags
@@ -591,61 +580,6 @@ void AIDCharacter_Base::BP_OnDied_Implementation()
 }
 //~ End Death
 
-//~ Begin Inventory
-/*int32 AIDCharacter_Base::GetRelevantSlotIndexForWeaponAsset(const UWeaponDataAsset* InWeaponAsset) const
-{
-	return CharacterASC->GetRelevantSlotIndexForWeaponAsset(InWeaponAsset);
-}
-
-bool AIDCharacter_Base::CanPickUpItem(const FItemPickupData& InPickupData, int32 InTargetSlotIndex, const bool bInFalseIfOccupied) const
-{
-	return CharacterASC->CanPickUpItem(InPickupData, InTargetSlotIndex, bInFalseIfOccupied);
-}
-
-bool AIDCharacter_Base::TryPickUpItem(FItemPickupData& InOutPickupData, int32 InTargetSlotIndex, const bool bInReplaceOccupied, const bool bInSwitchToItem)
-{
-	return CharacterASC->TryPickUpItem(InOutPickupData, InTargetSlotIndex, bInReplaceOccupied, bInSwitchToItem);
-}
-
-bool AIDCharacter_Base::CanPickUpAmmoFromWeapon(const FItemPickupData& InPickupData) const
-{
-	return CharacterASC->CanPickUpAmmoFromWeapon(InPickupData);
-}
-
-bool AIDCharacter_Base::TryPickUpAmmoFromWeapon(FItemPickupData& InOutPickupData, const bool bInUnlimitedPickup)
-{
-	return CharacterASC->TryPickUpAmmoFromWeapon(InOutPickupData, bInUnlimitedPickup);
-}
-
-int32 AIDCharacter_Base::GetCurrentReserveAmmoByAmmoAsset(const UAmmoDataAsset* InAsset) const
-{
-	return CharacterASC->GetCurrentReserveAmmoByAmmoAsset(InAsset);
-}
-
-int32 AIDCharacter_Base::GetMaxReserveAmmoByAmmoAsset(const UAmmoDataAsset* InAsset) const
-{
-	return CharacterASC->GetMaxReserveAmmoByAmmoAsset(InAsset);
-}*/
-
-void AIDCharacter_Base::BP_OnDropItem_Implementation(const FItemPickupData& InPickupData, float InDropImpulseMul)
-{
-	if (InPickupData.Asset == nullptr || !InPickupData.Asset->bHasPickup)
-	{
-		return;
-	}
-	check(IDGameMode && CharacterASC);
-
-	USkeletalMeshComponent* ActiveWeaponMesh = IsPlayerCharacter() ? CharacterASC->GetFirstPersonActiveWeaponMesh() : CharacterASC->GetThirdPersonActiveWeaponMesh();
-	check(ActiveWeaponMesh);
-	FTransform ItemTransform = ActiveWeaponMesh->GetSocketTransform(FName(TEXT("DropTransform")));
-
-	if (IDGameMode->K2_ShouldSpawnItemDrop(InPickupData, GetActorLocation(), this))
-	{
-		UGameplayFunctionLibrary::SpawnItem(this, InPickupData, ItemTransform, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, true, false, false, this, InDropImpulseMul);
-	}
-}
-//~ End Inventory
-
 //~ Begin Movement
 void AIDCharacter_Base::OnMovementModeTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount)
 {
@@ -719,7 +653,7 @@ void AIDCharacter_Base::Landed(const FHitResult& InHitResult) // ACharacter
 		if (const TObjectPtr<UCurveFloat>& SampleVelocityToFallDamageCurve = VelocityToFallDamageCurveOverride ? VelocityToFallDamageCurveOverride : IDGameState->GetClassData().VelocityToFallDamageCurve)
 		{
 			float FallDamage = SampleVelocityToFallDamageCurve->GetFloatValue(FallVelocity);
-			FallDamage = IDGameState->K2_AdjustFallDamage(this, FallDamage, FallVelocity, InHitResult);
+			FallDamage = IDGameState->BP_AdjustFallDamage(this, FallDamage, FallVelocity, InHitResult);
 			UGameplayFunctionLibrary::ApplyPointDamage(InHitResult.GetActor(), this, FallDamage, FVector::UpVector, InHitResult, GetController(), UIDDamageType_Fall::StaticClass());
 			//UE_LOG(LogServer, Log, TEXT("Land FallDamage = %f"), FallDamage);
 		}
@@ -745,12 +679,12 @@ void AIDCharacter_Base::GetOwnerStateSet(TSet<FName>& OutStateSet) const
 
 void AIDCharacter_Base::NotifyAIStateStart(const FName& InStateName, const bool bInFromOwnerChange) // IPawnInterface
 {
-	K2_OnAIStateStart(InStateName, bInFromOwnerChange);
+	BP_OnAIStateStart(InStateName, bInFromOwnerChange);
 }
 
 void AIDCharacter_Base::NotifyAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange) // IPawnInterface
 {
-	K2_OnAIStateEnd(InStateName, bInFromOwnerChange);
+	BP_OnAIStateEnd(InStateName, bInFromOwnerChange);
 }
 //~ End AI
 
@@ -821,7 +755,7 @@ void AIDCharacter_Base::UpdateSkinTypeFromLevelScriptActor()
 
 		check(IDLevelScriptActor);
 
-		SetSkinType(IDLevelScriptActor->K2_GetCharacterSkinType(this));
+		SetSkinType(IDLevelScriptActor->BP_GetCharacterSkinType(this));
 	}
 }
 
@@ -931,14 +865,14 @@ bool AIDCharacter_Base::TryEnterVehicle(AIDVehicle* InVehicle)
 		UE_LOG(LogServer, Warning, TEXT("AIDCharacter_Base::TryEnterVehicle() %s can't enter vehicle %s because already in %s"), *GetName(), *InVehicle->GetName(), *ActiveVehicle->GetName());
 		return false;
 	}
-	if (!IDGameState->K2_CanCharacterEnterVehicle(this, InVehicle))
+	if (!IDGameState->BP_CanCharacterEnterVehicle(this, InVehicle))
 	{
 		UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryEnterVehicle() %s can't enter vehicle %s because gamemode prevents"), *GetName(), *InVehicle->GetName());
 		return false;
 	}
 	ActiveVehicle = InVehicle;
 	HandleEnterVehicle();
-	IDGameMode->K2_PostCharacterEnterVehicle(this, ActiveVehicle);
+	IDGameMode->BP_PostCharacterEnterVehicle(this, ActiveVehicle);
 
 	UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryEnterVehicle() %s successfully entered vehicle %s"), *GetName(), *ActiveVehicle->GetName());
 
@@ -956,13 +890,13 @@ bool AIDCharacter_Base::TryLeaveActiveVehicle(const bool bInForce)
 		UE_LOG(LogServer, Warning, TEXT("AIDCharacter_Base::TryLeaveActiveVehicle() %s can't leave vehicle because there's no vehicle"), *GetName());
 		return false;
 	}
-	if (!bInForce && !IDGameState->K2_CanCharacterLeaveVehicle(this, ActiveVehicle))
+	if (!bInForce && !IDGameState->BP_CanCharacterLeaveVehicle(this, ActiveVehicle))
 	{
 		UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryEnterVehicle() %s can't leave vehicle %s because gamemode prevents"), *GetName(), *ActiveVehicle->GetName());
 		return false;
 	}
 	HandleLeaveVehicle();
-	IDGameMode->K2_PostCharacterLeaveVehicle(this, ActiveVehicle);
+	IDGameMode->BP_PostCharacterLeaveVehicle(this, ActiveVehicle);
 
 	UE_LOG(LogServer, Verbose, TEXT("AIDCharacter_Base::TryLeaveActiveVehicle() %s successfully left vehicle %s"), *GetName(), *ActiveVehicle->GetName());
 	ActiveVehicle = nullptr;
@@ -1080,7 +1014,7 @@ bool AIDCharacter_Base::TryLeaveActiveLadder(const bool bInForce)
 
 	if (ActiveLadder)
 	{
-		if (bInForce || IDGameState->K2_CanCharacterLeaveLadder(this, ActiveLadder))
+		if (bInForce || IDGameState->BP_CanCharacterLeaveLadder(this, ActiveLadder))
 		{
 			ALadder_Spline* OldLadder = ActiveLadder;
 			ActiveLadder = nullptr;

@@ -113,7 +113,7 @@ public:
 	float GetCurrentFraction() const { return CurrentFraction; }
 
 	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "SetCurrentFraction_Linear", AdvancedDisplay = "bSweep, OutSweepHitResult"))
-	void K2_SetCurrentFraction_Linear(float InFraction, const bool bSweep, FHitResult& OutSweepHitResult);
+	void BP_SetCurrentFraction_Linear(float InFraction, const bool bSweep, FHitResult& OutSweepHitResult);
 	
 	UFUNCTION(Category = "Move", BlueprintCallable, BlueprintAuthorityOnly)
 	void SetAllowedMoveDirection(EMoveDirection InAllowedMoveDirection, const bool bUpdateMove = false);

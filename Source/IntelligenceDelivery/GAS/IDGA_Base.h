@@ -34,10 +34,10 @@ protected:
 	bool CheckCost(const FGameplayAbilitySpecHandle InHandle, const FGameplayAbilityActorInfo* InActorInfo, FGameplayTagContainer* OutOptionalRelevantTags = nullptr) const override; // UGameplayAbility
 	
 	UFUNCTION(Category = "Checks", BlueprintNativeEvent, meta = (DisplayName = "CheckCost"))
-	bool K2_CheckCost(const FGameplayAbilityActorInfo& InActorInfo) const;
+	bool BP_CheckCost(const FGameplayAbilityActorInfo& InActorInfo) const;
 	
 	UFUNCTION(Category = "Checks", BlueprintImplementableEvent, meta = (DisplayName = "OnCheckCostFailed"))
-	void K2_OnCheckCostFailed() const;
+	void BP_OnCheckCostFailed() const;
 //~ End Checks
 
 //~ Begin Events
@@ -74,7 +74,7 @@ protected:
 	void SetCurrentVisualCooldown(float InCurrentVisualCooldown);
 	
 	UFUNCTION(Category = "Cooldown", BlueprintImplementableEvent, meta = (DisplayName = "OnAbilityEndWithCooldown"))
-	void K2_OnAbilityEndWithCooldown(float InCooldown);
+	void BP_OnAbilityEndWithCooldown(float InCooldown);
 
 	UPROPERTY(Category = "Cooldown", BlueprintReadOnly, EditDefaultsOnly)
 	bool bNoCooldownIfCancelled;

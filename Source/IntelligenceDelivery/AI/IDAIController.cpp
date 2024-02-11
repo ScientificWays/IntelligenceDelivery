@@ -145,7 +145,7 @@ void AIDAIController::PawnPendingDestroy(APawn* InPawn) // AController
 {
 	AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 	
-	if (IDGameMode && IDGameMode->K2_ShouldDestroyAIControllerWhenPawnDestroyed(this, InPawn))
+	if (IDGameMode && IDGameMode->BP_ShouldDestroyAIControllerWhenPawnDestroyed(this, InPawn))
 	{
 		Destroy();
 	}
@@ -305,7 +305,7 @@ void AIDAIController::SetTeamIdentity(const FTeamIdentity& InTeamIdentity) // IT
 void AIDAIController::NotifyAIStateStart(const FName& InStateName)
 {
 	StateSet.Add(InStateName);
-	K2_OnAIStateStart(InStateName);
+	BP_OnAIStateStart(InStateName);
 
 	if (IPawnInterface* PawnInterface = GetPawn<IPawnInterface>())
 	{
@@ -316,7 +316,7 @@ void AIDAIController::NotifyAIStateStart(const FName& InStateName)
 void AIDAIController::NotifyAIStateEnd(const FName& InStateName)
 {
 	StateSet.Remove(InStateName);
-	K2_OnAIStateEnd(InStateName);
+	BP_OnAIStateEnd(InStateName);
 
 	if (IPawnInterface* PawnInterface = GetPawn<IPawnInterface>())
 	{

@@ -58,16 +58,16 @@ public:
 protected:
 
 	UFUNCTION(Category = "Trigger", BlueprintNativeEvent, meta = (DisplayName = "CanDetonateFrom"))
-	bool K2_CanDetonateFrom(AActor* InActor);
+	bool BP_CanDetonateFrom(AActor* InActor);
 	
 	UFUNCTION(Category = "Trigger", BlueprintImplementableEvent, meta = (DisplayName = "OnBeginDetonate"))
-	void K2_OnBeginDetonate();
+	void BP_OnBeginDetonate();
 	
 	UFUNCTION(Category = "Trigger", BlueprintImplementableEvent, meta = (DisplayName = "OnCancelDetonate"))
-	void K2_OnCancelDetonate();
+	void BP_OnCancelDetonate();
 	
 	UFUNCTION(Category = "Trigger", BlueprintImplementableEvent, meta = (DisplayName = "OnDetonate"))
-	void K2_OnDetonate();
+	void BP_OnDetonate();
 	
 	UPROPERTY(Category = "Trigger", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<USphereComponent> TriggerCollision;

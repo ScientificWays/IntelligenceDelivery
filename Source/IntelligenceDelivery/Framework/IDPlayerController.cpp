@@ -2,6 +2,8 @@
 
 #include "Framework/IDPlayerController.h"
 
+#include "Audio/MoodAudioComponent.h"
+
 #include "Assets/Inventory/FirearmDataAsset.h"
 
 #include "Framework/IDGameMode.h"
@@ -56,6 +58,9 @@ AIDPlayerController::AIDPlayerController()
 
 	bHUDWidgetVisible = true;
 	//SpectatingMode = ESpectatingMode::ThirdPerson;
+
+	MoodAudioComponent = CreateDefaultSubobject<UMoodAudioComponent>(TEXT("MoodAudioComponent"));
+	MoodAudioComponent->SetupAttachment(RootComponent);
 }
 
 //~ Begin Replication
@@ -81,6 +86,12 @@ void AIDPlayerController::PostInitializeComponents() // AActor
 	if (!GetWorld() || !GetWorld()->IsGameWorld())
 	{
 		return;
+	}
+	SortedMoodSoundDataMap.Reserve(MoodSoundDataMap.Num());
+
+	for (const TPair<float, FMoodSoundData>& SampleMoodSoundData : MoodSoundDataMap)
+	{
+		SortedMoodSoundDataMap.Add(SampleMoodSoundData.Key, &SampleMoodSoundData.Value);
 	}
 }
 
@@ -214,9 +225,9 @@ void AIDPlayerController::OnUnPossess() // AController
 	{
 		if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
 		{
-			if (IDGameMode->K2_ShouldDestroyUnPossessedPawn(this, UnPossessedPawn))
+			if (IDGameMode->BP_ShouldDestroyUnPossessedPawn(this, UnPossessedPawn))
 			{
-				UE_LOG(LogServer, Log, TEXT("%s AIDPlayerController::OnUnPossess() IDGameMode->K2_ShouldDestroyUnPossessedPawn() == true, destroying pawn %s."), *GetName(), *UnPossessedPawn->GetName());
+				UE_LOG(LogServer, Log, TEXT("%s AIDPlayerController::OnUnPossess() IDGameMode->BP_ShouldDestroyUnPossessedPawn() == true, destroying pawn %s."), *GetName(), *UnPossessedPawn->GetName());
 				UnPossessedPawn->Destroy();
 			}
 		}
@@ -369,10 +380,10 @@ void AIDPlayerController::ViewAPlayer(int32 InSwitchDirection)
 	AIDGameState* IDGameState = GetWorld()->GetGameState<AIDGameState>();
 	check(IDGameState);
 	
-	if (AActor* NextViewTarget = IDGameState->K2_GetNextSpectatingViewTargetFor(this, InSwitchDirection))
+	if (AActor* NextViewTarget = IDGameState->BP_GetNextSpectatingViewTargetFor(this, InSwitchDirection))
 	{
 		FViewTargetTransitionParams Params;
-		IDGameState->K2_GetSpectatingViewTargetBlendParams(this, NextViewTarget, Params);
+		IDGameState->BP_GetSpectatingViewTargetBlendParams(this, NextViewTarget, Params);
 
 		if (!IsLocalController())
 		{
@@ -426,7 +437,7 @@ void AIDPlayerController::TryUpdateHUDWidgetVisibility()
 {
 	if (UIDWidget_HUD* HUDWidget = IDLocalPlayer->GetHUDWidget())
 	{
-		HUDWidget->K2_UpdateHUDVisibility(IsHUDWidgetVisible());
+		HUDWidget->BP_UpdateHUDVisibility(IsHUDWidgetVisible());
 	}
 }
 
@@ -439,7 +450,7 @@ void AIDPlayerController::ShowHint(const FText& InHintText, UTexture2D* InOverri
 {
 	if (UIDWidget_Game* IDWidget_Game = IDLocalPlayer->GetGameWidget())
 	{
-		IDWidget_Game->K2_ShowHint(InHintText, InOverrideImage, InOverrideSound);
+		IDWidget_Game->BP_ShowHint(InHintText, InOverrideImage, InOverrideSound);
 	}
 }
 
@@ -465,7 +476,7 @@ void AIDPlayerController::RemovePauseWidget(UUserWidget* InWidget)
 
 void AIDPlayerController::AddShowMouseCursorWidget(UUserWidget* InWidget)
 {
-	if (InWidget == nullptr)
+	if (InWidget == nullptr || ShowMouseCursorWidgetSet.Contains(InWidget))
 	{
 		return;
 	}
@@ -475,7 +486,7 @@ void AIDPlayerController::AddShowMouseCursorWidget(UUserWidget* InWidget)
 
 void AIDPlayerController::RemoveShowMouseCursorWidget(UUserWidget* InWidget)
 {
-	if (InWidget == nullptr)
+	if (!ShowMouseCursorWidgetSet.Contains(InWidget))
 	{
 		return;
 	}
@@ -680,7 +691,7 @@ void AIDPlayerController::InteractFocusUpdate()
 		check(IDGameState);
 
 		FVector TraceStart = GetPawn()->GetPawnViewLocation();
-		FVector TraceEnd = TraceStart + GetControlRotation().Vector() * (IDGameState->K2_GetInteractMaxDistance(InteractInterface) - 32.0f);
+		FVector TraceEnd = TraceStart + GetControlRotation().Vector() * (IDGameState->BP_GetInteractMaxDistance(InteractInterface) - 32.0f);
 
 		//EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::ForDuration;
 		EDrawDebugTrace::Type DrawDebugTraceType = EDrawDebugTrace::None;
@@ -856,7 +867,7 @@ void AIDPlayerController::PopUpSkip()
 {
 	if (UIDWidget_Game* IDWidget_Game = IDLocalPlayer->GetGameWidget())
 	{
-		IDWidget_Game->K2_OpenChat(false);
+		IDWidget_Game->BP_OpenChat(false);
 	}
 }
 
@@ -864,7 +875,7 @@ void AIDPlayerController::OpenChatTeam()
 {
 	if (UIDWidget_Game* IDWidget_Game = IDLocalPlayer->GetGameWidget())
 	{
-		IDWidget_Game->K2_OpenChat(true);
+		IDWidget_Game->BP_OpenChat(true);
 	}
 }*/
 //~ End Chat
@@ -875,3 +886,18 @@ void AIDPlayerController::Client_NotifyDirectionEvent_Implementation(EDirectionE
 	OnDirectionEvent.Broadcast(InType, InMagnitude, InDirectionYaw);
 }
 //~ End DirectionEvent
+
+//~ Begin Mood
+void AIDPlayerController::HandleMoodValueChanged(float InOldValue, float InNewValue)
+{
+	for (const TPair<float, const FMoodSoundData*>& SampleMoodSoundData : SortedMoodSoundDataMap)
+	{
+		if (InNewValue >= SampleMoodSoundData.Key)
+		{
+			MoodAudioComponent->ApplyMoodSoundData(SampleMoodSoundData.Key, *SampleMoodSoundData.Value);
+			break;
+		}
+	}
+	BP_OnMoodValueChanged(InOldValue, InNewValue);
+}
+//~ End Mood

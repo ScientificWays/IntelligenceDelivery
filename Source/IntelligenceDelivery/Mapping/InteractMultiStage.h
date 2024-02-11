@@ -54,7 +54,7 @@ public:
 public:
 	
 	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanInteract"))
-	bool K2_CanInteract(const class AIDCharacter_Base* InSourceCharacter) const;
+	bool BP_CanInteract(const class AIDCharacter_Base* InSourceCharacter) const;
 	
 	UFUNCTION(Category = "Interact", BlueprintCallable)
 	bool TryFinishInteractSubTask(class AIDCharacter_Base* InSourceCharacter);

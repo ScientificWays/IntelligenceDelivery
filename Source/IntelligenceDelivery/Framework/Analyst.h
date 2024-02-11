@@ -4,6 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Audio/Types_Audio.h"
+
 #include "Framework/Types_Framework.h"
 
 #include "Analyst.generated.h"
@@ -102,33 +104,36 @@ public:
 
 	/**
 	 *	Get Pawn array to check their LOS to target character.
-	 *	Will NOT be called by default if K2_UpdateCanLeaveGhostMode() was overriden in target character!
+	 *	Will NOT be called by default if BP_UpdateCanLeaveGhostMode() was overriden in target character!
 	 *	Default implementation gets hostile characters from current AliveCharacterArray.
 	 *	@param		InPlayerCharacter	Target character
 	 *	@return		Pawn array to check LOS from
 	 */
 	UFUNCTION(Category = "Characters", BlueprintNativeEvent, meta = (DisplayName = "GetGhostModeCheckPawnsLOSFor"))
-	TArray<APawn*> K2_GetGhostModeCheckPawnsLOSFor(class APlayerCharacter* InPlayerCharacter) const;
+	TArray<APawn*> BP_GetGhostModeCheckPawnsLOSFor(class APlayerCharacter* InPlayerCharacter) const;
+
+	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (AutoCreateRefTerm = "InReferenceTeam, InReferenceLocation"))
+	TArray<class AIDCharacter_Base*> QueryCharacters(const FName& InReferenceTeam, const bool bInGetFriendlies, const bool bInGetNeutrals, const bool bInGetHostiles, const FVector& InReferenceLocation = FVector::ZeroVector, const float InRadius = -1.0f) const;
 
 protected:
 
 	UFUNCTION(Category = "Characters", BlueprintImplementableEvent, meta = (DisplayName = "OnAliveCharacterArrayUpdated"))
-	void K2_OnAliveCharacterArrayUpdated(const TArray<AIDCharacter_Base*>& InArray);
+	void BP_OnAliveCharacterArrayUpdated(const TArray<class AIDCharacter_Base*>& InArray);
 
 	UFUNCTION(Category = "Characters", BlueprintImplementableEvent, meta = (DisplayName = "OnCapturedCharacterArrayUpdated"))
-	void K2_OnCapturedCharacterArrayUpdated(const TArray<AIDCharacter_Base*>& InArray);
+	void BP_OnCapturedCharacterArrayUpdated(const TArray<class AIDCharacter_Base*>& InArray);
 
 	UFUNCTION(Category = "Characters", BlueprintImplementableEvent, meta = (DisplayName = "OnIncappedPlayerCharacterArrayUpdated"))
-	void K2_OnIncappedPlayerCharacterArrayUpdated(const TArray<APlayerCharacter*>& InArray);
+	void BP_OnIncappedPlayerCharacterArrayUpdated(const TArray<class APlayerCharacter*>& InArray);
 
 	UPROPERTY(Category = "Characters", BlueprintReadOnly)
-	TArray<AIDCharacter_Base*> AliveCharacterArray;
+	TArray<class AIDCharacter_Base*> AliveCharacterArray;
 
 	UPROPERTY(Category = "Characters", BlueprintReadOnly)
-	TArray<AIDCharacter_Base*> CapturedCharacterArray;
+	TArray<class AIDCharacter_Base*> CapturedCharacterArray;
 
 	UPROPERTY(Category = "Characters", BlueprintReadOnly)
-	TArray<APlayerCharacter*> IncappedPlayerCharacterArray;
+	TArray<class APlayerCharacter*> IncappedPlayerCharacterArray;
 //~ End Characters
 
 //~ Begin Hints
@@ -154,7 +159,7 @@ public:
 	 *	@return	Relevant AI Hint actor
 	 */
 	UFUNCTION(Category = "Hints", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InHintTag", DisplayName = "GetAIHintFor"))
-	class AAIHint* K2_GetAIHintFor(const class AIDAIController* InQuerier, const FName& InHintTag) const;
+	class AAIHint* BP_GetAIHintFor(const class AIDAIController* InQuerier, const FName& InHintTag) const;
 
 	UFUNCTION(Category = "Hints", BlueprintCallable, meta = (KeyWords = "RegisterHint"))
 	void RegisterAIHint(class AAIHint* InHint);
@@ -163,10 +168,10 @@ public:
 	void UnRegisterAIHint(class AAIHint* InHint);
 
 	UFUNCTION(Category = "Hints", BlueprintImplementableEvent, meta = (DisplayName = "OnAIHintRegistered"))
-	void K2_OnAIHintRegistered(class AAIHint* InHint);
+	void BP_OnAIHintRegistered(class AAIHint* InHint);
 
 	UFUNCTION(Category = "Hints", BlueprintImplementableEvent, meta = (DisplayName = "OnAIHintUnRegistered"))
-	void K2_OnAIHintUnRegistered(class AAIHint* InHint);
+	void BP_OnAIHintUnRegistered(class AAIHint* InHint);
 
 protected:
 
@@ -178,28 +183,28 @@ protected:
 public:
 
 	/**
-	 *	Get Follow Target for specific AI and specific case tag.
+	 *	Get Follow Target for specific AI and specific query type tag.
 	 *	Default implementation supports "Map" tag, which returns Follow Target set by current map.
 	 *	@param	InQuerier				Querier AI Controller
 	 *	@param	InQueryType				Follow query type
 	 *	@return	Relevant Follow Target actor
 	 */
 	UFUNCTION(Category = "Follow", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InQueryType", DisplayName = "GetRelevantFollowTargetFor"))
-	AActor* K2_GetFollowTargetFor(const class AIDAIController* InQuerier, const FName& InQueryType) const;
+	AActor* BP_GetFollowTargetFor(const class AIDAIController* InQuerier, const FName& InQueryType) const;
 //~ End Follow
 	
 //~ Begin Interact
 public:
 
 	/**
-	 *	Get Follow Target for specific AI and specific case tag.
+	 *	Get Interact Target for specific AI and specific query type tag.
 	 *	Default implementation supports "Item" tag, which returns nearest pickable item as Interact Target.
 	 *	@param	InQuerier				Querier AI Controller
 	 *	@param	InQueryType				Interact query type
 	 *	@return	Relevant Follow Target actor
 	 */
-	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InQueryType", DisplayName = "GetRelevantInteractTargetFor"))
-	AActor* K2_GetInteractTargetFor(const class AIDAIController* InQuerier, const FName& InQueryType) const;
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InQueryType", DisplayName = "GetInteractTargetFor"))
+	AActor* BP_GetInteractTargetFor(const class AIDAIController* InQuerier, const FName& InQueryType) const;
 //~ End Interact
 
 //~ Begin NPCs
@@ -214,12 +219,10 @@ public:
 	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void OnNPCDied(class ANonPlayerCharacter* InCharacter);
 
-	UPROPERTY(Category = "NPCs", EditDefaultsOnly, BlueprintReadWrite)
+	UPROPERTY(Category = "NPCs", BlueprintReadWrite, EditDefaultsOnly)
 	bool bAnalyseNPCs;
 
 protected:
-
-	UFUNCTION(Category = "NPCs", BlueprintCallable)
 	void AnalyseNPCsTick(float InDeltaSeconds);
 
 	UPROPERTY(Category = "NPCs", BlueprintReadOnly, EditDefaultsOnly, meta = (EditCondition = "bAnalyseNPCs", ClampMin = "0.001"))
@@ -240,9 +243,52 @@ protected:
 	
 //~ Begin Mood
 public:
-	
+
 	UFUNCTION(Category = "Mood", BlueprintCallable)
-	float GetPlayerMoodValuePreAdjust(class APlayerCharacter* InPlayerCharacter) const;
+	const TMap<class APlayerCharacter*, FPlayerMoodData>& GetPlayerMoodDataMap() const { return PlayerMoodDataMap; }
+
+	UFUNCTION(Category = "Mood", BlueprintCallable)
+	float GetMoodValueOverride() const { return MoodValueOverride; }
+
+	UFUNCTION(Category = "Mood", BlueprintCallable)
+	void SetMoodValueOverride(float InValue = -1.0f);
+
+	UFUNCTION(Category = "Mood", BlueprintCallable)
+	void RegisterPlayerForMood(class APlayerCharacter* InPlayerCharacter);
+
+	UFUNCTION(Category = "Mood", BlueprintCallable)
+	void UnRegisterPlayerFromMood(class APlayerCharacter* InPlayerCharacter);
+
+	UFUNCTION(Category = "Mood", BlueprintCallable, meta = (AutoCreateRefTerm = "InFactorType"))
+	void HandlePlayerMoodFactorEvent(class APlayerCharacter* InPlayerCharacter, const FName& InFactorType, float InMagnitude = 1.0f, const EMoodFactorCalcType InCalcType = EMoodFactorCalcType::Set, const bool bInUpdateImmediately = false);
+
+	UPROPERTY(Category = "Mood", BlueprintReadWrite, EditDefaultsOnly)
+	bool bAnalyseMood;
+
+protected:
+	void AnalyseMoodTick(float InDeltaSeconds);
+
+	UFUNCTION(Category = "Mood", BlueprintCallable)
+	void UpdateAllPlayersMoodValues();
+
+	UFUNCTION(Category = "Mood", BlueprintCallable)
+	void UpdatePlayerMoodValue(class APlayerCharacter* InPlayerCharacter);
+
+	UPROPERTY(Category = "Mood", EditDefaultsOnly)
+	TMap<FName, FMoodFactorData> MoodFactorDataMap;
+
+	/**
+	 *	Array of conditions for specific mood values.
+	 *	Checks from first to last and stops at first successful match.
+	 */
+	UPROPERTY(Category = "Mood", EditDefaultsOnly)
+	TArray<FMoodConditionsData> MoodConditionsDataArray;
+
+	UPROPERTY(Transient)
+	TMap<class APlayerCharacter*, FPlayerMoodData> PlayerMoodDataMap;
+
+	UPROPERTY(Transient)
+	float MoodValueOverride;
 //~ End Mood
 
 //~ Begin Loudness
@@ -264,18 +310,16 @@ public:
 	void AddLoudnessDirect(float InValue, ELoudEventType InLoudEventType);
 
 	UFUNCTION(Category = "Loudness", BlueprintImplementableEvent, meta = (DisplayName = "OnLoudnessExcess"))
-	void K2_OnLoudnessExcess(ELoudEventType InLastLoudEventType);
+	void BP_OnLoudnessExcess(ELoudEventType InLastLoudEventType);
 
 	UPROPERTY(Category = "Loudness", EditDefaultsOnly, BlueprintReadWrite)
 	bool bAnalyseLoudness;
 
 protected:
-	
-	UFUNCTION(Category = "Loudness", BlueprintCallable)
 	void AnalyseLoudnessTick(float InDeltaSeconds);
 	
 	UFUNCTION(Category = "Loudness", BlueprintImplementableEvent, meta = (DisplayName = "ShouldSupressLoudEvent"))
-	bool K2_ShouldSupressLoudEvent(const AActor* InSource, ELoudEventType InLoudEventType, float InMultiplier) const;
+	bool BP_ShouldSupressLoudEvent(const AActor* InSource, ELoudEventType InLoudEventType, float InMultiplier) const;
 
 	UPROPERTY(Category = "Loudness", BlueprintReadOnly, EditDefaultsOnly)
 	TMap<ELoudEventType, float> LoudEventDefaultValues;
@@ -308,6 +352,9 @@ public:
 
 	UFUNCTION(Category = "Path", BlueprintCallable)
 	float GetCurrentPathPercentage() const { return CurrentPathPercentage; }
+
+	UFUNCTION(Category = "Path", BlueprintCallable)
+	float GetCurrentPathLength() const { return CurrentPathLength; }
 
 	UFUNCTION(Category = "Path", BlueprintCallable)
 	void SetCurrentPathPercentage(float InPercentage);
@@ -344,6 +391,9 @@ protected:
 
 	UPROPERTY()
 	float CurrentPathPercentage;
+
+	UPROPERTY()
+	float CurrentPathLength;
 
 	UFUNCTION()
 	FVector GetSimplifiedDirection2D(const FVector& InDirection);

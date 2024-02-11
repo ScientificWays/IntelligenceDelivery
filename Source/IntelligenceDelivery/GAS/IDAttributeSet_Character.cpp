@@ -14,9 +14,10 @@ UIDAttributeSet_Character::UIDAttributeSet_Character()
 	InitGravityScale(1.0f);
 	InitAirControl(0.1f);
 
-	InitInteractSpeedMul(1.0f);
+	/*InitInteractSpeedMul(1.0f);
 	InitWeaponSwitchSpeedMul(1.0f);
 	InitMeleeDamageMul(1.0f);
+	InitDamageShockResistance(0.0f);*/
 }
 
 //~ Begin Replication
@@ -32,9 +33,10 @@ void UIDAttributeSet_Character::GetLifetimeReplicatedProps(TArray<FLifetimePrope
 	DOREPLIFETIME(ThisClass, SprintEnergy);
 	DOREPLIFETIME(ThisClass, GravityScale);
 	DOREPLIFETIME(ThisClass, AirControl);
-	DOREPLIFETIME(ThisClass, InteractSpeedMul);
+	/*DOREPLIFETIME(ThisClass, InteractSpeedMul);
 	DOREPLIFETIME(ThisClass, WeaponSwitchSpeedMul);
 	DOREPLIFETIME(ThisClass, MeleeDamageMul);
+	DOREPLIFETIME(ThisClass, DamageShockResistance);*/
 }
 //~ End Replication
 
@@ -62,11 +64,11 @@ void UIDAttributeSet_Character::PostAttributeChange(const FGameplayAttribute& In
 	if (InAttribute == GetHealthAttribute())
 	{
 		/* Health decreased, probably owner took damage. */
-		if (InNewValue < InOldValue && GetRestorePercentage() > 0.0f)
+		if (InNewValue < InOldValue && GetRestoreFraction() > 0.0f)
 		{
 			if (InNewValue > 0.0f)
 			{
-				RestorableHealth = (InOldValue - InNewValue) * GetRestorePercentage();
+				RestorableHealth = (InOldValue - InNewValue) * GetRestoreFraction();
 			}
 		}
 		RestorableHealth = FMath::Clamp(GetRestorableHealth(), 0.0f, GetMaxHealth() - GetHealth());
@@ -118,77 +120,60 @@ void UIDAttributeSet_Character::PostAttributeChange(const FGameplayAttribute& In
 void UIDAttributeSet_Character::OnRep_RestorableHealth(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, RestorableHealth, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Character::OnRep_MaxWalkSpeed(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MaxWalkSpeed, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Character::OnRep_MaxWalkSpeedCrouched(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MaxWalkSpeedCrouched, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Character::OnRep_MaxAcceleration(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MaxAcceleration, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Character::OnRep_BrakingDecelerationWalking(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, BrakingDecelerationWalking, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Character::OnRep_SprintEnergy(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, SprintEnergy, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Character::OnRep_GravityScale(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, GravityScale, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Character::OnRep_AirControl(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, AirControl, InOldValue);
-
-
 }
 
-void UIDAttributeSet_Character::OnRep_InteractSpeedMul(const FGameplayAttributeData& InOldValue)
+/*void UIDAttributeSet_Character::OnRep_InteractSpeedMul(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, InteractSpeedMul, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Character::OnRep_WeaponSwitchSpeedMul(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, WeaponSwitchSpeedMul, InOldValue);
-
-
 }
 
 void UIDAttributeSet_Character::OnRep_MeleeDamageMul(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MeleeDamageMul, InOldValue);
-
-
 }
+
+void UIDAttributeSet_Character::OnRep_DamageShockResistance(const FGameplayAttributeData& InOldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, DamageShockResistance, InOldValue);
+}*/
 //~ End Replication

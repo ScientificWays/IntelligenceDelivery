@@ -108,12 +108,12 @@ bool AItemAcceptor::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> 
 	{
 		const FItemPickupData& WeaponPickupData = FItemPickupData(GivingCharacter->GetCharacterASC()->GetWeaponBySlotType(ESlotType::Active));
 
-		if (WeaponPickupData.Asset && K2_CanAcceptItem(WeaponPickupData, GivingCharacter))
+		if (WeaponPickupData.Asset && BP_CanAcceptItem(WeaponPickupData, GivingCharacter))
 		{
 			OutInteractDuration = AcceptDuration;
 			return true;
 		}
-		else if (IsOpen() ? K2_CanClose() : K2_CanOpen())
+		else if (IsOpen() ? BP_CanClose() : BP_CanOpen())
 		{
 			OutInteractDuration = ToggleDuration;
 			return true;
@@ -153,12 +153,12 @@ bool AItemAcceptor::OnReceiveInteractFinish(const bool bInWasCancelled)
 //~ End Interact
 
 //~ Begin Open
-bool AItemAcceptor::K2_CanOpen_Implementation() const
+bool AItemAcceptor::BP_CanOpen_Implementation() const
 {
 	return !IsLocked() && !IsOpen();
 }
 
-bool AItemAcceptor::K2_CanClose_Implementation() const
+bool AItemAcceptor::BP_CanClose_Implementation() const
 {
 	return !IsLocked() && IsOpen();
 }
@@ -167,7 +167,7 @@ ETryResult AItemAcceptor::TryOpen()
 {
 	check(HasAuthority());
 
-	if (!K2_CanOpen())
+	if (!BP_CanOpen())
 	{
 		return ETryResult::Failure;
 	}
@@ -180,7 +180,7 @@ ETryResult AItemAcceptor::TryClose()
 {
 	check(HasAuthority());
 
-	if (!K2_CanClose())
+	if (!BP_CanClose())
 	{
 		return ETryResult::Failure;
 	}
@@ -197,7 +197,7 @@ void AItemAcceptor::UpdateOpen()
 		{
 			ItemActor->SetLockPickUp(false);
 		}
-		K2_OnOpen();
+		BP_OnOpen();
 		OnOpenDelegate.Broadcast();
 	}
 	else
@@ -206,7 +206,7 @@ void AItemAcceptor::UpdateOpen()
 		{
 			ItemActor->SetLockPickUp(true);
 		}
-		K2_OnClose();
+		BP_OnClose();
 		OnCloseDelegate.Broadcast();
 	}
 	ForceNetUpdate();
@@ -239,12 +239,12 @@ void AItemAcceptor::UpdateLocked()
 {
 	if (IsLocked())
 	{
-		K2_OnLock();
+		BP_OnLock();
 		OnLockDelegate.Broadcast();
 	}
 	else
 	{
-		K2_OnUnLock();
+		BP_OnUnLock();
 		OnUnLockDelegate.Broadcast();
 	}
 	ForceNetUpdate();
@@ -257,7 +257,7 @@ void AItemAcceptor::OnRep_Locked()
 //~ End Lock
 
 //~ Begin Item
-bool AItemAcceptor::K2_CanAcceptItem_Implementation(const FItemPickupData& InPickupData, const AIDCharacter_Base* FromCharacter) const
+bool AItemAcceptor::BP_CanAcceptItem_Implementation(const FItemPickupData& InPickupData, const AIDCharacter_Base* FromCharacter) const
 {
 	return InPickupData.Asset && IsOpen() && ItemActor == nullptr;
 }
@@ -270,7 +270,7 @@ const FItemPickupData& AItemAcceptor::GetItemPickupData() const
 ETryResult AItemAcceptor::TryAcceptItem(const FItemPickupData& InPickupData, const AIDCharacter_Base* FromCharacter)
 {
 	check(HasAuthority());
-	if (InPickupData.Asset && K2_CanAcceptItem(InPickupData, FromCharacter))
+	if (InPickupData.Asset && BP_CanAcceptItem(InPickupData, FromCharacter))
 	{
 		OverrideAcceptedItem(InPickupData, FromCharacter);
 		return ETryResult::Success;
@@ -292,7 +292,7 @@ void AItemAcceptor::OverrideAcceptedItem(const FItemPickupData& InPickupData, co
 
 	ItemActor->SetHoldingAcceptor(this);
 
-	K2_OnAcceptItem(FromCharacter);
+	BP_OnAcceptItem(FromCharacter);
 	OnAcceptDelegate.Broadcast(const_cast<AIDCharacter_Base*>(FromCharacter));
 
 	ForceNetUpdate();
@@ -317,7 +317,7 @@ void AItemAcceptor::OnReturnItem(AIDCharacter_Base* FromCharacter)
 {
 	check(HasAuthority());
 
-	K2_OnReturnItem(FromCharacter);
+	BP_OnReturnItem(FromCharacter);
 	OnReturnDelegate.Broadcast(FromCharacter);
 	HandleRemoveItem(ItemActor);
 }

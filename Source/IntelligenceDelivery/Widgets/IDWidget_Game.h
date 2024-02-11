@@ -20,6 +20,6 @@ class INTELLIGENCEDELIVERY_API UIDWidget_Game : public UIDWidget_GameCommon
 public:
 
 	UFUNCTION(Category = "Hints", BlueprintImplementableEvent, BlueprintCallable, BlueprintCosmetic, meta = (DisplayName = "ShowHint", AutoCreateRefTerm = "InHintText"))
-	void K2_ShowHint(const FText& InHintText, UTexture2D* InOverrideImage, USoundBase* InOverrideSound);
+	void BP_ShowHint(const FText& InHintText, UTexture2D* InOverrideImage, USoundBase* InOverrideSound);
 //~ End Hints
 };

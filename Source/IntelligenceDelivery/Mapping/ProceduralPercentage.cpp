@@ -62,7 +62,7 @@ void AProceduralPercentage::UpdatePercentage()
 	}
 	PathNodeArray.Sort([](const APathNode& InFirst, const APathNode& InSecond)
 	{
-		return InFirst.K2_GetPercentageMin_Implementation() < InSecond.K2_GetPercentageMin_Implementation();
+		return InFirst.BP_GetPercentageMin_Implementation() < InSecond.BP_GetPercentageMin_Implementation();
 	});
 	for (const FPercentageGenerationSettings& Settings : SettingsArray)
 	{
@@ -79,7 +79,7 @@ void AProceduralPercentage::UpdatePercentage()
 				continue;
 			}
 			if (SampleActor->Implements<UPercentageInterface>()
-				&& !IPercentageInterface::Execute_K2_SkipForProcedural(*SampleActor)
+				&& !IPercentageInterface::Execute_BP_SkipForProcedural(*SampleActor)
 				&& SampleActor->Modify())
 			{
 				float BasePercentage = APathNode::GetPathNodeWeightedPercentage(PathNodeArray, SampleActor->GetActorLocation());
@@ -88,8 +88,8 @@ void AProceduralPercentage::UpdatePercentage()
 				float PercentageMin = BasePercentage;
 				float PercentageMax = BasePercentage + Settings.Span;
 
-				IPercentageInterface::Execute_K2_SetPercentageMin(*SampleActor, FMath::Clamp(FMath::RoundToFloat(PercentageMin * RoundMul) / RoundMul, 0.0f, 100.0f));
-				IPercentageInterface::Execute_K2_SetPercentageMax(*SampleActor, FMath::Clamp(FMath::RoundToFloat(PercentageMax * RoundMul) / RoundMul, 0.0f, 100.0f));
+				IPercentageInterface::Execute_BP_SetPercentageMin(*SampleActor, FMath::Clamp(FMath::RoundToFloat(PercentageMin * RoundMul) / RoundMul, 0.0f, 100.0f));
+				IPercentageInterface::Execute_BP_SetPercentageMax(*SampleActor, FMath::Clamp(FMath::RoundToFloat(PercentageMax * RoundMul) / RoundMul, 0.0f, 100.0f));
 			}
 		}
 	}

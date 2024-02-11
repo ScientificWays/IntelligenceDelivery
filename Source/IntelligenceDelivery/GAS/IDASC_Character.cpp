@@ -117,6 +117,9 @@ void UIDASC_Character::BeginPlay() // UActorComponent
 {
 	Super::BeginPlay();
 
+	OnPickUpItemDelegate.AddDynamic(this, &UIDASC_Character::BP_OnPickUpItem);
+	OnDropItemDelegate.AddDynamic(this, &UIDASC_Character::BP_OnDropItem);
+
 	if (IsOwnerActorAuthoritative())
 	{
 		const FGameStateClassData& GameStateClassData = IDGameState->GetClassData();
@@ -362,12 +365,6 @@ void UIDASC_Character::UpdateLocalBlockingState()
 //~ End Tags
 
 //~ Begin Damage
-void UIDASC_Character::ApplyDamageMultipliers(float& InOutDamage, const FReceiveDamageData& InData) // UIDASC_Base
-{
-	Super::ApplyDamageMultipliers(InOutDamage, InData);
-	InOutDamage *= OwnerCharacter->BP_GetTakenDamageMultiplier(InOutDamage, InData);
-}
-
 void UIDASC_Character::PostBlockDamage(float InDamage, const FReceiveDamageData& InData) // UIDASC_Base
 {
 	IDGameState->OnCharacterBlockedDamage(OwnerCharacter, Cast<AIDCharacter_Base>(InData.Source), InDamage);
@@ -523,7 +520,7 @@ bool UIDASC_Character::TryPickUpItem(FItemPickupData& InOutPickupData, int32 InT
 			checkNoEntry();
 			return false;
 		}
-		OwnerCharacter->BP_OnPickUpItem(PickedUpPart);
+		OnPickUpItemDelegate.Broadcast(PickedUpPart);
 	}
 	else
 	{
@@ -637,6 +634,26 @@ int32 UIDASC_Character::RemoveWeapons(const UWeaponDataAsset* InFilterAsset, int
 		++OutRemovedNum;
 	}
 	return OutRemovedNum;
+}
+
+void UIDASC_Character::BP_OnDropItem_Implementation(const FItemPickupData& InPickupData, float InDropImpulseMul)
+{
+	if (InPickupData.Asset == nullptr || !InPickupData.Asset->bHasPickup)
+	{
+		return;
+	}
+	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
+	{
+		check(OwnerCharacter);
+		USkeletalMeshComponent* ActiveWeaponMesh = OwnerCharacter->IsPlayerCharacter() ? GetFirstPersonActiveWeaponMesh() : GetThirdPersonActiveWeaponMesh();
+		check(ActiveWeaponMesh);
+		FTransform ItemTransform = ActiveWeaponMesh->GetSocketTransform(FName(TEXT("DropTransform")));
+
+		if (IDGameMode->BP_ShouldSpawnItemDrop(InPickupData, OwnerCharacter->GetActorLocation(), OwnerCharacter))
+		{
+			UGameplayFunctionLibrary::SpawnItem(this, InPickupData, ItemTransform, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn, true, false, false, OwnerCharacter, InDropImpulseMul);
+		}
+	}
 }
 
 void UIDASC_Character::OnRep_InventoryData()
@@ -1007,7 +1024,7 @@ void UIDASC_Character::InitializeInventoryDataFromWeaponArray(const TArray<FInve
 
 	if (AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>())
 	{
-		IDGameMode->K2_PostCharacterInitializeInventory(OwnerCharacter);
+		IDGameMode->BP_PostCharacterInitializeInventory(OwnerCharacter);
 	}
 }
 //~ End Inventory | Weapons
@@ -1499,9 +1516,9 @@ bool UIDASC_Character::TryHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex)
 		{
 			CancelAbilities(&FIDGameplayTags::Ability_CancelBy_EquipHolster.GetTag().GetSingleTagContainer());
 
-			const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
-			check(AttributeSet);
-
+			int32 MontageIndex = 0; float DurationMul = 1.0f;
+			BP_GetWeaponHolsterData(ActiveWeaponAsset, MontageIndex, DurationMul);
+			// TODO: Use MontageIndex
 			float HolsterUnscaledDuration = UGameplayFunctionLibrary::GetCharacterMontagePlayLength(ActiveWeaponAsset->HolsterMontageData);
 			
 			if (HolsterUnscaledDuration > 0.0f)
@@ -1509,7 +1526,6 @@ bool UIDASC_Character::TryHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex)
 				float StartTime = HolsterUnscaledDuration * GetRelevantSwitchMontageCurrentFraction();
 				HolsterUnscaledDuration -= StartTime;
 
-				float DurationMul = 1.0f / AttributeSet->GetWeaponSwitchSpeedMul();
 				float HolsterDuration = HolsterUnscaledDuration * DurationMul;
 				ensure(HolsterDuration > 0.0f);
 
@@ -1518,7 +1534,7 @@ bool UIDASC_Character::TryHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex)
 				FTimerManager& TimerManager = GetWorld()->GetTimerManager();
 				if (TimingMontage->GetNumSections() > 1)
 				{
-					float HolsterBlockDelay = (TimingMontage->GetSectionLength(0) - StartTime) * DurationMul;
+					float HolsterBlockDelay = (TimingMontage->GetSectionLength(0) - StartTime) * HolsterDuration;
 					if (HolsterBlockDelay > 0.0f)
 					{
 						float HolsterBlockDuration = HolsterDuration - HolsterBlockDelay;
@@ -1563,6 +1579,20 @@ bool UIDASC_Character::TryHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex)
 void UIDASC_Character::Server_HolsterActiveWeaponAndRequestSwitch_Implementation(int32 InSlotIndex)
 {
 	TryHolsterActiveWeaponAndRequestSwitch(InSlotIndex);
+}
+
+void UIDASC_Character::BP_GetWeaponEquipData_Implementation(const UWeaponDataAsset* InWeaponAsset, int32& OutMontageIndex, float& OutDurationMul) const
+{
+	check(InWeaponAsset);
+	OutMontageIndex = 0;
+	OutDurationMul = 1.0f;
+}
+
+void UIDASC_Character::BP_GetWeaponHolsterData_Implementation(const UWeaponDataAsset* InWeaponAsset, int32& OutMontageIndex, float& OutDurationMul) const
+{
+	check(InWeaponAsset);
+	OutMontageIndex = 0;
+	OutDurationMul = 1.0f;
 }
 
 void UIDASC_Character::SwitchToRequestedSlotIndex()
@@ -1631,7 +1661,9 @@ void UIDASC_Character::ApplyEquipEffectsAndPlayMontages()
 		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
 		check(AttributeSet);
 
-		float DurationMul = 1.0f / AttributeSet->GetWeaponSwitchSpeedMul();
+		int32 MontageIndex = 0; float DurationMul = 1.0f;
+		BP_GetWeaponEquipData(ActiveWeaponAsset, MontageIndex, DurationMul);
+		// TODO: Use MontageIndex
 		float EquipUnscaledDuration = UGameplayFunctionLibrary::GetCharacterMontagePlayLength(ActiveWeaponAsset->EquipMontageData);
 		float EquipDuration = EquipUnscaledDuration * DurationMul;
 
@@ -1675,7 +1707,7 @@ float UIDASC_Character::GetRelevantSwitchMontageCurrentFraction() const
 }
 //~ End Inventory | WeaponSwitch
 
-//~ Begin Inventory | Disabled
+//~ Begin Inventory | Disable
 void UIDASC_Character::UpdateInventoryDisabledState()
 {
 	const bool bStumbled = HasMatchingGameplayTag(FIDGameplayTags::State_Stumbled);
@@ -1725,7 +1757,7 @@ void UIDASC_Character::Local_SetInventoryDisabled(const bool bNewState)
 		}
 	}
 }
-//~ End Inventory | Disabled
+//~ End Inventory | Disable
 
 //~ Begin Scope
 void UIDASC_Character::UpdateScopeMaterialState()
@@ -1971,7 +2003,9 @@ void UIDASC_Character::PlayHolsterCharacterMontages_Local()
 		const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
 		check(AttributeSet);
 
-		float HolsterDurationMul = 1.0f / AttributeSet->GetWeaponSwitchSpeedMul();
+		int32 MontageIndex = 0; float HolsterDurationMul = 1.0f;
+		BP_GetWeaponHolsterData(ActiveWeaponAsset, MontageIndex, HolsterDurationMul);
+		// TODO: Use MontageIndex
 		float HolsterUnscaledDuration = UGameplayFunctionLibrary::GetCharacterMontagePlayLength(ActiveWeaponAsset->HolsterMontageData);
 		float HolsterDuration = HolsterUnscaledDuration * HolsterDurationMul;
 
@@ -2060,14 +2094,14 @@ FRotator UIDASC_Character::GetShootRotation() const // UIDASC_Base
 	return OwnerCharacter ? OwnerCharacter->GetAimRotation() : Super::GetShootRotation();
 }
 
-float UIDASC_Character::GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const
+float UIDASC_Character::BP_GetFirearmSpread_Implementation(const bool bInWithLastTimeShootAdditive) const
 {
 	if (const UFirearmDataAsset* ActiveFirearmAsset = BP_GetRelevantFirearmAsset())
 	{
 		float OutSpread = UGameplayFunctionLibrary::GetCharacterFirearmSpread(this, OwnerCharacter->GetCharacterMovement(), ActiveFirearmAsset, bInWithLastTimeShootAdditive);
-		return OutSpread * OwnerCharacter->BP_GetFirearmSpreadMultiplier(OutSpread, ActiveFirearmAsset);
+		return OutSpread;
 	}
-	return Super::GetFirearmSpread(bInWithLastTimeShootAdditive);
+	return Super::BP_GetFirearmSpread_Implementation(bInWithLastTimeShootAdditive);
 }
 
 void UIDASC_Character::HandlePostShoot()
@@ -2103,6 +2137,18 @@ void UIDASC_Character::BP_FirearmAmmoDepleted_Implementation()
 const UMeleeDataAsset* UIDASC_Character::GetRelevantMeleeAsset() const
 {
 	return Cast<UMeleeDataAsset>(GetWeaponBySlotType(ESlotType::Active).Asset);
+}
+
+float UIDASC_Character::BP_GetMeleeSwingDamage_Implementation(const UMeleeDataAsset* InMeleeAsset, const FHitResult& InHitResult) const
+{
+	check(InMeleeAsset);
+	float OutDamage = InMeleeAsset->SwingDamage;
+
+	if (HasMatchingGameplayTag(FIDGameplayTags::State_Riposting))
+	{
+		OutDamage *= 2.0f;
+	}
+	return OutDamage;
 }
 //~ End Melee
 

@@ -72,11 +72,11 @@ protected:
 public:
 	// When override add call to parent function to keep common checks
 	UFUNCTION(Category = "Open", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanOpen"))
-	bool K2_CanOpen() const;
+	bool BP_CanOpen() const;
 
 	// When override add call to parent function to keep common checks
 	UFUNCTION(Category = "Open", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanClose"))
-	bool K2_CanClose() const;
+	bool BP_CanClose() const;
 	
 	UFUNCTION(Category = "Open", BlueprintCallable)
 	bool IsOpen() const { return bOpen; }
@@ -97,10 +97,10 @@ protected:
 	void UpdateOpen();
 	
 	UFUNCTION(Category = "Open", BlueprintImplementableEvent, meta = (DisplayName = "OnOpen"))
-	void K2_OnOpen(const bool bFromStartOpen = false);
+	void BP_OnOpen();
 	
 	UFUNCTION(Category = "Open", BlueprintImplementableEvent, meta = (DisplayName = "OnClose"))
-	void K2_OnClose();
+	void BP_OnClose();
 
 	UPROPERTY(Category = "Properties | Open", EditAnywhere, BlueprintReadOnly)
 	uint32 bStartOpen:1;
@@ -134,10 +134,10 @@ protected:
 	void UpdateLocked();
 	
 	UFUNCTION(Category = "Lock", BlueprintImplementableEvent, meta = (DisplayName = "OnLock"))
-	void K2_OnLock(const bool bFromStartLocked = false);
+	void BP_OnLock(const bool bFromStartLocked = false);
 	
 	UFUNCTION(Category = "Lock", BlueprintImplementableEvent, meta = (DisplayName = "OnUnLock"))
-	void K2_OnUnLock();
+	void BP_OnUnLock();
 
 	UPROPERTY(Category = "Properties | Lock", EditAnywhere, BlueprintReadOnly)
 	uint32 bStartLocked:1;
@@ -153,7 +153,7 @@ protected:
 public:
 	// When override add call to parent function to keep common checks
 	UFUNCTION(Category = "Item", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "CanAcceptItem"))
-	bool K2_CanAcceptItem(const FItemPickupData& InPickupData, const class AIDCharacter_Base* FromCharacter) const;
+	bool BP_CanAcceptItem(const FItemPickupData& InPickupData, const class AIDCharacter_Base* FromCharacter) const;
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	const FItemPickupData& GetItemPickupData() const;
@@ -176,10 +176,10 @@ public:
 protected:
 	
 	UFUNCTION(Category = "Item", BlueprintImplementableEvent, BlueprintAuthorityOnly, meta = (DisplayName = "OnAcceptItem"))
-	void K2_OnAcceptItem(const class AIDCharacter_Base* FromCharacter);
+	void BP_OnAcceptItem(const class AIDCharacter_Base* FromCharacter);
 
 	UFUNCTION(Category = "Item", BlueprintImplementableEvent, BlueprintAuthorityOnly, meta = (DisplayName = "OnReturnItem"))
-	void K2_OnReturnItem(const class AIDCharacter_Base* ToCharacter);
+	void BP_OnReturnItem(const class AIDCharacter_Base* ToCharacter);
 
 	UFUNCTION()
 	void OnReturnItem(class AIDCharacter_Base* ToCharacter);

@@ -47,7 +47,7 @@ void UIDWidget_MenuCommon::UpdateAsGameWidget()
 
 	bInMainMenu = false;
 
-	K2_UpdateAsGameWidget();
+	BP_UpdateAsGameWidget();
 }
 
 void UIDWidget_MenuCommon::UpdateAsMainMenuWidget()
@@ -65,6 +65,6 @@ void UIDWidget_MenuCommon::UpdateAsMainMenuWidget()
 
 	bInMainMenu = true;
 
-	K2_UpdateAsMainMenuWidget();
+	BP_UpdateAsMainMenuWidget();
 }
 //~ End Initialize

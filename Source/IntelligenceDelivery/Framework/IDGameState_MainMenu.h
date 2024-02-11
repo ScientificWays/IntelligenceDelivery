@@ -121,7 +121,7 @@ public:
 	void ReloadAddons();
 
 	UFUNCTION(Category = "Addons", BlueprintImplementableEvent, meta = (DisplayName = "ReloadAddons"))
-	void K2_ReloadAddons();
+	void BP_ReloadAddons();
 
 	UFUNCTION(Category = "Addons", BlueprintCallable)
 	void HandleReloadAddonsFinish(const bool bInSuccess);
@@ -130,10 +130,10 @@ public:
 	void StartPrimaryAssetTypeLoad(const FPrimaryAssetType& InPrimaryAssetType);
 	
 	UFUNCTION(Category = "Addons", BlueprintImplementableEvent, meta = (AutoCreateRefTerm = "InPrimaryAssetType", DisplayName = "OnAssetTypeLoadStart"))
-	void K2_OnAssetTypeLoadStart(const FPrimaryAssetType& InPrimaryAssetType);
+	void BP_OnAssetTypeLoadStart(const FPrimaryAssetType& InPrimaryAssetType);
 	
 	UFUNCTION(Category = "Addons", BlueprintImplementableEvent, meta = (AutoCreateRefTerm = "InPrimaryAssetType", DisplayName = "OnAssetTypeLoadFinish"))
-	void K2_OnAssetTypeLoadFinish(const FPrimaryAssetType& InPrimaryAssetType);
+	void BP_OnAssetTypeLoadFinish(const FPrimaryAssetType& InPrimaryAssetType);
 	
 	UPROPERTY(Category = "Addons", BlueprintAssignable)
 	FAssetTypeLoadStartSignature OnAssetTypeLoadStartDelegate;

@@ -52,7 +52,7 @@ public:
 	void UpdateGameInstanceTravelData() const;
 
 	UFUNCTION(Category = "Settings", BlueprintNativeEvent, meta = (DisplayName = "ShouldRememberTravelTeamUniqueSlotClassOverrideData", AutoCreateRefTerm = "InTeamName, InUniqueSlot"))
-	bool K2_ShouldRememberTravelTeamUniqueSlotClassOverrideData(const FName& InTeamName, const FUniqueSlot& InUniqueSlot, int32 InSlotIndex) const;
+	bool BP_ShouldRememberTravelTeamUniqueSlotClassOverrideData(const FName& InTeamName, const FUniqueSlot& InUniqueSlot, int32 InSlotIndex) const;
 //~ End Travel
 	
 //~ Begin Players
@@ -65,7 +65,7 @@ protected:
 public:
 
 	UFUNCTION(Category = "Teams | Classes", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName"))
-	TSubclassOf<class APlayerCharacter> GetTeamUniqueSlotClassByArrayIndex(const FName& InTeamName, int32 InClassArrayIndex) const;
+	TSubclassOf<class APlayerCharacter> GetTeamUniqueSlotClassByClassArrayIndex(const FName& InTeamName, int32 InClassArrayIndex) const;
 
 	UFUNCTION(Category = "Teams | Classes", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamIdentity", KeyWords = "CanSelectUniqueSlotClass, CanSelectTeamUniqueSlotClass"))
 	bool CanSetTeamUniqueSlotClassTo(const FTeamIdentity& InTeamIdentity, int32 InClassArrayIndex) const;
@@ -140,14 +140,14 @@ public:
 	UFUNCTION(Category = "Teams", BlueprintCallable)
 	void FilterTeamsFillPercentage(TArray<FName>& OutTeamNameArray, const bool bNoSpectatorTeam = true);
 
-	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName, InPlayerCharacterClass"))
+	UFUNCTION(Category = "Teams", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName, InPlayerCharacterClass", KeyWords = "GetTeamIdentity, GetUniqueSlot, ByClass"))
 	const FUniqueSlot& TryFindTeamUniqueSlotWithCharacterClass(const FName& InTeamName, const TSubclassOf<class APlayerCharacter>& InPlayerCharacterClass, int32& OutUniqueSlotIndex) const;
 
 	UFUNCTION(Category = "Teams", BlueprintCallable)
 	bool CanPlayerJoinTeam(const class AIDPlayerState* InPlayerState, const FTeamIdentity& InTeamIdentity) const;
 
 	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (AutoCreateRefTerm = "InTeamIdentity", DisplayName = "CanPlayerJoinTeam"))
-	bool K2_CanPlayerJoinTeam(const class AIDPlayerState* InPlayerState, const FTeamIdentity& InTeamIdentity) const;
+	bool BP_CanPlayerJoinTeam(const class AIDPlayerState* InPlayerState, const FTeamIdentity& InTeamIdentity) const;
 
 	UPROPERTY(Category = "Teams", BlueprintAssignable)
 	FDefaultEventSignature OnTeamDataChanged;
@@ -166,7 +166,7 @@ public:
 	const FTeamUniqueSlotClassOverrideData& GetTeamUniqueSlotClassOverrideData(const FName& InTeamName) const;
 
 	UFUNCTION(Category = "Teams", BlueprintNativeEvent, meta = (DisplayName = "GetNewTeamUniqueSlotFallbackClass", AutoCreateRefTerm = "InTeamName"))
-	TSubclassOf<APlayerCharacter> K2_GetNewTeamUniqueSlotFallbackClass(const FName& InTeamName, int32 InUniqueSlotIndex) const;
+	TSubclassOf<APlayerCharacter> BP_GetNewTeamUniqueSlotFallbackClass(const FName& InTeamName, int32 InUniqueSlotIndex) const;
 
 	UFUNCTION(Category = "Teams", BlueprintCallable, BlueprintAuthorityOnly, meta = (KeyWords = "Create, Initialize"))
 	FTeamData& AddNewTeam(const FName& InTeamName, int32 InUniqueSlotNum);
@@ -193,7 +193,7 @@ public:
 	 * @return	Modified message string
 	 */
 	UFUNCTION(Category = "Chat", BlueprintNativeEvent, meta = (DisplayName = "ModifyChatMessage"))
-	FString K2_ModifyChatMessage(class AIDPlayerState* InSenderPlayerState, const FString& InMessageString, const bool bTeamOnly) const;
+	FString BP_ModifyChatMessage(class AIDPlayerState* InSenderPlayerState, const FString& InMessageString, const bool bTeamOnly) const;
 	
 	UFUNCTION(NetMulticast, UnReliable)
 	void NetMulticast_OnSendChatMessage(class AIDPlayerState* InSenderPlayerState, const FString& InMessageString, const bool bTeamOnly);

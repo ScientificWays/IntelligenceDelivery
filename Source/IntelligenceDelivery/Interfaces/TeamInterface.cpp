@@ -37,6 +37,11 @@ ETeamAttitude::Type UTeamInterface::TeamIntefaceAttiduteSolver(FGenericTeamId In
 
 TMap<FName, FGenericTeamId> ITeamInterface::TeamNameToIdMap = TMap<FName, FGenericTeamId>();
 
+ETeamAttitude::Type ITeamInterface::GetAttitude(const FName& InTeamA, const FName& InTeamB)
+{
+	return FGenericTeamId::GetAttitude(GetTeamId(InTeamA), GetTeamId(InTeamB));
+}
+
 void ITeamInterface::RegisterTeamName(const FName& InTeamName)
 {
 	if (TeamNameToIdMap.Contains(InTeamName))
@@ -88,7 +93,7 @@ void ITeamInterface::SetGenericTeamId(const FGenericTeamId& InTeamId) // IGeneri
 	SetTeamIdentity(GetTeamName(InTeamId));
 }
 
-ETeamAttitude::Type ITeamInterface::K2_GetTeamAttitudeTowards(TScriptInterface<ITeamInterface> InOther) const
+ETeamAttitude::Type ITeamInterface::BP_GetTeamAttitudeTowards(TScriptInterface<ITeamInterface> InOther) const
 {
 	return InOther ? FGenericTeamId::GetAttitude(GetGenericTeamId(), InOther->GetGenericTeamId()) : ETeamAttitude::Neutral;
 }

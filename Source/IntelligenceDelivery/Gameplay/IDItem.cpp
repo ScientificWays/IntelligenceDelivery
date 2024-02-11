@@ -82,7 +82,7 @@ void AIDItem::BeginPlay() // AActor
 		AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 		check(IDGameMode);
 
-		IDGameMode->K2_ItemActorOnSpawn(this);
+		IDGameMode->BP_ItemActorOnSpawn(this);
 		UE_LOG(LogGameplay, Verbose, TEXT("%s AIDItem::BeginPlay() item spawned"), *GetName());
 	}
 }
@@ -96,7 +96,7 @@ void AIDItem::EndPlay(const EEndPlayReason::Type InReason) // AActor
 			AIDGameMode* IDGameMode = GetWorld()->GetAuthGameMode<AIDGameMode>();
 			check(IDGameMode);
 
-			IDGameMode->K2_ItemActorPreEndPlay(this);
+			IDGameMode->BP_ItemActorPreEndPlay(this);
 		}
 	}
 	UE_LOG(LogGameplay, Verbose, TEXT("%s AIDItem::EndPlay() item EndPlay"), *GetName());
@@ -126,7 +126,7 @@ bool AIDItem::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSour
 				return false;
 			}
 		}
-		if (IDGameState->K2_CanCharacterPickUpItem(PickingUpCharacter, this))
+		if (IDGameState->BP_CanCharacterPickUpItem(PickingUpCharacter, this))
 		{
 			UIDASC_Character* CharacterASC = PickingUpCharacter->GetCharacterASC();
 			if (CharacterASC->CanPickUpItem(PickupData))
@@ -163,7 +163,7 @@ bool AIDItem::OnReceiveInteractFinish(const bool bInWasCancelled) // IInteractIn
 			check(IDGameState);
 
 			/* No check for bots - pre-interact check is enough. */
-			if (!bLockPickUp && IDGameState->K2_CanCharacterPickUpItem(PickingUpCharacter, this))
+			if (!bLockPickUp && IDGameState->BP_CanCharacterPickUpItem(PickingUpCharacter, this))
 			{
 				UIDASC_Character* CharacterASC = PickingUpCharacter->GetCharacterASC();
 				if (HasAuthority())
@@ -292,7 +292,7 @@ void AIDItem::SetPickupData(const FItemPickupData& InPickupData)
 
 void AIDItem::OnPickUp(const AIDCharacter_Base* InPickingUpCharacter)
 {
-	K2_OnPickUp(InPickingUpCharacter);
+	BP_OnPickUp(InPickingUpCharacter);
 	OnPickUpDelegate.Broadcast(const_cast<AIDCharacter_Base*>(InPickingUpCharacter));
 
 	if (HasAuthority() && !IsUnlimitedPickup())
@@ -366,7 +366,7 @@ void AIDItem::TryUpdateItemHintWidget()
 {
 	if (UIDWidget_ItemHint* HintWidget = Cast<UIDWidget_ItemHint>(HintWidgetComponent->GetWidget()))
 	{
-		HintWidget->K2_SetPickupData(PickupData);
+		HintWidget->BP_SetPickupData(PickupData);
 	}
 }
 //~ End Hint

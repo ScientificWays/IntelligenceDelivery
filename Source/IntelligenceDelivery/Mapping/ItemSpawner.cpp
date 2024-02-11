@@ -111,7 +111,7 @@ bool AItemSpawner::CheckPassesFilters(const FItemSpawnerFilterData& InData) cons
 	{
 		return false;
 	}
-	if (InData.bFilterOccupied && K2_IsOccupied() != InData.bOccupied)
+	if (InData.bFilterOccupied && BP_IsOccupied() != InData.bOccupied)
 	{
 		return false;
 	}
@@ -128,7 +128,7 @@ bool AItemSpawner::CheckPassesFilters(const FItemSpawnerFilterData& InData) cons
 //~ End Filter
 
 //~ Begin Item
-bool AItemSpawner::K2_IsOccupied_Implementation() const
+bool AItemSpawner::BP_IsOccupied_Implementation() const
 {
 	return GetSpawnedItems().Num() > 0;
 }

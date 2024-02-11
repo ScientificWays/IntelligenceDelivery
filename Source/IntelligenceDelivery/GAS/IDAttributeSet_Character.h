@@ -45,8 +45,8 @@ public:
 		
 	/* Server-side */
 	UPROPERTY(BlueprintReadOnly)
-	FGameplayAttributeData RestorePercentage;
-	ATTRIBUTE_ACCESSORS(ThisClass, RestorePercentage)
+	FGameplayAttributeData RestoreFraction;
+	ATTRIBUTE_ACCESSORS(ThisClass, RestoreFraction)
 		
 	/* Server-side */
 	UPROPERTY(BlueprintReadOnly)
@@ -101,7 +101,7 @@ public:
 	FGameplayAttributeData AirControl;
 	ATTRIBUTE_ACCESSORS(ThisClass, AirControl)
 
-	UPROPERTY(ReplicatedUsing = "OnRep_InteractSpeedMul", BlueprintReadOnly)
+	/*UPROPERTY(ReplicatedUsing = "OnRep_InteractSpeedMul", BlueprintReadOnly)
 	FGameplayAttributeData InteractSpeedMul;
 	ATTRIBUTE_ACCESSORS(ThisClass, InteractSpeedMul)
 
@@ -112,6 +112,10 @@ public:
 	UPROPERTY(ReplicatedUsing = "OnRep_MeleeDamageMul", BlueprintReadOnly)
 	FGameplayAttributeData MeleeDamageMul;
 	ATTRIBUTE_ACCESSORS(ThisClass, MeleeDamageMul)
+
+	UPROPERTY(ReplicatedUsing = "OnRep_DamageShockResistance", BlueprintReadOnly)
+	FGameplayAttributeData DamageShockResistance;
+	ATTRIBUTE_ACCESSORS(ThisClass, DamageShockResistance)*/
 //~ End Attributes
 
 //~ Begin Replication
@@ -141,7 +145,7 @@ protected:
 	UFUNCTION()
 	virtual void OnRep_AirControl(const FGameplayAttributeData& InOldValue);
 
-	UFUNCTION()
+	/*UFUNCTION()
 	virtual void OnRep_InteractSpeedMul(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
@@ -149,5 +153,8 @@ protected:
 
 	UFUNCTION()
 	virtual void OnRep_MeleeDamageMul(const FGameplayAttributeData& InOldValue);
+
+	UFUNCTION()
+	virtual void OnRep_DamageShockResistance(const FGameplayAttributeData& InOldValue);*/
 //~ End Replication
 };

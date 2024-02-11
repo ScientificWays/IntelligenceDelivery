@@ -27,7 +27,7 @@ public:
 	void SetIncapped(const bool InValue);
 	
 	UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateIncapped"))
-	void K2_OnUpdateIncapped();
+	void BP_OnUpdateIncapped();
 
 protected:
 

@@ -89,6 +89,6 @@ Content/Megascans/*
 Content/Migrate/*
 
 # Primary heavy content
+Content/Audio/*
 Content/Meshes/*
 Content/Surfaces/*
-Content/Sound/*

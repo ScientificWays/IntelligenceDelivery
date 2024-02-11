@@ -126,7 +126,7 @@ void UIDGameInstance::UpdateTravelTeamUniqueSlotClassOverrideData(const TArray<F
 		for (int32 SampleIndex = 0; SampleIndex < SampleSlotData.UniqueSlotArray.Num(); ++SampleIndex)
 		{
 			const FUniqueSlot& SampleSlot = SampleSlotData.UniqueSlotArray[SampleIndex];
-			if (IDGameState_Base->K2_ShouldRememberTravelTeamUniqueSlotClassOverrideData(SampleTeamName, SampleSlot, SampleIndex))
+			if (IDGameState_Base->BP_ShouldRememberTravelTeamUniqueSlotClassOverrideData(SampleTeamName, SampleSlot, SampleIndex))
 			{
 				NewTeamUniqueSlotClassData.IndexClassMap.Add(SampleIndex, SampleSlot.PlayerCharacterClass);
 			}
@@ -221,14 +221,14 @@ void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32
 					FFrame::KismetExecutionMessage(TEXT("Invalid Player controller when attempting to start a session"), ELogVerbosity::Warning);
 
 					Sessions->ClearOnCreateSessionCompleteDelegate_Handle(OnCreateSessionCompleteDelegateHandle);
-					K2_StartSessionCallback(FString(), /*bWasSuccessful =*/ false); // Fail immediately
+					BP_StartSessionCallback(FString(), /*bWasSuccessful =*/ false); // Fail immediately
 				}
 			}
 			else
 			{
 				Sessions->CreateSession(0, NAME_GameSession, Settings);
 			}
-			return; // K2_StartSessionCallback will get called, nothing more to do now
+			return; // BP_StartSessionCallback will get called, nothing more to do now
 		}
 		else
 		{
@@ -237,7 +237,7 @@ void UIDGameInstance::CreateSession(APlayerController* InPlayerController, int32
 	}
 	else
 	{
-		K2_StartSessionCallback(FString(), false);
+		BP_StartSessionCallback(FString(), false);
 	}
 }
 
@@ -264,7 +264,7 @@ void UIDGameInstance::OnCreateSessionComplete(FName SessionName, bool bWasSucces
 	}
 	if (!bWasSuccessful)
 	{
-		K2_StartSessionCallback(FString(), false);
+		BP_StartSessionCallback(FString(), false);
 	}
 }
 
@@ -279,7 +279,7 @@ void UIDGameInstance::OnStartSessionComplete(FName SessionName, bool bWasSuccess
 
 	Sessions->ClearOnStartSessionCompleteDelegate_Handle(OnStartSessionCompleteDelegateHandle);
 
-	K2_StartSessionCallback(Sessions->GetNamedSession(SessionName)->OwningUserName, bWasSuccessful);
+	BP_StartSessionCallback(Sessions->GetNamedSession(SessionName)->OwningUserName, bWasSuccessful);
 }
 
 void UIDGameInstance::FindSessions(APlayerController* InPlayerController, int32 InMaxResults, bool bIsLANMatch, bool bUsePresence, bool bEmptyServersOnly, bool bNonEmptyServersOnly, bool bSecureServersOnly, int32 InMinSlotsAvailable)
@@ -330,7 +330,7 @@ void UIDGameInstance::FindSessions(APlayerController* InPlayerController, int32 
 	else
 	{
 		// Fail immediately
-		K2_FindSessionsCallback(TArray<FBlueprintSessionResult>());
+		BP_FindSessionsCallback(TArray<FBlueprintSessionResult>());
 	}
 }
 
@@ -366,7 +366,7 @@ void UIDGameInstance::OnFindSessionsComplete(bool bWasSuccessful)
 					FindResult.OnlineResult = Result;
 					SessionSearchResults.Add(FindResult);
 				}
-				K2_FindSessionsCallback(SessionSearchResults);
+				BP_FindSessionsCallback(SessionSearchResults);
 
 				return;
 			}
@@ -387,7 +387,7 @@ void UIDGameInstance::OnFindSessionsComplete(bool bWasSuccessful)
 				}
 				if (!bRunSecondSearch)
 				{
-					K2_FindSessionsCallback(SessionSearchResults);
+					BP_FindSessionsCallback(SessionSearchResults);
 
 					return;
 				}
@@ -400,9 +400,9 @@ void UIDGameInstance::OnFindSessionsComplete(bool bWasSuccessful)
 		{
 			// Need to account for only one of the searches failing
 			if (SessionSearchResults.Num() > 0)
-				K2_FindSessionsCallback(SessionSearchResults);
+				BP_FindSessionsCallback(SessionSearchResults);
 			else
-				K2_FindSessionsCallback(SessionSearchResults);
+				BP_FindSessionsCallback(SessionSearchResults);
 
 			return;
 		}
@@ -416,11 +416,11 @@ void UIDGameInstance::OnFindSessionsComplete(bool bWasSuccessful)
 	}
 	else // We lost our player controller
 	{
-		K2_FindSessionsCallback(SessionSearchResults);
+		BP_FindSessionsCallback(SessionSearchResults);
 	}
 }
 
-void UIDGameInstance::OnSessionUserInviteAccepted(const bool bWasSuccessful, int32 InLocalPlayer, TSharedPtr<const FUniqueNetId> InPersonInvited, const FOnlineSessionSearchResult& InSessionToJoin)
+void UIDGameInstance::OnSessionUserInviteAccepted(const bool bWasSuccessful, int32 InLocalPlayerIndex, TSharedPtr<const FUniqueNetId> InPersonInvited, const FOnlineSessionSearchResult& InSessionToJoin)
 {
 	if (bWasSuccessful)
 	{
@@ -428,7 +428,7 @@ void UIDGameInstance::OnSessionUserInviteAccepted(const bool bWasSuccessful, int
 		{
 			FBlueprintSessionResult BlueprintResult;
 			BlueprintResult.OnlineResult = InSessionToJoin;
-			K2_OnSessionUserInviteAccepted(InLocalPlayer, BlueprintResult);
+			BP_OnSessionUserInviteAccepted(InLocalPlayerIndex, BlueprintResult);
 		}
 		else
 		{

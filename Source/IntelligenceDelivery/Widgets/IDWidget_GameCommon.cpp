@@ -26,6 +26,7 @@ void UIDWidget_GameCommon::NativeOnInitialized() // UUserWidget
 	if (OwnerIDPlayerController)
 	{
 		OwnerIDPlayerState = OwnerIDPlayerController->GetPlayerState<AIDPlayerState>();
+		ensure(OwnerIDPlayerState);
 	}
 	Super::NativeOnInitialized();
 }

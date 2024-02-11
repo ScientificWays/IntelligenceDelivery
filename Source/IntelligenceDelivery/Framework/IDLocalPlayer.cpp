@@ -162,7 +162,7 @@ void UIDLocalPlayer::CreateHUDWidget()
 	{
 		return;
 	}
-	if (TSubclassOf<UIDWidget_HUD> HUDWidgetClass = IDGameState->K2_GetHUDWidgetClassForPlayer(IDPlayerController))
+	if (TSubclassOf<UIDWidget_HUD> HUDWidgetClass = IDGameState->BP_GetHUDWidgetClassForPlayer(IDPlayerController).LoadSynchronous())
 	{
 		HUDWidget = CreateWidgetObject<UIDWidget_HUD>(HUDWidgetClass);
 		check(HUDWidget);

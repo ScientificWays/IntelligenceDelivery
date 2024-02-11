@@ -52,7 +52,7 @@ public:
 	 *	@param InSaveGameObject			Save game data object, can be null
 	 */
 	UFUNCTION(Category = "SaveGame", BlueprintImplementableEvent, BlueprintAuthorityOnly, meta = (DisplayName = "HandleServerSaveGameSlotChanged"))
-	void K2_HandleServerSaveGameSlotChanged(const FString& InSaveGameSlot, const int32 InUserIndex, class UIDSaveGame_Base* InSaveGameObject);
+	void BP_HandleServerSaveGameSlotChanged(const FString& InSaveGameSlot, const int32 InUserIndex, class UIDSaveGame_Base* InSaveGameObject);
 //~ End SaveGame
 
 //~ Begin Cached

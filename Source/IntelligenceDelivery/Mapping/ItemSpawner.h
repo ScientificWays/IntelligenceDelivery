@@ -109,7 +109,7 @@ public:
 	bool IsUnlimitedPickup() const { return bUnlimitedPickup; }
 
 	UFUNCTION(Category = "Item", BlueprintCallable, BlueprintNativeEvent)
-	bool K2_IsOccupied() const;
+	bool BP_IsOccupied() const;
 	
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	bool ShouldRemoveSpawnerAfterSpawn() const { return bRemoveSpawnerAfterSpawn; }

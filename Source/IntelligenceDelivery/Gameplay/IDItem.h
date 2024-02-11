@@ -154,7 +154,7 @@ protected:
 	 *	Consider that client-side pickup data could be cleared by variable replication at this moment.
 	 */
 	UFUNCTION(Category = "Item", BlueprintImplementableEvent, meta = (DisplayName = "OnPickUp"))
-	void K2_OnPickUp(const class AIDCharacter_Base* InPickingUpCharacter);
+	void BP_OnPickUp(const class AIDCharacter_Base* InPickingUpCharacter);
 
 	UFUNCTION(Category = "Item", BlueprintCallable)
 	void ApplyInstigatorDropImpulse();

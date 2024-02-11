@@ -8,7 +8,7 @@ UIDWidget_HUD::UIDWidget_HUD()
 }
 
 //~ Begin Visibility
-void UIDWidget_HUD::K2_UpdateHUDVisibility_Implementation(const bool bVisible)
+void UIDWidget_HUD::BP_UpdateHUDVisibility_Implementation(const bool bVisible)
 {
 	SetVisibility(bVisible ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 }

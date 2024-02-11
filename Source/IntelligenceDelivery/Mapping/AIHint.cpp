@@ -62,7 +62,7 @@ void AAIHint::SetHintTag(const FName& InTag, const bool bUpdateAnalystData)
 	}
 }
 
-bool AAIHint::K2_IsValidHintFor_Implementation(const AIDAIController* InQuerier) const
+bool AAIHint::BP_IsValidHintFor_Implementation(const AIDAIController* InQuerier) const
 {
 	return true;
 }
@@ -71,13 +71,13 @@ void AAIHint::HandleOccupied(AIDAIController* ByController)
 {
 	check(!OccupiedByArray.Contains(ByController));
 	OccupiedByArray.Add(ByController);
-	K2_OnOccupied(ByController);
+	BP_OnOccupied(ByController);
 }
 
 void AAIHint::HandleUnOccupied(AIDAIController* ByController)
 {
 	check(OccupiedByArray.Contains(ByController));
 	OccupiedByArray.Remove(ByController);
-	K2_OnUnOccupied(ByController);
+	BP_OnUnOccupied(ByController);
 }
 //~ End Properties

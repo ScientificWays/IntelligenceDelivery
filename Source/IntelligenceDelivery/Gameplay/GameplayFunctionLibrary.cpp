@@ -203,7 +203,7 @@ bool UGameplayFunctionLibrary::IsEqualTeamIdentity(const FTeamIdentity& InA, con
 //~ End Teams
 
 //~ Begin Trace
-bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWCO, bool bMulti, bool bHitActorOnce, FVector InStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray)
+bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWCO, bool bInMulti, bool bInHitActorOnce, FVector InStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray)
 {
 	OutTraceEndLocationArray.Empty();
 	OutHitResultArray.Empty();
@@ -217,7 +217,7 @@ bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWCO, bool bM
 		FVector TraceEnd;
 		GetTraceEndFromTraceStartAndRotation(InStart, FinalDirection, InMaxRange, TraceEnd);
 		
-		if (bMulti) // BUG: InActorFilterArray does not work?
+		if (bInMulti) // BUG: InActorFilterArray does not work?
 		{
 			TArray<FHitResult> TraceHitResultArray;
 			UKismetSystemLibrary::SphereTraceMulti(InWCO, InStart, TraceEnd, InRadius, InTraceTypeQuery, false, InActorFilterArray, InTraceDebugData.DrawDebugType, TraceHitResultArray, false, InTraceDebugData.TraceColor, InTraceDebugData.TraceHitColor, InTraceDebugData.DrawTime);
@@ -228,7 +228,7 @@ bool UGameplayFunctionLibrary::SphereTraceAdvanced(const UObject* InWCO, bool bM
 				TSet<AActor*> HitActorSet;
 				for (const FHitResult& SampleHitResult : TraceHitResultArray)
 				{
-					if (bHitActorOnce)
+					if (bInHitActorOnce)
 					{
 						bool bAlreadyInSet = false;
 						HitActorSet.Add(SampleHitResult.GetActor(), &bAlreadyInSet);
@@ -335,7 +335,7 @@ bool UGameplayFunctionLibrary::IsCharacterInsideWall(AIDCharacter_Base* InCharac
 	return bBlockingHit;
 }
 
-TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByVisibility(const UObject* InWCO, const TArray<AIDCharacter_Base*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible)
+TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByVisibility(const UObject* InWCO, const TArray<AIDCharacter_Base*>& InCharacterArray, const FVector& InCheckLocation, const bool bInExcludeVisible)
 {
 	UWorld* World = InWCO->GetWorld();
 	check(World);
@@ -344,9 +344,8 @@ TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByVisibilit
 
 	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
 	{
-		
 		const bool bHasLOS = !World->LineTraceTestByChannel(SampleCharacter->GetPawnViewLocation(), InCheckLocation, ECollisionChannel::ECC_Visibility);
-		if (bExcludeVisible ? bHasLOS : !bHasLOS)
+		if (bInExcludeVisible == bHasLOS)
 		{
 			continue;
 		}
@@ -355,7 +354,7 @@ TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByVisibilit
 	return OutCharacterArray;
 }
 
-TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByTeam(const TArray<AIDCharacter_Base*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam)
+TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByTeam(const TArray<AIDCharacter_Base*>& InCharacterArray, const FName& InTeamName, const bool bInExcludeTeam)
 {
 	TArray<AIDCharacter_Base*> OutCharacterArray;
 
@@ -363,7 +362,22 @@ TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByTeam(cons
 	{
 		const FName& SampleTeam = SampleCharacter->GetTeamName();
 
-		if (bExcludeTeam ? SampleTeam == InTeamName : SampleTeam != InTeamName)
+		if (bInExcludeTeam == (SampleTeam == InTeamName))
+		{
+			continue;
+		}
+		OutCharacterArray.Add(SampleCharacter);
+	}
+	return OutCharacterArray;
+}
+
+TArray<AIDCharacter_Base*> UGameplayFunctionLibrary::FilterCharactersByHumanity(const TArray<AIDCharacter_Base*>& InCharacterArray, const bool bInExcludeHumans)
+{
+	TArray<AIDCharacter_Base*> OutCharacterArray;
+
+	for (AIDCharacter_Base* SampleCharacter : InCharacterArray)
+	{
+		if (bInExcludeHumans == SampleCharacter->IsPlayerControlled())
 		{
 			continue;
 		}
@@ -842,6 +856,11 @@ void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingA
 		UE_LOG(LogServer, Error, TEXT("UGameplayFunctionLibrary::HandleMeleeSwingHit() InSwingingASC is nullptr!"));
 		return;
 	}
+	if (InMeleeAsset == nullptr)
+	{
+		UE_LOG(LogServer, Error, TEXT("UGameplayFunctionLibrary::HandleMeleeSwingHit() InMeleeAsset is nullptr!"));
+		return;
+	}
 	check(InSwingingASC->IsOwnerActorAuthoritative());
 
 	AActor* HitActor = InHitResult.GetActor();
@@ -850,7 +869,7 @@ void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingA
 		const UIDAttributeSet_Character* AttributeSet = InSwingingASC->GetAttributeSet<UIDAttributeSet_Character>();
 		check(AttributeSet);
 
-		float AdjustedDamage = InMeleeAsset->SwingDamage * AttributeSet->GetMeleeDamageMul();
+		float AdjustedDamage = InSwingingASC->BP_GetMeleeSwingDamage(InMeleeAsset, InHitResult);
 
 		AIDCharacter_Base* SwingingCharacter = InSwingingASC->GetOwnerCharacter();
 		AController* SwingingController = InSwingingASC->GetOwnerController();
@@ -954,6 +973,7 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWCO, TScriptInt
 
 	if (!InWCO || !InWCO->GetWorld() || !InSourceInteractInterface || !InTargetInteractInterface || InSourceInteractInterface == InTargetInteractInterface)
 	{
+		UE_LOG(LogServer, Error, TEXT("UGameplayFunctionLibrary::TryStartInteract() invalid inputs!"));
 		return false;
 	}
 	float InteractDuration = 0.0f;
@@ -963,6 +983,7 @@ bool UGameplayFunctionLibrary::TryStartInteract(const UObject* InWCO, TScriptInt
 		check(IDGameState);
 
 		float TimeSeconds = IDGameState->GetServerWorldTimeSeconds();
+		InteractDuration = IDGameState->BP_AdjustInteractDuration(InSourceInteractInterface, InTargetInteractInterface, InteractDuration);
 
 		OutInteractData = { Cast<AActor>(InSourceInteractInterface.GetObject()), Cast<AActor>(InTargetInteractInterface.GetObject()), TimeSeconds, TimeSeconds + InteractDuration };
 
@@ -992,12 +1013,13 @@ bool UGameplayFunctionLibrary::TryFinishInteract(const UObject* InWCO, TScriptIn
 {
 	if (!InWCO || !InWCO->GetWorld() || !InSourceInteractInterface)
 	{
+		UE_LOG(LogServer, Error, TEXT("UGameplayFunctionLibrary::TryFinishInteract() invalid inputs!"));
 		return true;
 	}
 	AIDGameState* IDGameState = Cast<AIDGameState>(InWCO->GetWorld()->GetGameState());
 	check(IDGameState);
 
-	const float InteractDistance = IDGameState->K2_GetInteractMaxDistance(InSourceInteractInterface);
+	const float InteractDistance = IDGameState->BP_GetInteractMaxDistance(InSourceInteractInterface);
 	const FInteractData& InteractData = InSourceInteractInterface->GetInteractData();
 
 	if (!IsValid(InteractData.SourceActor) || !IsValid(InteractData.TargetActor))
@@ -1249,7 +1271,7 @@ void UGameplayFunctionLibrary::TryApplyHitImpulse(const FHitResult& InHitResult,
 //~ End Physics
 
 //~ Begin Utility
-void UGameplayFunctionLibrary::GetActorArrayLocationArray(const TArray<AActor*>& InActorArray, TArray<FVector>& OutLocationArray)
+void UGameplayFunctionLibrary::GetLocationsFromActors(const TArray<AActor*>& InActorArray, TArray<FVector>& OutLocationArray)
 {
 	OutLocationArray.Empty(InActorArray.Num());
 

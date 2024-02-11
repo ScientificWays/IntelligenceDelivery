@@ -99,9 +99,9 @@ public:
 
 	/**
 	 *	Advanced version of SphereTrace from KismetSystemLibrary.
-	 *	@param InWCO						World Context Object
-	 *	@param bMulti					Set to true to use SphereTraceMulti instead of SphereTraceSingle.
-	 *	@param bHitActorOnce				Set to true to filter secondary actor hits.
+	 *	@param InWCO					World Context Object
+	 *	@param bInMulti					Set to true to use SphereTraceMulti instead of SphereTraceSingle.
+	 *	@param bInHitActorOnce			Set to true to filter secondary actor hits.
 	 *	@param InTraceStart				Trace start location
 	 *	@param InBaseDirection			Trace base direction
 	 *	@param InTraceTypeQuery			Trace channel to use
@@ -116,7 +116,7 @@ public:
 	 *	@return							True if there was a blocking hit, false otherwise.
 	 */
 	UFUNCTION(Category = "Trace", BlueprintCallable, meta = (WorldContext = "InWCO", AutoCreateRefTerm = "InActorFilterArray"))
-	static bool SphereTraceAdvanced(const UObject* InWCO, bool bMulti, bool bHitActorOnce, FVector InTraceStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray);
+	static bool SphereTraceAdvanced(const UObject* InWCO, bool bInMulti, bool bInHitActorOnce, FVector InTraceStart, FRotator InBaseDirection, ETraceTypeQuery InTraceTypeQuery, const FTraceDebugData& InTraceDebugData, int32 InTraceNum, float InRadius, float InMaxSpread, float InMaxRange, const TArray<AActor*>& InActorFilterArray, TArray<FVector>& OutTraceEndLocationArray, TArray<FHitResult>& OutHitResultArray);
 	
 	UFUNCTION(Category = "Trace", BlueprintCallable, BlueprintPure)
 	static void GetTraceEndFromTraceStartAndRotation(const FVector& InStart, const FRotator& InRotation, float InDistance, FVector& OutEnd);
@@ -139,10 +139,13 @@ public:
 	static bool IsCharacterInsideWall(class AIDCharacter_Base* InCharacter);
 	
 	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (WorldContext = "InWCO", DeterminesOutputType = "InCharacterArray"))
-	static TArray<class AIDCharacter_Base*> FilterCharactersByVisibility(const UObject* InWCO, const TArray<class AIDCharacter_Base*>& InCharacterArray, const FVector& InCheckLocation, const bool bExcludeVisible);
+	static TArray<class AIDCharacter_Base*> FilterCharactersByVisibility(const UObject* InWCO, const TArray<class AIDCharacter_Base*>& InCharacterArray, const FVector& InCheckLocation, const bool bInExcludeVisible);
 
 	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", DeterminesOutputType = "InCharacterArray"))
-	static TArray<class AIDCharacter_Base*> FilterCharactersByTeam(const TArray<class AIDCharacter_Base*>& InCharacterArray, const FName& InTeamName, const bool bExcludeTeam);
+	static TArray<class AIDCharacter_Base*> FilterCharactersByTeam(const TArray<class AIDCharacter_Base*>& InCharacterArray, const FName& InTeamName, const bool bInExcludeTeam);
+
+	UFUNCTION(Category = "Characters", BlueprintCallable, meta = (AutoCreateRefTerm = "InTeamName", DeterminesOutputType = "InCharacterArray", KeyWords = "FilterCharactersByAI, FilterCharactersByBots"))
+	static TArray<class AIDCharacter_Base*> FilterCharactersByHumanity(const TArray<class AIDCharacter_Base*>& InCharacterArray, const bool bInExcludeHumans);
 
 	UFUNCTION(Category = "Characters", BlueprintCallable, BlueprintPure)
 	static void GetCharacterSaveData(class AIDCharacter_Base* InCharacter, struct FCharacterSaveData& OutData);
@@ -337,8 +340,8 @@ public:
 //~ Begin Utility
 public:
 
-	UFUNCTION(Category = "Utility", BlueprintCallable, BlueprintPure)
-	static void GetActorArrayLocationArray(const TArray<AActor*>& InActorArray, TArray<FVector>& OutLocationArray);
+	UFUNCTION(Category = "Utility", BlueprintCallable, BlueprintPure, meta = (KeyWords = "GetActorArray, GetLocationArray"))
+	static void GetLocationsFromActors(const TArray<AActor*>& InActorArray, TArray<FVector>& OutLocationArray);
 
 	UFUNCTION(Category = "Utility", BlueprintCallable)
 	static void GetActorAllMaterialsMap(AActor* InActor, TMap<UPrimitiveComponent*, FPrimitiveMaterialData>& OutMaterialMap);

@@ -28,7 +28,7 @@ public:
 	//void SetHideUpperBody(const bool bHide);
 	
 	//UFUNCTION(Category = "Static", BlueprintImplementableEvent, meta = (DisplayName = "OnUpdateHideUpperBody"))
-	//void K2_OnUpdateHideUpperBody();
+	//void BP_OnUpdateHideUpperBody();
 	
 protected:
 

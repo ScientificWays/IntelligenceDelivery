@@ -139,8 +139,8 @@ bool ALadder_Spline::CanCharacterInteractWithLadder(const AIDCharacter_Base* InC
 		check(IDGameState);
 
 		if (InCharacter->GetActiveLadder() == this
-			? IDGameState->K2_CanCharacterLeaveLadder(InCharacter, this)
-			: IDGameState->K2_CanCharacterEnterLadder(InCharacter, this))
+			? IDGameState->BP_CanCharacterLeaveLadder(InCharacter, this)
+			: IDGameState->BP_CanCharacterEnterLadder(InCharacter, this))
 		{
 			return true;
 		}

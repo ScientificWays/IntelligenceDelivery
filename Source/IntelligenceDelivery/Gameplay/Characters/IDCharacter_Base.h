@@ -148,8 +148,8 @@ public:
 
 	const FName& GetCharacterType() const { return CharacterType; }
 	const FText& GetPawnDisplayName() const override { return CharacterDisplayName; } // IPawnInterface
-	UTexture2D* GetPawnImage() const { return CharacterImage; } // IPawnInterface
-	UTexture2D* GetPawnImageDead() const { return CharacterImageDead; } // IPawnInterface
+	TSoftObjectPtr<UTexture2D> GetPawnImage() const { return CharacterImage; } // IPawnInterface
+	TSoftObjectPtr<UTexture2D> GetPawnImageDead() const { return CharacterImageDead; } // IPawnInterface
 	const FString& GetPawnBotName() const { return CharacterBotName; } // IPawnInterface
 protected:
 	
@@ -160,10 +160,10 @@ protected:
 	FText CharacterDisplayName;
 	
 	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
-	TObjectPtr<UTexture2D> CharacterImage;
+	TSoftObjectPtr<UTexture2D> CharacterImage;
 	
 	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
-	TObjectPtr<UTexture2D> CharacterImageDead;
+	TSoftObjectPtr<UTexture2D> CharacterImageDead;
 	
 	UPROPERTY(Category = "Info", EditAnywhere, BlueprintReadOnly)
 	FString CharacterBotName;
@@ -200,12 +200,6 @@ protected:
 	virtual void OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void OnCapturingTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 
-	UFUNCTION(Category = "AbilitySystem", BlueprintNativeEvent, meta = (DisplayName = "GetFirearmSpreadMultiplier"))
-	float BP_GetFirearmSpreadMultiplier(float InSpread, const class UFirearmDataAsset* InFirearmAsset) const;
-
-	UFUNCTION(Category = "AbilitySystem", BlueprintNativeEvent, meta = (DisplayName = "GetTakenDamageMultiplier"))
-	float BP_GetTakenDamageMultiplier(float InDamage, const struct FReceiveDamageData& InReceiveDamageData) const;
-
 	UPROPERTY(Category = "AbilitySystem", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<class UIDASC_Character> CharacterASC;
 //~ End AbilitySystem
@@ -226,7 +220,7 @@ public:
 //~ Begin Health
 public:
 	
-	UFUNCTION(Category = "Health", BlueprintCallable)
+	UFUNCTION(Category = "Health", BlueprintCallable, meta = (KeyWords = "CurrentHealth"))
 	float GetHealth() const;
 
 	UFUNCTION(Category = "Health", BlueprintCallable)
@@ -270,39 +264,6 @@ public:
 	UFUNCTION(Category = "Death", BlueprintNativeEvent, meta = (DisplayName = "OnDied"))
 	void BP_OnDied();
 //~ End Death
-
-//~ Begin Inventory
-public:
-
-	/*UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (AutoCreateRefTerm = "InWeaponName"))
-	int32 GetRelevantSlotIndexForWeaponAsset(const class UWeaponDataAsset* InWeaponAsset) const;
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintPure)
-	bool CanPickUpItem(const FItemPickupData& InPickupData, int32 InTargetSlotIndex = -1, const bool bInFalseIfOccupied = false) const;
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (KeyWords = "TryGiveItem"))
-	bool TryPickUpItem(UPARAM(Ref) FItemPickupData& InOutPickupData, int32 InTargetSlotIndex = -1, const bool bInReplaceOccupied = true, const bool bInSwitchToItem = true);
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable)
-	bool CanPickUpAmmoFromWeapon(const FItemPickupData& InPickupData) const;
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable, BlueprintAuthorityOnly)
-	bool TryPickUpAmmoFromWeapon(FItemPickupData& InOutPickupData, const bool bInUnlimitedPickup = false);
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (KeyWords = "GetAmmo, GetReserveAmmo"))
-	int32 GetCurrentReserveAmmoByAmmoAsset(const class UAmmoDataAsset* InAsset) const;
-
-	UFUNCTION(Category = "Inventory", BlueprintCallable, meta = (KeyWords = "GetAmmo, GetReserveAmmo"))
-	int32 GetMaxReserveAmmoByAmmoAsset(const class UAmmoDataAsset* InAsset) const;*/
-
-protected:
-	
-	UFUNCTION(Category = "Inventory", BlueprintImplementableEvent, meta = (DisplayName = "OnPickUpItem"))
-	void BP_OnPickUpItem(UPARAM(Ref) const FItemPickupData& InPickupData);
-
-	UFUNCTION(Category = "Inventory", BlueprintNativeEvent, meta = (DisplayName = "OnDropItem"))
-	void BP_OnDropItem(UPARAM(Ref) const FItemPickupData& InPickupData, float InDropImpulseMul);
-//~ End Inventory
 
 //~ Begin Movement
 public:
@@ -352,12 +313,12 @@ protected:
 public:
 	
 	UFUNCTION(Category = "Visibility", BlueprintCallable)
-	class UHiddenInGameManagerComponent* GetHiddenInGameManagerComponent() const { return HiddenInGameManagerComponent; }
+	class UHideOwnerComponent* GetHideOwnerComponent() const { return HideOwnerComponent; }
 	
 protected:
 	
 	UPROPERTY(Category = "Visibility", VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<class UHiddenInGameManagerComponent> HiddenInGameManagerComponent;
+	TObjectPtr<class UHideOwnerComponent> HideOwnerComponent;
 //~ End Visibility
 
 //~ Begin AI
@@ -370,10 +331,10 @@ public:
 	void GetOwnerStateSet(TSet<FName>& OutStateSet) const;
 
 	UFUNCTION(Category = "AI", BlueprintImplementableEvent, meta = (DisplayName = "On AI state start"))
-	void K2_OnAIStateStart(const FName& InStateName, const bool bInFromOwnerChange);
+	void BP_OnAIStateStart(const FName& InStateName, const bool bInFromOwnerChange);
 
 	UFUNCTION(Category = "AI", BlueprintImplementableEvent, meta = (DisplayName = "On AI state end"))
-	void K2_OnAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange);
+	void BP_OnAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange);
 
 protected:
 	virtual void NotifyAIStateStart(const FName& InStateName, const bool bInFromOwnerChange) override; // IPawnInterface

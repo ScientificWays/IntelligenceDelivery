@@ -40,8 +40,8 @@ void AIDGameMode_Base::InitGame(const FString& InMapName, const FString& InOptio
 {
 	Super::InitGame(InMapName, InOptions, InOutErrorMessage);
 
-	SessionSeed = K2_InitSessionSeed();
-	K2_InitOptions(InOptions);
+	SessionSeed = BP_InitSessionSeed();
+	BP_InitOptions(InOptions);
 
 	UIDGameInstance* IDGameInstance = GetGameInstance<UIDGameInstance>();
 	check(IDGameInstance);
@@ -49,7 +49,7 @@ void AIDGameMode_Base::InitGame(const FString& InMapName, const FString& InOptio
 
 	if (LobbyJoiningPlayerArray.Num() > 0)
 	{
-		K2_OnLobbyJoiningPlayerArrayInitialized();
+		BP_OnLobbyJoiningPlayerArrayInitialized();
 	}
 }
 
@@ -61,7 +61,7 @@ void AIDGameMode_Base::InitGameState() // AGameModeBase
 	check(IDGameState_Base);
 	IDGameState_Base->InitGameSettings();
 
-	K2_OnInitGameState();
+	BP_OnInitGameState();
 }
 
 void AIDGameMode_Base::StartPlay() // AGameModeBase
@@ -113,7 +113,7 @@ void AIDGameMode_Base::StartToLeaveMap() // AGameModeBase
 //~ End Travel
 
 //~ Begin Session
-int32 AIDGameMode_Base::K2_InitSessionSeed_Implementation() const
+int32 AIDGameMode_Base::BP_InitSessionSeed_Implementation() const
 {
 	return FMath::Rand();
 }
@@ -178,12 +178,12 @@ void AIDGameMode_Base::RemovePlayerFromLobbyJoiningArray(AController* InControll
 	{
 		if (LobbyJoiningPlayerArray.IsEmpty())
 		{
-			K2_OnAllLobbyPlayersJoined();
+			BP_OnAllLobbyPlayersJoined();
 		}
 	}
 }
 
-void AIDGameMode_Base::K2_OnAllLobbyPlayersJoined_Implementation()
+void AIDGameMode_Base::BP_OnAllLobbyPlayersJoined_Implementation()
 {
 	
 }
@@ -211,11 +211,11 @@ void AIDGameMode_Base::HandlePlayerNoTeam(AIDPlayerState* InPlayerState)
 	check(IDGameState_Base);
 
 	FTeamIdentity NewTeamIdentity = FTeamIdentity::None;
-	K2_TryGetPreferredTeamIdentityForNewPlayer(InPlayerState, NewTeamIdentity);
+	BP_TryGetPreferredTeamIdentityForNewPlayer(InPlayerState, NewTeamIdentity);
 
 	if (NewTeamIdentity.TeamName.IsNone())
 	{
-		if (K2_TryGetNewTeamForNewPlayer(InPlayerState, NewTeamIdentity.TeamName))
+		if (BP_TryGetNewTeamForNewPlayer(InPlayerState, NewTeamIdentity.TeamName))
 		{
 			if (IDGameState_Base->CanPlayerJoinTeam(InPlayerState, NewTeamIdentity))
 			{
@@ -223,7 +223,7 @@ void AIDGameMode_Base::HandlePlayerNoTeam(AIDPlayerState* InPlayerState)
 			}
 			else
 			{
-				UE_LOG(LogGameMode, Error, TEXT("AIDGameMode_Base::HandlePlayerNoTeam() %s can't join team from K2_TryGetNewTeamForNewPlayer() \"%s\""), *InPlayerState->GetName(), *NewTeamIdentity.ToString());
+				UE_LOG(LogGameMode, Error, TEXT("AIDGameMode_Base::HandlePlayerNoTeam() %s can't join team from BP_TryGetNewTeamForNewPlayer() \"%s\""), *InPlayerState->GetName(), *NewTeamIdentity.ToString());
 			}
 		}
 	}
@@ -267,7 +267,7 @@ void AIDGameMode_Base::OnPlayerJoinTeam(AIDPlayerState* InPlayerState, const FTe
 
 		if (FreeUniqueSlotArray.Num() > 0)
 		{
-			if (K2_TrySelectUniqueSlotForPlayerJoiningNewTeam(InPlayerState, AdjustedTeamIdentity.TeamName, FreeUniqueSlotArray, NewUniqueSlotIndex))
+			if (BP_TrySelectUniqueSlotForPlayerJoiningNewTeam(InPlayerState, AdjustedTeamIdentity.TeamName, FreeUniqueSlotArray, NewUniqueSlotIndex))
 			{
 				AdjustedTeamIdentity.UniqueSlotIndex = NewUniqueSlotIndex;
 			}
@@ -308,7 +308,7 @@ void AIDGameMode_Base::OnPlayerJoinTeam(AIDPlayerState* InPlayerState, const FTe
 
 void AIDGameMode_Base::OnPlayerLeaveTeam(AIDPlayerState* InPlayerState, const FTeamIdentity& InOldTeamIdentity)
 {
-	K2_HandlePlayerLeaveTeam(InPlayerState, InOldTeamIdentity);
+	BP_HandlePlayerLeaveTeam(InPlayerState, InOldTeamIdentity);
 
 	AIDGameState_Base* IDGameState_Base = Cast<AIDGameState_Base>(GameState);
 	check(InPlayerState && IDGameState_Base);
@@ -399,17 +399,17 @@ void AIDGameMode_Base::SwapTeams(const FName& InFirstTeamName, const FName& InSe
 			: FTeamIdentity(InFirstTeamName));
 	}
 	IDGameState_Base->OnTeamDataChanged.Broadcast();
-	K2_OnTeamsWereSwapped(InFirstTeamName, InSecondTeamName, bInSwapScore);
+	BP_OnTeamsWereSwapped(InFirstTeamName, InSecondTeamName, bInSwapScore);
 }
 
-bool AIDGameMode_Base::K2_TrySelectUniqueSlotForPlayerJoiningNewTeam_Implementation(AIDPlayerState* InPlayerState, const FName& InNewTeamName, const TArray<int32>& InFreeUniqueSlotArray, int32& OutNewUniqueSlotIndex) const
+bool AIDGameMode_Base::BP_TrySelectUniqueSlotForPlayerJoiningNewTeam_Implementation(AIDPlayerState* InPlayerState, const FName& InNewTeamName, const TArray<int32>& InFreeUniqueSlotArray, int32& OutNewUniqueSlotIndex) const
 {
 	check(InFreeUniqueSlotArray.Num() > 0);
 	OutNewUniqueSlotIndex = InFreeUniqueSlotArray[0];
 	return true;
 }
 
-bool AIDGameMode_Base::K2_TryGetNewTeamForNewPlayer_Implementation(AIDPlayerState* InPlayerState, FName& OutNewTeamName) const
+bool AIDGameMode_Base::BP_TryGetNewTeamForNewPlayer_Implementation(AIDPlayerState* InPlayerState, FName& OutNewTeamName) const
 {
 	AIDGameState_Base* IDGameState_Base = Cast<AIDGameState_Base>(GameState);
 	check(IDGameState_Base);
@@ -434,7 +434,7 @@ bool AIDGameMode_Base::K2_TryGetNewTeamForNewPlayer_Implementation(AIDPlayerStat
 	return false;
 }
 
-bool AIDGameMode_Base::K2_TryGetPreferredTeamIdentityForNewPlayer_Implementation(AIDPlayerState* InPlayerState, FTeamIdentity& OutTeamIdentity) const
+bool AIDGameMode_Base::BP_TryGetPreferredTeamIdentityForNewPlayer_Implementation(AIDPlayerState* InPlayerState, FTeamIdentity& OutTeamIdentity) const
 {
 	if (CurrentSaveGameObject)
 	{
@@ -456,7 +456,7 @@ bool AIDGameMode_Base::K2_TryGetPreferredTeamIdentityForNewPlayer_Implementation
 	return false;
 }
 
-void AIDGameMode_Base::K2_HandlePlayerLeaveTeam_Implementation(AIDPlayerState* InPlayerState, const FTeamIdentity& InTeamIdentity)
+void AIDGameMode_Base::BP_HandlePlayerLeaveTeam_Implementation(AIDPlayerState* InPlayerState, const FTeamIdentity& InTeamIdentity)
 {
 	AIDPlayerController_Base* PlayerController = InPlayerState->GetOwner<AIDPlayerController_Base>();
 	check(PlayerController);
@@ -560,7 +560,7 @@ void AIDGameMode_Base::SaveGameToCurrentSlot(const bool bInAsync)
 
 	if (bInAsync)
 	{
-		UGameplayStatics::AsyncSaveGameToSlot(CurrentSaveGameObject, FullSaveGameSlotPath, CurrentSaveGameUserIndex, FAsyncSaveGameToSlotDelegate::CreateUObject(this, &AIDGameMode_Base::K2_OnAsyncSaveGameToSlotFinishedSaving));
+		UGameplayStatics::AsyncSaveGameToSlot(CurrentSaveGameObject, FullSaveGameSlotPath, CurrentSaveGameUserIndex, FAsyncSaveGameToSlotDelegate::CreateUObject(this, &AIDGameMode_Base::BP_OnAsyncSaveGameToSlotFinishedSaving));
 	}
 	else
 	{
@@ -615,6 +615,6 @@ void AIDGameMode_Base::HandleSaveGameSlotChanged(const FString& InSaveGameSlot, 
 	{
 		SessionSeed = CurrentSaveGameObject->SessionSeed;
 	}
-	K2_HandleSaveGameSlotChanged(CurrentSaveGameSlot, CurrentSaveGameUserIndex, CurrentSaveGameObject);
+	BP_HandleSaveGameSlotChanged(CurrentSaveGameSlot, CurrentSaveGameUserIndex, CurrentSaveGameObject);
 }
 //~ End SaveGame

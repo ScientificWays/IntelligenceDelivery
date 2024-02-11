@@ -10,7 +10,7 @@
  *	Change generic AI state. Owner should be IDAIController for this service to work.
  *	AIDAIController will be notified when state changed.
  *	AIDAIController's pawn will also be notified when state changed if it implements IPawnInterface (by default AIDCharacter_Base and AIDBuilding pawns)
- *	See K2_OnAIStateStart() and K2_OnAIStateEnd() events on those actors.
+ *	See BP_OnAIStateStart() and BP_OnAIStateEnd() events on those actors.
  */
 UCLASS()
 class INTELLIGENCEDELIVERY_API UBTS_ChangeState : public UBTService

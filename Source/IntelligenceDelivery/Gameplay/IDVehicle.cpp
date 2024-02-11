@@ -62,7 +62,7 @@ bool AIDVehicle::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 	{
 		if (const AIDVehicle* CharacterActiveVehicle = SourceCharacter->GetActiveVehicle()) // Leave vehicle
 		{
-			if (IDGameState->K2_CanCharacterLeaveVehicle(SourceCharacter, this))
+			if (IDGameState->BP_CanCharacterLeaveVehicle(SourceCharacter, this))
 			{
 				if (CharacterActiveVehicle == this)
 				{
@@ -73,7 +73,7 @@ bool AIDVehicle::CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InS
 		}
 		else // Enter vehicle
 		{
-			if (IDGameState->K2_CanCharacterEnterVehicle(SourceCharacter, this))
+			if (IDGameState->BP_CanCharacterEnterVehicle(SourceCharacter, this))
 			{
 				OutInteractDuration = EnterDelay;
 				return true;

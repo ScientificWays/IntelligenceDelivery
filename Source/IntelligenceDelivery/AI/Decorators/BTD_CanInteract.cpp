@@ -56,7 +56,7 @@ bool UBTD_CanInteract::CalculateRawConditionValue(UBehaviorTreeComponent& InOwne
 				{
 					AIDGameState* IDGameState = Cast<AIDGameState>(UGameplayStatics::GetGameState(&InOwnerTree));
 					check(IDGameState);
-					const float InteractDistance = IDGameState->K2_GetInteractMaxDistance(Source) - 32.0f;
+					const float InteractDistance = IDGameState->BP_GetInteractMaxDistance(Source) - 32.0f;
 
 					FVector SourceLocation, TargetLocation;
 					BlackboardComponent->GetLocationFromEntry(SourceKey.GetSelectedKeyID(), SourceLocation);

@@ -109,6 +109,10 @@ public:
 	
 //~ Begin Interact
 public:
+
+	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetTargetReviveSpeedMul"))
+	float BP_GetTargetReviveSpeedMul(const TScriptInterface<IInteractInterface>& InTargetInteractInterface) const;
+
 	virtual void SetInteractData(const FInteractData& InInteractData) override; // IInteractInterface
 	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
 	virtual bool OnReceiveInteractStart(TScriptInterface<IInteractInterface> InSourceInteractInterface) override; // IInteractInterface
@@ -123,11 +127,14 @@ protected:
 //~ Begin Info
 public:
 	bool IsPlayerCharacter() const override { return true; } // AIDCharacter_Base
-	UTexture2D* GetCharacterImageIncapped() const { return CharacterImageIncapped; } // IPawnInterface
+
+	UFUNCTION(Category = "Info", BlueprintCallable)
+	TSoftObjectPtr<UTexture2D> GetCharacterImageIncapped() const { return CharacterImageIncapped; }
+
 protected:
 
 	UPROPERTY(Category = "Info", BlueprintReadOnly, EditAnywhere)
-	TObjectPtr<UTexture2D> CharacterImageIncapped;
+	TSoftObjectPtr<UTexture2D> CharacterImageIncapped;
 //~ End Info
 	
 //~ Begin Pawn
@@ -405,21 +412,27 @@ public:
 
 //~ Begin Mood
 public:
-	
+
 	UFUNCTION(Category = "Mood", BlueprintCallable)
 	float GetMoodValue() const { return MoodValue; }
 	
-	UPROPERTY(Category = "Mood", BlueprintAssignable)
-	FDefaultEventSignature OnMoodValueChanged;
+	UFUNCTION(Category = "Mood", BlueprintCallable)
+	bool SetMoodValue(float InValue);
+
+	UPROPERTY(Category = "Mood", EditDefaultsOnly)
+	bool bEnableMood;
 
 protected:
-	void UpdateMoodValue();
-	
-	UPROPERTY(ReplicatedUsing = OnRep_MoodValue)
+	void HandleMoodValueChanged(float InOldValue, float InNewValue);
+
+	UFUNCTION(Category = "Mood", BlueprintImplementableEvent, meta = (DisplayName = "OnMoodValueChanged"))
+	void BP_OnMoodValueChanged(float InOldValue, float InNewValue);
+
+	UPROPERTY(ReplicatedUsing = "OnRep_MoodValue")
 	float MoodValue;
 
 	UFUNCTION()
-	virtual void OnRep_MoodValue();
+	virtual void OnRep_MoodValue(float InOldValue);
 
 	FTimerHandle UpdateMoodHandle;
 //~ End Mood
@@ -451,8 +464,8 @@ protected:
 	virtual void HandleGhostModeChanged();
 	virtual void UpdateGhostModeVisibility();
 	
-	UFUNCTION(Category = "GhostMode", BlueprintNativeEvent, BlueprintCallable, meta = (DisplayName = "UpdateCanLeaveGhostMode"))
-	void K2_UpdateCanLeaveGhostMode();
+	UFUNCTION(Category = "GhostMode", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "UpdateCanLeaveGhostMode"))
+	void BP_UpdateCanLeaveGhostMode();
 
 	void OnCanLeaveGhostModeChanged();
 
@@ -502,10 +515,10 @@ public:
 	void SetCurrentIncapNum(int32 InNum);
 
 	UFUNCTION(Category = "Incap", BlueprintImplementableEvent, meta = (DisplayName = "OnIncapped"))
-	void K2_OnIncapped();
+	void BP_OnIncapped();
 
 	UFUNCTION(Category = "Incap", BlueprintImplementableEvent, meta = (DisplayName = "OnRevived"))
-	void K2_OnRevived();
+	void BP_OnRevived();
 
 	UPROPERTY(Category = "Incap", BlueprintAssignable)
 	FDefaultEventSignature OnIncappedDelegate;

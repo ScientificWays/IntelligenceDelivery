@@ -163,8 +163,8 @@ TArray<AActor*> UMappingFunctionLibrary::FilterActorsByPercentage(const TArray<A
 	{
 		if (SampleActor->Implements<UPercentageInterface>())
 		{
-			float SamplePercentageMin = IPercentageInterface::Execute_K2_GetPercentageMin(SampleActor);
-			float SamplePercentageMax = IPercentageInterface::Execute_K2_GetPercentageMax(SampleActor);
+			float SamplePercentageMin = IPercentageInterface::Execute_BP_GetPercentageMin(SampleActor);
+			float SamplePercentageMax = IPercentageInterface::Execute_BP_GetPercentageMax(SampleActor);
 
 			if (SamplePercentageMin > InPercetageMin)
 			{

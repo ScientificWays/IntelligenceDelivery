@@ -39,7 +39,7 @@ EBTNodeResult::Type UBTT_GetAnalystInteractTarget::Common_Execute(UBTNode& InTar
 	{
 		if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 		{
-			if (AActor* InteractTarget = Analyst->K2_GetInteractTargetFor(OwnerController, InQueryType))
+			if (AActor* InteractTarget = Analyst->BP_GetInteractTargetFor(OwnerController, InQueryType))
 			{
 				InOwnerTree.GetBlackboardComponent()->SetValueAsObject(InOutHintKey.SelectedKeyName, InteractTarget);
 				return EBTNodeResult::Succeeded;
