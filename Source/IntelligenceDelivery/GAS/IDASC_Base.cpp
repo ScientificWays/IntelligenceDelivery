@@ -16,6 +16,7 @@
 #include "Gameplay/IDDamageType_Bullet.h"
 #include "Gameplay/IDDamageType_Explosion.h"
 #include "Gameplay/GameplayFunctionLibrary.h"
+#include "Gameplay/CustomBehavior/IDCustomBehavior_BaseASC.h"
 
 #include "GAS/IDGA_Base.h"
 #include "GAS/IDGameplayTags.h"
@@ -76,6 +77,8 @@ void UIDASC_Base::OnPlayerControllerSet() // UAbilitySystemComponent
 void UIDASC_Base::InitializeComponent() // UActorComponent
 {
 	Super::InitializeComponent();
+	
+
 }
 
 void UIDASC_Base::OnRegister() // UActorComponent
@@ -84,6 +87,7 @@ void UIDASC_Base::OnRegister() // UActorComponent
 
 	if (GetWorld() && GetWorld()->IsGameWorld())
 	{
+		CustomBehavior = UIDCustomBehavior_Base::TryGetNewCustomBehaviorObject(this, CustomBehaviorClass);
 		InitializedAttributeSet = GetOrCreateAttributeSubobject(AttributeSetClass);
 
 		const UIDAttributeSet_Base* AttributeSet = GetAttributeSet<UIDAttributeSet_Base>();
@@ -253,6 +257,17 @@ void UIDASC_Base::UpdateLocalInvisibleState()
 }
 //~ End Tags
 
+//~ Begin Weapons
+const UWeaponDataAsset* UIDASC_Base::GetRelevantWeaponAsset() const
+{
+	if (CustomBehavior && CustomBehavior->IsGetRelevantWeaponAssetImplemented())
+	{
+		return CustomBehavior->BP_GetRelevantWeaponAsset(this);
+	}
+	return nullptr;
+}
+//~ End Weapons
+
 //~ Begin Damage
 bool UIDASC_Base::ReceiveDamage(float InDamage, const FReceiveDamageData& InData)
 {
@@ -402,7 +417,7 @@ bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData
 {
 	check(IsOwnerActorAuthoritative());
 
-	InDamage = BP_AdjustIncomingDamage(InDamage, InData);
+	InDamage = AdjustIncomingDamage(InDamage, InData);
 
 	if (InDamage <= 0.0f)
 	{
@@ -457,22 +472,32 @@ bool UIDASC_Base::TryTakeDamage(float InDamage, const FReceiveDamageData& InData
 	}
 }
 
-float UIDASC_Base::BP_AdjustIncomingDamage_Implementation(float InDamage, const FReceiveDamageData& InData) const
+float UIDASC_Base::AdjustIncomingDamage(float InDamage, const FReceiveDamageData& InData) const
 {
-	if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
+	bool bApplyBoneDamageMul = true;
+	bool bApplyTeamDamageMul = true;
+
+	if (CustomBehavior && CustomBehavior->IsAdjustIncomingDamageImplemented())
 	{
-		if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InData.Instigator))
+		InDamage = CustomBehavior->BP_AdjustIncomingDamage(this, InDamage, InData, bApplyBoneDamageMul, bApplyTeamDamageMul);
+	}
+	if (bApplyBoneDamageMul && !InData.HitResult.BoneName.IsNone())
+	{
+		InDamage *= IDGameState->BP_GetBoneDamageMul(InData.HitResult.BoneName);
+	}
+	if (bApplyTeamDamageMul)
+	{
+		if (ITeamInterface* PawnTeamInterface = Cast<ITeamInterface>(OwnerPawn))
 		{
-			const FTeamIdentity& PawnTeam = PawnTeamInterface->GetTeamIdentity();
-			const FTeamIdentity& InstigatorTeam = InstigatorTeamInterface->GetTeamIdentity();
-			InDamage *= IDGameState->BP_GetTeamDamageMultiplier(InstigatorTeam, PawnTeam);
+			if (ITeamInterface* InstigatorTeamInterface = Cast<ITeamInterface>(InData.Instigator))
+			{
+				const FTeamIdentity& PawnTeam = PawnTeamInterface->GetTeamIdentity();
+				const FTeamIdentity& InstigatorTeam = InstigatorTeamInterface->GetTeamIdentity();
+				InDamage *= IDGameState->BP_GetTeamDamageMul(InstigatorTeam, PawnTeam);
+			}
 		}
 	}
-	if (!InData.HitResult.BoneName.IsNone())
-	{
-		InDamage *= IDGameState->BP_GetBoneDamageMultiplier(InData.HitResult.BoneName);
-	}
-	return InDamage;
+	return IDGameState->BP_AdjustIncomingDamage(OwnerPawn, InDamage, InData);
 }
 //~ End Damage
 
@@ -567,7 +592,7 @@ bool UIDASC_Base::TryTakeShove(float InDuration, const FReceiveShoveData& InData
 {
 	check(IsOwnerActorAuthoritative());
 
-	InDuration = BP_AdjustIncomingStumbleDuration(InDuration, InData);
+	InDuration = AdjustIncomingStumbleDuration(InDuration, InData);
 
 	if (InDuration <= 0.0f)
 	{
@@ -580,9 +605,13 @@ bool UIDASC_Base::TryTakeShove(float InDuration, const FReceiveShoveData& InData
 	return false;
 }
 
-float UIDASC_Base::BP_AdjustIncomingStumbleDuration_Implementation(float InDuration, const FReceiveShoveData& InReceiveShoveData) const
+float UIDASC_Base::AdjustIncomingStumbleDuration(float InDuration, const FReceiveShoveData& InData) const
 {
-	return InDuration;
+	if (CustomBehavior && CustomBehavior->IsAdjustIncomingStumbleDurationImplemented())
+	{
+		InDuration = CustomBehavior->BP_AdjustIncomingStumbleDuration(this, InDuration, InData);
+	}
+	return IDGameState->BP_AdjustIncomingStumbleDuration(OwnerPawn, InDuration, InData);
 }
 //~ End Shove
 
@@ -594,30 +623,46 @@ void UIDASC_Base::PlayFirearmShootMontages_Local()
 //~ End Animation
 
 //~ Begin Firearm
-const UFirearmDataAsset* UIDASC_Base::BP_GetRelevantFirearmAsset_Implementation() const // UIDASC_Base
+int32 UIDASC_Base::GetFirearmAmmo() const
 {
-	return nullptr;
-}
-
-int32 UIDASC_Base::BP_GetFirearmAmmo_Implementation() const // UIDASC_Base
-{
+	if (CustomBehavior && CustomBehavior->IsGetFirearmAmmoImplemented())
+	{
+		return CustomBehavior->BP_GetFirearmAmmo(this);
+	}
 	return 0;
 }
 
-int32 UIDASC_Base::BP_GetFirearmMaxAmmo_Implementation() const // UIDASC_Base
+int32 UIDASC_Base::GetFirearmMaxAmmo() const
 {
-	const UFirearmDataAsset* RelevantFirearmAsset = BP_GetRelevantFirearmAsset();
+	if (CustomBehavior && CustomBehavior->IsGetFirearmMaxAmmoImplemented())
+	{
+		return CustomBehavior->BP_GetFirearmMaxAmmo(this);
+	}
+	const UFirearmDataAsset* RelevantFirearmAsset = GetRelevantWeaponAsset_Template<UFirearmDataAsset>();
 	return RelevantFirearmAsset ? RelevantFirearmAsset->MagazineCapacity : 0.0f;
 }
 
-void UIDASC_Base::BP_AddFirearmAmmo_Implementation(int32 InAmmo, const bool bInOverride) // UIDASC_Base
+float UIDASC_Base::GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const
 {
-	
+	if (CustomBehavior && CustomBehavior->IsGetFirearmSpreadImplemented())
+	{
+		return CustomBehavior->BP_GetFirearmSpread(this, bInWithLastTimeShootAdditive);
+	}
+	const UFirearmDataAsset* RelevantFirearmAsset = GetRelevantWeaponAsset_Template<UFirearmDataAsset>();
+	return RelevantFirearmAsset ? RelevantFirearmAsset->SpreadBase : 0.0f;
+}
+
+void UIDASC_Base::AddFirearmAmmo(int32 InAmmo, const bool bInOverride)
+{
+	if (CustomBehavior && CustomBehavior->IsAddFirearmAmmoImplemented())
+	{
+		CustomBehavior->BP_AddFirearmAmmo(this, InAmmo, bInOverride);
+	}
 }
 
 bool UIDASC_Base::CanShoot() const
 {
-	return BP_GetFirearmAmmo() > 0;
+	return GetFirearmAmmo() > 0;
 }
 
 FVector UIDASC_Base::GetShootLocation() const
@@ -630,15 +675,9 @@ FRotator UIDASC_Base::GetShootRotation() const
 	return OwnerPawn ? OwnerPawn->GetBaseAimRotation() : FRotator::ZeroRotator;
 }
 
-float UIDASC_Base::BP_GetFirearmSpread_Implementation(const bool bInWithLastTimeShootAdditive) const
-{
-	const UFirearmDataAsset* RelevantFirearmAsset = BP_GetRelevantFirearmAsset();
-	return RelevantFirearmAsset ? RelevantFirearmAsset->SpreadBase : 0.0f;
-}
-
 void UIDASC_Base::HandlePostShoot()
 {
-	if (const UFirearmDataAsset* RelevantFirearmAsset = BP_GetRelevantFirearmAsset())
+	if (const UFirearmDataAsset* RelevantFirearmAsset = GetRelevantWeaponAsset_Template<UFirearmDataAsset>())
 	{
 		LastShootTime = GetWorld()->GetTimeSeconds();
 
@@ -655,13 +694,7 @@ void UIDASC_Base::HandlePostShoot()
 
 void UIDASC_Base::HandleFirearmAmmoDepleted()
 {
-	BP_FirearmAmmoDepleted();
 	OnFirearmAmmoDepletedDelegate.Broadcast();
-}
-
-void UIDASC_Base::BP_FirearmAmmoDepleted_Implementation()
-{
-
 }
 //~ End Firearm
 

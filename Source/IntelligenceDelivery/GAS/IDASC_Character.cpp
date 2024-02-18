@@ -24,6 +24,7 @@
 #include "Gameplay/GameplayFunctionLibrary.h"
 #include "Gameplay/Characters/PlayerCharacter.h"
 #include "Gameplay/Characters/FirstPersonMeshComponent.h"
+#include "Gameplay/CustomBehavior/IDCustomBehavior_CharacterASC.h"
 
 #include "GAS/IDGA_Base.h"
 #include "GAS/IDGameplayTags.h"
@@ -51,6 +52,10 @@ UIDASC_Character::UIDASC_Character()
 	LastSwitchMontageEndTime = 0.0f;
 
 	bScrollInputInverse = false;
+
+	bTryReloadOnFirearmAmmoDepleted = true;
+
+	SprintStaminaDrainSpeed = 20.0f;
 }
 
 //~ Begin Replication
@@ -85,8 +90,7 @@ void UIDASC_Character::InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvat
 void UIDASC_Character::InitializeComponent() // UActorComponent
 {
 	Super::InitializeComponent();
-
-	
+	CharacterCustomBehavior = Cast<UIDCustomBehavior_CharacterASC>(CustomBehavior);
 }
 
 void UIDASC_Character::OnRegister() // UActorComponent
@@ -99,6 +103,7 @@ void UIDASC_Character::OnRegister() // UActorComponent
 	}
 	const UIDAttributeSet_Character* AttributeSet = GetAttributeSet<UIDAttributeSet_Character>();
 	check(AttributeSet);
+	const_cast<UIDAttributeSet_Character*>(AttributeSet)->OwnerCharacterASC = this;
 
 	MaxWalkSpeedChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxWalkSpeedAttribute()).AddUObject(this, &ThisClass::OnMaxWalkSpeedChanged);
 	MaxWalkSpeedCrouchedChangedDelegateHandle = GetGameplayAttributeValueChangeDelegate(AttributeSet->GetMaxWalkSpeedCrouchedAttribute()).AddUObject(this, &ThisClass::OnMaxWalkSpeedCrouchedChanged);
@@ -332,7 +337,7 @@ void UIDASC_Character::OnMeleeBlockingTagChanged(const FGameplayTag InCallbackTa
 
 void UIDASC_Character::UpdateLocalAimingState()
 {
-	const UFirearmDataAsset* FirearmAsset = BP_GetRelevantFirearmAsset();
+	const UFirearmDataAsset* FirearmAsset = GetRelevantWeaponAsset_Template<UFirearmDataAsset>();
 
 	bool bAlternativePose = FirearmAsset && HasMatchingGameplayTag(FIDGameplayTags::State_Aiming);
 	float PoseBlendTime = FirearmAsset ? FirearmAsset->AimToggleTime : 0.5f;
@@ -349,7 +354,7 @@ void UIDASC_Character::UpdateLocalAimingState()
 
 void UIDASC_Character::UpdateLocalBlockingState()
 {
-	const UMeleeDataAsset* MeleeAsset = GetRelevantMeleeAsset();
+	const UMeleeDataAsset* MeleeAsset = GetRelevantWeaponAsset_Template<UMeleeDataAsset>();
 
 	bool bAlternativePose = MeleeAsset && HasMatchingGameplayTag(FIDGameplayTags::State_Blocking);
 	float PoseBlendTime = 0.5f;
@@ -363,6 +368,17 @@ void UIDASC_Character::UpdateLocalBlockingState()
 	UAnimationFunctionLibrary::ToggleCharacterAlternativeBasePose(OwnerCharacter, bAlternativePose, PoseBlendTime, true, true);
 }
 //~ End Tags
+
+//~ Begin Weapons
+const UWeaponDataAsset* UIDASC_Character::GetRelevantWeaponAsset() const // UIDASC_Base
+{
+	if (CustomBehavior && CustomBehavior->IsGetRelevantWeaponAssetImplemented())
+	{
+		return CustomBehavior->BP_GetRelevantWeaponAsset(this);
+	}
+	return GetWeaponBySlotType(ESlotType::Active).Asset;
+}
+//~ End Weapons
 
 //~ Begin Damage
 void UIDASC_Character::PostBlockDamage(float InDamage, const FReceiveDamageData& InData) // UIDASC_Base
@@ -1239,32 +1255,32 @@ bool UIDASC_Character::CheckIsWeaponDepletedBySlotIndex(int32 InIndex) const
 
 int32 UIDASC_Character::MoveReserveAmmoToWeapon(int32 InWeaponSlotIndex, int32 InAmmo, const bool bInOverrideWeaponAmmo, const bool bInKeepReserveIfInfinite, const bool bInIgnoreReserveAmmoLimits)
 {
-	if (const UFirearmDataAsset* ActiveFirearmAsset = BP_GetRelevantFirearmAsset())
+	if (const UFirearmDataAsset* ActiveFirearmAsset = GetRelevantWeaponAsset_Template<UFirearmDataAsset>())
 	{
 		if (const UAmmoDataAsset* AmmoAsset = ActiveFirearmAsset->BulletData.AmmoAsset)
 		{
 			int32 ReserveAmmo = GetCurrentReserveAmmoByAmmoAsset(AmmoAsset);
 
-			int32 OldFirearmAmmo = BP_GetFirearmAmmo();
-			int32 AddFirearmAmmo = 0;
+			int32 OldFirearmAmmo = GetFirearmAmmo();
+			int32 ToAddFirearmAmmo = 0;
 
 			if (ActiveFirearmAsset->bInfiniteReserveAmmo)
 			{
-				AddFirearmAmmo = InAmmo;
+				ToAddFirearmAmmo = InAmmo;
 			}
 			else
 			{
 				if (bInOverrideWeaponAmmo)
 				{
-					AddFirearmAmmo = FMath::Min(InAmmo, ReserveAmmo + OldFirearmAmmo);
+					ToAddFirearmAmmo = FMath::Min(InAmmo, ReserveAmmo + OldFirearmAmmo);
 				}
 				else
 				{
-					AddFirearmAmmo = FMath::Min(InAmmo, ReserveAmmo);
+					ToAddFirearmAmmo = FMath::Min(InAmmo, ReserveAmmo);
 				}
 			}
-			BP_AddFirearmAmmo(AddFirearmAmmo, bInOverrideWeaponAmmo);
-			int32 NewFirearmAmmo = BP_GetFirearmAmmo();
+			AddFirearmAmmo(ToAddFirearmAmmo, bInOverrideWeaponAmmo);
+			int32 NewFirearmAmmo = GetFirearmAmmo();
 
 			if (!bInKeepReserveIfInfinite || !ActiveFirearmAsset->bInfiniteReserveAmmo)
 			{
@@ -1716,13 +1732,13 @@ void UIDASC_Character::UpdateInventoryDisabledState()
 	Local_SetInventoryDisabled(bStumbled || bCaptured);
 }
 
-void UIDASC_Character::Local_SetInventoryDisabled(const bool bNewState)
+void UIDASC_Character::Local_SetInventoryDisabled(const bool bInNewState)
 {
-	if (bInventoryDisabled == bNewState)
+	if (bInventoryDisabled == bInNewState)
 	{
 		return;
 	}
-	bInventoryDisabled = bNewState;
+	bInventoryDisabled = bInNewState;
 
 	if (bInventoryDisabled)
 	{
@@ -2050,37 +2066,56 @@ void UIDASC_Character::UpdateLocalThirdPersonAnimationState()
 //~ End Animation
 
 //~ Begin Firearm
-const UFirearmDataAsset* UIDASC_Character::BP_GetRelevantFirearmAsset_Implementation() const // UIDASC_Base
+int32 UIDASC_Character::GetFirearmAmmo() const // UIDASC_Base
 {
-	return Cast<UFirearmDataAsset>(GetWeaponBySlotType(ESlotType::Active).Asset);
-}
-
-int32 UIDASC_Character::BP_GetFirearmAmmo_Implementation() const // UIDASC_Base
-{
-	const FInventoryWeapon& ActiveWeapon = GetWeaponBySlotType(ESlotType::Active);
-
-	if (const UFirearmDataAsset* ActiveFirearm = Cast<UFirearmDataAsset>(ActiveWeapon.Asset))
+	if (CustomBehavior && CustomBehavior->IsGetFirearmAmmoImplemented())
 	{
-		check(!ActiveWeapon.AmmoData.IsEmpty());
-		return ActiveWeapon.AmmoData[0];
+		return CustomBehavior->BP_GetFirearmAmmo(this);
 	}
 	else
 	{
+		const FInventoryWeapon& ActiveWeapon = GetWeaponBySlotType(ESlotType::Active);
+
+		if (const UFirearmDataAsset* ActiveFirearm = Cast<UFirearmDataAsset>(ActiveWeapon.Asset))
+		{
+			check(!ActiveWeapon.AmmoData.IsEmpty());
+			return ActiveWeapon.AmmoData[0];
+		}
 		return 0;
 	}
 }
 
-void UIDASC_Character::BP_AddFirearmAmmo_Implementation(int32 InAmmo, const bool bInOverride) // UIDASC_Base
+float UIDASC_Character::GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const
 {
-	const FInventoryWeapon& ActiveWeapon = GetWeaponBySlotType(ESlotType::Active);
-
-	if (const UFirearmDataAsset* ActiveFirearmAsset = Cast<UFirearmDataAsset>(ActiveWeapon.Asset))
+	if (CustomBehavior && CustomBehavior->IsGetFirearmSpreadImplemented())
 	{
-		check(!ActiveWeapon.AmmoData.IsEmpty());
-		int32& TargetAmmo = const_cast<int32&>(ActiveWeapon.AmmoData[0]);
-		// TODO: Ammo types with limits in ActiveFirearmAsset
-		TargetAmmo = FMath::Clamp(bInOverride ? (InAmmo) : (TargetAmmo + InAmmo), 0, ActiveFirearmAsset->MagazineCapacity);
-		TryUpdateInventoryWidget(InventoryData.ActiveSlotIndex);
+		return CustomBehavior->BP_GetFirearmSpread(this, bInWithLastTimeShootAdditive);
+	}
+	else if (const UFirearmDataAsset* ActiveFirearmAsset = GetRelevantWeaponAsset_Template<UFirearmDataAsset>())
+	{
+		return UGameplayFunctionLibrary::GetCharacterFirearmSpread(this, OwnerCharacter->GetCharacterMovement(), ActiveFirearmAsset, bInWithLastTimeShootAdditive);
+	}
+	return 0.0f;
+}
+
+void UIDASC_Character::AddFirearmAmmo(int32 InAmmo, const bool bInOverride) // UIDASC_Base
+{
+	if (CustomBehavior && CustomBehavior->IsAddFirearmAmmoImplemented())
+	{
+		CustomBehavior->BP_AddFirearmAmmo(this, InAmmo, bInOverride);
+	}
+	else
+	{
+		const FInventoryWeapon& ActiveWeapon = GetWeaponBySlotType(ESlotType::Active);
+
+		if (const UFirearmDataAsset* ActiveFirearmAsset = Cast<UFirearmDataAsset>(ActiveWeapon.Asset))
+		{
+			check(!ActiveWeapon.AmmoData.IsEmpty());
+			int32& TargetAmmo = const_cast<int32&>(ActiveWeapon.AmmoData[0]);
+			// TODO: Ammo types with limits in ActiveFirearmAsset
+			TargetAmmo = FMath::Clamp(bInOverride ? (InAmmo) : (TargetAmmo + InAmmo), 0, ActiveFirearmAsset->MagazineCapacity);
+			TryUpdateInventoryWidget(InventoryData.ActiveSlotIndex);
+		}
 	}
 }
 
@@ -2094,16 +2129,6 @@ FRotator UIDASC_Character::GetShootRotation() const // UIDASC_Base
 	return OwnerCharacter ? OwnerCharacter->GetAimRotation() : Super::GetShootRotation();
 }
 
-float UIDASC_Character::BP_GetFirearmSpread_Implementation(const bool bInWithLastTimeShootAdditive) const
-{
-	if (const UFirearmDataAsset* ActiveFirearmAsset = BP_GetRelevantFirearmAsset())
-	{
-		float OutSpread = UGameplayFunctionLibrary::GetCharacterFirearmSpread(this, OwnerCharacter->GetCharacterMovement(), ActiveFirearmAsset, bInWithLastTimeShootAdditive);
-		return OutSpread;
-	}
-	return Super::BP_GetFirearmSpread_Implementation(bInWithLastTimeShootAdditive);
-}
-
 void UIDASC_Character::HandlePostShoot()
 {
 	Super::HandlePostShoot();
@@ -2112,7 +2137,7 @@ void UIDASC_Character::HandlePostShoot()
 	{
 		IDWidgetSubsystem->OnCharacterShoot.Broadcast(OwnerCharacter);
 	}
-	if (const UFirearmDataAsset* ActiveFirearmAsset = BP_GetRelevantFirearmAsset())
+	if (const UFirearmDataAsset* ActiveFirearmAsset = GetRelevantWeaponAsset_Template<UFirearmDataAsset>())
 	{
 		float AdjustedRecoilScale = ActiveFirearmAsset->RecoilScale;
 		if (HasMatchingGameplayTag(FIDGameplayTags::State_Aiming))
@@ -2124,9 +2149,9 @@ void UIDASC_Character::HandlePostShoot()
 	}
 }
 
-void UIDASC_Character::BP_FirearmAmmoDepleted_Implementation()
+void UIDASC_Character::HandleFirearmAmmoDepleted()
 {
-	if (Server_ReloadAbilityHandle.IsValid())
+	if (bTryReloadOnFirearmAmmoDepleted && Server_ReloadAbilityHandle.IsValid())
 	{
 		TryActivateAbility(Server_ReloadAbilityHandle);
 	}
@@ -2134,19 +2159,22 @@ void UIDASC_Character::BP_FirearmAmmoDepleted_Implementation()
 //~ End Firearm
 
 //~ Begin Melee
-const UMeleeDataAsset* UIDASC_Character::GetRelevantMeleeAsset() const
+float UIDASC_Character::GetMeleeSwingDamage(const UMeleeDataAsset* InMeleeAsset, const FHitResult& InHitResult) const
 {
-	return Cast<UMeleeDataAsset>(GetWeaponBySlotType(ESlotType::Active).Asset);
-}
+	float OutDamage = 0.0f;
 
-float UIDASC_Character::BP_GetMeleeSwingDamage_Implementation(const UMeleeDataAsset* InMeleeAsset, const FHitResult& InHitResult) const
-{
-	check(InMeleeAsset);
-	float OutDamage = InMeleeAsset->SwingDamage;
-
-	if (HasMatchingGameplayTag(FIDGameplayTags::State_Riposting))
+	if (CharacterCustomBehavior && CharacterCustomBehavior->IsGetMeleeSwingDamageImplemented())
 	{
-		OutDamage *= 2.0f;
+		OutDamage = CharacterCustomBehavior->BP_GetMeleeSwingDamage(this, InMeleeAsset, InHitResult);
+	}
+	else if (InMeleeAsset)
+	{
+		OutDamage = InMeleeAsset->SwingDamage;
+
+		if (HasMatchingGameplayTag(FIDGameplayTags::State_Riposting))
+		{
+			OutDamage *= 2.0f;
+		}
 	}
 	return OutDamage;
 }

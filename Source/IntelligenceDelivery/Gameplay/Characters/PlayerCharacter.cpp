@@ -371,7 +371,7 @@ void APlayerCharacter::Server_Spawn_Implementation(const FName& InClassName, con
 	{
 		if (const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InClassName, FString()))
 		{
-			if (TSubclassOf<APlayerCharacter> PlayerCharacterClass = *ClassData->CharacterClass)
+			if (TSubclassOf<APlayerCharacter> PlayerCharacterClass = ClassData->CharacterClass.LoadSynchronous())
 			{
 				APlayerCharacter* SpawnedCharacter = IDGameMode->SpawnNewPlayerCharacter(PlayerCharacterClass, InTeamName, FString(), true, SpawnLocation, FRotator::ZeroRotator);
 
@@ -380,7 +380,7 @@ void APlayerCharacter::Server_Spawn_Implementation(const FName& InClassName, con
 					SpawnedCharacter->RemoveGhostModeEffect();
 				}
 			}
-			else if (TSubclassOf<ANonPlayerCharacter> NPCClass = *ClassData->CharacterClass)
+			else if (TSubclassOf<ANonPlayerCharacter> NPCClass = ClassData->CharacterClass.LoadSynchronous())
 			{
 				bool bSuccess = IDGameMode->SpawnNPC(NPCClass, SpawnLocation, FRotator::ZeroRotator);
 
@@ -482,11 +482,6 @@ void APlayerCharacter::Server_DebugTeleport_Implementation(const FName& InTelepo
 //~ End Commands
 
 //~ Begin Interact
-float APlayerCharacter::BP_GetTargetReviveSpeedMul_Implementation(const TScriptInterface<IInteractInterface>& InTargetInteractInterface) const
-{
-	return 1.0f;
-}
-
 void APlayerCharacter::SetInteractData(const FInteractData& InInteractData) // IInteractInterface
 {
 	Super::SetInteractData(InInteractData);
@@ -505,8 +500,7 @@ bool APlayerCharacter::CanReceiveInteractFrom(TScriptInterface<IInteractInterfac
 		{
 			if (IsFriendly(const_cast<APlayerCharacter*>(RevivingPlayerCharacter)))
 			{
-				TScriptInterface<IInteractInterface> OwnerInteractInterface = const_cast<APlayerCharacter*>(this);
-				OutInteractDuration = ReviveTime * RevivingPlayerCharacter->BP_GetTargetReviveSpeedMul(OwnerInteractInterface);
+				OutInteractDuration = ReviveTime / IDGameState->BP_GetPlayerCharacterReviveSpeedMul(RevivingPlayerCharacter, this);
 				return true;
 			}
 		}
@@ -698,7 +692,7 @@ void APlayerCharacter::RemoveThirdPersonComponent(UPrimitiveComponent* InCompone
 
 void APlayerCharacter::UpdateViewingPlayerAimingState()
 {
-	const UFirearmDataAsset* FirearmAsset = CharacterASC->BP_GetRelevantFirearmAsset();
+	const UFirearmDataAsset* FirearmAsset = CharacterASC->GetRelevantWeaponAsset_Template<UFirearmDataAsset>();
 
 	for (AIDPlayerController* SampleViewingPlayer : LocalViewingPlayerArray)
 	{

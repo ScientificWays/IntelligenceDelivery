@@ -169,7 +169,7 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Incapped(
 
 void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Revived(
 	const UObject* InWCO,
-	APlayerCharacter* InRevivedPlayerCharacter,
+	APlayerCharacter* InRevivedCharacter,
 	APlayerCharacter* InInstigatorPlayerCharacter,
 	FText& OutSourceText,
 	FText& OutEventText,
@@ -188,9 +188,9 @@ void UGameplayFunctionLibrary::BuildSourceToTargetEvent_Revived(
 	OutEventImage = nullptr;
 	OutEventColor = { 0.75f, 1.0f, 0.25f, 0.8f };
 
-	AIDPlayerState* RevivedPlayerState = InRevivedPlayerCharacter ? InRevivedPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr;
-	OutTargetText = FText::FromString(RevivedPlayerState ? RevivedPlayerState->GetPlayerName() : InRevivedPlayerCharacter->GetPawnBotName());
-	OutTargetColor = TryGetTeamDefinitionForTeam(InWCO, InRevivedPlayerCharacter->GetTeamName()).PrimaryColor;
+	AIDPlayerState* RevivedPlayerState = InRevivedCharacter ? InRevivedCharacter->GetPlayerState<AIDPlayerState>() : nullptr;
+	OutTargetText = FText::FromString(RevivedPlayerState ? RevivedPlayerState->GetPlayerName() : InRevivedCharacter->GetPawnBotName());
+	OutTargetColor = TryGetTeamDefinitionForTeam(InWCO, InRevivedCharacter->GetTeamName()).PrimaryColor;
 }
 #undef LOCTEXT_NAMESPACE
 //~ End Info
@@ -869,7 +869,7 @@ void UGameplayFunctionLibrary::HandleMeleeSwingHit(UIDASC_Character* InSwingingA
 		const UIDAttributeSet_Character* AttributeSet = InSwingingASC->GetAttributeSet<UIDAttributeSet_Character>();
 		check(AttributeSet);
 
-		float AdjustedDamage = InSwingingASC->BP_GetMeleeSwingDamage(InMeleeAsset, InHitResult);
+		float AdjustedDamage = InSwingingASC->GetMeleeSwingDamage(InMeleeAsset, InHitResult);
 
 		AIDCharacter_Base* SwingingCharacter = InSwingingASC->GetOwnerCharacter();
 		AController* SwingingController = InSwingingASC->GetOwnerController();
@@ -942,10 +942,15 @@ TArray<AActor*> UGameplayFunctionLibrary::FilterActorsByCanInteract(const UObjec
 	{
 		return TArray<AActor*>();
 	}
+	AActor* SourceActor = Cast<AActor>(InSourceInteractInterface.GetObject());
 	TArray<AActor*> OutActorArray;
 
 	for (AActor* SampleActor : InActorArray)
 	{
+		if (SampleActor == SourceActor)
+		{
+			continue;
+		}
 		if (TScriptInterface<IInteractInterface> SampleInteractInterface = SampleActor)
 		{
 			float InteractDuration = 0.0f;

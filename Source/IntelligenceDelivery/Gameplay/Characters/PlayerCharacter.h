@@ -109,10 +109,6 @@ public:
 	
 //~ Begin Interact
 public:
-
-	UFUNCTION(Category = "Interact", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetTargetReviveSpeedMul"))
-	float BP_GetTargetReviveSpeedMul(const TScriptInterface<IInteractInterface>& InTargetInteractInterface) const;
-
 	virtual void SetInteractData(const FInteractData& InInteractData) override; // IInteractInterface
 	virtual bool CanReceiveInteractFrom(TScriptInterface<IInteractInterface> InSourceInteractInterface, float& OutInteractDuration) const override; // IInteractInterface
 	virtual bool OnReceiveInteractStart(TScriptInterface<IInteractInterface> InSourceInteractInterface) override; // IInteractInterface

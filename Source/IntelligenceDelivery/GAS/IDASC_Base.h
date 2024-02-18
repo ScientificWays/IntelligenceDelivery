@@ -17,19 +17,19 @@ struct FReceiveDamageData
 	GENERATED_BODY()
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	FVector Direction;
+	FVector Direction = FVector::ZeroVector;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	FHitResult HitResult;
+	FHitResult HitResult = FHitResult();
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	TSubclassOf<UDamageType> DamageTypeClass;
+	TSubclassOf<UDamageType> DamageTypeClass = nullptr;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	TObjectPtr<AController> Instigator;
+	TObjectPtr<AController> Instigator = nullptr;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	TObjectPtr<AActor> Source;
+	TObjectPtr<AActor> Source = nullptr;
 };
 
 USTRUCT(BlueprintType)
@@ -38,16 +38,16 @@ struct FReceiveShoveData
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	FVector Direction;
+	FVector Direction = FVector::ZeroVector;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	FHitResult HitResult;
+	FHitResult HitResult = FHitResult();
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	TSubclassOf<UGameplayEffect> StumbleEffectClass;
+	TSubclassOf<UGameplayEffect> StumbleEffectClass = nullptr;
 
 	UPROPERTY(Category = "Data", BlueprintReadWrite, EditAnywhere)
-	TObjectPtr<class UIDASC_Character> ShovingASC;
+	TObjectPtr<class UIDASC_Character> ShovingASC = nullptr;
 };
 
 USTRUCT(BlueprintType)
@@ -117,6 +117,16 @@ public:
 	UFUNCTION(Category = "Info", BlueprintCallable)
 	bool IsAlive() const;
 //~ End Info
+	
+//~ Begin CustomBehavior
+protected:
+
+	UPROPERTY(Category = "CustomBehavior", EditAnywhere)
+	TSubclassOf<class UIDCustomBehavior_BaseASC> CustomBehaviorClass;
+
+	UPROPERTY(Category = "CustomBehavior", BlueprintReadOnly)
+	TObjectPtr<class UIDCustomBehavior_BaseASC> CustomBehavior;
+//~ End CustomBehavior
 
 //~ Begin GameplayCue
 public:
@@ -179,7 +189,16 @@ protected:
 	virtual void OnInvisibleTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);
 	virtual void UpdateLocalInvisibleState();
 //~ End Tags
-	
+
+//~ Begin Weapons
+public:
+	template<class T>
+	const T* GetRelevantWeaponAsset_Template() const { return Cast<const T>(GetRelevantWeaponAsset()); }
+
+	UFUNCTION(Category = "Weapons", BlueprintCallable)
+	virtual const class UWeaponDataAsset* GetRelevantWeaponAsset() const;
+//~ End Weapons
+
 //~ Begin Damage
 public:
 
@@ -207,16 +226,7 @@ protected:
 	virtual void PostEvadeDamage(float InDamage, const FReceiveDamageData& InData) {}
 	virtual void PostTakeDamage(float InDamage, const FReceiveDamageData& InData) {}
 
-	/**
-	 *	Here you can adjust incoming damage before any effects applied.
-	 *	Important! Default implementation handles Game State's BP_GetTeamDamageMultiplier() and BP_GetBoneDamageMultiplier().
-	 *	If you don't want to skip these, add call to parent function.
-	 *	@param	InDamage				Incoming damage
-	 *	@param	InData					Various damage data
-	 *	@return	Adjusted damage
-	 */
-	UFUNCTION(Category = "Damage", BlueprintNativeEvent, meta = (DisplayName = "AdjustIncomingDamage", KeyWords = "AdjustDamage, AdjustTakenDamage"))
-	float BP_AdjustIncomingDamage(float InDamage, const struct FReceiveDamageData& InData) const;
+	virtual float AdjustIncomingDamage(float InDamage, const struct FReceiveDamageData& InData) const;
 
 	UPROPERTY(Category = "Damage", BlueprintReadOnly, EditAnywhere)
 	float ExplosionStumbleMinDuration;
@@ -248,15 +258,7 @@ protected:
 	virtual void PostEvadeShove(float InStumbleDuration, const FReceiveShoveData& InData) {}
 	virtual void PostTakeShove(float InStumbleDuration, const FReceiveShoveData& InData) {}
 
-	/**
-	 *	Here you can adjust incoming shove stumble duration before any effects applied.
-	 *	Default implementation does nothing - only returns back InDuration.
-	 *	@param	InDuration				Incoming stumble duration
-	 *	@param	InData					Various shove data
-	 *	@return	Adjusted stumble duration
-	 */
-	UFUNCTION(Category = "Shove", BlueprintNativeEvent, meta = (DisplayName = "AdjustIncomingStumbleDuration", KeyWords = "AdjustStumbleDuration, AdjustTakenStumbleDuration"))
-	float BP_AdjustIncomingStumbleDuration(float InDuration, const struct FReceiveShoveData& InData) const;
+	virtual float AdjustIncomingStumbleDuration(float InDuration, const struct FReceiveShoveData& InData) const;
 //~ End Shove
 
 //~ Begin Death
@@ -282,17 +284,17 @@ public:
 //~ Begin Firearm
 public:
 
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetRelevantFirearmAsset"))
-	const UFirearmDataAsset* BP_GetRelevantFirearmAsset() const;
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	virtual int32 GetFirearmAmmo() const;
 
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure, BlueprintNativeEvent, meta = (DisplayName = "GetFirearmAmmo"))
-	int32 BP_GetFirearmAmmo() const;
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	virtual int32 GetFirearmMaxAmmo() const;
 
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintPure, BlueprintNativeEvent, meta = (DisplayName = "GetFirearmMaxAmmo"))
-	int32 BP_GetFirearmMaxAmmo() const;
+	UFUNCTION(Category = "Firearm", BlueprintCallable)
+	virtual float GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const;
 
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "AddFirearmAmmo", KeyWords = "SetFirearmAmmo"))
-	void BP_AddFirearmAmmo(int32 InAmmo, const bool bInOverride = false);
+	UFUNCTION(Category = "Firearm", BlueprintCallable, meta = (KeyWords = "SetFirearmAmmo"))
+	virtual void AddFirearmAmmo(int32 InAmmo, const bool bInOverride = false);
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual bool CanShoot() const;
@@ -305,15 +307,12 @@ public:
 	
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual FRotator GetShootRotation() const;
-	
-	UFUNCTION(Category = "Firearm", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetFirearmSpread"))
-	float BP_GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const;
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
 	virtual void HandlePostShoot();
 
 	UFUNCTION(Category = "Firearm", BlueprintCallable)
-	void HandleFirearmAmmoDepleted();
+	virtual void HandleFirearmAmmoDepleted();
 
 	UPROPERTY(Category = "Firearm", BlueprintAssignable)
 	FDefaultEventSignature OnShootDelegate;
@@ -322,9 +321,6 @@ public:
 	FDefaultEventSignature OnFirearmAmmoDepletedDelegate;
 
 protected:
-
-	UFUNCTION(Category = "Firearm", BlueprintNativeEvent, meta = (DisplayName = "FirearmAmmoDepleted"))
-	void BP_FirearmAmmoDepleted();
 
 	UPROPERTY()
 	float LastShootTime;

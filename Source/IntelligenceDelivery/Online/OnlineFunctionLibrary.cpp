@@ -145,12 +145,13 @@ UTexture2D* UOnlineFunctionLibrary::GetSteamUserAvatar(const UObject* InWCO, con
 {
 	CSteamID SteamID = UniqueNetIdToSteamID(InUniqueNetId);
 
-	if (!SteamID.IsValid())
+	if (SteamAPI_Init())
 	{
-		UE_LOG(LogSteamUser, Error, TEXT("GetSteamUserAvatar() Bad UniqueNetId!"));
-	}
-	else if (SteamAPI_Init())
-	{
+		if (!SteamID.IsValid())
+		{
+			UE_LOG(LogSteamUser, Error, TEXT("UOnlineFunctionLibrary::GetSteamUserAvatar() Bad UniqueNetId!"));
+			return nullptr;
+		}
 		int ImageDescriptor = 0;
 
 		switch (InAvatarSize)
@@ -171,7 +172,7 @@ UTexture2D* UOnlineFunctionLibrary::GetSteamUserAvatar(const UObject* InWCO, con
 
 		if (UTexture2D** CachedAvatar = IDGameInstance->GetUserAvatarPtrFromCacheMap(ImageDescriptor))
 		{
-			UE_LOG(LogSteamUser, Log, TEXT("GetSteamUserAvatar() Using cached avatar for descriptor %i"), ImageDescriptor);
+			UE_LOG(LogSteamUser, Log, TEXT("UOnlineFunctionLibrary::GetSteamUserAvatar() Using cached avatar for descriptor %i"), ImageDescriptor);
 
 			InOutResultExec = ESteamResultExec::Success;
 			return *CachedAvatar;
@@ -201,21 +202,21 @@ UTexture2D* UOnlineFunctionLibrary::GetSteamUserAvatar(const UObject* InWCO, con
 			AvatarTexture->UpdateResource();
 
 			IDGameInstance->AddUserAvatarToCacheMap(ImageDescriptor, AvatarTexture);
-			UE_LOG(LogSteamUser, Log, TEXT("GetSteamUserAvatar() Cached avatar for descriptor %i"), ImageDescriptor);
+			UE_LOG(LogSteamUser, Log, TEXT("UOnlineFunctionLibrary::GetSteamUserAvatar() Cached avatar for descriptor %i"), ImageDescriptor);
 
 			InOutResultExec = ESteamResultExec::Success;
 			return AvatarTexture;
 		}
 		else
 		{
-			UE_LOG(LogSteamUser, Error, TEXT("GetSteamUserAvatar() Bad steam avatar size (%u, %u), descriptor %i!"), ImageWidth, ImageHeight, ImageDescriptor);
+			UE_LOG(LogSteamUser, Error, TEXT("UOnlineFunctionLibrary::GetSteamUserAvatar() Bad steam avatar size (%u, %u), descriptor %i!"), ImageWidth, ImageHeight, ImageDescriptor);
 		}
 		InOutResultExec = ESteamResultExec::Failed;
 		return nullptr;
 	}
 	else
 	{
-		UE_LOG(LogSteamUser, Error, TEXT("GetSteamUserAvatar() SteamAPI_Init() == false"));
+		UE_LOG(LogSteamUser, Warning, TEXT("UOnlineFunctionLibrary::GetSteamUserAvatar() SteamAPI_Init() == false"));
 	}
 	InOutResultExec = ESteamResultExec::Failed;
 	return nullptr;

@@ -2,6 +2,8 @@
 
 #include "GAS/IDAttributeSet_Character.h"
 
+#include "GAS/IDASC_Character.h"
+
 UIDAttributeSet_Character::UIDAttributeSet_Character()
 {
 	InitMoveSpeedMul(1.0f);
@@ -30,9 +32,10 @@ void UIDAttributeSet_Character::GetLifetimeReplicatedProps(TArray<FLifetimePrope
 	DOREPLIFETIME(ThisClass, MaxWalkSpeedCrouched);
 	DOREPLIFETIME(ThisClass, MaxAcceleration);
 	DOREPLIFETIME(ThisClass, BrakingDecelerationWalking);
-	DOREPLIFETIME(ThisClass, SprintEnergy);
 	DOREPLIFETIME(ThisClass, GravityScale);
 	DOREPLIFETIME(ThisClass, AirControl);
+	DOREPLIFETIME(ThisClass, Stamina);
+	DOREPLIFETIME(ThisClass, MaxStamina);
 	/*DOREPLIFETIME(ThisClass, InteractSpeedMul);
 	DOREPLIFETIME(ThisClass, WeaponSwitchSpeedMul);
 	DOREPLIFETIME(ThisClass, MeleeDamageMul);
@@ -46,6 +49,10 @@ void UIDAttributeSet_Character::PreAttributeChange(const FGameplayAttribute& InA
 	if (InAttribute == GetMaxWalkSpeedAttribute() || InAttribute == GetMaxWalkSpeedCrouchedAttribute())
 	{
 		InOutNewValue = FMath::Clamp(InOutNewValue, 0.0f, GetMoveSpeedMax());
+	}
+	else if (InAttribute == GetStaminaAttribute())
+	{
+		InOutNewValue = FMath::Clamp(InOutNewValue, 0.0f, GetMaxStamina());
 	}
 	else if (InAttribute == GetRestorableHealthAttribute())
 	{
@@ -63,21 +70,27 @@ void UIDAttributeSet_Character::PostAttributeChange(const FGameplayAttribute& In
 
 	if (InAttribute == GetHealthAttribute())
 	{
-		/* Health decreased, probably owner took damage. */
-		if (InNewValue < InOldValue && GetRestoreFraction() > 0.0f)
+		if (OwnerCharacterASC->bUseRestorableHealth)
 		{
-			if (InNewValue > 0.0f)
+			/* Health decreased, probably owner took damage. */
+			if (InNewValue < InOldValue && OwnerCharacterASC->RestorableHealthRestoreFraction > 0.0f)
 			{
-				RestorableHealth = (InOldValue - InNewValue) * GetRestoreFraction();
+				if (InNewValue > 0.0f)
+				{
+					RestorableHealth = (InOldValue - InNewValue) * OwnerCharacterASC->RestorableHealthRestoreFraction;
+				}
 			}
+			RestorableHealth = FMath::Clamp(GetRestorableHealth(), 0.0f, GetMaxHealth() - GetHealth());
 		}
-		RestorableHealth = FMath::Clamp(GetRestorableHealth(), 0.0f, GetMaxHealth() - GetHealth());
 	}
-	else if (InAttribute == GetRestorableHealthAttribute() && InNewValue < InOldValue)
+	else if (InAttribute == GetRestorableHealthAttribute())
 	{
-		float RestorableHealthDecrease = InOldValue - InNewValue;
-		SetHealth(GetHealth() + RestorableHealthDecrease);
-		//GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Cyan, FString::Printf(TEXT("%f restored"), RestoreHealthDecrease));
+		if (OwnerCharacterASC->bUseRestorableHealth && InNewValue < InOldValue)
+		{
+			float RestorableHealthDecrease = InOldValue - InNewValue;
+			SetHealth(GetHealth() + RestorableHealthDecrease);
+			//GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Cyan, FString::Printf(TEXT("%f restored"), RestoreHealthDecrease));
+		}
 	}
 	else if (InAttribute == GetMaxHealthAttribute())
 	{
@@ -117,6 +130,16 @@ void UIDAttributeSet_Character::PostAttributeChange(const FGameplayAttribute& In
 //~ End Change
 
 //~ Begin Replication
+void UIDAttributeSet_Character::OnRep_Stamina(const FGameplayAttributeData& InOldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, Stamina, InOldValue);
+}
+
+void UIDAttributeSet_Character::OnRep_MaxStamina(const FGameplayAttributeData& InOldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, MaxStamina, InOldValue);
+}
+
 void UIDAttributeSet_Character::OnRep_RestorableHealth(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, RestorableHealth, InOldValue);
@@ -140,11 +163,6 @@ void UIDAttributeSet_Character::OnRep_MaxAcceleration(const FGameplayAttributeDa
 void UIDAttributeSet_Character::OnRep_BrakingDecelerationWalking(const FGameplayAttributeData& InOldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, BrakingDecelerationWalking, InOldValue);
-}
-
-void UIDAttributeSet_Character::OnRep_SprintEnergy(const FGameplayAttributeData& InOldValue)
-{
-	GAMEPLAYATTRIBUTE_REPNOTIFY(ThisClass, SprintEnergy, InOldValue);
 }
 
 void UIDAttributeSet_Character::OnRep_GravityScale(const FGameplayAttributeData& InOldValue)

@@ -16,6 +16,8 @@ class INTELLIGENCEDELIVERY_API UIDAttributeSet_Character : public UIDAttributeSe
 {
 	GENERATED_BODY()
 	
+	friend class UIDASC_Character;
+
 public:
 
 	UIDAttributeSet_Character();
@@ -33,25 +35,18 @@ protected:
 
 //~ Begin Attributes
 public:
+	
+	UPROPERTY(ReplicatedUsing = "OnRep_Stamina", BlueprintReadOnly)
+	FGameplayAttributeData Stamina;
+	ATTRIBUTE_ACCESSORS(ThisClass, Stamina)
+		
+	UPROPERTY(ReplicatedUsing = "OnRep_MaxStamina", BlueprintReadOnly)
+	FGameplayAttributeData MaxStamina;
+	ATTRIBUTE_ACCESSORS(ThisClass, MaxStamina)
 
 	UPROPERTY(ReplicatedUsing = "OnRep_RestorableHealth", BlueprintReadOnly)
 	FGameplayAttributeData RestorableHealth;
 	ATTRIBUTE_ACCESSORS(ThisClass, RestorableHealth)
-
-	/* Server-side */
-	UPROPERTY(BlueprintReadOnly)
-	FGameplayAttributeData RestoreSpeed;
-	ATTRIBUTE_ACCESSORS(ThisClass, RestoreSpeed)
-		
-	/* Server-side */
-	UPROPERTY(BlueprintReadOnly)
-	FGameplayAttributeData RestoreFraction;
-	ATTRIBUTE_ACCESSORS(ThisClass, RestoreFraction)
-		
-	/* Server-side */
-	UPROPERTY(BlueprintReadOnly)
-	FGameplayAttributeData RestoreCooldown;
-	ATTRIBUTE_ACCESSORS(ThisClass, RestoreCooldown)
 
 	UPROPERTY(ReplicatedUsing = "OnRep_MaxWalkSpeed", BlueprintReadOnly)
 	FGameplayAttributeData MaxWalkSpeed;
@@ -89,10 +84,6 @@ public:
 	FGameplayAttributeData MoveSpeedCrouchedBase;
 	ATTRIBUTE_ACCESSORS(ThisClass, MoveSpeedCrouchedBase)
 		
-	UPROPERTY(ReplicatedUsing = "OnRep_SprintEnergy", BlueprintReadOnly)
-	FGameplayAttributeData SprintEnergy;
-	ATTRIBUTE_ACCESSORS(ThisClass, SprintEnergy)
-
 	UPROPERTY(ReplicatedUsing = "OnRep_GravityScale", BlueprintReadOnly)
 	FGameplayAttributeData GravityScale;
 	ATTRIBUTE_ACCESSORS(ThisClass, GravityScale)
@@ -100,7 +91,7 @@ public:
 	UPROPERTY(ReplicatedUsing = "OnRep_AirControl", BlueprintReadOnly)
 	FGameplayAttributeData AirControl;
 	ATTRIBUTE_ACCESSORS(ThisClass, AirControl)
-
+		
 	/*UPROPERTY(ReplicatedUsing = "OnRep_InteractSpeedMul", BlueprintReadOnly)
 	FGameplayAttributeData InteractSpeedMul;
 	ATTRIBUTE_ACCESSORS(ThisClass, InteractSpeedMul)
@@ -122,6 +113,12 @@ public:
 protected:
 
 	UFUNCTION()
+	virtual void OnRep_Stamina(const FGameplayAttributeData& InOldValue);
+
+	UFUNCTION()
+	virtual void OnRep_MaxStamina(const FGameplayAttributeData& InOldValue);
+
+	UFUNCTION()
 	virtual void OnRep_RestorableHealth(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
@@ -135,9 +132,6 @@ protected:
 	
 	UFUNCTION()
 	virtual void OnRep_BrakingDecelerationWalking(const FGameplayAttributeData& InOldValue);
-
-	UFUNCTION()
-	virtual void OnRep_SprintEnergy(const FGameplayAttributeData& InOldValue);
 
 	UFUNCTION()
 	virtual void OnRep_GravityScale(const FGameplayAttributeData& InOldValue);
@@ -157,4 +151,11 @@ protected:
 	UFUNCTION()
 	virtual void OnRep_DamageShockResistance(const FGameplayAttributeData& InOldValue);*/
 //~ End Replication
+
+//~ Begin Cached
+protected:
+	
+	UPROPERTY(Category = "Cached", BlueprintReadOnly)
+	TObjectPtr<class UIDASC_Character> OwnerCharacterASC;
+//~ End Cached
 };

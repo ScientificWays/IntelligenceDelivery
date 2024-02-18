@@ -780,7 +780,7 @@ void AIDPlayerController::TryRespawnAsClass(const FName& InClassName)
 	{
 		const FCharacterClassData& ClassData = UGameplayFunctionLibrary::GetCharacterClassData(this, InClassName);
 
-		if (TSubclassOf<APlayerCharacter> PlayerCharacterClass = *ClassData.CharacterClass)
+		if (TSubclassOf<APlayerCharacter> PlayerCharacterClass = ClassData.CharacterClass.LoadSynchronous())
 		{
 			SetSelectedCharacterClass_RespawnOverride(PlayerCharacterClass);
 

@@ -141,14 +141,14 @@ void AIDBuilding::GetOwnerStateSet(TSet<FName>& OutStateSet) const
 	}
 }
 
-void AIDBuilding::NotifyAIStateStart(const FName& InStateName, const bool bInFromOwnerChange) // IPawnInterface
+void AIDBuilding::NotifyAIStateStart(const FName& InStateName, const bool bInControllerChanged) // IPawnInterface
 {
-	BP_OnAIStateStart(InStateName, bInFromOwnerChange);
+	BP_OnAIStateStart(InStateName, bInControllerChanged);
 }
 
-void AIDBuilding::NotifyAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange) // IPawnInterface
+void AIDBuilding::NotifyAIStateEnd(const FName& InStateName, const bool bInControllerChanged) // IPawnInterface
 {
-	BP_OnAIStateEnd(InStateName, bInFromOwnerChange);
+	BP_OnAIStateEnd(InStateName, bInControllerChanged);
 }
 //~ End AI
 

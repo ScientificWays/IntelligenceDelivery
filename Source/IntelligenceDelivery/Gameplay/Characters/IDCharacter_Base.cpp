@@ -653,7 +653,7 @@ void AIDCharacter_Base::Landed(const FHitResult& InHitResult) // ACharacter
 		if (const TObjectPtr<UCurveFloat>& SampleVelocityToFallDamageCurve = VelocityToFallDamageCurveOverride ? VelocityToFallDamageCurveOverride : IDGameState->GetClassData().VelocityToFallDamageCurve)
 		{
 			float FallDamage = SampleVelocityToFallDamageCurve->GetFloatValue(FallVelocity);
-			FallDamage = IDGameState->BP_AdjustFallDamage(this, FallDamage, FallVelocity, InHitResult);
+			FallDamage = IDGameState->BP_PreAdjustFallDamage(this, FallDamage, FallVelocity, InHitResult);
 			UGameplayFunctionLibrary::ApplyPointDamage(InHitResult.GetActor(), this, FallDamage, FVector::UpVector, InHitResult, GetController(), UIDDamageType_Fall::StaticClass());
 			//UE_LOG(LogServer, Log, TEXT("Land FallDamage = %f"), FallDamage);
 		}
@@ -677,14 +677,14 @@ void AIDCharacter_Base::GetOwnerStateSet(TSet<FName>& OutStateSet) const
 	}
 }
 
-void AIDCharacter_Base::NotifyAIStateStart(const FName& InStateName, const bool bInFromOwnerChange) // IPawnInterface
+void AIDCharacter_Base::NotifyAIStateStart(const FName& InStateName, const bool bInControllerChanged) // IPawnInterface
 {
-	BP_OnAIStateStart(InStateName, bInFromOwnerChange);
+	BP_OnAIStateStart(InStateName, bInControllerChanged);
 }
 
-void AIDCharacter_Base::NotifyAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange) // IPawnInterface
+void AIDCharacter_Base::NotifyAIStateEnd(const FName& InStateName, const bool bInControllerChanged) // IPawnInterface
 {
-	BP_OnAIStateEnd(InStateName, bInFromOwnerChange);
+	BP_OnAIStateEnd(InStateName, bInControllerChanged);
 }
 //~ End AI
 

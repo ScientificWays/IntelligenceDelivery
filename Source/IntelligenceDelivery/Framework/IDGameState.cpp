@@ -418,12 +418,12 @@ void AIDGameState::UpdateTeamBasedVisibilityActor(const FTeamBasedVisibilityActo
 //~ End Teams | Visibility
 
 //~ Begin Damage
-float AIDGameState::BP_GetTeamDamageMultiplier_Implementation(const FName& InSourceTeam, const FName& InTargetTeam) const
+float AIDGameState::BP_GetTeamDamageMul_Implementation(const FName& InSourceTeam, const FName& InTargetTeam) const
 {
 	return InSourceTeam == InTargetTeam ? FriendlyFireDamageMultiplier : 1.0f;
 }
 
-float AIDGameState::BP_GetBoneDamageMultiplier_Implementation(const FName& InTargetBoneName) const
+float AIDGameState::BP_GetBoneDamageMul_Implementation(const FName& InTargetBoneName) const
 {
 	if (HighDamageBoneSet.Contains(InTargetBoneName))
 	{
@@ -436,7 +436,12 @@ float AIDGameState::BP_GetBoneDamageMultiplier_Implementation(const FName& InTar
 	return 1.0f;
 }
 
-float AIDGameState::BP_AdjustFallDamage_Implementation(AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const
+float AIDGameState::BP_AdjustIncomingDamage_Implementation(APawn* InPawn, float InDamage, const FReceiveDamageData& InReceiveShoveData) const
+{
+	return InDamage;
+}
+
+float AIDGameState::BP_PreAdjustFallDamage_Implementation(AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const
 {
 	return InDamage;
 }
@@ -508,6 +513,13 @@ void AIDGameState::OnCharacterTookDamage(AIDCharacter_Base* InTargetCharacter, A
 	}
 }
 //~ End Damage
+
+//~ Begin Shove
+float AIDGameState::BP_AdjustIncomingStumbleDuration_Implementation(APawn* InPawn, float InDuration, const FReceiveShoveData& InData) const
+{
+	return InDuration;
+}
+//~ End Shove
 
 //~ Begin Death
 void AIDGameState::HandlePawnDied(APawn* InPawn)
@@ -647,21 +659,21 @@ void AIDGameState::NetMulticast_OnPlayerCharacterIncapped_Implementation(APlayer
 	OnPlayerCharacterIncappedDelegate.Broadcast(InPlayerCharacter, InLastHitByDamageType, InInstigatorPawn);
 }
 
-void AIDGameState::HandlePlayerCharacterRevived(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InInstigatorPlayerCharacter)
+void AIDGameState::HandlePlayerCharacterRevived(APlayerCharacter* InRevivedCharacter, APlayerCharacter* InRevivingCharacter)
 {
 	check(HasAuthority());
 
-	if (InRevivedPlayerCharacter == nullptr)
+	if (InRevivedCharacter == nullptr)
 	{
 		return;
 	}
-	if (AIDPlayerState* InstigatorPlayerState = InInstigatorPlayerCharacter ? InInstigatorPlayerCharacter->GetPlayerState<AIDPlayerState>() : nullptr)
+	if (AIDPlayerState* RevivingPlayerState = InRevivingCharacter ? InRevivingCharacter->GetPlayerState<AIDPlayerState>() : nullptr)
 	{
-		InstigatorPlayerState->AddStatValue(FName(TEXT("Revives:Total")), 1.0f);
+		RevivingPlayerState->AddStatValue(FName(TEXT("Revives:Total")), 1.0f);
 	}
-	if (BP_ShouldNotifyPlayerCharacterRevived(InRevivedPlayerCharacter))
+	if (BP_ShouldNotifyPlayerCharacterRevived(InRevivedCharacter))
 	{
-		NetMulticast_OnPlayerCharacterRevived(InRevivedPlayerCharacter, InInstigatorPlayerCharacter);
+		NetMulticast_OnPlayerCharacterRevived(InRevivedCharacter, InRevivingCharacter);
 	}
 }
 
@@ -670,10 +682,15 @@ bool AIDGameState::BP_ShouldNotifyPlayerCharacterRevived_Implementation(APlayerC
 	return InPlayerCharacter != nullptr;
 }
 
-void AIDGameState::NetMulticast_OnPlayerCharacterRevived_Implementation(APlayerCharacter* InRevivedPlayerCharacter, APlayerCharacter* InRevivingPlayerCharacter)
+void AIDGameState::NetMulticast_OnPlayerCharacterRevived_Implementation(APlayerCharacter* InRevivedCharacter, APlayerCharacter* InRevivingCharacter)
 {
-	BP_OnPlayerCharacterRevived(InRevivedPlayerCharacter, InRevivingPlayerCharacter);
-	OnPlayerCharacterRevivedDelegate.Broadcast(InRevivedPlayerCharacter, InRevivingPlayerCharacter);
+	BP_OnPlayerCharacterRevived(InRevivedCharacter, InRevivingCharacter);
+	OnPlayerCharacterRevivedDelegate.Broadcast(InRevivedCharacter, InRevivingCharacter);
+}
+
+float AIDGameState::BP_GetPlayerCharacterReviveSpeedMul_Implementation(const APlayerCharacter* InRevivingCharacter, const APlayerCharacter* InRevivedCharacter) const
+{
+	return 1.0f;
 }
 //~ End Incap
 

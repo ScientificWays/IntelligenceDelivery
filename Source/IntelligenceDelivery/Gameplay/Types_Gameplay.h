@@ -91,7 +91,7 @@ struct FCharacterClassData : public FTableRowBase
 	GENERATED_BODY()
 		
 	UPROPERTY(Category = "Class", BlueprintReadOnly, EditDefaultsOnly)
-	TSubclassOf<class AIDCharacter_Base> CharacterClass = nullptr;
+	TSoftClassPtr<class AIDCharacter_Base> CharacterClass = nullptr;
 
 	static const FCharacterClassData None;
 };
