@@ -76,7 +76,7 @@ public:
 	UFUNCTION(Category = "Info", BlueprintCallable, BlueprintPure, meta = (WorldContext = "InWCO"))
 	static void BuildSourceToTargetEvent_Revived(
 		const UObject* InWCO,
-		class APlayerCharacter* InRevivedPlayerCharacter,
+		class APlayerCharacter* InRevivedCharacter,
 		class APlayerCharacter* InInstigatorPlayerCharacter,
 		FText& OutSourceText, FText& OutEventText,
 		TSoftObjectPtr<UTexture2D>& OutEventImage,

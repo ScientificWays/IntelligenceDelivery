@@ -1092,7 +1092,7 @@ int32 AIDGameMode::SpawnNPCSquad(const FName& InNPCClassName, int32 InSquadSize,
 	}
 	const FCharacterClassData* ClassData = DataTable->FindRow<FCharacterClassData>(InNPCClassName, FString());
 
-	TSubclassOf<ANonPlayerCharacter> NPCClass = ClassData ? *ClassData->CharacterClass : nullptr;
+	TSubclassOf<ANonPlayerCharacter> NPCClass = ClassData ? ClassData->CharacterClass.LoadSynchronous() : nullptr;
 
 	if (NPCClass == nullptr)
 	{

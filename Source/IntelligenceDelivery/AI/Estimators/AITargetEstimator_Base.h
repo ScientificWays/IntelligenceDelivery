@@ -30,7 +30,6 @@ public:
 #if WITH_EDITOR
 	/**
 	 * Allow each Target Filter to validate its own data. Any warnings/errors will immediately show up in the Editor.
-	 * The default implementation ensures we only have a single type of any given class.
 	 */
 	virtual EDataValidationResult IsDataValid(class FDataValidationContext& InContext) const override; // UObject
 #endif

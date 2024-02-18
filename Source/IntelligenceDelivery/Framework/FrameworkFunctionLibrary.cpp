@@ -200,6 +200,11 @@ bool UFrameworkFunctionLibrary::IsNotEqualClass(UClass* InA, UClass* InB)
 {
 	return InA != InB;
 }
+
+const UObject* UFrameworkFunctionLibrary::GetClassDefaultObject(TSubclassOf<UObject> InClass)
+{
+	return InClass->GetDefaultObject();
+}
 //~ End Classes
 
 #undef LOCTEXT_NAMESPACE

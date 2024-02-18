@@ -28,7 +28,7 @@
 *                                            \  /
 *                                             \/
 */
-UCLASS()
+UCLASS(Abstract)
 class AAgentCharacter : public APlayerCharacter
 {
 	GENERATED_BODY()

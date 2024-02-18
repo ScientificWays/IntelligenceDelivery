@@ -331,14 +331,14 @@ public:
 	void GetOwnerStateSet(TSet<FName>& OutStateSet) const;
 
 	UFUNCTION(Category = "AI", BlueprintImplementableEvent, meta = (DisplayName = "On AI state start"))
-	void BP_OnAIStateStart(const FName& InStateName, const bool bInFromOwnerChange);
+	void BP_OnAIStateStart(const FName& InStateName, const bool bInControllerChanged);
 
 	UFUNCTION(Category = "AI", BlueprintImplementableEvent, meta = (DisplayName = "On AI state end"))
-	void BP_OnAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange);
+	void BP_OnAIStateEnd(const FName& InStateName, const bool bInControllerChanged);
 
 protected:
-	virtual void NotifyAIStateStart(const FName& InStateName, const bool bInFromOwnerChange) override; // IPawnInterface
-	virtual void NotifyAIStateEnd(const FName& InStateName, const bool bInFromOwnerChange) override; // IPawnInterface
+	virtual void NotifyAIStateStart(const FName& InStateName, const bool bInControllerChanged) override; // IPawnInterface
+	virtual void NotifyAIStateEnd(const FName& InStateName, const bool bInControllerChanged) override; // IPawnInterface
 	
 	UPROPERTY(Category = "AI", VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UNavigationInvokerComponent> NavigationInvokerComponent;

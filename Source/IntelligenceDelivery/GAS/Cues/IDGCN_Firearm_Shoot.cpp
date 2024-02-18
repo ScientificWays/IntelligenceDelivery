@@ -44,7 +44,7 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 	{
 		return false;
 	}
-	const UFirearmDataAsset* FirearmAsset = BaseASC->BP_GetRelevantFirearmAsset();
+	const UFirearmDataAsset* FirearmAsset = BaseASC->GetRelevantWeaponAsset_Template<UFirearmDataAsset>();
 	float RecoilScale = FirearmAsset->RecoilScale;
 
 	if (BaseASC->HasMatchingGameplayTag(FIDGameplayTags::State_Aiming))
@@ -73,7 +73,7 @@ bool UIDGCN_Firearm_Shoot::OnExecute_Implementation(AActor* InTarget, const FGam
 		FTraceDebugData(),
 		FirearmAsset->ShootBulletNum,
 		FirearmAsset->BulletData.CaliberRadius,
-		BaseASC->BP_GetFirearmSpread(true),
+		BaseASC->GetFirearmSpread(true),
 		FirearmAsset->ShootMaxRange,
 		{ InTarget },
 		TraceEndLocationArray,

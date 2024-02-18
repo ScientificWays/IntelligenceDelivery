@@ -50,18 +50,18 @@ struct FReplicatedSequenceData
 	GENERATED_BODY()
 
 	UPROPERTY()
-	TObjectPtr<class ULevelSequencePlayer> SequencePlayer;
+	TObjectPtr<class ULevelSequencePlayer> SequencePlayer = nullptr;
 
 	UPROPERTY()
-	TArray<FName> TeamFilterArray;
+	TArray<FName> TeamFilterArray = TArray<FName>();
 
 	UPROPERTY()
-	double StartWorldTime;
+	double StartWorldTime = 0.0;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FPawnDiedSignature, TSubclassOf<APawn>, InDiedPawnClass, TSubclassOf<UDamageType>, InLastHitByDamageType, class AIDPlayerState*, InDiedPlayerState, APawn*, InInstigatorPawn);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FPlayerCharacterIncappedSignature, class APlayerCharacter*, InPlayerCharacter, TSubclassOf<UDamageType>, InLastHitByDamageType, APawn*, InInstigatorPawn);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPlayerCharacterRevivedSignature, class APlayerCharacter*, InRevivedPlayerCharacter, class APlayerCharacter*, InInstigatorPlayerCharacter);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPlayerCharacterRevivedSignature, class APlayerCharacter*, InRevivedCharacter, class APlayerCharacter*, InInstigatorPlayerCharacter);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPhaseChangedSignature, const FName&, InOldPhase, const FName&, InNewPhase);
 
@@ -201,14 +201,24 @@ public:
 	UFUNCTION(Category = "Damage", BlueprintCallable)
 	bool ShouldIgnoreDamageFromFriendlyBots() const { return bIgnoreDamageFromFriendlyBots; }
 
-	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetTeamDamageMultiplier"))
-	float BP_GetTeamDamageMultiplier(const FName& InSourceTeam, const FName& InTargetTeam) const;
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetTeamDamageMul"))
+	float BP_GetTeamDamageMul(const FName& InSourceTeam, const FName& InTargetTeam) const;
 	
-	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetBoneDamageMultiplier"))
-	float BP_GetBoneDamageMultiplier(const FName& InTargetBoneName) const;
-	
-	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "AdjustFallDamage"))
-	float BP_AdjustFallDamage(class AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const;
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetBoneDamageMul"))
+	float BP_GetBoneDamageMul(const FName& InTargetBoneName) const;
+
+	/**
+	 *	Place to adjust incoming damage AFTER pawn's ASC.
+	 *	@param	InPawn					Target pawn
+	 *	@param	InDuration				Incoming damage
+	 *	@param	InData					Various damage data
+	 *	@return	Adjusted damage
+	 */
+	UFUNCTION(Category = "Damage", BlueprintNativeEvent, meta = (DisplayName = "AdjustIncomingDamage", KeyWords = "AdjustDamage, AdjustTakenDamage"))
+	float BP_AdjustIncomingDamage(APawn* InPawn, float InDamage, const struct FReceiveDamageData& InData) const;
+
+	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "PreAdjustFallDamage"))
+	float BP_PreAdjustFallDamage(class AIDCharacter_Base* InCharacter, float InDamage, float InFallVelocty, const FHitResult& InHitResult) const;
 	
 	UFUNCTION(Category = "Damage", BlueprintCallable, BlueprintAuthorityOnly)
 	void OnCharacterBlockedDamage(class AIDCharacter_Base* InTargetCharacter, class AIDCharacter_Base* InInstigatorCharacter, float InDamage);
@@ -224,26 +234,40 @@ protected:
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	bool bIgnoreDamageFromFriendlyBots;
 
-	/* Used for BP_GetBoneDamageMultiplier() default implementation */
+	/* Used for BP_GetBoneDamageMul() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	float FriendlyFireDamageMultiplier;
 
-	/* Used for BP_GetBoneDamageMultiplier() default implementation */
+	/* Used for BP_GetBoneDamageMul() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	TSet<FName> HighDamageBoneSet;
 
-	/* Used for BP_GetBoneDamageMultiplier() default implementation */
+	/* Used for BP_GetBoneDamageMul() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	float HighDamageBoneMultiplier;
 
-	/* Used for BP_GetBoneDamageMultiplier() default implementation */
+	/* Used for BP_GetBoneDamageMul() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	TSet<FName> LowDamageBoneSet;
 
-	/* Used for BP_GetBoneDamageMultiplier() default implementation */
+	/* Used for BP_GetBoneDamageMul() default implementation */
 	UPROPERTY(Category = "Damage", BlueprintReadWrite, EditDefaultsOnly)
 	float LowDamageBoneMultiplier;
 //~ End Damage
+
+//~ Begin Shove
+public:
+
+	/**
+	 *	Place to adjust incoming shove stumble duration AFTER pawn's ASC.
+	 *	@param	InPawn					Target pawn
+	 *	@param	InDuration				Incoming stumble duration
+	 *	@param	InData					Various shove data
+	 *	@return	Adjusted stumble duration
+	 */
+	UFUNCTION(Category = "Shove", BlueprintNativeEvent, meta = (DisplayName = "AdjustIncomingStumbleDuration", KeyWords = "AdjustStumbleDuration, AdjustTakenStumbleDuration"))
+	float BP_AdjustIncomingStumbleDuration(APawn* InPawn, float InDuration, const struct FReceiveShoveData& InData) const;
+//~ End Shove
 
 //~ Begin Death
 public:
@@ -288,17 +312,20 @@ public:
 	UPROPERTY(Category = "Incap", BlueprintAssignable, meta = (DisplayName = "OnPlayerCharacterIncapped"))
 	FPlayerCharacterIncappedSignature OnPlayerCharacterIncappedDelegate;
 	
-	void HandlePlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InRevivingPlayerCharacter);
+	void HandlePlayerCharacterRevived(class APlayerCharacter* InRevivedCharacter, class APlayerCharacter* InRevivingCharacter);
 	
 	UFUNCTION(Category = "Incap", BlueprintNativeEvent, BlueprintCallable, BlueprintAuthorityOnly, meta = (DisplayName = "ShouldNotifyPlayerCharacterRevived"))
 	bool BP_ShouldNotifyPlayerCharacterRevived(class APlayerCharacter* InPlayerCharacter) const;
 	
 	UFUNCTION(NetMulticast, UnReliable)
-	void NetMulticast_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
+	void NetMulticast_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedCharacter, class APlayerCharacter* InRevivingCharacter);
 
 	UFUNCTION(Category = "Incap", BlueprintCallable, BlueprintImplementableEvent, meta = (DisplayName = "OnPlayerCharacterRevived"))
-	void BP_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedPlayerCharacter, class APlayerCharacter* InInstigatorPlayerCharacter);
-	
+	void BP_OnPlayerCharacterRevived(class APlayerCharacter* InRevivedCharacter, class APlayerCharacter* InRevivingCharacter);
+
+	UFUNCTION(Category = "Incap", BlueprintCallable, BlueprintNativeEvent, meta = (DisplayName = "GetPlayerCharacterReviveSpeedMul"))
+	float BP_GetPlayerCharacterReviveSpeedMul(const class APlayerCharacter* InRevivingCharacter, const class APlayerCharacter* InRevivedCharacter) const;
+
 	UPROPERTY(Category = "Incap", BlueprintAssignable, meta = (DisplayName = "OnPlayerCharacterRevived"))
 	FPlayerCharacterRevivedSignature OnPlayerCharacterRevivedDelegate;
 //~ End Incap

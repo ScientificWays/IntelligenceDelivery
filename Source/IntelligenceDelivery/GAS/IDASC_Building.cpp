@@ -84,7 +84,7 @@ void UIDASC_Building::OnMaxHealthChanged(const FOnAttributeChangeData& InData) /
 //~ Begin Animation
 void UIDASC_Building::PlayFirearmShootMontages_Local() // UIDASC_Base
 {
-	if (const UFirearmDataAsset* ActiveFirearmAsset = BP_GetRelevantFirearmAsset())
+	if (const UFirearmDataAsset* ActiveFirearmAsset = GetRelevantWeaponAsset_Template<UFirearmDataAsset>())
 	{
 		PlayBuildingMontages_Local({ ActiveFirearmAsset->ShootMontageData.ThirdPersonMontage });
 	}

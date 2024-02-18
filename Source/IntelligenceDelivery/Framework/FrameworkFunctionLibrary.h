@@ -29,15 +29,18 @@ public:
 #endif // WITH_EDITOR
 //~ End Editor
 
-//~ Begin Operators
+//~ Begin Classes
 public:
 
-	UFUNCTION(Category = "Operators", BlueprintCallable, BlueprintPure, meta = (KeyWords = "IsAExactly, SameClass"))
+	UFUNCTION(Category = "Classes", BlueprintCallable, BlueprintPure, meta = (KeyWords = "IsAExactly, SameClass"))
 	static bool IsEqualClass(UClass* InA, UClass* InB);
 
-	UFUNCTION(Category = "Operators", BlueprintCallable, BlueprintPure, meta = (KeyWords = "IsEqualClass, IsAExactly, SameClass"))
+	UFUNCTION(Category = "Classes", BlueprintCallable, BlueprintPure, meta = (KeyWords = "IsEqualClass, IsAExactly, SameClass"))
 	static bool IsNotEqualClass(UClass* InA, UClass* InB);
-//~ End Operators
+
+	UFUNCTION(Category = "Classes", BlueprintCallable, BlueprintPure, meta = (DeterminesOutputType = "InClass", KeyWords = "GetCDO, GetObject"))
+	static const UObject* GetClassDefaultObject(TSubclassOf<UObject> InClass);
+//~ End Classes
 
 //~ Begin Visibility
 public:

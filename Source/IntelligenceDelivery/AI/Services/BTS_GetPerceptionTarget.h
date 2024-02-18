@@ -59,7 +59,7 @@ protected:
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bUseDamageSense;
 
-	// Filters to apply (from the first to the last) to sensed actors. Array gets sorted in optimal order after setting an element.
+	// Filters to apply (from the first to the last) to perceived actors. Array gets sorted in optimal order after setting an element.
 	UPROPERTY(Category = "Settings", EditAnywhere, Instanced)
 	TArray<TObjectPtr<class UAITargetFilter_Base>> TargetFilterArray;
 

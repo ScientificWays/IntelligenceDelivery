@@ -63,6 +63,13 @@ protected:
 	UPROPERTY(Transient)
 	TArray<class UWeaponDataAsset*> RelevantWeaponAssetArray;
 //~ End Info
+	
+//~ Begin CustomBehavior
+protected:
+
+	UPROPERTY(Category = "CustomBehavior", BlueprintReadOnly)
+	TObjectPtr<class UIDCustomBehavior_CharacterASC> CharacterCustomBehavior;
+//~ End CustomBehavior
 
 //~ Begin Attributes
 public:
@@ -102,6 +109,11 @@ protected:
 	virtual void UpdateLocalAimingState();
 	virtual void UpdateLocalBlockingState();
 //~ End Tags
+
+//~ Begin Weapons
+public:
+	virtual const class UWeaponDataAsset* GetRelevantWeaponAsset() const override; // UIDASC_Base
+//~ End Weapons
 
 //~ Begin Damage
 protected:
@@ -569,7 +581,7 @@ public:
 protected:
 	
 	UFUNCTION(Category = "Inventory | Disable", BlueprintCallable)
-	void Local_SetInventoryDisabled(const bool bNewState);
+	void Local_SetInventoryDisabled(const bool bInNewState);
 	
 	UPROPERTY(Category = "Inventory | Disable", BlueprintGetter = "IsInventoryDisabled", BlueprintSetter = "Local_SetInventoryDisabled")
 	bool bInventoryDisabled;
@@ -652,33 +664,31 @@ protected:
 	
 //~ Begin Firearm
 public:
-	virtual const class UFirearmDataAsset* BP_GetRelevantFirearmAsset_Implementation() const override; // UIDASC_Base
-	virtual int32 BP_GetFirearmAmmo_Implementation() const override; // UIDASC_Base
-	virtual void BP_AddFirearmAmmo_Implementation(int32 InAmmo, const bool bInOverride = false) override; // UIDASC_Base
+	virtual int32 GetFirearmAmmo() const override; // UIDASC_Base
+	virtual float GetFirearmSpread(const bool bInWithLastTimeShootAdditive) const override; // UIDASC_Base
+	virtual void AddFirearmAmmo(int32 InAmmo, const bool bInOverride = false) override; // UIDASC_Base
 	virtual FVector GetShootLocation() const override; // UIDASC_Base
 	virtual FRotator GetShootRotation() const override; // UIDASC_Base
-	virtual float BP_GetFirearmSpread_Implementation(const bool bInWithLastTimeShootAdditive) const override; // UIDASC_Base
 	virtual void HandlePostShoot() override; // UIDASC_Base
+	virtual void HandleFirearmAmmoDepleted() override; // UIDASC_Base
 protected:
-	virtual void BP_FirearmAmmoDepleted_Implementation() override; // UIDASC_Base
+
+	UPROPERTY(Category = "Firearm", BlueprintReadWrite, EditAnywhere)
+	bool bTryReloadOnFirearmAmmoDepleted;
 //~ End Firearm
 	
 //~ Begin Melee
 public:
 	
-	UFUNCTION(Category = "Melee", BlueprintCallable)
-	const class UMeleeDataAsset* GetRelevantMeleeAsset() const;
-	
 	/**
-	 *	Here you can adjust Owner's melee swing damage before any effects applied.
-	 *	Important! Default implementation multiplies base damage by 2.0 if Owner is riposting.
-	 *	If you want to keep this behavior, add call to parent function.
-	 *	@param	InDamage				Incoming damage
-	 *	@param	InReceiveDamageData		Various damage data
-	 *	@return	Adjusted damage
+	 *	When there's no WeaponsCustomBehavior with implemented BP_GetMeleeSwingDamage(),
+	 *	multiplies base damage by 2.0 if Owner is riposting.
+	 *	@param	InMeleeAsset				Melee asset in question
+	 *	@param	InHitResult					Swing in question's hit result
+	 *	@return	Resulting melee damage
 	 */
-	UFUNCTION(Category = "Melee", BlueprintNativeEvent, meta = (DisplayName = "GetMeleeSwingDamage"))
-	float BP_GetMeleeSwingDamage(const UMeleeDataAsset* InMeleeAsset, const FHitResult& InHitResult) const;
+	UFUNCTION(Category = "Melee", BlueprintCallable, meta = (DisplayName = "GetMeleeSwingDamage"))
+	float GetMeleeSwingDamage(const UMeleeDataAsset* InMeleeAsset, const FHitResult& InHitResult) const;
 //~ End Melee
 
 //~ Begin Tracers
@@ -722,6 +732,26 @@ protected:
 	//UPROPERTY(Category = "Ladder", BlueprintReadOnly)
 	FGameplayAbilitySpecHandle Server_LadderAbilityHandle;
 //~ End Ladder
+	
+//~ Begin Stamina
+public:
+
+	UPROPERTY(Category = "Stamina", BlueprintReadWrite, EditAnywhere)
+	bool bSprintDrainsStamina;
+
+	UPROPERTY(Category = "Stamina", BlueprintReadWrite, EditAnywhere, meta = (EditCondition = "bSprintStaminaDrain"))
+	float SprintStaminaDrainSpeed;
+//~ End Stamina
+
+//~ Begin RestorableHealth
+public:
+
+	UPROPERTY(Category = "RestorableHealth", BlueprintReadWrite, EditAnywhere)
+	bool bUseRestorableHealth;
+
+	UPROPERTY(Category = "RestorableHealth", BlueprintReadWrite, EditAnywhere, meta = (EditCondition = "bUseRestorableHealth"))
+	float RestorableHealthRestoreFraction;
+//~ End RestorableHealth
 
 //~ Begin Cached
 public:

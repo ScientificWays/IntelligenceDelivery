@@ -454,7 +454,7 @@ void AAnalyst::HandlePlayerMoodFactorEvent(APlayerCharacter* InPlayerCharacter, 
 {
 	if (!bAnalyseMood)
 	{
-		UE_LOG(LogAnalyst, Warning, TEXT("AAnalyst::HandlePlayerMoodFactorEvent() called when bAnalyseMood == false. Skipping."));
+		UE_LOG(LogAnalyst, Verbose, TEXT("AAnalyst::HandlePlayerMoodFactorEvent() called when bAnalyseMood == false. Skipping."));
 		return;
 	}
 	if (InPlayerCharacter == nullptr)

@@ -14,7 +14,7 @@
 /**
 * 
 */
-UCLASS()
+UCLASS(Abstract)
 class INTELLIGENCEDELIVERY_API AInterceptorCharacter : public APlayerCharacter
 {
 	GENERATED_BODY()
