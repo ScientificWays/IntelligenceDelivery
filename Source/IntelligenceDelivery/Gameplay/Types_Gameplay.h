@@ -4,6 +4,8 @@
 
 #include "IntelligenceDelivery.h"
 
+#include "Framework/IDMutex.h"
+
 #include "Types_Gameplay.generated.h"
 
 UENUM(BlueprintType)
@@ -40,28 +42,6 @@ enum class EBattlefieldZoneType : uint8
 	Front,
 	Rear,
 	Flank
-};
-
-template<typename VertexType>
-struct FVertexData
-{
-	FVertexData() {}
-
-	FVertexData(VertexType& InVertex) : Vertex(InVertex) {}
-
-	VertexType Vertex;
-};
-
-template<typename FirstVertexType, typename SecondVertexType>
-struct FLinkData
-{
-	FLinkData() {}
-
-	FLinkData(FirstVertexType& InFirstVertex, SecondVertexType& InSecondVertex) : FirstVertex(InFirstVertex), SecondVertex(InSecondVertex) {}
-
-	FirstVertexType FirstVertex;
-
-	SecondVertexType SecondVertex;
 };
 
 UENUM(BlueprintType)

@@ -4,10 +4,12 @@
 
 //#include "Gameplay/Types_Gameplay.h"
 #include "AI/IDAIController.h"
-#include "AI/IDCrowdManager.h"
+#include "AI/CrowdManager/IDCrowdManager.h"
 
 UBTD_IsInCover::UBTD_IsInCover()
 {
+	IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+
 	NodeName = TEXT("Is in cover");
 
 	InEnemyPotentialEmergencePointKey.AllowNoneAsValue(true);
@@ -15,7 +17,7 @@ UBTD_IsInCover::UBTD_IsInCover()
 
 bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const
 {
-	/*if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
 		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
@@ -23,36 +25,13 @@ bool UBTD_IsInCover::CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerT
 			{
 				UWorld* World = GetWorld();
 
-				FVector EnemyPotentialEmergencePoint = OwnerBlackboardComponent->GetValueAsVector(InEnemyPotentialEmergencePointKey.SelectedKeyName);
+				TArray<FVector> EnemyPotentialEmergencePoint;
 
-				if (!World->LineTraceTestByChannel(EnemyPotentialEmergencePoint, OwnerPawn->GetActorLocation(), ECC_OnlyCharacterIgnore))
-				{
-					return false;
-				}
-				if (UIDCrowdManager* IDCrowdManager = IDAIController->CrowdManager)
-				{
-					if (TScriptInterface<ITeamInterface> OwnerTeamInterface = OwnerPawn)
-					{
-						const FName& OwnerTeamName = OwnerTeamInterface->GetTeamName();
+				EnemyPotentialEmergencePoint.Add(OwnerBlackboardComponent->GetValueAsVector(InEnemyPotentialEmergencePointKey.SelectedKeyName));
 
-						FVector OwnerLocation = OwnerPawn->GetActorLocation();
-
-						TArray<FCrowdPawnData*>& CrowdPawnDataArray = IDCrowdManager->GetCrowdPawnDataArray();
-
-						for (FCrowdPawnData* CrowdPawnData : CrowdPawnDataArray)
-						{
-							if (CrowdPawnData->TeamName == OwnerTeamName) continue;
-
-							if (!World->LineTraceTestByChannel(CrowdPawnData->Vertex->GetActorLocation(), OwnerLocation, ECC_OnlyCharacterIgnore))
-							{
-								return false;
-							}
-						}
-						return true;
-					}
-				}
+				return IDCrowdManager->IsCrowdPawnInCover(OwnerPawn, EnemyPotentialEmergencePoint);
 			}
 		}
-	}*/
+	}
 	return false;
 }

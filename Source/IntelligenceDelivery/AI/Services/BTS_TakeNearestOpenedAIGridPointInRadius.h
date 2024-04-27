@@ -22,6 +22,9 @@ protected:
 
 	void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override;
 
+	UPROPERTY()
+	class UIDCrowdManager* IDCrowdManager;
+
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bUseRadiusFromKey = false;
 

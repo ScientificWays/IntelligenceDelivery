@@ -188,9 +188,4 @@ protected:
 	UPROPERTY()
 	bool bAIDisabled;
 //~ End Debug
-
-	//UPROPERTY(BlueprintReadWrite)
-	//TObjectPtr<class UIDCrowdManager> CrowdManager;
-
-	//struct FTacticTask* StoredTacticTask;
 };

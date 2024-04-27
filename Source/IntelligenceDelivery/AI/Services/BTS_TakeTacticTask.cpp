@@ -3,12 +3,14 @@
 #include "AI/Services/BTS_TakeTacticTask.h"
 
 #include "AI/IDAIController.h"
-#include "AI/IDCrowdManager.h"
+#include "AI/CrowdManager/IDCrowdManager.h"
 
 #include "AI/Tactics/TacticSettingTypes.h"
 
 UBTS_TakeTacticTask::UBTS_TakeTacticTask()
 {
+	IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+
 	NodeName = TEXT("Take tactic task");
 
 	OutSuppressiveFireKey.AllowNoneAsValue(true);
@@ -22,47 +24,41 @@ UBTS_TakeTacticTask::UBTS_TakeTacticTask()
 
 void UBTS_TakeTacticTask::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	/*if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
+	if (AIDAIController* OwnerController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
 		if (UBlackboardComponent* OwnerBlackboard = InOwnerTree.GetBlackboardComponent())
 		{
 			if (APawn* OwnerPawn = OwnerController->GetPawn())
 			{
-				if (UIDCrowdManager* IDCrowdManager = OwnerController->CrowdManager)
+				if (FTacticTask* TacticTask = IDCrowdManager->TryTakeTacticTask(OwnerPawn))
 				{
-					if (FTacticTask* TacticTask = IDCrowdManager->TryTakeTacticTask(OwnerPawn))
+					OwnerBlackboard->SetValueAsBool(OutSuppressiveFireKey.SelectedKeyName, TacticTask->bSuppressiveFire);
+
+					OwnerBlackboard->SetValueAsFloat(OutDesiredRadiusKey.SelectedKeyName, TacticTask->DesiredRadius);
+
+					OwnerBlackboard->SetValueAsFloat(OutRequiredRadiusKey.SelectedKeyName, TacticTask->RequiredRadius);
+
+					if (TacticTask->TargetCenterType == ETargetCenterType::CenterActor)
 					{
-						OwnerBlackboard->SetValueAsBool(OutSuppressiveFireKey.SelectedKeyName, TacticTask->bSuppressiveFire);
-
-						OwnerBlackboard->SetValueAsFloat(OutDesiredRadiusKey.SelectedKeyName, TacticTask->DesiredRadius);
-
-						OwnerBlackboard->SetValueAsFloat(OutRequiredRadiusKey.SelectedKeyName, TacticTask->RequiredRadius);
-
-						if (TacticTask->TargetCenterType == ETargetCenterType::CenterActor)
-						{
-							OwnerBlackboard->SetValueAsVector(OutTargetCenterLocationKey.SelectedKeyName, TacticTask->CenterActor->GetActorLocation());
-						}
-						else
-						{
-							OwnerBlackboard->SetValueAsVector(OutTargetCenterLocationKey.SelectedKeyName, TacticTask->TargetCenterLocation);
-						}
-						OwnerController->StoredTacticTask = TacticTask;
+						OwnerBlackboard->SetValueAsVector(OutTargetCenterLocationKey.SelectedKeyName, TacticTask->CenterActor->GetActorLocation());
 					}
 					else
 					{
-						OwnerBlackboard->SetValueAsBool(OutSuppressiveFireKey.SelectedKeyName, false);
-
-						OwnerBlackboard->SetValueAsFloat(OutDesiredRadiusKey.SelectedKeyName, 404.0f);
-
-						OwnerBlackboard->SetValueAsFloat(OutRequiredRadiusKey.SelectedKeyName, 404.0f);
-
-						OwnerBlackboard->SetValueAsVector(OutTargetCenterLocationKey.SelectedKeyName, OwnerPawn->GetActorLocation());
-
-						OwnerController->StoredTacticTask = nullptr;
+						OwnerBlackboard->SetValueAsVector(OutTargetCenterLocationKey.SelectedKeyName, TacticTask->TargetCenterLocation);
 					}
+				}
+				else
+				{
+					OwnerBlackboard->SetValueAsBool(OutSuppressiveFireKey.SelectedKeyName, false);
+
+					OwnerBlackboard->SetValueAsFloat(OutDesiredRadiusKey.SelectedKeyName, 404.0f);
+
+					OwnerBlackboard->SetValueAsFloat(OutRequiredRadiusKey.SelectedKeyName, 404.0f);
+
+					OwnerBlackboard->SetValueAsVector(OutTargetCenterLocationKey.SelectedKeyName, OwnerPawn->GetActorLocation());
 				}
 			}
 		}
-	}*/
+	}
 	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }

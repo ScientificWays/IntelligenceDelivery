@@ -4,7 +4,6 @@
 
 #include "AI/Types_AI.h"
 #include "AI/IDPFC_Base.h"
-#include "AI/IDCrowdManager.h"
 #include "AI/IDAIPerceptionComponent.h"
 
 #include "Framework/IDGameMode.h"

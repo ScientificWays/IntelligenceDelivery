@@ -2,7 +2,7 @@
 
 #include "Gameplay/Characters/PlayerCharacter.h"
 
-#include "AI/IDCrowdManager.h"
+#include "AI/CrowdManager/IDCrowdManager.h"
 
 #include "Animation/AnimationFunctionLibrary.h"
 #include "Animation/IDAnimInstance_FirstPerson.h"

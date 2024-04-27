@@ -22,6 +22,9 @@ protected:
 
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override;
 
+	UPROPERTY()
+	class UIDCrowdManager* IDCrowdManager;
+
 	UPROPERTY(Category = "Input keys", EditAnywhere)
 	FBlackboardKeySelector InPointKey;
 
