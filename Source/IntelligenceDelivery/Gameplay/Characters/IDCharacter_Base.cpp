@@ -2,7 +2,7 @@
 
 #include "Gameplay/Characters/IDCharacter_Base.h"
 
-#include "AI/IDCrowdManager.h"
+#include "AI/CrowdManager/IDCrowdManager.h"
 #include "AI/Tactics/IDTactic.h"
 #include "AI/IDAIController_Character.h"
 

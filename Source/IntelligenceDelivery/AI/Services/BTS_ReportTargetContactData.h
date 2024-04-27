@@ -27,6 +27,9 @@ protected:
 	
 //~ Begin Service
 protected:
+	UPROPERTY()
+	class UIDCrowdManager* IDCrowdManager;
+
 	void InitializeFromAsset(UBehaviorTree& InTreeAsset);
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override; // UBTAuxiliaryNode
 //~ End Service

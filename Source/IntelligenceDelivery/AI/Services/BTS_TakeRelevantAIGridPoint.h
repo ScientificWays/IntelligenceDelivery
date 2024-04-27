@@ -20,13 +20,13 @@ protected:
 
 	virtual void TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds) override;
 
+	UPROPERTY()
+	class UIDCrowdManager* IDCrowdManager;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings")
-	bool bCovered = true;
+	bool bCoveredFor = true;
 
-	//UPROPERTY(Category = "Input keys", EditAnywhere)
-	//FBlackboardKeySelector InEnemyActorKey;
-
-	UPROPERTY(Category = "Otput keys", EditAnywhere)
+	UPROPERTY(Category = "Output keys", EditAnywhere)
 	FBlackboardKeySelector OutAIGridPointKey;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Debug")

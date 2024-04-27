@@ -3,10 +3,12 @@
 #include "AI/Services/BTS_TakeNearestOpenedAIGridPoint.h"
 
 #include "AI/IDAIController.h"
-#include "AI/IDCrowdManager.h"
+#include "AI/CrowdManager/IDCrowdManager.h"
 
 UBTS_TakeNearestOpenedAIGridPoint::UBTS_TakeNearestOpenedAIGridPoint()
 {
+	IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+
 	NodeName = TEXT("Take nearest opened AIGridPoint");
 
 	InPointKey.AllowNoneAsValue(true);
@@ -22,38 +24,32 @@ UBTS_TakeNearestOpenedAIGridPoint::UBTS_TakeNearestOpenedAIGridPoint()
 
 void UBTS_TakeNearestOpenedAIGridPoint::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	/*if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
 		if (UBlackboardComponent* OwnerBlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
 			if (APawn* OwnerPawn = IDAIController->GetPawn())
 			{
-				if (IDAIController->CrowdManager)
+				FVector Point = OwnerBlackboardComponent->GetValueAsVector(InPointKey.SelectedKeyName);
+
+				FVector ContextLocation = FVector::ZeroVector;
+
+				APawn* ContextPawn = Cast<APawn>(OwnerBlackboardComponent->GetValueAsObject(InContextPawnKey.SelectedKeyName));
+
+				FVector OutAIGridPointLocation = IDCrowdManager->TakeNearestAIGridPointOpenedForPoint(Point, ContextPawn);
+				
+				OwnerBlackboardComponent->SetValueAsVector(OutAIGridPointLocationKey.SelectedKeyName, OutAIGridPointLocation);
+
+				if (bDrawDebug)
 				{
-					FVector Point = OwnerBlackboardComponent->GetValueAsVector(InPointKey.SelectedKeyName);
+					DrawDebugBox(GetWorld(), OutAIGridPointLocation, FVector(25, 25, 10), FColor::Yellow, false, InDeltaSeconds, 1, 10);
 
-					FVector ContextLocation = FVector::ZeroVector;
+					DrawDebugLine(GetWorld(), OutAIGridPointLocation, OwnerPawn->GetActorLocation(), FColor::Yellow, false, InDeltaSeconds, 0, 5);
 
-					APawn* ContextPawn = Cast<APawn>(OwnerBlackboardComponent->GetValueAsObject(InContextPawnKey.SelectedKeyName));
-
-					FVector OutAIGridPointLocation = FVector::ZeroVector;
-
-					if (IDAIController->CrowdManager->TryTakeNearestAIGridPointOpenedFromPoint(Point, ContextPawn, OutAIGridPointLocation))
-					{
-						OwnerBlackboardComponent->SetValueAsVector(OutAIGridPointLocationKey.SelectedKeyName, OutAIGridPointLocation);
-
-						if (bDrawDebug)
-						{
-							DrawDebugBox(GetWorld(), OutAIGridPointLocation, FVector(25, 25, 10), FColor::Yellow, false, InDeltaSeconds, 1, 10);
-
-							DrawDebugLine(GetWorld(), OutAIGridPointLocation, OwnerPawn->GetActorLocation(), FColor::Yellow, false, InDeltaSeconds, 0, 5);
-
-							DrawDebugString(GetWorld(), OutAIGridPointLocation, TEXT("Nearest opened AIGridPoint"), 0, FColor::Yellow, InDeltaSeconds, false, 1);
-						}
-					}
+					DrawDebugString(GetWorld(), OutAIGridPointLocation, TEXT("Nearest opened AIGridPoint"), 0, FColor::Yellow, InDeltaSeconds, false, 1);
 				}
 			}
 		}
-	}*/
+	}
 	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }

@@ -2,7 +2,7 @@
 
 #include "AI/Services/BTS_ReportTargetContactData.h"
 
-#include "AI/IDCrowdManager.h"
+#include "AI/CrowdManager/IDCrowdManager.h"
 
 #include "AI/Filters/AITargetFilter_Base.h"
 
@@ -10,6 +10,8 @@
 
 UBTS_ReportTargetContactData::UBTS_ReportTargetContactData()
 {
+	IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+
 	NodeName = TEXT("Report Target contact data");
 
 
@@ -61,9 +63,8 @@ void UBTS_ReportTargetContactData::TickNode(UBehaviorTreeComponent& InOwnerTree,
 	{
 		APawn* OwnerPawn = OwnerController->GetPawn();
 		UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent();
-		UIDCrowdManager* IDCrowdManager = Cast<UIDCrowdManager>(NavigationSystem->GetCrowdManager());
 
-		if (OwnerPawn && BlackboardComponent && IDCrowdManager)
+		if (OwnerPawn && BlackboardComponent)
 		{
 			if (UAIPerceptionComponent* PerceptionComponent = OwnerController->GetPerceptionComponent())
 			{

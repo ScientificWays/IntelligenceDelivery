@@ -2,12 +2,14 @@
 
 #include "AI/Services/BTS_GetEnemyPotentialEmergencePoint.h"
 
-#include "AI/IDCrowdManager.h"
+#include "AI/CrowdManager/IDCrowdManager.h"
 #include "AI/IDAIController.h"
 #include "AI/IDAIPerceptionComponent.h"
 
 UBTS_GetEnemyPotentialEmergencePoint::UBTS_GetEnemyPotentialEmergencePoint()
 {
+	IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+
 	NodeName = TEXT("Get enemy potential emergence point");
 
 	//bUsePriorityFocalLocationKey.AllowNoneAsValue(true);
@@ -19,66 +21,63 @@ UBTS_GetEnemyPotentialEmergencePoint::UBTS_GetEnemyPotentialEmergencePoint()
 
 void UBTS_GetEnemyPotentialEmergencePoint::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory, float InDeltaSeconds)
 {
-	/*if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerTree.GetAIOwner()))
 	{
 		if (UBlackboardComponent* BlackboardComponent = InOwnerTree.GetBlackboardComponent())
 		{
 			if (APawn* OwnerPawn = IDAIController->GetPawn())
 			{
-				if (IDAIController->CrowdManager)
-				{
-					TArray<FVector> EnemyPotentialEmergenceLocationArray;
+				TArray<FVector> EnemyPotentialEmergenceLocationArray;
 
-					IDAIController->CrowdManager->GetPointsBorderingWithCoveredAIGridPoints(OwnerPawn, EnemyPotentialEmergenceLocationArray);
+				IDCrowdManager->GetPointsBorderingWithCoveredAIGridPoints(OwnerPawn, EnemyPotentialEmergenceLocationArray);
 
-					float RelevantLastSeenEnemyLocationAge = NULL;
+				float RelevantLastSeenEnemyLocationAge = NULL;
 
-					FVector RelevantPerceivedEnemyLastLocation(0);
+				FVector RelevantPerceivedEnemyLastLocation(0);
 
-					bool bHasRelevantPerceivedEnemyLastLocation = IDAIController->CrowdManager->TryGetRelevantPerceivedEnemyLastLocation(OwnerPawn, RelevantPerceivedEnemyLastLocation, RelevantLastSeenEnemyLocationAge);
+				bool bHasRelevantPerceivedEnemyLastLocation = IDCrowdManager->TryGetRelevantPerceivedEnemyLastLocation(OwnerPawn, RelevantPerceivedEnemyLastLocation, RelevantLastSeenEnemyLocationAge);
 					
-					FVector OutPoint = RelevantPerceivedEnemyLastLocation;
+				FVector OutPoint = RelevantPerceivedEnemyLastLocation;
 
-					float CurrentSquaredDistance = NULL;
+				float CurrentSquaredDistance = NULL;
 
-					float MinSquaredDistance = MAX_FLT;
+				float MinSquaredDistance = MAX_FLT;
 
-					if (bHasRelevantPerceivedEnemyLastLocation && RelevantLastSeenEnemyLocationAge < AcceptableLastSeenEnemyLocationAge)
+				if (bHasRelevantPerceivedEnemyLastLocation && RelevantLastSeenEnemyLocationAge < AcceptableLastSeenEnemyLocationAge)
+				{
+					for (FVector& OpenedBorderingPoint : EnemyPotentialEmergenceLocationArray)
 					{
-						for (FVector& OpenedBorderingPoint : EnemyPotentialEmergenceLocationArray)
+						CurrentSquaredDistance = (RelevantPerceivedEnemyLastLocation - OpenedBorderingPoint).SizeSquared();
+
+						if (CurrentSquaredDistance < MinSquaredDistance)
 						{
-							CurrentSquaredDistance = (RelevantPerceivedEnemyLastLocation - OpenedBorderingPoint).SizeSquared();
+							MinSquaredDistance = CurrentSquaredDistance;
 
-							if (CurrentSquaredDistance < MinSquaredDistance)
-							{
-								MinSquaredDistance = CurrentSquaredDistance;
-
-								OutPoint = OpenedBorderingPoint;
-							}
+							OutPoint = OpenedBorderingPoint;
 						}
 					}
-					else
+				}
+				else
+				{
+					if (!EnemyPotentialEmergenceLocationArray.IsEmpty())
 					{
-						if (!EnemyPotentialEmergenceLocationArray.IsEmpty())
-						{
-							OutPoint = EnemyPotentialEmergenceLocationArray[FMath::RandRange(0, EnemyPotentialEmergenceLocationArray.Num() - 1)] + FVector(0.0f, 0.0f, 90.0f);
-						}
+						OutPoint = EnemyPotentialEmergenceLocationArray[FMath::RandRange(0, EnemyPotentialEmergenceLocationArray.Num() - 1)] + FVector(0.0f, 0.0f, 90.0f);
 					}
-					OutPoint += FVector(0.0f, 0.0f, 190.0f);
+				}
+				OutPoint += FVector(0.0f, 0.0f, 190.0f);
 
-					BlackboardComponent->SetValueAsVector(OutEnemyPotentialEmergencePointKey.SelectedKeyName, OutPoint);
+				BlackboardComponent->SetValueAsVector(OutEnemyPotentialEmergencePointKey.SelectedKeyName, OutPoint);
 
-					if (bDrawDebug)
-					{
-						DrawDebugLine(GetWorld(), OwnerPawn->GetPawnViewLocation(), OutPoint + FVector(0, 0, -90), FColor(245, 66, 197), false, InDeltaSeconds, 0, 5);
+				if (bDrawDebug)
+				{
+					DrawDebugLine(GetWorld(), OwnerPawn->GetPawnViewLocation(), OutPoint + FVector(0, 0, -90), FColor(245, 66, 197), false, InDeltaSeconds, 0, 5);
 
-						DrawDebugBox(GetWorld(), OutPoint + FVector(0, 0, -90), FVector(10, 10, 10), FColor(245, 66, 197), false, InDeltaSeconds, 0, 5.0f);
+					DrawDebugBox(GetWorld(), OutPoint + FVector(0, 0, -90), FVector(10, 10, 10), FColor(245, 66, 197), false, InDeltaSeconds, 0, 5.0f);
 
-						DrawDebugString(GetWorld(), OutPoint + FVector(0, 0, -90), TEXT("Enemy Potential Emergence Point"), 0, FColor(245, 66, 197), InDeltaSeconds, false, 1);
-					}
+					DrawDebugString(GetWorld(), OutPoint + FVector(0, 0, -90), TEXT("Enemy Potential Emergence Point"), 0, FColor(245, 66, 197), InDeltaSeconds, false, 1);
 				}
 			}
 		}
-	}*/
+	}
 	Super::TickNode(InOwnerTree, InNodeMemory, InDeltaSeconds);
 }

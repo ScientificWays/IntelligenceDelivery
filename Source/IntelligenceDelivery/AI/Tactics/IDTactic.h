@@ -6,11 +6,10 @@
 
 #include "Framework/Analyst.h"
 
-#include "AI/IDCrowdManager.h"
-
 #include "IDTactic.generated.h"
 
 struct FTacticStep;
+struct FGroupTacticAction;
 
 // 
 UCLASS(DisplayName = "ID Tactic", BlueprintType, Blueprintable)
@@ -56,7 +55,7 @@ public:
 
 	// Doesnt guarantee elements order preservatiion of OutGroupedCrowdPawnArray
 	UFUNCTION(BlueprintCallable, BlueprintImplementableEvent)
-	TArray<FGroupedCrowdPawn> GetCrowdPawnGroupsComposition(UPARAM(ref) TArray<FGroupedCrowdPawn>& OutOneTacticCrowdPawnGroupCompositionArray, const int32 InTacticStepIndex/*, const FName InTeamName*/) const;
+	TArray<struct FGroupedCrowdPawn> GetCrowdPawnGroupsComposition(UPARAM(ref) TArray<struct FGroupedCrowdPawn>& OutOneTacticCrowdPawnGroupCompositionArray, const int32 InTacticStepIndex/*, const FName InTeamName*/) const;
 
 	const TArray<FTacticStep>& GetTacticStepArray() { return TacticStepArray; }
 

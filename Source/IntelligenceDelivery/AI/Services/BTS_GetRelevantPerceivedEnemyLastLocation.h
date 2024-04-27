@@ -22,6 +22,9 @@ public:
 
 protected:
 
+	UPROPERTY()
+	class UIDCrowdManager* IDCrowdManager;
+
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bEyeLocation = true;
 

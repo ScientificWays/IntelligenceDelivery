@@ -21,6 +21,11 @@ void IDMutex::LockForReadOnly()
 	LockForReadOnlyNum++;
 }
 
+void IDMutex::Lock()
+{
+	LockType = ELockType::Locked;
+}
+
 void IDMutex::TryUnlock()
 {
 	if (LockForReadOnlyNum <= 1)

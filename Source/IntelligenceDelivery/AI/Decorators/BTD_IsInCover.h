@@ -22,6 +22,9 @@ protected:
 
 	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& InOwnerTree, uint8* InNodeMemory) const override;
 
+	UPROPERTY()
+	class UIDCrowdManager* IDCrowdManager;
+
 	UPROPERTY(Category = "Input keys", EditAnywhere)
 	FBlackboardKeySelector InEnemyPotentialEmergencePointKey;
 };

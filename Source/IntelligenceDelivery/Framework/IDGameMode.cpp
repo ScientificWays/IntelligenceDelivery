@@ -2,7 +2,8 @@
 
 #include "Framework/IDGameMode.h"
 
-#include "AI/IDCrowdManager.h"
+#include "AI/CrowdManager/IDCrowdManager.h"
+#include "AI/CrowdManager/IDCrowdManagerSettings.h"
 #include "AI/IDAIController.h"
 #include "AI/IDNavigationSystem.h"
 
@@ -191,11 +192,11 @@ bool AIDGameMode::TryStartGame()
 
 		if (!IDCrowdManagerSettingsActorArray.IsEmpty())
 		{
-			IDCrowdManager->SetSettings(Cast<AIDCrowdManagerSettings>(IDCrowdManagerSettingsActorArray[0]));
+			IDCrowdManager->RequestSetup(Cast<AIDCrowdManagerSettings>(IDCrowdManagerSettingsActorArray[0]));
 		}
 		for (TSubclassOf<class AIDTactic>& TacticSubclass : TacticSubclassArray)
 		{
-			IDCrowdManager->AddTactic(TacticSubclass);
+			IDCrowdManager->RequestCreateAndAddTactic(TacticSubclass);
 		}
 	}
 	return true;

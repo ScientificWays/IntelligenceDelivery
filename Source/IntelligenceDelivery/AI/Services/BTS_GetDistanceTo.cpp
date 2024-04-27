@@ -77,7 +77,7 @@ void UBTS_GetDistanceTo::TickNode(UBehaviorTreeComponent& InOwnerTree, uint8* In
 		FVector FromLocation, ToLocation;
 
 		if (!BlackboardComponent->GetLocationFromEntry(FromTargetKey.GetSelectedKeyID(), FromLocation)
-			|| !BlackboardComponent->GetLocationFromEntry(ToTargetKey.GetSelectedKeyID(), ToLocation))
+		|| !BlackboardComponent->GetLocationFromEntry(ToTargetKey.GetSelectedKeyID(), ToLocation))
 		{
 			return;
 		}

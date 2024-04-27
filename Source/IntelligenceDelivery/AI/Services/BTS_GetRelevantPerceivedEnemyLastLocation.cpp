@@ -2,7 +2,7 @@
 
 #include "AI/Services/BTS_GetRelevantPerceivedEnemyLastLocation.h"
 
-#include "AI/IDCrowdManager.h"
+#include "AI/CrowdManager/IDCrowdManager.h"
 #include "AI/IDAIController.h"
 #include "AI/IDAIPerceptionComponent.h"
 
@@ -10,6 +10,8 @@
 
 UBTS_GetRelevantPerceivedEnemyLastLocation::UBTS_GetRelevantPerceivedEnemyLastLocation()
 {
+	IDCrowdManager = Cast<UIDCrowdManager>(UCrowdManager::GetCurrent(this));
+
 	NodeName = TEXT("Get relevant last seen enemy location");
 	bNotifyOnSearch = true;
 
@@ -31,7 +33,7 @@ void UBTS_GetRelevantPerceivedEnemyLastLocation::OnInstanceCreated(UBehaviorTree
 
 void UBTS_GetRelevantPerceivedEnemyLastLocation::TickNode(UBehaviorTreeComponent& InOwnerComp, uint8* InNodeMemory, float InDeltaSeconds) // UBTNode
 {
-	/*if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
+	if (AIDAIController* IDAIController = Cast<AIDAIController>(InOwnerComp.GetAIOwner()))
 	{
 		if (UBlackboardComponent* BlackboardComponent = InOwnerComp.GetBlackboardComponent())
 		{
@@ -39,7 +41,7 @@ void UBTS_GetRelevantPerceivedEnemyLastLocation::TickNode(UBehaviorTreeComponent
 
 			float LocationAge = NULL;
 
-			IDAIController->CrowdManager->TryGetRelevantPerceivedEnemyLastLocation(IDAIController->GetPawn(), OutLocation, LocationAge);
+			IDCrowdManager->TryGetRelevantPerceivedEnemyLastLocation(IDAIController->GetPawn(), OutLocation, LocationAge);
 
 			OutLocation += (bEyeLocation ? FVector(0.0f, 0.0f, IDAIController->GetPawn()->BaseEyeHeight) : FVector::ZeroVector);
 
@@ -47,6 +49,6 @@ void UBTS_GetRelevantPerceivedEnemyLastLocation::TickNode(UBehaviorTreeComponent
 
 			BlackboardComponent->SetValueAsFloat(OutRelevantEnemyLocationAgeKey.SelectedKeyName, LocationAge);
 		}
-	}*/
+	}
 	Super::TickNode(InOwnerComp, InNodeMemory, InDeltaSeconds);
 }

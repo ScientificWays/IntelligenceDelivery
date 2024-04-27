@@ -24,7 +24,7 @@ public:
 
 	void LockForReadOnly();
 
-	void Lock() { LockType = ELockType::Locked; }
+	void Lock();
 
 	void TryUnlock();
 

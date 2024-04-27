@@ -20,6 +20,9 @@ public:
 
 	UBTS_GetEnemyPotentialEmergencePoint();
 
+	UPROPERTY()
+	class UIDCrowdManager* IDCrowdManager;
+
 	UPROPERTY(Category = "Settings", EditAnywhere)
 	bool bEyeLocation = true;
 
