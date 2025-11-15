@@ -206,7 +206,7 @@ FKey UIDLocalPlayer::GetPlayerMappedInputKey(const FName& InName, int32 InIndex)
 {
 	check(InputSettings);
 
-	if (const UEnhancedPlayerMappableKeyProfile* CurrentProfile = InputSettings->GetCurrentKeyProfile())
+	if (const UEnhancedPlayerMappableKeyProfile* CurrentProfile = InputSettings->GetActiveKeyProfile())
 	{
 		TArray<FKey> Keys;
 		CurrentProfile->GetMappedKeysInRow(InName, Keys);

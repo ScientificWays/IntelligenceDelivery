@@ -196,7 +196,7 @@ UTexture2D* UOnlineFunctionLibrary::GetSteamUserAvatar(const UObject* InWCO, con
 
 			delete[] ImageBufferRGBA; // Don't forget to free the memory!
 
-			AvatarTexture->PlatformData->SetNumSlices(1);
+			AvatarTexture->GetPlatformData()->SetNumSlices(1);
 			AvatarTexture->NeverStream = true;
 
 			AvatarTexture->UpdateResource();

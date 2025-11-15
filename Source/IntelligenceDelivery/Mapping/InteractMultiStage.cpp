@@ -11,7 +11,7 @@ AInteractMultiStage::AInteractMultiStage(const FObjectInitializer& InObjectIniti
 
 	bNetLoadOnClient = true;
 	bReplicates = true;
-	NetUpdateFrequency = 1.0f;
+	SetNetUpdateFrequency(1.0f);
 
 	StaticMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMeshComponent"));
 	StaticMeshComponent->Mobility = EComponentMobility::Static;

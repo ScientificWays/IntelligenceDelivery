@@ -95,7 +95,7 @@ protected:
 //~ Begin Jump
 protected:
 	virtual bool CanAttemptJump() const override;
-	virtual bool DoJump(bool bReplayingMoves) override; // UCharacterMovementComponent
+	virtual bool DoJump(bool bInReplayingMoves, float InDeltaSeconds) override; // UCharacterMovementComponent
 	virtual void ProcessLanded(const FHitResult& InHitResult, float InRemainingTime, int32 InIterations) override; // UCharacterMovementComponent
 //~ End Jump
 

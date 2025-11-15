@@ -314,7 +314,8 @@ void UIDASC_Character::OnIncappedTagChanged(const FGameplayTag InCallbackTag, in
 {
 	if (InNewCount > 0)
 	{
-		CancelAbilities(&FIDGameplayTags::Ability_CancelBy_Incapped.GetTag().GetSingleTagContainer());
+		auto TagContainer = FIDGameplayTags::Ability_CancelBy_Incapped.GetTag().GetSingleTagContainer();
+		CancelAbilities(&TagContainer);
 	}
 	if (UIDWidgetSubsystem* IDWidgetSubsystem = UIDWidgetSubsystem::Get(this))
 	{
@@ -469,7 +470,7 @@ bool UIDASC_Character::CanPickUpItem(const FItemPickupData& InPickupData, int32 
 		/* True if we can pick up more ammo */
 		return GetCurrentReserveAmmoByAmmoAsset(AmmoAsset) < GetMaxReserveAmmoByAmmoAsset(AmmoAsset);
 	}
-	else if (UCollectableDataAsset* CollectableAsset = Cast<UCollectableDataAsset>(InPickupData.Asset))
+	else if (const UCollectableDataAsset* CollectableAsset = Cast<UCollectableDataAsset>(InPickupData.Asset))
 	{
 		checkNoEntry();
 		return false;
@@ -554,7 +555,7 @@ bool UIDASC_Character::CanPickUpAmmoFromWeapon(const FItemPickupData& InPickupDa
 {
 	if (!InPickupData.Data.IsEmpty() && InPickupData.Data[0] > 0)
 	{
-		if (UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(InPickupData.Asset))
+		if (const UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(InPickupData.Asset))
 		{
 			return CanPickUpItem(FItemPickupData(FirearmAsset->BulletData.AmmoAsset, { InPickupData.Data[0] }));
 		}
@@ -828,13 +829,13 @@ void UIDASC_Character::UpdateFirstThirdPersonActiveWeaponMesh()
 		}
 		InventoryData.ThirdPersonActiveWeaponMesh->SetSkeletalMeshAsset(ActiveSlot.Weapon.Asset->ActiveSkeletalMesh);
 		InventoryData.ThirdPersonActiveWeaponMesh->AttachToComponent(OwnerCharacter->GetThirdPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveWeaponAttachment"));
-		InventoryData.ThirdPersonActiveWeaponMesh->SetAnimClass(WeaponAnimInstanceClass);
+		InventoryData.ThirdPersonActiveWeaponMesh->SetAnimInstanceClass(WeaponAnimInstanceClass);
 
 		if (InventoryData.FirstPersonActiveWeaponMesh)
 		{
 			InventoryData.FirstPersonActiveWeaponMesh->SetSkeletalMeshAsset(ActiveSlot.Weapon.Asset->ActiveSkeletalMesh);
 			InventoryData.FirstPersonActiveWeaponMesh->AttachToComponent(OwnerCharacter->GetFirstPersonMesh(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, true), TEXT("ActiveWeaponAttachment"));
-			InventoryData.FirstPersonActiveWeaponMesh->SetAnimClass(WeaponAnimInstanceClass);
+			InventoryData.FirstPersonActiveWeaponMesh->SetAnimInstanceClass(WeaponAnimInstanceClass);
 		}
 	}
 	else
@@ -1055,30 +1056,30 @@ void UIDASC_Character::GetWeaponAmmoBySlotIndex(int32 InIndex, int32& OutCurrent
 	{
 		return;
 	}
-	if (UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(TargetWeapon.Asset))
+	if (const UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(TargetWeapon.Asset))
 	{
 		check(!TargetWeapon.AmmoData.IsEmpty());
 		OutCurrentAmmo = TargetWeapon.AmmoData[0];
 		OutMaxAmmo = FirearmAsset->MagazineCapacity;
 	}
-	else if (UMeleeDataAsset* MeleeAsset = Cast<UMeleeDataAsset>(TargetWeapon.Asset))
+	else if (const UMeleeDataAsset* MeleeAsset = Cast<UMeleeDataAsset>(TargetWeapon.Asset))
 	{
 		OutCurrentAmmo = 1;
 		OutMaxAmmo = 1;
 	}
-	else if (UThrowableDataAsset* ThrowableAsset = Cast<UThrowableDataAsset>(TargetWeapon.Asset))
+	else if (const UThrowableDataAsset* ThrowableAsset = Cast<UThrowableDataAsset>(TargetWeapon.Asset))
 	{
 		check(!TargetWeapon.AmmoData.IsEmpty());
 		OutCurrentAmmo = TargetWeapon.AmmoData[0];
 		OutMaxAmmo = ThrowableAsset->ThrowMaxCharges;
 	}
-	else if (UConsumableDataAsset* ConsumableAsset = Cast<UConsumableDataAsset>(TargetWeapon.Asset))
+	else if (const UConsumableDataAsset* ConsumableAsset = Cast<UConsumableDataAsset>(TargetWeapon.Asset))
 	{
 		check(!TargetWeapon.AmmoData.IsEmpty());
 		OutCurrentAmmo = TargetWeapon.AmmoData[0];
 		OutMaxAmmo = ConsumableAsset->ConsumeMaxCharges;
 	}
-	else if (UPlaceableDataAsset* PlaceableAsset = Cast<UPlaceableDataAsset>(TargetWeapon.Asset))
+	else if (const UPlaceableDataAsset* PlaceableAsset = Cast<UPlaceableDataAsset>(TargetWeapon.Asset))
 	{
 		check(!TargetWeapon.AmmoData.IsEmpty());
 		OutCurrentAmmo = TargetWeapon.AmmoData[0];
@@ -1113,23 +1114,23 @@ void UIDASC_Character::SetWeaponAmmoBySlotIndex(int32 InIndex, int32 InAmmo, con
 	int32& TargetAmmo = const_cast<int32&>(TargetWeapon.AmmoData[0]);
 	TargetAmmo = FMath::Max(0, bInOverride ? (InAmmo) : (TargetAmmo + InAmmo));
 
-	if (UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(TargetWeapon.Asset))
+	if (const UFirearmDataAsset* FirearmAsset = Cast<UFirearmDataAsset>(TargetWeapon.Asset))
 	{
 		TargetAmmo = FMath::Min(TargetAmmo, FirearmAsset->MagazineCapacity);
 	}
-	else if (UMeleeDataAsset* MeleeAsset = Cast<UMeleeDataAsset>(TargetWeapon.Asset))
+	else if (const UMeleeDataAsset* MeleeAsset = Cast<UMeleeDataAsset>(TargetWeapon.Asset))
 	{
 		
 	}
-	else if (UThrowableDataAsset* ThrowableAsset = Cast<UThrowableDataAsset>(TargetWeapon.Asset))
+	else if (const UThrowableDataAsset* ThrowableAsset = Cast<UThrowableDataAsset>(TargetWeapon.Asset))
 	{
 		TargetAmmo = FMath::Min(TargetAmmo, ThrowableAsset->ThrowMaxCharges);
 	}
-	else if (UConsumableDataAsset* ConsumableAsset = Cast<UConsumableDataAsset>(TargetWeapon.Asset))
+	else if (const UConsumableDataAsset* ConsumableAsset = Cast<UConsumableDataAsset>(TargetWeapon.Asset))
 	{
 		TargetAmmo = FMath::Min(TargetAmmo, ConsumableAsset->ConsumeMaxCharges);
 	}
-	else if (UPlaceableDataAsset* PlaceableAsset = Cast<UPlaceableDataAsset>(TargetWeapon.Asset))
+	else if (const UPlaceableDataAsset* PlaceableAsset = Cast<UPlaceableDataAsset>(TargetWeapon.Asset))
 	{
 		TargetAmmo = FMath::Min(TargetAmmo, PlaceableAsset->PlaceMaxCharges);
 	}
@@ -1530,7 +1531,8 @@ bool UIDASC_Character::TryHolsterActiveWeaponAndRequestSwitch(int32 InSlotIndex)
 	{
 		if (IsOwnerActorAuthoritative())
 		{
-			CancelAbilities(&FIDGameplayTags::Ability_CancelBy_EquipHolster.GetTag().GetSingleTagContainer());
+			auto TagContainer = FIDGameplayTags::Ability_CancelBy_EquipHolster.GetTag().GetSingleTagContainer();
+			CancelAbilities(&TagContainer);
 
 			int32 MontageIndex = 0; float DurationMul = 1.0f;
 			BP_GetWeaponHolsterData(ActiveWeaponAsset, MontageIndex, DurationMul);
@@ -1635,7 +1637,8 @@ void UIDASC_Character::OnEquipNewWeapon()
 
 	if (IsOwnerActorAuthoritative())
 	{
-		CancelAbilities(&FIDGameplayTags::Ability_Weapon.GetTag().GetSingleTagContainer());
+		auto TagContainer = FIDGameplayTags::Ability_CancelBy_EquipHolster.GetTag().GetSingleTagContainer();
+		CancelAbilities(&TagContainer);
 
 		TryRemoveAbility(Server_UsePrimaryAbilityHandle);
 		TryRemoveAbility(Server_UseSecondaryAbilityHandle);
@@ -1663,7 +1666,8 @@ void UIDASC_Character::OnEquipNewWeapon()
 
 void UIDASC_Character::ApplyEquipEffectsAndPlayMontages()
 {
-	CancelAbilities(&FIDGameplayTags::Ability_CancelBy_EquipHolster.GetTag().GetSingleTagContainer());
+	auto TagContainer = FIDGameplayTags::Ability_CancelBy_EquipHolster.GetTag().GetSingleTagContainer();
+	CancelAbilities(&TagContainer);
 
 	if (HolsterEffectHandle.IsValid())
 	{
@@ -1756,7 +1760,8 @@ void UIDASC_Character::Local_SetInventoryDisabled(const bool bInNewState)
 			{
 				PlayCharacterMontages_Local(ActiveWeaponAsset->HolsterMontageData, 0.0f, 1.0f, HolsterDuration);
 			}
-			CancelAbilities(&FIDGameplayTags::Ability_Weapon.GetTag().GetSingleTagContainer());
+			auto TagContainer = FIDGameplayTags::Ability_Weapon.GetTag().GetSingleTagContainer();
+			CancelAbilities(&TagContainer);
 		}
 	}
 	else

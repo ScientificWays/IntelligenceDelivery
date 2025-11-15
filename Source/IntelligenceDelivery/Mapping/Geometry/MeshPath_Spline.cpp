@@ -100,7 +100,7 @@ void AMeshPath_Spline::UpdateSplineMeshComponents()
 				break;
 			}
 		}
-		FVector SampleStartLocation, SampleStartTangent, SampleStartScale, SampleEndLocation, SampleEndTangent, SampleEndScale;
+		FVector SampleStartLocation, SampleStartTangent, SampleEndLocation, SampleEndTangent;
 
 		SplineComponent->GetLocationAndTangentAtSplinePoint(PointIndex, SampleStartLocation, SampleStartTangent, ESplineCoordinateSpace::Local);
 		SplineComponent->GetLocationAndTangentAtSplinePoint(NextPointIndex, SampleEndLocation, SampleEndTangent, ESplineCoordinateSpace::Local);

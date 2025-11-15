@@ -328,12 +328,11 @@ bool UIDCMC_Base::CanAttemptJump() const // UCharacterMovementComponent
 	{
 		return Super::CanAttemptJump();
 	}
-	return false;
 }
 
-bool UIDCMC_Base::DoJump(bool bReplayingMoves) // UCharacterMovementComponent
+bool UIDCMC_Base::DoJump(bool bInReplayingMoves, float InDeltaSeconds) // UCharacterMovementComponent
 {
-	if (Super::DoJump(bReplayingMoves))
+	if (Super::DoJump(bInReplayingMoves, InDeltaSeconds))
 	{
 		check(IDGameState);
 
@@ -786,7 +785,7 @@ void UIDCMC_Base::ProcessCling(float InDeltaSeconds)
 
 			return;
 		}
-		FVector NewOwnerLocation;
+		FVector NewOwnerLocation = FVector::ZeroVector;
 		FRotator NewRotation = UpdatedComponent->GetComponentRotation();
 
 		Start = FVector(OwnerLocation.X, OwnerLocation.Y, ClingedClawsLocation.Z - 1.0f);

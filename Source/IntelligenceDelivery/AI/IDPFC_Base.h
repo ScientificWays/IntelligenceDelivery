@@ -20,7 +20,7 @@ public:
 	
 //~ Begin Movement
 protected:
-	virtual void SetMovementComponent(UNavMovementComponent* InMovementComponent) override; // UPathFollowingComponent
+	virtual void SetNavMovementInterface(INavMovementInterface* InNavMoveInterface) override; // UPathFollowingComponent
 	virtual void FollowPathSegment(float InDeltaTime) override; // UPathFollowingComponent
 	virtual void OnMoveBlockedBy(const FHitResult& InBlockingHit) override; // IPathFollowingAgentInterface
 //~ End Movement

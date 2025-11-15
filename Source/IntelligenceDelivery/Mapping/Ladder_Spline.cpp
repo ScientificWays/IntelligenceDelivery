@@ -19,7 +19,7 @@ ALadder_Spline::ALadder_Spline(const FObjectInitializer& InObjectInitializer)
 
 	bNetLoadOnClient = true;
 	bReplicates = true;
-	NetUpdateFrequency = 1.0f;
+	SetNetUpdateFrequency(1.0f);
 
 	//RootComponent = CreateDefaultSubobject<USceneComponent>("RootComponent");
 	RootComponent->Mobility = EComponentMobility::Movable;

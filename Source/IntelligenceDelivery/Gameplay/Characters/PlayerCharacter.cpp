@@ -773,13 +773,13 @@ void APlayerCharacter::CalcCamera(float InDeltaSeconds, FMinimalViewInfo& OutRes
 	}
 }
 
-bool APlayerCharacter::HasActiveCameraComponent() const
+bool APlayerCharacter::HasActiveCameraComponent(bool bInForceFindCamera) const
 {
 	if (CameraComponent->IsActive())
 	{
 		return true;
 	}
-	return Super::HasActiveCameraComponent();
+	return Super::HasActiveCameraComponent(bInForceFindCamera);
 }
 
 bool APlayerCharacter::HasActivePawnControlCameraComponent() const

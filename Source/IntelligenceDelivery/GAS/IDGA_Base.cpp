@@ -13,9 +13,10 @@
 
 UIDGA_Base::UIDGA_Base()
 {
-	AbilityTags.AddTag(FIDGameplayTags::Ability_CancelBy_Stumbled);
-	AbilityTags.AddTag(FIDGameplayTags::Ability_CancelBy_Captured);
-	AbilityTags.AddTag(FIDGameplayTags::Ability_CancelBy_Incapped);
+	auto AbilityTagsContainer = FGameplayTagContainer(FIDGameplayTags::Ability_CancelBy_Stumbled);
+	AbilityTagsContainer.AddTag(FIDGameplayTags::Ability_CancelBy_Captured);
+	AbilityTagsContainer.AddTag(FIDGameplayTags::Ability_CancelBy_Incapped);
+	SetAssetTags(AbilityTagsContainer);
 
 	ActivationBlockedTags.AddTag(FIDGameplayTags::Effect_BlockActivation_All);
 	ActivationBlockedTags.AddTag(FIDGameplayTags::State_Ghost);

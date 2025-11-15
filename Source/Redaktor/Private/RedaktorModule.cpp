@@ -193,6 +193,6 @@ private:
 	FDelegateHandle PlacementModeCategoryRefreshHandle;
 };
 
-IMPLEMENT_MODULE(FRedaktorModuleImplementation, RedaktorEditorMode)
+IMPLEMENT_MODULE(FRedaktorModuleImplementation, Redaktor)
 
 #undef LOCTEXT_NAMESPACE

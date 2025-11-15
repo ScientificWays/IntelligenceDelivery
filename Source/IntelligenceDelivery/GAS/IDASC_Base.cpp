@@ -231,7 +231,8 @@ void UIDASC_Base::OnStumbledTagChanged(const FGameplayTag InCallbackTag, int32 I
 {
 	if (InNewCount > 0)
 	{
-		CancelAbilities(&FIDGameplayTags::Ability_CancelBy_Stumbled.GetTag().GetSingleTagContainer());
+		auto TagContainer = FIDGameplayTags::Ability_CancelBy_Stumbled.GetTag().GetSingleTagContainer();
+		CancelAbilities(&TagContainer);
 	}
 }
 
@@ -239,7 +240,8 @@ void UIDASC_Base::OnCapturedTagChanged(const FGameplayTag InCallbackTag, int32 I
 {
 	if (InNewCount > 0)
 	{
-		CancelAbilities(&FIDGameplayTags::Ability_CancelBy_Captured.GetTag().GetSingleTagContainer());
+		auto TagContainer = FIDGameplayTags::Ability_CancelBy_Captured.GetTag().GetSingleTagContainer();
+		CancelAbilities(&TagContainer);
 	}
 }
 
@@ -923,7 +925,7 @@ void UIDASC_Base::ForceReleaseAllInputs()
 				ServerSetInputReleased(SampleSpec.Handle);
 			}
 			AbilitySpecInputReleased(SampleSpec);
-			InvokeReplicatedEvent(EAbilityGenericReplicatedEvent::InputReleased, SampleSpec.Handle, SampleSpec.ActivationInfo.GetActivationPredictionKey());
+			InvokeReplicatedEvent(EAbilityGenericReplicatedEvent::InputReleased, SampleSpec.Handle, SampleSpec.Ability->GetCurrentActivationInfo().GetActivationPredictionKey());
 		}
 	}
 }
@@ -955,7 +957,8 @@ void UIDASC_Base::AbilityLocalInputPressed(int32 InInputID) // UAbilitySystemCom
 
 	if (InInputID == static_cast<int32>(EIDAbilityInputID::Reload))
 	{
-		CancelAbilities(&FIDGameplayTags::Ability_CancelBy_ReloadInputPress.GetTag().GetSingleTagContainer());
+		auto TagContainer = FIDGameplayTags::Ability_CancelBy_ReloadInputPress.GetTag().GetSingleTagContainer();
+		CancelAbilities(&TagContainer);
 	}
 	Super::AbilityLocalInputPressed(InInputID);
 }

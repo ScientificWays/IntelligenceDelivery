@@ -17,8 +17,8 @@ AItemAcceptor::AItemAcceptor(const FObjectInitializer& InObjectInitializer)
 
 	bNetLoadOnClient = true;
 	bReplicates = true;
-	NetUpdateFrequency = 10.0f;
-	MinNetUpdateFrequency = 10.0f;
+	SetNetUpdateFrequency(10.0f);
+	SetMinNetUpdateFrequency(10.0f);
 
 	AcceptorMeshComponent = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("AcceptorMeshComponent"));
 	AcceptorMeshComponent->Mobility = EComponentMobility::Movable;

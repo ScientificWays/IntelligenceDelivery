@@ -45,6 +45,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Engine/TriggerVolume.h"
 #include "AbilitySystemGlobals.h"
+#include "Engine/OverlapResult.h"
 #include "OnlineSessionSettings.h"
 #include "Slate/WidgetTransform.h"
 #include "NavMesh/RecastNavMesh.h"

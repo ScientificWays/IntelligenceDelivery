@@ -24,6 +24,8 @@
 #include "Mapping/AIHint.h"
 #include "Mapping/PathNode.h"
 
+#include "NavFilters/NavigationQueryFilter.h"
+
 DEFINE_LOG_CATEGORY(LogAnalyst);
 
 const FAnalystAIHintData FAnalystAIHintData::Invalid = FAnalystAIHintData();

@@ -10,9 +10,9 @@ UIDPFC_Base::UIDPFC_Base()
 }
 
 //~ Begin Movement
-void UIDPFC_Base::SetMovementComponent(UNavMovementComponent* InMovementComponent) // UPathFollowingComponent
+void UIDPFC_Base::SetNavMovementInterface(INavMovementInterface* InNavMoveInterface) // UPathFollowingComponent
 {
-	Super::SetMovementComponent(InMovementComponent);
+	Super::SetNavMovementInterface(InNavMoveInterface);
 
 	BaseCMC = Cast<UIDCMC_Base>(MovementComp);
 }

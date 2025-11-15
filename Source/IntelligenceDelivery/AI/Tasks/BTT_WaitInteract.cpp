@@ -25,9 +25,9 @@ FString UBTT_WaitInteract::GetStaticDescription() const // UBTNode
 {
 	FString TargetDescription = TargetKey.IsSet() ? TargetKey.SelectedKeyName.ToString() : TEXT("(invalid)");
 	FString InteractDescription = bWaitStartOrFinish ? TEXT("finish") : TEXT("start");
-	FString TimeDescription = RandomDeviation > 0.0f
-		? FString::Printf(TEXT("Time limit: %.1f+-%.1fs"), WaitTime, RandomDeviation)
-		: FString::Printf(TEXT("Time limit: %.1fs"), WaitTime);
+	FString TimeDescription = (RandomDeviation.IsBoundOrNonZero()
+		? FString::Printf(TEXT("Time limit: %s+-%s"), *WaitTime.ToString(), *RandomDeviation.ToString())
+		: FString::Printf(TEXT("Time limit: %s"), *WaitTime.ToString()));
 	return FString::Printf(TEXT("Wait %s's interact %s\n%s"), *TargetDescription, *InteractDescription, *TimeDescription);
 }
 

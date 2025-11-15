@@ -180,7 +180,7 @@ protected:
 	void EndViewTarget(APlayerController* InPlayerController) override; // AActor
 
 	virtual void CalcCamera(float InDeltaSeconds, FMinimalViewInfo& OutResult) override; // AActor
-	virtual bool HasActiveCameraComponent() const override; // AActor
+	virtual bool HasActiveCameraComponent(bool bInForceFindCamera = false) const override; // AActor
 	virtual bool HasActivePawnControlCameraComponent() const override; // AActor
 
 	virtual void OnThirdPersonViewTagChanged(const FGameplayTag InCallbackTag, int32 InNewCount);

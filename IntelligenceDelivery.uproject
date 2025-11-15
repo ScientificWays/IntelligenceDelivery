@@ -1,6 +1,6 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.3",
+	"EngineAssociation": "5.6",
 	"Category": "",
 	"Description": "",
 	"Modules": [
@@ -30,12 +30,7 @@
 	"Plugins": [
 		{
 			"Name": "Bridge",
-			"Enabled": true,
-			"SupportedTargetPlatforms": [
-				"Win64",
-				"Mac",
-				"Linux"
-			]
+			"Enabled": true
 		},
 		{
 			"Name": "Paper2D",
@@ -298,10 +293,6 @@
 		},
 		{
 			"Name": "AssetSearch",
-			"Enabled": true
-		},
-		{
-			"Name": "AssetPlacementEdMode",
 			"Enabled": true
 		},
 		{
